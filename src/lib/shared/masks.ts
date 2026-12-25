@@ -1,4 +1,5 @@
-import { isValidCpf as isValidCpfLib } from '@brazilian-utils/brazilian-utils';
+import { isValidCpf as isValidCpfLib, isValidPhone as isValidBrPhone } from '@brazilian-utils/brazilian-utils';
+
 /** Aplica máscara de CEP: 00000-000 */
 export function maskCep(v: string): string {
   const d = onlyDigits(v).slice(0, 8);
@@ -52,7 +53,7 @@ export function onlyDigits(v: string): string {
   return v.replace(/\D/g, '');
 }
 
-/** Valida CPF (dígitos verificadores), via brazilian-utils */
+/** Valida CPF (dígitos verificadores), via brazilian-utils. Única regra de CPF do site. */
 export function isValidCpf(v: string): boolean {
   return isValidCpfLib(onlyDigits(v));
 }
@@ -79,10 +80,18 @@ export function isValidCep(v: string): boolean {
   return onlyDigits(v).length === 8;
 }
 
-/** Valida telefone (10 ou 11 dígitos) */
+/** Telefone sem o 55 do Brasil: DDD + número. */
+export function nationalPhone(v: string): string {
+  return onlyDigits(v).replace(/^55(?=\d{10,11}$)/, '');
+}
+
+/**
+ * Telefone brasileiro: DDD que existe e número de celular ou fixo, com ou
+ * sem o +55 (lista oficial do brazilian-utils). Única regra de telefone do
+ * site: cadastro, checkout, perfil e Configurações.
+ */
 export function isValidPhone(v: string): boolean {
-  const d = onlyDigits(v);
-  return d.length === 10 || d.length === 11;
+  return isValidBrPhone(nationalPhone(v));
 }
 
 export const BR_STATES = [

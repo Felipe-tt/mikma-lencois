@@ -121,3 +121,16 @@ describe('toE164Phone', () => {
     expect(displayPhone(toE164Phone('47999990000'))).toBe('(47) 99999-0000');
   });
 });
+
+describe('isValidPhone com DDD e formato brasileiros', () => {
+  it('aceita com ou sem +55', () => {
+    expect(isValidPhone('(47) 99999-1234')).toBe(true);
+    expect(isValidPhone('+55 47 99999-1234')).toBe(true);
+    expect(isValidPhone('(47) 3322-1234')).toBe(true);
+  });
+  it('rejeita DDD que não existe, fixo começando com 1 e número de fora', () => {
+    for (const p of ['(00) 99999-1234', '(10) 99999-1234', '(47) 1234-5678', '+1 415 555 2671']) {
+      expect(isValidPhone(p), p).toBe(false);
+    }
+  });
+});

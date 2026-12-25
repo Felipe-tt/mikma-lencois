@@ -21,7 +21,7 @@ const SecondFactorPromptHost = dynamic(
 );
 const AuthModal = dynamic(() => import('@/components/auth/AuthModal').then(m => m.AuthModal), { ssr: false });
 
-// O chunk do modal de login (validação de cadastro, libphonenumber, corretor
+// O chunk do modal de login (validação de cadastro, corretor
 // de e-mail) era baixado em toda página, mesmo sem ninguém abrir o modal.
 // Agora só carrega na primeira abertura e fica montado depois disso (pra
 // preservar o estado e o poll do desafio por e-mail).
