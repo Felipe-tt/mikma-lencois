@@ -47,7 +47,7 @@ export function FronhaChooser({ options, value, onChange, fronhaCount, defaultIm
   return (
     <>
       <div className={`flex items-center gap-3 ${compact ? '' : 'border border-mist bg-paper rounded-2xl p-3'}`}>
-        <Thumb option={chosen} fallback={defaultImage} size={thumb} />
+        <FronhaSwatch option={chosen} fallback={defaultImage} size={thumb} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[10.5px] font-semibold tracking-[0.14em] text-faint uppercase">
             {one ? 'Fronha do jogo' : `${fronhaCount} fronhas do jogo`}
@@ -84,7 +84,8 @@ export function FronhaChooser({ options, value, onChange, fronhaCount, defaultIm
   );
 }
 
-function Thumb({ option, fallback, size }: { option?: FronhaOption; fallback?: string; size: number }) {
+/** Quadradinho da fronha: a foto da estampa ou, sem foto, a cor dela. */
+function FronhaSwatch({ option, fallback, size }: { option?: FronhaOption; fallback?: string; size: number }) {
   const src = option?.image ?? (option ? undefined : fallback);
   return (
     <span

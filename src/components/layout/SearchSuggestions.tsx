@@ -104,7 +104,7 @@ export function SearchSuggestions({
                   className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-warm focus-visible:bg-warm"
                 >
                   <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-warm">
-                    {p.images?.[0] && <Thumb src={p.images[0]} />}
+                    {p.images?.[0] && <SuggestionPhoto src={p.images[0]} />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] text-ink/75">
@@ -163,8 +163,12 @@ function Highlight({ text, words }: { text: string; words: string[] }) {
   );
 }
 
-/** Foto da sugestão: a que ainda está baixando entra com fade, sem surgir seca. */
-function Thumb({ src }: { src: string }) {
+/**
+ * Foto da sugestão: a que ainda está baixando entra com fade, sem surgir seca.
+ * Não é o ui/Thumb: este passa toda foto pelo next/image, inclusive as do
+ * próprio site (/public), que o ui/Thumb mostra como <img> comum.
+ */
+function SuggestionPhoto({ src }: { src: string }) {
   const [waiting, setWaiting] = useState(false);
   return (
     <Image
