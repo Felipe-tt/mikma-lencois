@@ -304,7 +304,12 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
 
       {result.source === 'cache' && (
         <p className="mt-4 text-right text-[10px] text-faint">
-          Cache · {new Date(result.updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          Cache ·{' '}
+          {new Date(result.updatedAt).toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZone: TIME_ZONE,
+          })}
         </p>
       )}
     </div>

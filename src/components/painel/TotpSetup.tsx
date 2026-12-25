@@ -7,6 +7,7 @@ import { auth } from '@/lib/firebase/client';
 import { callApi } from '@/lib/platform/callApi';
 import { onlyDigits } from '@/lib/shared/masks';
 import { TOTP_CUTOFF_MS, approvedFactorIds } from '@/lib/staff/staffMfa';
+import { formatDate } from '@/lib/utils/format';
 
 const errCode = (e: unknown) => (e as { code?: string } | null)?.code ?? '';
 
@@ -154,7 +155,7 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
               <span className="text-[15px] text-ink sm:text-[13.5px]">
                 {f.displayName || 'App autenticador'}
                 <span className="block text-[13px] text-faint sm:text-[12px]">
-                  Ligado em {new Date(f.enrollmentTime).toLocaleDateString('pt-BR')}
+                  Ligado em {formatDate(f.enrollmentTime)}
                 </span>
                 {!approved.includes(f.uid) && !(Date.parse(f.enrollmentTime) < TOTP_CUTOFF_MS) && (
                   <span className="block text-[13px] font-medium text-red-700 sm:text-[12px]">

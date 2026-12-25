@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import type { OrderRisk, RiskAssessment } from '@/lib/payments/fraudSignals';
 import { callApi } from '@/lib/platform/callApi';
+import { TIME_ZONE } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 /**
@@ -100,7 +101,7 @@ export function RiskCard({ order, user }: { order: Order; user: { getIdToken: ()
       {risk.releasedBy && (
         <p className="mt-1.5 text-[15px] text-mid sm:text-[13px]">
           Liberado por {risk.releasedBy}
-          {risk.releasedAt ? ` em ${new Date(risk.releasedAt).toLocaleString('pt-BR')}` : ''}.
+          {risk.releasedAt ? ` em ${new Date(risk.releasedAt).toLocaleString('pt-BR', { timeZone: TIME_ZONE })}` : ''}.
         </p>
       )}
       {risk.hold ? (

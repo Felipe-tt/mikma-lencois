@@ -22,7 +22,7 @@ import { returnWindow } from '@/lib/returns/returnRequest';
 import type { ColetaUber, DevolverPor, EtapaId } from '@/lib/returns/returnSteps';
 import { diasParaPostar, etapasDaTroca } from '@/lib/returns/returnSteps';
 import { fetchPublicSettings } from '@/lib/settings/publicSettings';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order, ReturnRequest } from '@/types';
 
 type Troca = ReturnRequest & {
@@ -54,13 +54,20 @@ interface Loja {
 }
 
 const dataLonga = (iso: string) =>
-  new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', {
+  new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
     weekday: 'long',
     day: '2-digit',
     month: 'long',
+    timeZone: TIME_ZONE,
   });
 const dataCurta = (iso?: string) =>
-  iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+  iso
+    ? new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        timeZone: TIME_ZONE,
+      })
+    : '';
 
 /**
  * Página da troca ou devolução: em que pé está e como as peças voltam.

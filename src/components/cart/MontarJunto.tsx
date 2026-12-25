@@ -8,6 +8,7 @@ import { db } from '@/lib/firebase/db';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { callApi } from '@/lib/platform/callApi';
 import { copyText } from '@/lib/shared/clipboard';
+import { formatDate } from '@/lib/utils/format';
 import type { Cart } from '@/types';
 
 /**
@@ -188,7 +189,7 @@ export function MontarJunto({
             </p>
           )}
           <p className="mt-3 text-[11px] text-faint">
-            Vale até {new Date(share!.expiresAt.toMillis()).toLocaleDateString('pt-BR')} ·{' '}
+            Vale até {formatDate(share!.expiresAt.toMillis())} ·{' '}
             {share!.expiresAt.toMillis() - openedAt < 3 * 86_400_000 && (
               <>
                 <button

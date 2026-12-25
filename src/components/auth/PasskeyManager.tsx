@@ -10,10 +10,11 @@ import {
   type PasskeySummary,
 } from '@/lib/auth/passkey.client';
 import { callApi } from '@/lib/platform/callApi';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 const noopSubscribe = () => () => {};
 const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric', timeZone: TIME_ZONE });
 
 /** Perfil: passkeys da conta (criar e remover). */
 export function PasskeyManager() {

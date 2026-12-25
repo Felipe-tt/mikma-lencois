@@ -8,7 +8,7 @@ import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
 import { cobrancaAbacate, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
 export interface EstornoView {
   status: 'processando' | 'feito' | 'falhou';
@@ -103,7 +103,7 @@ export function EstornoCard({
         <p className="text-[13px] text-emerald-800 sm:text-[12px]">
           {como}
           {atual.at
-            ? ` · ${new Date(atual.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+            ? ` · ${new Date(atual.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE })}`
             : ''}
         </p>
         {atual.receiptUrl && (

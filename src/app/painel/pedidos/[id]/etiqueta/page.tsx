@@ -13,7 +13,7 @@ import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { fetchCustomerPii } from '@/lib/platform/pii.client';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/settings/storeSettings';
 import { carrierNameVendor, isCorreios } from '@/lib/shipping/carriers';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, formatDate } from '@/lib/utils/format';
 import type { Order, User } from '@/types';
 
 const STORE_NAME = 'Mikma Lençóis';
@@ -31,7 +31,7 @@ function fmtDate(value: string | { toDate?: () => Date; seconds?: number } | nul
     return '-';
   }
   if (isNaN(d.getTime())) return '-';
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return formatDate(d);
 }
 
 export default function EtiquetaPage({ params }: { params: Promise<{ id: string }> }) {

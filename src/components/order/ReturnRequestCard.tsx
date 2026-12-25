@@ -54,7 +54,11 @@ const COMO: Record<DevolverPor, { titulo: string; texto: string; depois: string 
 };
 
 const dia = (iso: string) =>
-  new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: TIME_ZONE,
+  });
 
 /**
  * Troca ou devolução pelo próprio pedido: o cliente escolhe as peças e conta

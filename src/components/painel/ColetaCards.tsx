@@ -9,7 +9,7 @@ import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
 import { callApi } from '@/lib/platform/callApi';
 import { coletaComCustos } from '@/lib/returns/custosTroca';
 import type { CustosTroca } from '@/lib/returns/types';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
 export interface ColetaUberView {
   deliveryId: string;
@@ -21,7 +21,13 @@ export interface ColetaUberView {
 }
 
 const hora = (iso: string) =>
-  new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: TIME_ZONE,
+  });
 
 const STATUS: Record<string, string> = {
   pending: 'Procurando entregador',

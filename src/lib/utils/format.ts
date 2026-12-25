@@ -13,7 +13,7 @@ export function formatCurrency(cents: number): string {
  */
 export const TIME_ZONE = 'America/Sao_Paulo';
 
-export function formatDate(iso: string): string {
+export function formatDate(iso: string | number | Date): string {
   return new Intl.DateTimeFormat('pt-BR', {
     timeZone: TIME_ZONE,
     day: '2-digit',
@@ -22,7 +22,7 @@ export function formatDate(iso: string): string {
   }).format(new Date(iso));
 }
 
-export function formatDateTime(iso: string): string {
+export function formatDateTime(iso: string | number | Date): string {
   return new Intl.DateTimeFormat('pt-BR', {
     timeZone: TIME_ZONE,
     day: '2-digit',

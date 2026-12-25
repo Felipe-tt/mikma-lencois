@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { diaBr, formatDate, formatDateTime, formatQuando, formatTs, inicioDoDiaBr, inicioDoMesBr } from './format';
+import {
+  diaBr,
+  formatDate,
+  formatDateTime,
+  formatQuando,
+  formatTs,
+  inicioDoDiaBr,
+  inicioDoMesBr,
+  TIME_ZONE,
+} from './format';
 
 describe('datas no horário de Brasília', () => {
   // 01:30 UTC do dia 5 = 22:30 do dia 4 em Brasília.
@@ -12,6 +21,16 @@ describe('datas no horário de Brasília', () => {
 
   it('formatDateTime mostra a hora de Brasília', () => {
     expect(formatDateTime(lateNight)).toBe('04/12/2026, 22:30');
+  });
+
+  it('23h30 em Brasília continua no mesmo dia (em UTC já é o dia seguinte)', () => {
+    const tarde = '2026-12-05T02:30:00.000Z'; // 04/12 às 23:30 em Brasília
+    expect(formatDate(tarde)).toBe('04/12/2026');
+    expect(formatDateTime(tarde)).toBe('04/12/2026, 23:30');
+    expect(formatDate(Date.parse(tarde))).toBe('04/12/2026');
+    expect(formatDate(new Date(tarde))).toBe('04/12/2026');
+    expect(new Date(tarde).toLocaleDateString('pt-BR', { timeZone: TIME_ZONE })).toBe('04/12/2026');
+    expect(new Date(tarde).toLocaleDateString('pt-BR', { timeZone: 'UTC' })).toBe('05/12/2026');
   });
 
   it('formatTs aceita Timestamp do Firestore', () => {

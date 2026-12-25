@@ -469,7 +469,9 @@ export default function CuponsPage() {
                     ? ' (1 vez por cliente, só na primeira compra)'
                     : form.perCustomer > 0 &&
                       ` (${form.perCustomer === 1 ? '1 vez' : `${form.perCustomer} vezes`} por cliente)`}
-                  {form.expiresAt && ` até ${new Date(form.expiresAt + 'T00:00:00').toLocaleDateString('pt-BR')}`}.
+                  {form.expiresAt &&
+                    ` até ${new Date(form.expiresAt + 'T00:00:00-03:00').toLocaleDateString('pt-BR', { timeZone: TIME_ZONE })}`}
+                  .
                 </p>
               </div>
             )}
