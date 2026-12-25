@@ -9,7 +9,7 @@ import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
 import { privateFileMetadata } from '@/lib/platform/storageFiles';
-import { returnWindow } from '@/lib/returnRequest';
+import { returnWindow } from '@/lib/returns/returnRequest';
 import type { Order } from '@/types';
 
 /** Teto de cada foto (o navegador já reduz para 1600 px em JPEG). */

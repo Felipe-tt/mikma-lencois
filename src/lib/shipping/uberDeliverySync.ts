@@ -13,8 +13,9 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { notifyCustomerDeliveryStatus } from '@/lib/email/deliveryStatusEmail';
 import { adminDb } from '@/lib/firebase/admin';
-import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { comCustosInternos, custosRef } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import type { CustosInternos } from '@/lib/orders/types';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';

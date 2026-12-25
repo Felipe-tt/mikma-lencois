@@ -48,14 +48,10 @@ import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUberSync } from '@/lib/hooks/useUberSync';
 import { formatKeepingCaret } from '@/lib/maskInput';
 import { maskCep, maskPhone } from '@/lib/masks';
-import {
-  CUSTOS_COLLECTION,
-  CUSTOS_DOC,
-  comCustosInternos,
-  pagoPorFora,
-  type CustosInternos,
-} from '@/lib/orders/custosInternos';
+import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
+import { comCustosInternos, pagoPorFora } from '@/lib/orders/custosInternos';
 import { juntarTimeline } from '@/lib/orders/timelineInterna';
+import type { CustosInternos } from '@/lib/orders/types';
 import { callApi } from '@/lib/platform/callApi';
 import { fetchCustomerPii } from '@/lib/platform/pii.client';
 import { plural } from '@/lib/plural';

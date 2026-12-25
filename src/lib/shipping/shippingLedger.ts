@@ -17,8 +17,11 @@ import 'server-only';
 import { FieldValue, type DocumentReference, type DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { CUSTOS_COLLECTION, CUSTOS_DOC, comCustosInternos, type CustosInternos } from '@/lib/orders/custosInternos';
-import { coletaComCustos, custosTrocaRef, type CustosTroca } from '@/lib/returns/custosTroca';
+import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
+import { comCustosInternos } from '@/lib/orders/custosInternos';
+import type { CustosInternos } from '@/lib/orders/types';
+import { coletaComCustos, custosTrocaRef } from '@/lib/returns/custosTroca';
+import type { CustosTroca } from '@/lib/returns/types';
 import { isManualDispatch, type CarrierKey } from '@/lib/shipping/carriers';
 import { uberSpentCents, type UberCostFields } from '@/lib/shipping/uberCost';
 

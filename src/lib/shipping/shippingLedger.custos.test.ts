@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { comCustosInternos, type CustosInternos } from '@/lib/orders/custosInternos';
+import { comCustosInternos } from '@/lib/orders/custosInternos';
+import type { CustosInternos } from '@/lib/orders/types';
 import { paths, read, reads, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);

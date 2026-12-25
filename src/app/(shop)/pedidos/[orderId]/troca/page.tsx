@@ -18,7 +18,7 @@ import { variantLabel } from '@/lib/catalog/variantLabel';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { db } from '@/lib/firebase/db';
 import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
-import { returnWindow } from '@/lib/returnRequest';
+import { returnWindow } from '@/lib/returns/returnRequest';
 import type { ColetaUber, DevolverPor, EtapaId } from '@/lib/returns/returnSteps';
 import { diasParaPostar, etapasDaTroca } from '@/lib/returns/returnSteps';
 import { fetchPublicSettings } from '@/lib/settings/publicSettings';

@@ -15,7 +15,7 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { toPublicReview } from '@/lib/catalog/reviews';
 import { summarizeReviews, type ReviewSummary } from '@/lib/catalog/reviewSummary';
-import { type PublicReview } from '@/lib/catalog/types';
+import type { PublicReview } from '@/lib/catalog/types';
 import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/content/seo';
 import { adminDb } from '@/lib/firebase/admin';
 import { publicCardFees } from '@/lib/payments/gatewayFees';

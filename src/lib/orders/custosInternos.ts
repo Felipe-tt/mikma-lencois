@@ -14,39 +14,11 @@
  */
 import type { DocumentReference } from 'firebase-admin/firestore';
 
+import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
+import type { CustosInternos } from '@/lib/orders/types';
 import type { Order } from '@/types';
 
-export const CUSTOS_COLLECTION = 'interno';
-export const CUSTOS_DOC = 'custos';
-
 type Delivery = Order['delivery'];
-
-/** Custos da volta do pacote (Uber), por id da corrida de volta. */
-interface CustosVolta {
-  fromShippingCostCents?: number;
-  fromFeeCents?: number;
-  feeCents?: number;
-}
-
-export interface CustosInternos {
-  /** Custo real do frete cotado no checkout, mesmo com frete grátis. */
-  realPriceCents?: number;
-  /** Custo cotado pela transportadora no despacho (caixa de frete). */
-  shippingCostCents?: number;
-  uberFinalFeeCents?: number;
-  uberFeeCheckedFor?: string;
-  uberReturnFees?: Record<string, CustosVolta>;
-  uberCanceledRides?: NonNullable<Delivery['uberCanceledRides']>;
-  uberRefundRequests?: NonNullable<Delivery['uberRefundRequests']>;
-  uberRefunds?: NonNullable<Delivery['uberRefunds']>;
-  /** Eventos do histórico com as notas da equipe (lib/orders/gravarTimeline.ts). */
-  timeline?: Array<{ status: string; at: string; note?: string }>;
-  /** Pagamento marcado por fora: quem marcou e a observação. */
-  confirmedManuallyBy?: string;
-  confirmedManuallyNote?: string;
-  /** Número anônimo da Uber para a loja ligar ao entregador da corrida. */
-  courierCall?: { deliveryId: string; phone?: string; pin?: string };
-}
 
 /** Documento de custos de um pedido (Admin SDK). */
 export function custosRef(orderRef: DocumentReference): DocumentReference {

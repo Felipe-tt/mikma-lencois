@@ -8,10 +8,16 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/platform/security';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { TROCA_FORA_DO_PRAZO, devolucaoPadrao, motivoFinal, opcoesDevolucao, returnWindow } from '@/lib/returnRequest';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { devolvidosSchema, novosSchema } from '@/lib/returns/novosSchema';
 import { calcularTroca } from '@/lib/returns/reenvio';
+import {
+  TROCA_FORA_DO_PRAZO,
+  devolucaoPadrao,
+  motivoFinal,
+  opcoesDevolucao,
+  returnWindow,
+} from '@/lib/returns/returnRequest';
 import { getSettings } from '@/lib/settings/settings';
 import type { Order, ReturnItem } from '@/types';
 

@@ -15,10 +15,11 @@ import {
   couponCustomerUsage,
   customerCouponKeys,
 } from '@/lib/orders/couponUsage';
-import { custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { custosRef } from '@/lib/orders/custosInternos';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { RESERVED_UNITS_CODE, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
+import type { CustosInternos } from '@/lib/orders/types';
 import { computeProductsCents, validateCoupon } from '@/lib/payments/orderPricing';
 import { isValidCart } from '@/lib/platform/security';
 import type { getSettings } from '@/lib/settings/settings';

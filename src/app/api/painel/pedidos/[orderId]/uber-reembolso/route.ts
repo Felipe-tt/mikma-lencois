@@ -5,7 +5,8 @@ import { z } from 'zod';
 
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { adminDb } from '@/lib/firebase/admin';
-import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { comCustosInternos, custosRef } from '@/lib/orders/custosInternos';
+import type { CustosInternos } from '@/lib/orders/types';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import {

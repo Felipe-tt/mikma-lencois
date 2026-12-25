@@ -15,7 +15,7 @@ import {
   opcoesDevolucao,
   returnWindow,
   type DevolverPor,
-} from '@/lib/returnRequest';
+} from '@/lib/returns/returnRequest';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order, ReturnRequest } from '@/types';
 

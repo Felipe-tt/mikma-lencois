@@ -7,7 +7,7 @@ import { IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
-import { devolucaoPadrao, opcoesDevolucao, type DevolverPor } from '@/lib/returnRequest';
+import { devolucaoPadrao, opcoesDevolucao, type DevolverPor } from '@/lib/returns/returnRequest';
 import { staffActor } from '@/lib/staff/staffActor';
 import type { Order, ReturnItem, ReturnType } from '@/types';
 

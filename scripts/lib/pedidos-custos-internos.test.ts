@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 
 import { customerCancelReason, customerTimeline, eventoParaPedido } from '@/lib/orders/customerTimeline';
-import { comCustosInternos, pagoPorFora, type CustosInternos } from '@/lib/orders/custosInternos';
+import { comCustosInternos, pagoPorFora } from '@/lib/orders/custosInternos';
 import { juntarTimeline, type EventoTimeline } from '@/lib/orders/timelineInterna';
+import type { CustosInternos } from '@/lib/orders/types';
 
 import { APAGAR, eventoParaPedido as copia, migrarPedido, semMudanca } from './pedidos-custos-internos.mjs';
 
