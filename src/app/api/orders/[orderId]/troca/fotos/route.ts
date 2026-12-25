@@ -1,12 +1,15 @@
 import { randomInt } from 'node:crypto';
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, adminStorage } from '@/lib/firebase/admin';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { BodyTooLargeError, readBodyBytes } from '@/lib/body';
-import { returnWindow } from '@/lib/returnRequest';
-import { privateFileMetadata } from '@/lib/storageFiles';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { adminDb, adminStorage } from '@/lib/firebase/admin';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { returnWindow } from '@/lib/returnRequest';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
+import { privateFileMetadata } from '@/lib/storageFiles';
 import type { Order } from '@/types';
 
 /** Teto de cada foto (o navegador já reduz para 1600 px em JPEG). */
@@ -42,8 +45,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!window.ok) return NextResponse.json({ error: window.reason }, { status: 409 });
 
   const key = `troca-fotos:${uid}`;
-  if (!await rateLimit(key, FOTOS_POR_DIA, 24 * 60 * 60_000)) {
-    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas fotos enviadas hoje. Envie o pedido sem fotos ou tente amanhã.');
+  if (!(await rateLimit(key, FOTOS_POR_DIA, 24 * 60 * 60_000))) {
+    return tooManyRequests(
+      rateLimitRetryAfter(key),
+      'Muitas fotos enviadas hoje. Envie o pedido sem fotos ou tente amanhã.',
+    );
   }
 
   let bytes: Uint8Array;
@@ -60,11 +66,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   }
 
   const path = `returns/${uid}/${Date.now()}${randomInt(100, 1000)}_${n}.jpg`;
-  await adminStorage.bucket().file(path).save(Buffer.from(bytes), {
-    resumable: false,
-    // Token do Firebase Storage: o painel e o cliente abrem a foto pelo SDK
-    // (getDownloadURL), sempre com as regras do storage.rules valendo.
-    metadata: { contentType: 'image/jpeg', metadata: privateFileMetadata() },
-  });
+  await adminStorage
+    .bucket()
+    .file(path)
+    .save(Buffer.from(bytes), {
+      resumable: false,
+      // Token do Firebase Storage: o painel e o cliente abrem a foto pelo SDK
+      // (getDownloadURL), sempre com as regras do storage.rules valendo.
+      metadata: { contentType: 'image/jpeg', metadata: privateFileMetadata() },
+    });
   return NextResponse.json({ path });
 }

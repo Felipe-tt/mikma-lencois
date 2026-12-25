@@ -13,7 +13,7 @@ export const PASSWORD_MAX = 128;
 /** zxcvbn: 0 (trivial) a 4 (muito forte). Abaixo disso a senha e recusada. */
 const PASSWORD_MIN_SCORE = 2;
 
-export type PasswordReport = {
+export interface PasswordReport {
   ok: boolean;
   /** 0 a 4 (zxcvbn). */
   score: number;
@@ -23,7 +23,7 @@ export type PasswordReport = {
   suggestions: string[];
   /** true se a senha aparece em vazamentos conhecidos. */
   pwned: boolean;
-};
+}
 
 type Checker = import('@zxcvbn-ts/core').ZxcvbnFactory;
 let ready: Promise<Checker> | null = null;
@@ -50,7 +50,10 @@ function loadChecker(): Promise<Checker> {
         },
         { pwned: pwned.matcherPwnedFactory(fetchWithTimeout) },
       );
-    })().catch(err => { ready = null; throw err; });
+    })().catch(err => {
+      ready = null;
+      throw err;
+    });
   }
   return ready;
 }
@@ -58,8 +61,22 @@ function loadChecker(): Promise<Checker> {
 /** Partes do e-mail e do nome que nao devem aparecer na senha (termos de contexto, NIST 800-63B). */
 function userInputsFrom(email?: string, name?: string): string[] {
   const out: string[] = [];
-  if (email) out.push(...email.toLowerCase().split(/[@._+\-]/).filter(p => p.length >= 3));
-  if (name) out.push(...name.toLowerCase().split(/\s+/).filter(p => p.length >= 3));
+  if (email) {
+    out.push(
+      ...email
+        .toLowerCase()
+        .split(/[@._+\-]/)
+        .filter(p => p.length >= 3),
+    );
+  }
+  if (name) {
+    out.push(
+      ...name
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(p => p.length >= 3),
+    );
+  }
   return out;
 }
 
@@ -93,14 +110,32 @@ export async function checkPassword(
   const pwned = r.sequence.some(s => s.pattern === 'pwned');
   const suggestions = [...(r.feedback.warning ? [r.feedback.warning] : []), ...r.feedback.suggestions];
   if (pwned) {
-    return { ok: false, score: 0, pwned: true, suggestions, error: 'Essa senha já apareceu em vazamentos de dados. Escolha outra.' };
+    return {
+      ok: false,
+      score: 0,
+      pwned: true,
+      suggestions,
+      error: 'Essa senha já apareceu em vazamentos de dados. Escolha outra.',
+    };
   }
   // Senha mediana que carrega o nome ou o e-mail da pessoa: recusa. Frases longas e muito fortes passam.
   if (r.score < 4 && containsContextTerm(password, userInputsFrom(ctx.email, ctx.name))) {
-    return { ok: false, score: r.score, pwned: false, suggestions, error: 'A senha não deve conter seu nome ou e-mail.' };
+    return {
+      ok: false,
+      score: r.score,
+      pwned: false,
+      suggestions,
+      error: 'A senha não deve conter seu nome ou e-mail.',
+    };
   }
   if (r.score < PASSWORD_MIN_SCORE) {
-    return { ok: false, score: r.score, pwned: false, suggestions, error: 'Senha fraca demais. Use uma frase longa ou palavras sem relação entre si.' };
+    return {
+      ok: false,
+      score: r.score,
+      pwned: false,
+      suggestions,
+      error: 'Senha fraca demais. Use uma frase longa ou palavras sem relação entre si.',
+    };
   }
   return { ok: true, score: r.score, pwned: false, suggestions };
 }

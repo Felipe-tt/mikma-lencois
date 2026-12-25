@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { conversationIdFor } from '@/lib/email/conversationId';
-import { exportSavedCards } from '@/lib/savedCards';
-import { withPii } from '@/lib/piiCrypto';
 import { optedOutAt } from '@/lib/email/unsubscribe';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { withPii } from '@/lib/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { exportSavedCards } from '@/lib/savedCards';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 
 /**
  * O que a loja pagou à transportadora (custo real, cotação no despacho,
@@ -14,8 +16,14 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
  * `realPriceCents` saía; os outros custos iam no arquivo.
  */
 const CUSTOS_INTERNOS_ENTREGA = [
-  'realPriceCents', 'shippingCostCents', 'uberFinalFeeCents', 'uberFeeCheckedFor',
-  'uberRefundRequests', 'uberRefunds', 'uberCanceledRides', 'uberQuoteId',
+  'realPriceCents',
+  'shippingCostCents',
+  'uberFinalFeeCents',
+  'uberFeeCheckedFor',
+  'uberRefundRequests',
+  'uberRefunds',
+  'uberCanceledRides',
+  'uberQuoteId',
 ] as const;
 const CUSTOS_INTERNOS_VOLTA = ['feeCents', 'fromFeeCents', 'fromShippingCostCents'] as const;
 
@@ -43,7 +51,9 @@ export async function GET(req: NextRequest) {
 
   // Rate limit: 5 exports por usuário por hora
   const key = `export:${uid}`;
-  if (!await rateLimit(key, 5, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
+  if (!(await rateLimit(key, 5, 60 * 60 * 1000))) {
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
+  }
 
   try {
     // Tudo o que a loja guarda ligado à conta (LGPD, direito de acesso),
@@ -54,7 +64,20 @@ export async function GET(req: NextRequest) {
     // e essa conta baixava as mensagens dela com o atendimento.
     const authUser = await adminAuth.getUser(uid).catch(() => null);
     const email = authUser?.emailVerified === true ? authUser.email?.toLowerCase() : undefined;
-    const [userSnap, ordersSnap, cartSnap, wishSnap, reviewsSnap, returnsSnap, restockSnap, messagesSnap, passkeysSnap, savedCards, optOutAt, devicesSnap] = await Promise.all([
+    const [
+      userSnap,
+      ordersSnap,
+      cartSnap,
+      wishSnap,
+      reviewsSnap,
+      returnsSnap,
+      restockSnap,
+      messagesSnap,
+      passkeysSnap,
+      savedCards,
+      optOutAt,
+      devicesSnap,
+    ] = await Promise.all([
       adminDb.doc(`users/${uid}`).get(),
       adminDb.collection('orders').where('userId', '==', uid).get(),
       adminDb.doc(`carts/${uid}`).get(),
@@ -64,7 +87,9 @@ export async function GET(req: NextRequest) {
       email ? adminDb.collection('restockRequests').where('email', '==', email).get() : null,
       // Mensagens trocadas com o atendimento por e-mail (a política cita
       // "mensagens para o atendimento" entre os dados guardados).
-      email ? adminDb.collection('conversations').doc(conversationIdFor(email)).collection('messages').limit(500).get() : null,
+      email
+        ? adminDb.collection('conversations').doc(conversationIdFor(email)).collection('messages').limit(500).get()
+        : null,
       adminDb.collection('passkeys').where('uid', '==', uid).get(),
       exportSavedCards(adminDb, uid),
       email ? optedOutAt(email) : null,
@@ -87,10 +112,17 @@ export async function GET(req: NextRequest) {
       reviews: reviewsSnap.docs.map(d => ({ id: d.id, ...d.data() })),
       returns: returnsSnap.docs.map(d => ({ id: d.id, ...d.data() })),
       restockRequests: restockSnap?.docs.map(d => ({ id: d.id, ...d.data() })) ?? [],
-      supportMessages: messagesSnap?.docs.map(d => {
-        const m = d.data();
-        return { direction: m.direction, subject: m.subject, text: m.text, createdAt: m.createdAt, attachments: (m.attachments ?? []).map((a: { filename?: string }) => a.filename).filter(Boolean) };
-      }) ?? [],
+      supportMessages:
+        messagesSnap?.docs.map(d => {
+          const m = d.data();
+          return {
+            direction: m.direction,
+            subject: m.subject,
+            text: m.text,
+            createdAt: m.createdAt,
+            attachments: (m.attachments ?? []).map((a: { filename?: string }) => a.filename).filter(Boolean),
+          };
+        }) ?? [],
       // Só o nome e as datas: a chave pública não diz nada sobre a pessoa.
       passkeys: passkeysSnap.docs.map(d => {
         const p = d.data();
@@ -104,8 +136,10 @@ export async function GET(req: NextRequest) {
       // Aparelhos e países de onde a conta entrou (a política cita os dois).
       // O código do aparelho é um hash do cookie: não sai.
       loginDevices: {
-        devices: ((devicesSnap.get('devices') as Array<{ label?: string; firstSeen?: string; lastSeen?: string }> | undefined) ?? [])
-          .map(d => ({ label: d.label ?? null, firstSeen: d.firstSeen ?? null, lastSeen: d.lastSeen ?? null })),
+        devices: (
+          (devicesSnap.get('devices') as
+            Array<{ label?: string; firstSeen?: string; lastSeen?: string }> | undefined) ?? []
+        ).map(d => ({ label: d.label ?? null, firstSeen: d.firstSeen ?? null, lastSeen: d.lastSeen ?? null })),
         countries: (devicesSnap.get('countries') as string[] | undefined) ?? [],
       },
     };

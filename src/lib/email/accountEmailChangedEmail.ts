@@ -13,24 +13,38 @@ export function maskEmail(email: string): string {
  * (lib/auth/authStamp.ts). A conta fica travada até a loja conferir: com o
  * e-mail novo ninguém entra nem recebe link de senha nova.
  */
-export function accountEmailChangedEmail(a: { newEmail: string; when: Date }): { subject: string; html: string; text: string } {
+export function accountEmailChangedEmail(a: { newEmail: string; when: Date }): {
+  subject: string;
+  html: string;
+  text: string;
+} {
   const when = `${a.when.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })} (horário de Brasília)`;
   const masked = maskEmail(a.newEmail);
-  const html = emailLayout(`
+  const html = emailLayout(
+    `
     ${emailSection({
       eyebrow: 'Segurança da conta',
       title: 'O e-mail da sua conta foi trocado',
       html: [
-        emailParagraph(`O e-mail da sua conta na <strong>Mikma Lençóis</strong> foi trocado para <strong>${escapeHtml(masked)}</strong> fora do site, e em ${escapeHtml(when)} alguém tentou entrar com ele.`),
-        emailParagraph('Por segurança, travamos a conta: com o e-mail novo ninguém entra nem recebe link de senha nova.'),
-        emailParagraph(`<strong>Não foi você?</strong> Responda este e-mail ou escreva para ${escapeHtml(CONTACT_EMAIL)}: devolvemos a conta para você. Se foi você, fale com a gente também, para liberar.`, { muted: true }),
+        emailParagraph(
+          `O e-mail da sua conta na <strong>Mikma Lençóis</strong> foi trocado para <strong>${escapeHtml(masked)}</strong> fora do site, e em ${escapeHtml(when)} alguém tentou entrar com ele.`,
+        ),
+        emailParagraph(
+          'Por segurança, travamos a conta: com o e-mail novo ninguém entra nem recebe link de senha nova.',
+        ),
+        emailParagraph(
+          `<strong>Não foi você?</strong> Responda este e-mail ou escreva para ${escapeHtml(CONTACT_EMAIL)}: devolvemos a conta para você. Se foi você, fale com a gente também, para liberar.`,
+          { muted: true },
+        ),
       ].join(''),
     })}
-    ${emailSignature()}`, {
-    replyHint: false,
-    footerNote: 'Este é um e-mail automático de segurança da sua conta.',
-    preheader: `O e-mail da sua conta foi trocado para ${masked} fora do site.`,
-  });
+    ${emailSignature()}`,
+    {
+      replyHint: false,
+      footerNote: 'Este é um e-mail automático de segurança da sua conta.',
+      preheader: `O e-mail da sua conta foi trocado para ${masked} fora do site.`,
+    },
+  );
   const text = [
     'O e-mail da sua conta foi trocado',
     '',

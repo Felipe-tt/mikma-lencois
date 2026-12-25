@@ -1,7 +1,7 @@
 'use client';
 
-import { useNow } from '@/lib/hooks/useClientOnly';
 import { parseBusinessHours, getOpenStatus, groupConsecutiveDays } from '@/lib/business-hours';
+import { useNow } from '@/lib/hooks/useClientOnly';
 
 interface Props {
   businessHours: string;
@@ -38,9 +38,11 @@ export function BusinessHoursCard({ businessHours, timezone = 'America/Sao_Paulo
       <div className="mb-3 flex items-center justify-between">
         <p className="text-[10.5px] font-bold tracking-[0.18em] text-faint uppercase">Horário de funcionamento</p>
         {status && (
-          <span className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide uppercase ${
-            status.isOpen ? 'bg-green-100 text-green-700' : 'bg-warm text-faint'
-          }`}>
+          <span
+            className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide uppercase ${
+              status.isOpen ? 'bg-green-100 text-green-700' : 'bg-warm text-faint'
+            }`}
+          >
             <span className={`h-1.5 w-1.5 rounded-full ${status.isOpen ? 'bg-green-500' : 'bg-faint'}`} />
             {status.isOpen ? 'Aberto' : 'Fechado'}
           </span>
@@ -51,8 +53,12 @@ export function BusinessHoursCard({ businessHours, timezone = 'America/Sao_Paulo
         {groups.map(g => (
           <div key={g.label} className="flex items-start justify-between gap-4 text-[13px]">
             <dt className="shrink-0 pt-px text-faint">{g.label}</dt>
-            <dd className={`tabular-nums flex flex-col items-end gap-0.5 text-right ${g.text === 'Fechado' ? 'text-faint' : 'text-ink'}`}>
-              {g.ranges.map((r, idx) => <span key={idx}>{r}</span>)}
+            <dd
+              className={`tabular-nums flex flex-col items-end gap-0.5 text-right ${g.text === 'Fechado' ? 'text-faint' : 'text-ink'}`}
+            >
+              {g.ranges.map((r, idx) => (
+                <span key={idx}>{r}</span>
+              ))}
             </dd>
           </div>
         ))}

@@ -1,14 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { clientIpFromHeaders, isPlausibleIp } from '@/lib/ip';
-export { isPlausibleIp };
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import type { DecodedIdToken } from 'firebase-admin/auth';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { z, type ZodType, type ZodError } from 'zod';
-import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staffMfa';
+
+import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { BodyTooLargeError, readBodyText } from '@/lib/body';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { clientIpFromHeaders, isPlausibleIp } from '@/lib/ip';
 import { plural } from '@/lib/plural';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staffMfa';
+
+export { isPlausibleIp };
 
 /** Extrai o IP real do cliente.
  *
@@ -33,18 +36,21 @@ export function getClientIp(req: NextRequest): string {
   return clientIpFromHeaders(req.headers);
 }
 
-interface SafeJsonOk<T = unknown> { ok: true; data: T }
-interface SafeJsonErr { ok: false; response: NextResponse }
+interface SafeJsonOk<T = unknown> {
+  ok: true;
+  data: T;
+}
+interface SafeJsonErr {
+  ok: false;
+  response: NextResponse;
+}
 type SafeJsonResult<T = unknown> = SafeJsonOk<T> | SafeJsonErr;
 
 /**
  * Lê e parseia o body JSON com limite de tamanho.
  * Retorna { ok: true, data } ou { ok: false, response } com 400/413.
  */
-export async function safeJson<T = unknown>(
-  req: NextRequest,
-  maxBytes = 8192
-): Promise<SafeJsonResult<T>> {
+export async function safeJson<T = unknown>(req: NextRequest, maxBytes = 8192): Promise<SafeJsonResult<T>> {
   let text: string;
   try {
     text = await readBodyText(req, maxBytes);
@@ -66,7 +72,10 @@ export async function safeJson<T = unknown>(
 
 /** Endereço de entrega, mesmo shape usado no checkout e no pedido salvo no Firestore. */
 export const addressSchema = z.object({
-  cep: z.string().trim().regex(/^\d{5}-?\d{3}$/, 'CEP inválido'),
+  cep: z
+    .string()
+    .trim()
+    .regex(/^\d{5}-?\d{3}$/, 'CEP inválido'),
   street: z.string().trim().min(1).max(150),
   number: z.string().trim().min(1).max(20),
   complement: z.string().trim().max(100).optional(),
@@ -75,8 +84,14 @@ export const addressSchema = z.object({
   state: z.string().trim().length(2),
 });
 
-interface ValidateBodyOk<T> { ok: true; data: T }
-interface ValidateBodyErr { ok: false; response: NextResponse }
+interface ValidateBodyOk<T> {
+  ok: true;
+  data: T;
+}
+interface ValidateBodyErr {
+  ok: false;
+  response: NextResponse;
+}
 
 function formatZodError(err: ZodError): string {
   const first = err.issues[0];
@@ -93,7 +108,7 @@ function formatZodError(err: ZodError): string {
 export async function validateBody<S extends ZodType>(
   req: NextRequest,
   schema: S,
-  maxBytes = 8192
+  maxBytes = 8192,
 ): Promise<ValidateBodyOk<z.output<S>> | ValidateBodyErr> {
   const raw = await safeJson<unknown>(req, maxBytes);
   if (!raw.ok) return raw;
@@ -120,10 +135,13 @@ export function extractBearer(req: NextRequest): { token: string } | { response:
 }
 
 /** Resposta 429 com Retry-After (nunca 0: "tente já" anularia o limite). */
-export function tooManyRequests(retryAfterMs: number, error = 'Muitas tentativas. Tente novamente em alguns minutos.'): NextResponse {
+export function tooManyRequests(
+  retryAfterMs: number,
+  error = 'Muitas tentativas. Tente novamente em alguns minutos.',
+): NextResponse {
   return NextResponse.json(
     { error },
-    { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) } }
+    { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) } },
   );
 }
 
@@ -132,7 +150,10 @@ export function tooManyRequests(retryAfterMs: number, error = 'Muitas tentativas
  * ("Muitas tentativas. Aguarde 12 minutos."). Para limites de vários minutos
  * nas telas de entrada, cadastro e senha.
  */
-export function tooManyWaitMinutes(key: string, message = (wait: string) => `Muitas tentativas. Aguarde ${wait}.`): NextResponse {
+export function tooManyWaitMinutes(
+  key: string,
+  message = (wait: string) => `Muitas tentativas. Aguarde ${wait}.`,
+): NextResponse {
   const ms = rateLimitRetryAfter(key);
   return tooManyRequests(ms, message(plural(Math.ceil(ms / 60_000), 'minuto', 'minutos')));
 }
@@ -142,23 +163,27 @@ export function tooManyWaitMinutes(key: string, message = (wait: string) => `Mui
  * pessoas da loja na mesma rede). Estourou: devolve o 429, senão null.
  */
 export async function limitPerMinute(
-  req: NextRequest, name: string, uid: string, n: number, error = 'Muitas tentativas. Aguarde um pouco.',
+  req: NextRequest,
+  name: string,
+  uid: string,
+  n: number,
+  error = 'Muitas tentativas. Aguarde um pouco.',
 ): Promise<NextResponse | null> {
   const key = `${name}:${uid}`;
-  if (await rateLimit(key, n, 60_000) && await rateLimit(`${name}-ip:${getClientIp(req)}`, 2 * n, 60_000)) return null;
+  if ((await rateLimit(key, n, 60_000)) && (await rateLimit(`${name}-ip:${getClientIp(req)}`, 2 * n, 60_000))) {
+    return null;
+  }
   return tooManyRequests(rateLimitRetryAfter(key), error);
 }
 
-type AuthResult =
-  | { ok: true; decoded: DecodedIdToken }
-  | { ok: false; response: NextResponse };
+type AuthResult = { ok: true; decoded: DecodedIdToken } | { ok: false; response: NextResponse };
 
 /** Verifica Bearer token e opcionalmente checa roles. checkRevoked=true por padrão. */
 const STAFF_ROLES = new Set(['seller', 'admin']);
 
 export async function verifyAuth(
   req: NextRequest,
-  options: { roles?: string[]; checkRevoked?: boolean; allowWithoutSecondFactor?: boolean } = {}
+  options: { roles?: string[]; checkRevoked?: boolean; allowWithoutSecondFactor?: boolean } = {},
 ): Promise<AuthResult> {
   const { roles, checkRevoked = true, allowWithoutSecondFactor = false } = options;
   const header = req.headers.get('authorization');
@@ -178,9 +203,19 @@ export async function verifyAuth(
       }
       // Equipe só com verificação em duas etapas nesta sessão (app
       // autenticador ou passkey, ver lib/staffMfa.ts e PainelGuard).
-      if (STAFF_ROLES.has(role) && !allowWithoutSecondFactor && !hasSecondFactor(decoded)
-        && !(usedFirebaseSecondFactor(decoded) && await reviewTotp(req, decoded))) {
-        return { ok: false, response: NextResponse.json({ error: 'Verificação em duas etapas obrigatória para a equipe.', code: 'mfa_required' }, { status: 403 }) };
+      if (
+        STAFF_ROLES.has(role) &&
+        !allowWithoutSecondFactor &&
+        !hasSecondFactor(decoded) &&
+        !(usedFirebaseSecondFactor(decoded) && (await reviewTotp(req, decoded)))
+      ) {
+        return {
+          ok: false,
+          response: NextResponse.json(
+            { error: 'Verificação em duas etapas obrigatória para a equipe.', code: 'mfa_required' },
+            { status: 403 },
+          ),
+        };
       }
     }
     return { ok: true, decoded };
@@ -195,8 +230,15 @@ export async function verifyAuth(
  * sob demanda: só este caso carrega o e-mail e as passkeys.
  */
 async function reviewTotp(req: NextRequest, decoded: DecodedIdToken): Promise<boolean> {
-  const [{ reviewSecondFactor }, { requestPlace }] = await Promise.all([import('@/lib/staffTotp'), import('@/lib/requestPlace')]);
-  return reviewSecondFactor(decoded, { ip: getClientIp(req), userAgent: req.headers.get('user-agent'), place: requestPlace(req.headers) });
+  const [{ reviewSecondFactor }, { requestPlace }] = await Promise.all([
+    import('@/lib/staffTotp'),
+    import('@/lib/requestPlace'),
+  ]);
+  return reviewSecondFactor(decoded, {
+    ip: getClientIp(req),
+    userAgent: req.headers.get('user-agent'),
+    place: requestPlace(req.headers),
+  });
 }
 
 /**
@@ -264,11 +306,7 @@ function isValidProductImageUrl(url: string): boolean {
   return productImagePath(url) !== null;
 }
 
-export const productImageUrlSchema = z
-  .string()
-  .url()
-  .max(500)
-  .refine(isValidProductImageUrl, 'URL de imagem inválida');
+export const productImageUrlSchema = z.string().url().max(500).refine(isValidProductImageUrl, 'URL de imagem inválida');
 
 // Limite generoso pra loja de lençóis/fronhas — ninguém legitimamente
 // compra 50+ unidades da mesma peça pelo site. Existe só como teto de
@@ -289,10 +327,7 @@ export const MAX_CART_ITEM_QUANTITY = 50;
  */
 export function isValidCartQuantity(quantity: unknown): quantity is number {
   return (
-    typeof quantity === 'number' &&
-    Number.isInteger(quantity) &&
-    quantity >= 1 &&
-    quantity <= MAX_CART_ITEM_QUANTITY
+    typeof quantity === 'number' && Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_CART_ITEM_QUANTITY
   );
 }
 
@@ -302,8 +337,15 @@ export const MAX_CART_LINES = 40;
 // Id que o Firestore aceita como documento (sem barra, sem "."/"..", sem
 // __reservado__). O SKU pode ter acento (tamanho_tecido), então não é só ASCII.
 function isDocId(v: unknown): v is string {
-  return typeof v === 'string' && v.length > 0 && v.length <= 200
-    && !v.includes('/') && v !== '.' && v !== '..' && !/^__.*__$/.test(v);
+  return (
+    typeof v === 'string' &&
+    v.length > 0 &&
+    v.length <= 200 &&
+    !v.includes('/') &&
+    v !== '.' &&
+    v !== '..' &&
+    !/^__.*__$/.test(v)
+  );
 }
 
 /**
@@ -312,10 +354,18 @@ function isDocId(v: unknown): v is string {
  * e no máximo MAX_CART_LINES linhas.
  */
 export function isValidCart(items: unknown): items is Array<{ sku: string; productId: string; quantity: number }> {
-  return Array.isArray(items) && items.length > 0 && items.length <= MAX_CART_LINES
-    && items.every(i => !!i && typeof i === 'object'
-      && isDocId((i as { sku?: unknown }).sku)
-      && isDocId((i as { productId?: unknown }).productId)
-      && isValidCartQuantity((i as { quantity?: unknown }).quantity)
-      && ((i as { swapSku?: unknown }).swapSku == null || isDocId((i as { swapSku?: unknown }).swapSku)));
+  return (
+    Array.isArray(items) &&
+    items.length > 0 &&
+    items.length <= MAX_CART_LINES &&
+    items.every(
+      i =>
+        !!i &&
+        typeof i === 'object' &&
+        isDocId((i as { sku?: unknown }).sku) &&
+        isDocId((i as { productId?: unknown }).productId) &&
+        isValidCartQuantity((i as { quantity?: unknown }).quantity) &&
+        ((i as { swapSku?: unknown }).swapSku == null || isDocId((i as { swapSku?: unknown }).swapSku)),
+    )
+  );
 }

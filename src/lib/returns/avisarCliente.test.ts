@@ -8,17 +8,20 @@ const docRef = (path: string) => ({
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
     collection: (c: string) => ({ doc: (id: string) => docRef(`${c}/${id}`) }),
-    runTransaction: async (fn: (tx: unknown) => unknown) => fn({
-      get: (ref: { get: () => unknown }) => ref.get(),
-      update: () => {},
-    }),
+    runTransaction: async (fn: (tx: unknown) => unknown) =>
+      fn({
+        get: (ref: { get: () => unknown }) => ref.get(),
+        update: () => {},
+      }),
   },
 }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => 'del' } }));
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
 vi.mock('@/lib/settings', () => ({ getSettings: vi.fn() }));
 
-beforeAll(() => { process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64'); });
+beforeAll(() => {
+  process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
+});
 
 const { avisarCliente, avisoDoStatus, trocasSemConfirmacao } = await import('./avisarCliente');
 const { sendEmail } = await import('@/lib/email');
@@ -41,13 +44,18 @@ describe('trocasSemConfirmacao', () => {
   const min = (n: number) => new Date(agora - n * 60_000).toISOString();
 
   it('pega só quem passou de 10 min sem o e-mail, até 3 dias', () => {
-    expect(trocasSemConfirmacao([
-      { id: 'nova', createdAt: min(5) },
-      { id: 'falhou', createdAt: min(30) },
-      { id: 'avisada', createdAt: min(30), avisos: { recebida: min(29) } },
-      { id: 'antiga', createdAt: min(5 * 24 * 60) },
-      { id: 'sem-data' },
-    ], agora)).toEqual(['falhou']);
+    expect(
+      trocasSemConfirmacao(
+        [
+          { id: 'nova', createdAt: min(5) },
+          { id: 'falhou', createdAt: min(30) },
+          { id: 'avisada', createdAt: min(30), avisos: { recebida: min(29) } },
+          { id: 'antiga', createdAt: min(5 * 24 * 60) },
+          { id: 'sem-data' },
+        ],
+        agora,
+      ),
+    ).toEqual(['falhou']);
   });
 });
 

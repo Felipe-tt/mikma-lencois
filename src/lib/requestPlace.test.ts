@@ -1,14 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { headerText, requestCountry, requestPlace } from './requestPlace';
 
 const edge = (h: Record<string, string>) => new Headers({ 'x-mikma-edge': 'segredo', ...h });
 
 describe('de onde veio o acesso (e-mail de segurança)', () => {
-  afterEach(() => { vi.unstubAllEnvs(); });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
   it('cidade, estado e país, com o nome do país em português', () => {
     vi.stubEnv('EDGE_SHARED_SECRET', 'segredo');
-    expect(requestPlace(edge({ 'cf-ipcity': 'Blumenau', 'cf-region-code': 'SC', 'cf-ipcountry': 'BR' }))).toBe('Blumenau, SC, Brasil');
+    expect(requestPlace(edge({ 'cf-ipcity': 'Blumenau', 'cf-region-code': 'SC', 'cf-ipcountry': 'BR' }))).toBe(
+      'Blumenau, SC, Brasil',
+    );
     expect(requestPlace(edge({ 'cf-ipcountry': 'PT' }))).toBe('Portugal');
     expect(requestPlace(edge({ 'cf-ipcountry': 'T1' }))).toBe('rede Tor');
     expect(requestPlace(edge({ 'cf-ipcountry': 'XX' }))).toBeNull();
@@ -36,7 +41,9 @@ describe('de onde veio o acesso (e-mail de segurança)', () => {
 });
 
 describe('país do acesso (trava de lugar novo no login)', () => {
-  afterEach(() => { vi.unstubAllEnvs(); });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
   it('código do país, só com a prova da Cloudflare', () => {
     vi.stubEnv('EDGE_SHARED_SECRET', 'segredo');

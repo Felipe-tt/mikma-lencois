@@ -45,11 +45,10 @@ function unlockScroll() {
 }
 
 function focusables(panel: HTMLElement) {
-  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE))
-    .filter(el => el.getClientRects().length > 0);
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(el => el.getClientRects().length > 0);
 }
 
-type BehaviorOptions = {
+interface BehaviorOptions {
   /** Overlay aberto (trava scroll, escuta teclado, prende foco). */
   active: boolean;
   onClose: () => void;
@@ -58,11 +57,15 @@ type BehaviorOptions = {
   initialFocusRef?: RefObject<HTMLElement | null>;
   /** false: Esc não fecha (ex.: alert sem botão de cancelar). */
   dismissible?: boolean;
-};
+}
 
 /** Trava de scroll, Esc e foco, sem cuidar de montar/desmontar. */
 export function useOverlayBehavior({
-  active, onClose, panelRef, initialFocusRef, dismissible = true,
+  active,
+  onClose,
+  panelRef,
+  initialFocusRef,
+  dismissible = true,
 }: BehaviorOptions) {
   const onCloseRef = useRef(onClose);
   const dismissibleRef = useRef(dismissible);
@@ -90,9 +93,7 @@ export function useOverlayBehavior({
         return;
       }
       if (panel.contains(document.activeElement)) return;
-      const target = initialFocusRef?.current
-        ?? panel.querySelector<HTMLElement>('[autofocus]')
-        ?? panel;
+      const target = initialFocusRef?.current ?? panel.querySelector<HTMLElement>('[autofocus]') ?? panel;
       target.focus({ preventScroll: true });
     };
     raf = requestAnimationFrame(focusInitial);
@@ -109,14 +110,20 @@ export function useOverlayBehavior({
       const panel = panelRef.current;
       if (!panel) return;
       const items = focusables(panel);
-      if (items.length === 0) { e.preventDefault(); panel.focus(); return; }
+      if (items.length === 0) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
       const first = items[0];
       const last = items[items.length - 1];
       const current = document.activeElement;
       if (e.shiftKey && (current === first || current === panel || !panel.contains(current))) {
-        e.preventDefault(); last.focus();
+        e.preventDefault();
+        last.focus();
       } else if (!e.shiftKey && (current === last || !panel.contains(current))) {
-        e.preventDefault(); first.focus();
+        e.preventDefault();
+        first.focus();
       }
     }
 
@@ -155,11 +162,17 @@ export function useOverlay({ open, ...rest }: OverlayOptions) {
       const outer = requestAnimationFrame(() => {
         inner = requestAnimationFrame(() => setState('open'));
       });
-      return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
+      return () => {
+        cancelAnimationFrame(outer);
+        cancelAnimationFrame(inner);
+      };
     }
     // Fechado já devolve 'closed' (ver retorno); o estado interno volta
     // junto com a desmontagem, pronto pra animar a próxima abertura.
-    const t = setTimeout(() => { setMounted(false); setState('closed'); }, OVERLAY_EXIT_MS);
+    const t = setTimeout(() => {
+      setMounted(false);
+      setState('closed');
+    }, OVERLAY_EXIT_MS);
     return () => clearTimeout(t);
   }, [open]);
 

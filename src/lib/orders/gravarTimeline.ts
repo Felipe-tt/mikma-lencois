@@ -7,17 +7,24 @@
  *   tx.update(orderRef, { status, ...timelineNoPedido(tx, orderRef, evento) })
  */
 import { FieldValue, type DocumentReference, type SetOptions } from 'firebase-admin/firestore';
+
 import { adminDb } from '@/lib/firebase/admin';
 import { custosRef } from '@/lib/orders/custosInternos';
 import { separarTimeline, type EventoTimeline } from '@/lib/orders/timelineInterna';
 
-interface Gravador { set(ref: DocumentReference, data: Record<string, unknown>, opts: SetOptions): unknown }
+interface Gravador {
+  set(ref: DocumentReference, data: Record<string, unknown>, opts: SetOptions): unknown;
+}
 
 /**
  * Grava a parte da equipe com `w` e devolve o campo timeline do pedido
  * (vazio quando o evento é só de operação).
  */
-export function timelineNoPedido(w: Gravador, orderRef: DocumentReference, ...eventos: EventoTimeline[]): { timeline?: FieldValue } {
+export function timelineNoPedido(
+  w: Gravador,
+  orderRef: DocumentReference,
+  ...eventos: EventoTimeline[]
+): { timeline?: FieldValue } {
   const { pedido, interno } = separarTimeline(eventos);
   if (interno.length) w.set(custosRef(orderRef), { timeline: FieldValue.arrayUnion(...interno) }, { merge: true });
   return pedido.length ? { timeline: FieldValue.arrayUnion(...pedido) } : {};

@@ -1,14 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { WithPathname } from '@/components/ui/Pathname';
 import Link from 'next/link';
-import {
-  HAS_OPTIONAL_COOKIES,
-  OPEN_PREFERENCES_EVENT,
-  setConsent,
-  useCookieConsent,
-} from '@/lib/cookie-consent';
+import { useEffect, useRef, useState } from 'react';
+
+import { WithPathname } from '@/components/ui/Pathname';
+import { HAS_OPTIONAL_COOKIES, OPEN_PREFERENCES_EVENT, setConsent, useCookieConsent } from '@/lib/cookie-consent';
 
 const SHOW_DELAY_MS = 1500;
 const EXIT_MS = 250;
@@ -49,7 +45,10 @@ function CookieBannerView({ pathname }: { pathname: string }) {
   const currentRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const open = () => {
-      opener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+      opener.current =
+        document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+          ? document.activeElement
+          : null;
       setReopened(true);
     };
     window.addEventListener(OPEN_PREFERENCES_EVENT, open);
@@ -57,8 +56,7 @@ function CookieBannerView({ pathname }: { pathname: string }) {
   }, []);
 
   const suppressed = HIDDEN_ON.some(p => pathname?.startsWith(p));
-  const wantOpen =
-    HAS_OPTIONAL_COOKIES && (reopened || (status === 'unset' && ready && !suppressed));
+  const wantOpen = HAS_OPTIONAL_COOKIES && (reopened || (status === 'unset' && ready && !suppressed));
 
   // Monta invisível e liga no próximo frame, pra a transição de entrada acontecer.
   useEffect(() => {
@@ -112,7 +110,8 @@ function CookieBannerView({ pathname }: { pathname: string }) {
             aria-hidden
             className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-clay/15 text-clay ring-1 ring-clay/25"
           >
-            <svg aria-hidden="true"
+            <svg
+              aria-hidden="true"
               width="20"
               height="20"
               viewBox="0 0 24 24"
@@ -134,8 +133,8 @@ function CookieBannerView({ pathname }: { pathname: string }) {
           <div className="min-w-0">
             <p className="font-display text-[18px] leading-snug text-ink">Sua privacidade</p>
             <p className="mt-1 text-[13px] leading-relaxed text-ink/70">
-              Usamos cookies de análise para entender como o site é usado e melhorá-lo. Eles só são
-              ativados se você aceitar.{' '}
+              Usamos cookies de análise para entender como o site é usado e melhorá-lo. Eles só são ativados se você
+              aceitar.{' '}
               <Link
                 href="/politica-de-cookies"
                 className="font-medium text-ink underline decoration-ink/30 underline-offset-[3px] transition-colors hover:text-clay hover:decoration-clay"
@@ -181,7 +180,17 @@ function ChoiceLabel({ on, children }: { on: boolean; children: React.ReactNode 
   return (
     <span className="inline-flex items-center justify-center gap-1.5">
       {on && (
-        <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          aria-hidden="true"
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <polyline points="20 6 9 17 4 12" />
         </svg>
       )}

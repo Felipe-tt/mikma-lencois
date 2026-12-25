@@ -1,7 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
+
 import { prepare } from './helpers';
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 const shots = process.env.E2E_SHOTS;
 // Bloco do tamanho (seletor + medidas), só o que está visível: a transição
@@ -29,7 +32,6 @@ test('a compra mostra o que vem no pacote do tamanho escolhido', async ({ page }
   await expect(fronha.getByText('2 Fronhas')).toBeVisible();
   await expect(fronha.getByText(/lençol/i)).toHaveCount(0);
   if (shots) await fronha.locator('..').screenshot({ path: `${shots}/compra-fronha.png` });
-
 });
 
 test('produto de um tamanho só mostra o tamanho como texto, sem botão de escolha', async ({ page }) => {
@@ -45,6 +47,8 @@ test('produto de um tamanho só mostra o tamanho como texto, sem botão de escol
     await page.goto('/produtos/p3');
     await page.screenshot({ path: `${shots}/compra-desktop.png` });
     await page.evaluate(() => document.documentElement.classList.add('dark'));
-    await sizeBlock(page).locator('..').screenshot({ path: `${shots}/compra-escuro.png` });
+    await sizeBlock(page)
+      .locator('..')
+      .screenshot({ path: `${shots}/compra-escuro.png` });
   }
 });

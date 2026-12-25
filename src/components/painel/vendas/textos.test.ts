@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { diaPorExtenso, fraseDeComparacao, haQuantoTempo, nomeDoPeriodo, pedidosEValor, tituloDoPeriodo } from './textos';
+
 import type { Fatia } from '@/lib/orders/vendasPeriodo';
+
+import {
+  diaPorExtenso,
+  fraseDeComparacao,
+  haQuantoTempo,
+  nomeDoPeriodo,
+  pedidosEValor,
+  tituloDoPeriodo,
+} from './textos';
 
 // Ignora o separador de milhar/espaço do Intl: só os números importam aqui.
 const limpo = (s: string | null) => s?.replace(/\s/g, ' ') ?? null;
@@ -15,16 +24,21 @@ const base = { periodo: '2026-12', ehAtual: true, hoje: '2026-12-25', anterior: 
 
 describe('fraseDeComparacao', () => {
   it('mês de hoje que já passou o anterior inteiro', () => {
-    expect(limpo(fraseDeComparacao({ ...base, total: 90000 }))).toBe('Já passou novembro inteiro, que fechou em R$ 800,00.');
+    expect(limpo(fraseDeComparacao({ ...base, total: 90000 }))).toBe(
+      'Já passou novembro inteiro, que fechou em R$ 800,00.',
+    );
   });
 
   it('mês de hoje abaixo: até onde o anterior tinha chegado nesta altura', () => {
-    expect(limpo(fraseDeComparacao({ ...base, total: 10000 })))
-      .toBe('Em novembro, até o dia 25, tinham sido R$ 300,00. Novembro inteiro fechou em R$ 800,00.');
+    expect(limpo(fraseDeComparacao({ ...base, total: 10000 }))).toBe(
+      'Em novembro, até o dia 25, tinham sido R$ 300,00. Novembro inteiro fechou em R$ 800,00.',
+    );
   });
 
   it('sem venda ainda no anterior nesta altura: só o total dele', () => {
-    expect(limpo(fraseDeComparacao({ ...base, hoje: '2026-12-05', total: 0 }))).toBe('Novembro inteiro fechou em R$ 800,00.');
+    expect(limpo(fraseDeComparacao({ ...base, hoje: '2026-12-05', total: 0 }))).toBe(
+      'Novembro inteiro fechou em R$ 800,00.',
+    );
   });
 
   it('mês passado: diferença em reais', () => {
@@ -36,15 +50,21 @@ describe('fraseDeComparacao', () => {
 
   it('anterior sem venda: mesmo mês do ano passado, se houver', () => {
     const vazio = novembro.map(f => ({ ...f, revenue: 0, orders: 0 }));
-    expect(limpo(fraseDeComparacao({ ...base, anterior: vazio, total: 0, anoPassado: { revenue: 90000, orders: 5 } })))
-      .toBe('Em dezembro de 2025 foram R$ 900,00 em 5 pedidos.');
+    expect(
+      limpo(fraseDeComparacao({ ...base, anterior: vazio, total: 0, anoPassado: { revenue: 90000, orders: 5 } })),
+    ).toBe('Em dezembro de 2025 foram R$ 900,00 em 5 pedidos.');
     expect(fraseDeComparacao({ ...base, anterior: vazio, total: 0, anoPassado: { revenue: 0, orders: 0 } })).toBeNull();
   });
 
   it('ano de hoje compara com o ano anterior até o mesmo mês', () => {
-    const anoPassado: Fatia[] = Array.from({ length: 12 }, (_, i) => ({ chave: `2025-${String(i + 1).padStart(2, '0')}`, revenue: 10000, orders: 1 }));
-    expect(limpo(fraseDeComparacao({ ...base, periodo: '2026', hoje: '2026-03-10', anterior: anoPassado, total: 5000 })))
-      .toBe('Em 2025, até março, tinham sido R$ 300,00. 2025 inteiro fechou em R$ 1.200,00.');
+    const anoPassado: Fatia[] = Array.from({ length: 12 }, (_, i) => ({
+      chave: `2025-${String(i + 1).padStart(2, '0')}`,
+      revenue: 10000,
+      orders: 1,
+    }));
+    expect(
+      limpo(fraseDeComparacao({ ...base, periodo: '2026', hoje: '2026-03-10', anterior: anoPassado, total: 5000 })),
+    ).toBe('Em 2025, até março, tinham sido R$ 300,00. 2025 inteiro fechou em R$ 1.200,00.');
   });
 });
 

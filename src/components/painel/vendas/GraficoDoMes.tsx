@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { formatCurrency } from '@/lib/utils/format';
+
 import { acumulado, type Fatia } from '@/lib/orders/vendasPeriodo';
+import { formatCurrency } from '@/lib/utils/format';
+
 import { topoDaEscala, reaisCurto } from './grafico';
 import { diaPorExtenso, maiuscula, pedidosEValor } from './textos';
 
-type Props = {
+interface Props {
   fatias: Fatia[];
   anterior: Fatia[];
   nomeAtual: string;
@@ -14,7 +16,7 @@ type Props = {
   ultimo: number;
   /** Índice de hoje, para marcar no eixo; null em mês fechado. */
   hoje: number | null;
-};
+}
 
 const ALTURA = 220;
 const TOPO = 28;
@@ -76,8 +78,13 @@ export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo
 
   const textoDoDia = (i: number) => {
     const f = fatias[i];
-    const partes = [`${maiuscula(diaPorExtenso(f.chave))}: ${pedidosEValor(f.orders, f.revenue)}.`, `No mês até aqui: ${formatCurrency(soma[i])}.`];
-    if (temAnterior && i < somaAnterior.length) partes.push(`${maiuscula(nomeAnterior)} até o dia ${i + 1}: ${formatCurrency(somaAnterior[i])}.`);
+    const partes = [
+      `${maiuscula(diaPorExtenso(f.chave))}: ${pedidosEValor(f.orders, f.revenue)}.`,
+      `No mês até aqui: ${formatCurrency(soma[i])}.`,
+    ];
+    if (temAnterior && i < somaAnterior.length) {
+      partes.push(`${maiuscula(nomeAnterior)} até o dia ${i + 1}: ${formatCurrency(somaAnterior[i])}.`);
+    }
     return partes.join(' ');
   };
   const diasComVenda = fatias.slice(0, ultimo + 1).filter(f => f.revenue > 0);
@@ -104,46 +111,98 @@ export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo
       >
         {largura > 0 && (
           <svg width={largura} height={ALTURA} aria-hidden="true" className="block overflow-visible">
-            {!vazio && [topo, topo / 2].map(v => (
-              <g key={v}>
-                <line x1={0} x2={largura} y1={y(v)} y2={y(v)} className="stroke-mist" strokeWidth={1} />
-                <text x={0} y={y(v) - 6} className="fill-faint text-[12px]">{reaisCurto(v)}</text>
-              </g>
-            ))}
+            {!vazio &&
+              [topo, topo / 2].map(v => (
+                <g key={v}>
+                  <line x1={0} x2={largura} y1={y(v)} y2={y(v)} className="stroke-mist" strokeWidth={1} />
+                  <text x={0} y={y(v) - 6} className="fill-faint text-[12px]">
+                    {reaisCurto(v)}
+                  </text>
+                </g>
+              ))}
             <line x1={0} x2={largura} y1={y(0)} y2={y(0)} className="stroke-mist-d" strokeWidth={1} />
 
             {temAnterior && (
-              <path d={linha(somaAnterior)} fill="none" className="stroke-faint/55" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+              <path
+                d={linha(somaAnterior)}
+                fill="none"
+                className="stroke-faint/55"
+                strokeWidth={1.5}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
             )}
             {total > 0 && (
               <>
                 <path d={area} className="fill-clay/10" />
-                <path d={linha(soma)} fill="none" className="stroke-clay" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                <path
+                  d={linha(soma)}
+                  fill="none"
+                  className="stroke-clay"
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
               </>
             )}
-            {fatias.slice(0, ultimo + 1).map((f, i) => f.revenue > 0 && (
-              <circle key={f.chave} cx={x(i)} cy={y(soma[i])} r={4} className="fill-clay stroke-paper" strokeWidth={2} />
-            ))}
+            {fatias
+              .slice(0, ultimo + 1)
+              .map(
+                (f, i) =>
+                  f.revenue > 0 && (
+                    <circle
+                      key={f.chave}
+                      cx={x(i)}
+                      cy={y(soma[i])}
+                      r={4}
+                      className="fill-clay stroke-paper"
+                      strokeWidth={2}
+                    />
+                  ),
+              )}
 
             {hoje !== null && (
               <line x1={x(hoje)} x2={x(hoje)} y1={y(0)} y2={y(0) + 5} className="stroke-clay" strokeWidth={1.5} />
             )}
             {marcas.map(i => (
-              <text key={i} x={x(i)} y={ALTURA - 6} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'} className="fill-faint text-[12px]">{i + 1}</text>
+              <text
+                key={i}
+                x={x(i)}
+                y={ALTURA - 6}
+                textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}
+                className="fill-faint text-[12px]"
+              >
+                {i + 1}
+              </text>
             ))}
             {hoje !== null && (
-              <text x={x(hoje)} y={ALTURA - 6} textAnchor={hoje > n - 3 ? 'end' : 'middle'} className="fill-clay text-[12px] font-semibold">hoje</text>
+              <text
+                x={x(hoje)}
+                y={ALTURA - 6}
+                textAnchor={hoje > n - 3 ? 'end' : 'middle'}
+                className="fill-clay text-[12px] font-semibold"
+              >
+                hoje
+              </text>
             )}
 
             {vazio && (
-              <text x={largura / 2} y={y(topo / 4)} textAnchor="middle" className="fill-faint text-[14px]">Cada venda faz a linha subir.</text>
+              <text x={largura / 2} y={y(topo / 4)} textAnchor="middle" className="fill-faint text-[14px]">
+                Cada venda faz a linha subir.
+              </text>
             )}
 
             {foco !== null && (
               <g>
                 <line x1={x(foco)} x2={x(foco)} y1={TOPO - 8} y2={y(0)} className="stroke-ink/25" strokeWidth={1} />
                 {temAnterior && foco < somaAnterior.length && (
-                  <circle cx={x(foco)} cy={y(somaAnterior[foco])} r={4} className="fill-faint stroke-paper" strokeWidth={2} />
+                  <circle
+                    cx={x(foco)}
+                    cy={y(somaAnterior[foco])}
+                    r={4}
+                    className="fill-faint stroke-paper"
+                    strokeWidth={2}
+                  />
                 )}
                 <circle cx={x(foco)} cy={y(soma[foco])} r={5} className="fill-clay stroke-paper" strokeWidth={2} />
               </g>
@@ -169,16 +228,28 @@ export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo
         )}
       </div>
 
-      <Legenda itens={[{ nome: nomeAtual, classe: 'bg-clay' }, ...(temAnterior ? [{ nome: nomeAnterior, classe: 'bg-faint/55' }] : [])]} />
+      <Legenda
+        itens={[
+          { nome: nomeAtual, classe: 'bg-clay' },
+          ...(temAnterior ? [{ nome: nomeAnterior, classe: 'bg-faint/55' }] : []),
+        ]}
+      />
 
       <table className="sr-only">
         <caption>Dias de {nomeAtual} com venda</caption>
         <tbody>
           {diasComVenda.length === 0 ? (
-            <tr><td>Nenhum dia com venda.</td></tr>
-          ) : diasComVenda.map(f => (
-            <tr key={f.chave}><th scope="row">{diaPorExtenso(f.chave)}</th><td>{pedidosEValor(f.orders, f.revenue)}</td></tr>
-          ))}
+            <tr>
+              <td>Nenhum dia com venda.</td>
+            </tr>
+          ) : (
+            diasComVenda.map(f => (
+              <tr key={f.chave}>
+                <th scope="row">{diaPorExtenso(f.chave)}</th>
+                <td>{pedidosEValor(f.orders, f.revenue)}</td>
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>
@@ -200,13 +271,16 @@ export function Dica({ x, largura, children }: { x: number; largura: number; chi
 }
 
 /** Legenda: o traço com a cor de cada linha e o nome ao lado. */
-export function Legenda({ itens }: { itens: { nome: string; classe: string; barra?: boolean }[] }) {
+export function Legenda({ itens }: { itens: Array<{ nome: string; classe: string; barra?: boolean }> }) {
   if (itens.length < 2) return null;
   return (
     <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[14px] text-mid sm:text-[13px]">
       {itens.map(i => (
         <li key={i.nome} className="flex items-center gap-2">
-          <span aria-hidden="true" className={`${i.barra ? 'h-3 w-2.5 rounded-sm' : 'h-0.5 w-4 rounded-full'} ${i.classe}`} />
+          <span
+            aria-hidden="true"
+            className={`${i.barra ? 'h-3 w-2.5 rounded-sm' : 'h-0.5 w-4 rounded-full'} ${i.classe}`}
+          />
           {maiuscula(i.nome)}
         </li>
       ))}

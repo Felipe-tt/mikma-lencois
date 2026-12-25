@@ -9,13 +9,23 @@ import { diaBr } from '@/lib/utils/format';
  */
 export type Periodo = string;
 
-export type Fatia = { chave: string; revenue: number; orders: number };
+export interface Fatia {
+  chave: string;
+  revenue: number;
+  orders: number;
+}
 
-export type PecaMaisVendida = { productId: string; name: string; image?: string; qty: number; revenue: number };
+export interface PecaMaisVendida {
+  productId: string;
+  name: string;
+  image?: string;
+  qty: number;
+  revenue: number;
+}
 
 type PedidoComItens = PedidoRelatorio & {
   createdAt?: unknown;
-  items: { productId: string; productName: string; unitPrice: number; quantity: number; image?: string }[];
+  items: Array<{ productId: string; productName: string; unitPrice: number; quantity: number; image?: string }>;
 };
 
 export const ehAno = (p: Periodo) => p.length === 4;
@@ -38,7 +48,8 @@ export function deslocarPeriodo(p: Periodo, n: number): Periodo {
 }
 
 /** O mesmo mês do ano anterior; para um ano, o ano anterior. */
-export const mesmoPeriodoAnoPassado = (p: Periodo): Periodo => (ehAno(p) ? deslocarPeriodo(p, -1) : deslocarPeriodo(p, -12));
+export const mesmoPeriodoAnoPassado = (p: Periodo): Periodo =>
+  ehAno(p) ? deslocarPeriodo(p, -1) : deslocarPeriodo(p, -12);
 
 const inicioIso = (p: Periodo) => new Date(`${ehAno(p) ? `${p}-01` : p}-01T00:00:00-03:00`).toISOString();
 
@@ -94,7 +105,13 @@ export function pecaMaisVendida(pedidos: PedidoComItens[]): PecaMaisVendida | nu
   const pecas = new Map<string, PecaMaisVendida>();
   for (const o of pedidos.filter(ehVenda)) {
     for (const i of o.items) {
-      const p = pecas.get(i.productId) ?? { productId: i.productId, name: i.productName, image: i.image, qty: 0, revenue: 0 };
+      const p = pecas.get(i.productId) ?? {
+        productId: i.productId,
+        name: i.productName,
+        image: i.image,
+        qty: 0,
+        revenue: 0,
+      };
       p.qty += i.quantity;
       p.revenue += i.unitPrice * i.quantity;
       p.image ??= i.image;

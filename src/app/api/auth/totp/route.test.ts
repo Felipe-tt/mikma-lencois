@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TOKENS, adminAuth, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -8,8 +10,6 @@ vi.mock('@/lib/passkeys', () => ({ listPasskeys: async () => passkeys, deviceLab
 vi.mock('@/lib/adminEmails', () => ({ adminEmails: async () => ['dona@example.com'] }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email', () => ({ sendEmail }));
-
-import { TOKENS, adminAuth, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 const { verifyAuth } = await import('@/lib/security');
 const { clearTotpCache } = await import('@/lib/staffTotp');
@@ -17,22 +17,42 @@ const { clearTotpCache } = await import('@/lib/staffTotp');
 const BEFORE = '2026-11-01T10:00:00Z';
 const AFTER = '2027-01-05T10:00:00Z';
 
-interface Fake { claims: Record<string, unknown>; factors: Array<{ uid: string; factorId: string; enrollmentTime: string }> }
+interface Fake {
+  claims: Record<string, unknown>;
+  factors: Array<{ uid: string; factorId: string; enrollmentTime: string }>;
+}
 let user: Fake;
 const auth = adminAuth as typeof adminAuth & { setCustomUserClaims: ReturnType<typeof vi.fn> };
-auth.setCustomUserClaims = vi.fn(async (_uid: string, claims: Record<string, unknown>) => { user.claims = claims; });
-auth.getUser.mockImplementation(async (uid: string) => ({
-  uid, email: `${uid}@example.com`, customClaims: user.claims, multiFactor: { enrolledFactors: user.factors },
-}) as never);
+auth.setCustomUserClaims = vi.fn(async (_uid: string, claims: Record<string, unknown>) => {
+  user.claims = claims;
+});
+auth.getUser.mockImplementation(
+  async (uid: string) =>
+    ({
+      uid,
+      email: `${uid}@example.com`,
+      customClaims: user.claims,
+      multiFactor: { enrolledFactors: user.factors },
+    }) as never,
+);
 
 /** Token de senha + TOTP do fator `id` (o claim mfaOk é o que o token trouxe). */
 function totpToken(name: string, id: string, mfaOk?: string[]) {
   TOKENS[name] = {
-    uid: 'v1', role: 'seller', email: 'v1@example.com', ...(mfaOk ? { mfaOk } : {}),
+    uid: 'v1',
+    role: 'seller',
+    email: 'v1@example.com',
+    ...(mfaOk ? { mfaOk } : {}),
     firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: id },
   };
 }
-TOKENS['v1-passkey'] = { uid: 'v1', role: 'seller', email: 'v1@example.com', passkey: true, firebase: { sign_in_provider: 'custom' } };
+TOKENS['v1-passkey'] = {
+  uid: 'v1',
+  role: 'seller',
+  email: 'v1@example.com',
+  passkey: true,
+  firebase: { sign_in_provider: 'custom' },
+};
 TOKENS['v1-senha'] = { uid: 'v1', role: 'seller', email: 'v1@example.com', firebase: { sign_in_provider: 'password' } };
 
 const post = (token: string, body: unknown) => POST(apiReq('/api/auth/totp', { token, body }));
@@ -51,7 +71,9 @@ describe('app autenticador aprovado da equipe', () => {
     user = { claims: { role: 'seller' }, factors: [] };
   });
 
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('TOTP cadastrado pelo SDK por quem tem só a senha (conta com passkey) não vale e gera alerta uma vez', async () => {
     passkeys = [{ id: 'pk1' }];
@@ -112,7 +134,9 @@ describe('app autenticador aprovado da equipe', () => {
     expect((await post('pos-enroll', { step: 'approve', factorId: 'novo' })).status).toBe(403);
 
     seed('staffMfa/v1', { intentAt: Date.now() });
-    user.factors = [{ uid: 'velho', factorId: 'totp', enrollmentTime: new Date(Date.now() - 10 * 60_000).toISOString() }];
+    user.factors = [
+      { uid: 'velho', factorId: 'totp', enrollmentTime: new Date(Date.now() - 10 * 60_000).toISOString() },
+    ];
     totpToken('velho', 'velho');
     expect((await post('velho', { step: 'approve', factorId: 'velho' })).status).toBe(403);
   });

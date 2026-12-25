@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
+
 import { test, expect, devices, type Page } from '@playwright/test';
-import { prepare, staffLogin } from './helpers';
+
 import { db, forgetPasskeys } from './db';
+import { prepare, staffLogin } from './helpers';
 
 /**
  * Acessibilidade (axe, WCAG 2.1 A/AA e boas práticas) e erros nas páginas
@@ -12,22 +14,56 @@ import { db, forgetPasskeys } from './db';
  * mostra menus e colunas que o celular esconde.
  */
 const AXE = readFileSync(`${process.cwd()}/node_modules/axe-core/axe.min.js`, 'utf8');
-const PAGES = ['/', '/produtos', '/produtos/p1', '/produtos/p3', '/carrinho', '/checkout', '/sobre', '/privacidade', '/termos', '/trocas-e-devolucoes', '/guia-de-tamanhos', '/entrar', '/cadastro', '/politica-de-cookies',
+const PAGES = [
+  '/',
+  '/produtos',
+  '/produtos/p1',
+  '/produtos/p3',
+  '/carrinho',
+  '/checkout',
+  '/sobre',
+  '/privacidade',
+  '/termos',
+  '/trocas-e-devolucoes',
+  '/guia-de-tamanhos',
+  '/entrar',
+  '/cadastro',
+  '/politica-de-cookies',
   // Página do link do e-mail de confirmação de login (pergunta "Foi você?").
-  `/confirmar-login?email=alguem%40e2e.mikma&token=${'t'.repeat(43)}`];
+  `/confirmar-login?email=alguem%40e2e.mikma&token=${'t'.repeat(43)}`,
+];
 
 /** Pedido só deste arquivo (apagado no fim), para abrir o detalhe no painel. */
 const PEDIDO = 'e2e-acessibilidade';
-const PAINEL = ['/painel', '/painel/pedidos', `/painel/pedidos/${PEDIDO}`, '/painel/produtos', '/painel/produtos/p1', '/painel/produtos/novo',
-  '/painel/estoque', '/painel/estoque/pecas', '/painel/estoque/historico', '/painel/cupons', '/painel/trocas', '/painel/mensagens',
-  '/painel/relatorios', '/painel/configuracoes', '/painel/avaliacoes', '/painel/manutencao', '/painel/seguranca'];
+const PAINEL = [
+  '/painel',
+  '/painel/pedidos',
+  `/painel/pedidos/${PEDIDO}`,
+  '/painel/produtos',
+  '/painel/produtos/p1',
+  '/painel/produtos/novo',
+  '/painel/estoque',
+  '/painel/estoque/pecas',
+  '/painel/estoque/historico',
+  '/painel/cupons',
+  '/painel/trocas',
+  '/painel/mensagens',
+  '/painel/relatorios',
+  '/painel/configuracoes',
+  '/painel/avaliacoes',
+  '/painel/manutencao',
+  '/painel/seguranca',
+];
 
 type Tema = 'claro' | 'escuro';
 const COMPUTADOR = {
-  viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1,
+  viewport: { width: 1280, height: 800 },
+  isMobile: false,
+  hasTouch: false,
+  deviceScaleFactor: 1,
   userAgent: devices['Desktop Chrome'].userAgent,
 };
-const VARIACOES: { nome: string; tema: Tema; tela?: typeof COMPUTADOR }[] = [
+const VARIACOES: Array<{ nome: string; tema: Tema; tela?: typeof COMPUTADOR }> = [
   { nome: 'celular, tema claro', tema: 'claro' },
   { nome: 'celular, tema escuro', tema: 'escuro' },
   { nome: 'computador, tema claro', tema: 'claro', tela: COMPUTADOR },
@@ -36,28 +72,61 @@ const VARIACOES: { nome: string; tema: Tema; tela?: typeof COMPUTADOR }[] = [
 test.beforeAll(async () => {
   const now = new Date().toISOString();
   const cliente = await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get();
-  await db().collection('orders').doc(PEDIDO).set({
-    userId: cliente.docs[0].id, customerName: 'Maria Souza', customerEmail: 'cliente@e2e.mikma',
-    status: 'paid', totalCents: 18990, createdAt: now, updatedAt: now,
-    items: [{ productId: 'p1', productName: 'Lençol Casal Malha Branco', sku: 'p1_v1', quantity: 1, unitPrice: 18990, image: '/hero-mikma.jpg',
-      variant: { id: 'v1', size: 'casal', fabric: 'Malha', color: '#F5F1EA', colorName: 'Branco' } }],
-    payment: { method: 'pix', txId: 'e2e-acessibilidade-tx', paidAt: now },
-    delivery: { carrier: 'correios_pac', priceCents: 0, estimatedDays: 5 },
-    address: { cep: '89010000', street: 'Rua XV de Novembro', number: '100', neighborhood: 'Centro', city: 'Blumenau', state: 'SC' },
-    timeline: [{ status: 'created', at: now }, { status: 'paid', at: now }],
-  });
+  await db()
+    .collection('orders')
+    .doc(PEDIDO)
+    .set({
+      userId: cliente.docs[0].id,
+      customerName: 'Maria Souza',
+      customerEmail: 'cliente@e2e.mikma',
+      status: 'paid',
+      totalCents: 18990,
+      createdAt: now,
+      updatedAt: now,
+      items: [
+        {
+          productId: 'p1',
+          productName: 'Lençol Casal Malha Branco',
+          sku: 'p1_v1',
+          quantity: 1,
+          unitPrice: 18990,
+          image: '/hero-mikma.jpg',
+          variant: { id: 'v1', size: 'casal', fabric: 'Malha', color: '#F5F1EA', colorName: 'Branco' },
+        },
+      ],
+      payment: { method: 'pix', txId: 'e2e-acessibilidade-tx', paidAt: now },
+      delivery: { carrier: 'correios_pac', priceCents: 0, estimatedDays: 5 },
+      address: {
+        cep: '89010000',
+        street: 'Rua XV de Novembro',
+        number: '100',
+        neighborhood: 'Centro',
+        city: 'Blumenau',
+        state: 'SC',
+      },
+      timeline: [
+        { status: 'created', at: now },
+        { status: 'paid', at: now },
+      ],
+    });
 });
 
-test.afterAll(async () => { await db().recursiveDelete(db().collection('orders').doc(PEDIDO)); });
+test.afterAll(async () => {
+  await db().recursiveDelete(db().collection('orders').doc(PEDIDO));
+});
 
 /** Visita cada página e devolve os problemas: violações do axe e erros. */
 async function check(page: Page, baseURL: string, paths: string[], wait: number, tema: Tema) {
   const problems: string[] = [];
   let current = '';
-  page.on('console', m => { if (m.type() === 'error') problems.push(`${current} [console] ${m.text().slice(0, 200)}`); });
+  page.on('console', m => {
+    if (m.type() === 'error') problems.push(`${current} [console] ${m.text().slice(0, 200)}`);
+  });
   page.on('pageerror', e => problems.push(`${current} [js] ${String(e).slice(0, 200)}`));
   page.on('response', r => {
-    if (r.status() >= 400 && r.url().startsWith(baseURL) && !r.url().includes('/api/app-check')) problems.push(`${current} [http ${r.status()}] ${r.url().replace(baseURL, '')}`);
+    if (r.status() >= 400 && r.url().startsWith(baseURL) && !r.url().includes('/api/app-check')) {
+      problems.push(`${current} [http ${r.status()}] ${r.url().replace(baseURL, '')}`);
+    }
   });
   for (const path of paths) {
     current = path;
@@ -68,9 +137,16 @@ async function check(page: Page, baseURL: string, paths: string[], wait: number,
     await page.evaluate(AXE);
     const violations = await page.evaluate(async () => {
       // @ts-expect-error axe vem do script acima
-      const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] } });
-      return r.violations.map((v: { id: string; impact: string; help: string; nodes: { target: string[] }[] }) =>
-        `[${v.impact}] ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | ')})`);
+      const r = await window.axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+      });
+      return r.violations.map(
+        (v: { id: string; impact: string; help: string; nodes: Array<{ target: string[] }> }) =>
+          `[${v.impact}] ${v.id}: ${v.help} (${v.nodes
+            .slice(0, 2)
+            .map(n => n.target.join(' '))
+            .join(' | ')})`,
+      );
     });
     for (const v of violations) problems.push(`${path} ${v}`);
   }
@@ -113,7 +189,9 @@ for (const { nome, tema, tela } of VARIACOES) {
 }
 
 test.describe('teclado e movimento', () => {
-  test.beforeEach(async ({ context }) => { await prepare(context); });
+  test.beforeEach(async ({ context }) => {
+    await prepare(context);
+  });
 
   test('lista de opções (Ordenar) funciona só com o teclado', async ({ page }) => {
     await page.goto('/produtos');
@@ -143,7 +221,10 @@ test.describe('teclado e movimento', () => {
     test('spinner continua girando devagar e o skeleton fica parado', async ({ page }) => {
       await page.goto('/sobre');
       const estilos = await page.evaluate(() => {
-        document.body.insertAdjacentHTML('beforeend', '<span id="e2e-spin" class="spinner"></span><div id="e2e-sk" class="skeleton" style="height:20px"></div>');
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          '<span id="e2e-spin" class="spinner"></span><div id="e2e-sk" class="skeleton" style="height:20px"></div>',
+        );
         const spin = getComputedStyle(document.getElementById('e2e-spin')!);
         const sk = getComputedStyle(document.getElementById('e2e-sk')!, '::after');
         return { spin: spin.animationName, spinDur: spin.animationDuration, sk: sk.animationName };

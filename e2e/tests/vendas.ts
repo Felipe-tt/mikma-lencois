@@ -1,4 +1,5 @@
 import { FieldPath, Timestamp } from 'firebase-admin/firestore';
+
 import { db } from './db';
 
 /**
@@ -14,12 +15,49 @@ export type Cenario = 'muitas' | 'poucas' | 'mesVazio';
 
 const PREFIXO = 'e2e-vendas-';
 const PRODUTOS = [
-  { productId: 'p1', productName: 'Lençol Casal Malha Branco', unitPrice: 18990, size: 'casal', color: '#F5F1EA', colorName: 'Branco' },
-  { productId: 'p2', productName: 'Lençol Queen Malha Areia', unitPrice: 25990, size: 'queen', color: '#D9C7A8', colorName: 'Areia' },
-  { productId: 'p3', productName: 'Jogo de Cama King Malha Cinza', unitPrice: 39990, size: 'king', color: '#B8B8B4', colorName: 'Cinza' },
-  { productId: 'p4', productName: 'Fronha Avulsa Malha Azul', unitPrice: 3990, size: 'unico', color: '#9DB0C2', colorName: 'Azul' },
+  {
+    productId: 'p1',
+    productName: 'Lençol Casal Malha Branco',
+    unitPrice: 18990,
+    size: 'casal',
+    color: '#F5F1EA',
+    colorName: 'Branco',
+  },
+  {
+    productId: 'p2',
+    productName: 'Lençol Queen Malha Areia',
+    unitPrice: 25990,
+    size: 'queen',
+    color: '#D9C7A8',
+    colorName: 'Areia',
+  },
+  {
+    productId: 'p3',
+    productName: 'Jogo de Cama King Malha Cinza',
+    unitPrice: 39990,
+    size: 'king',
+    color: '#B8B8B4',
+    colorName: 'Cinza',
+  },
+  {
+    productId: 'p4',
+    productName: 'Fronha Avulsa Malha Azul',
+    unitPrice: 3990,
+    size: 'unico',
+    color: '#9DB0C2',
+    colorName: 'Azul',
+  },
 ];
-const CLIENTES = ['Maria Souza', 'Ana Prado', 'Lúcia Ramos', 'Helena Prates', 'Rita Campos', 'Vera Lins', 'Carla Teles', 'Marta Vidal'];
+const CLIENTES = [
+  'Maria Souza',
+  'Ana Prado',
+  'Lúcia Ramos',
+  'Helena Prates',
+  'Rita Campos',
+  'Vera Lins',
+  'Carla Teles',
+  'Marta Vidal',
+];
 const MS_DIA = 86_400_000;
 
 /** Sorteio com semente (mulberry32): o mesmo cenário dá os mesmos pedidos. */
@@ -35,12 +73,27 @@ function sorteio(semente: number) {
 
 /** Meio-dia de Brasília do dia `dias` atrás, mais `minutos`. */
 const momento = (agora: Date, dias: number, minutos = 0) =>
-  new Date(Date.parse(`${agora.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })}T09:00:00-03:00`) - dias * MS_DIA + minutos * 60_000);
+  new Date(
+    Date.parse(`${agora.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })}T09:00:00-03:00`) -
+      dias * MS_DIA +
+      minutos * 60_000,
+  );
 
 /** Dias atrás de cada venda do cenário. */
 function diasDasVendas(cenario: Cenario, agora: Date, aleatorio: () => number): number[] {
   const diaDoMes = Number(agora.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(8, 10));
-  if (cenario === 'poucas') return [diaDoMes - 2, Math.max(0, diaDoMes - 9), Math.max(0, diaDoMes - 17), diaDoMes + 6, diaDoMes + 21, diaDoMes + 40, diaDoMes + 352, diaDoMes + 360];
+  if (cenario === 'poucas') {
+    return [
+      diaDoMes - 2,
+      Math.max(0, diaDoMes - 9),
+      Math.max(0, diaDoMes - 17),
+      diaDoMes + 6,
+      diaDoMes + 21,
+      diaDoMes + 40,
+      diaDoMes + 352,
+      diaDoMes + 360,
+    ];
+  }
   if (cenario === 'mesVazio') return [diaDoMes + 9, diaDoMes + 23, diaDoMes + 47, diaDoMes + 355];
   const dias: number[] = [];
   for (let d = 0; d < 425; d++) {
@@ -53,7 +106,10 @@ function diasDasVendas(cenario: Cenario, agora: Date, aleatorio: () => number): 
 }
 
 /** Grava os pedidos do cenário. Devolve o total e os pedidos deste mês. */
-export async function semearVendas(cenario: Cenario, agora = new Date()): Promise<{ totalDoMes: number; pedidosDoMes: number }> {
+export async function semearVendas(
+  cenario: Cenario,
+  agora = new Date(),
+): Promise<{ totalDoMes: number; pedidosDoMes: number }> {
   const aleatorio = sorteio(cenario.length * 7919);
   const cliente = await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get();
   const userId = cliente.docs[0]?.id ?? 'e2e-cliente';
@@ -69,7 +125,11 @@ export async function semearVendas(cenario: Cenario, agora = new Date()): Promis
     const itens = PRODUTOS.filter(() => aleatorio() < 0.35);
     const escolhidos = itens.length ? itens.slice(0, 2) : [PRODUTOS[Math.floor(aleatorio() * 3)]];
     const items = escolhidos.map(p => ({
-      productId: p.productId, productName: p.productName, sku: `${p.productId}_v1`, unitPrice: p.unitPrice, image: '/hero-mikma.jpg',
+      productId: p.productId,
+      productName: p.productName,
+      sku: `${p.productId}_v1`,
+      unitPrice: p.unitPrice,
+      image: '/hero-mikma.jpg',
       quantity: p.productId === 'p4' ? 2 : aleatorio() < 0.15 ? 2 : 1,
       variant: { id: 'v1', size: p.size, fabric: 'Malha', color: p.color, colorName: p.colorName },
     }));
@@ -81,14 +141,40 @@ export async function semearVendas(cenario: Cenario, agora = new Date()): Promis
       totalDoMes += totalCents;
       pedidosDoMes += 1;
     }
-    lote.set(db().collection('orders').doc(`${PREFIXO}${cenario}-${String(n).padStart(4, '0')}`), {
-      userId, customerName: CLIENTES[n % CLIENTES.length], customerEmail: 'cliente@e2e.mikma',
-      status, totalCents, shippingCents: frete, items, createdAt: criadoEm, updatedAt: criadoEm,
-      payment: { method: aleatorio() < 0.75 ? 'pix' : 'card', txId: `${PREFIXO}tx-${n}`, paidAt: Timestamp.fromDate(pagoEm) },
-      delivery: { carrier: 'correios_pac', priceCents: frete, estimatedDays: 5 },
-      address: { cep: '89010000', street: 'Rua XV de Novembro', number: '100', neighborhood: 'Centro', city: 'Blumenau', state: 'SC' },
-      timeline: [{ status: 'created', at: criadoEm }, { status: 'paid', at: pagoEm.toISOString() }],
-    });
+    lote.set(
+      db()
+        .collection('orders')
+        .doc(`${PREFIXO}${cenario}-${String(n).padStart(4, '0')}`),
+      {
+        userId,
+        customerName: CLIENTES[n % CLIENTES.length],
+        customerEmail: 'cliente@e2e.mikma',
+        status,
+        totalCents,
+        shippingCents: frete,
+        items,
+        createdAt: criadoEm,
+        updatedAt: criadoEm,
+        payment: {
+          method: aleatorio() < 0.75 ? 'pix' : 'card',
+          txId: `${PREFIXO}tx-${n}`,
+          paidAt: Timestamp.fromDate(pagoEm),
+        },
+        delivery: { carrier: 'correios_pac', priceCents: frete, estimatedDays: 5 },
+        address: {
+          cep: '89010000',
+          street: 'Rua XV de Novembro',
+          number: '100',
+          neighborhood: 'Centro',
+          city: 'Blumenau',
+          state: 'SC',
+        },
+        timeline: [
+          { status: 'created', at: criadoEm },
+          { status: 'paid', at: pagoEm.toISOString() },
+        ],
+      },
+    );
     if (++noLote === 400) {
       await lote.commit();
       lote = db().batch();
@@ -101,7 +187,11 @@ export async function semearVendas(cenario: Cenario, agora = new Date()): Promis
 
 /** Apaga todos os pedidos que semearVendas gravou. */
 export async function apagarVendas() {
-  const snap = await db().collection('orders').where(FieldPath.documentId(), '>=', PREFIXO).where(FieldPath.documentId(), '<', `${PREFIXO}\uf8ff`).get();
+  const snap = await db()
+    .collection('orders')
+    .where(FieldPath.documentId(), '>=', PREFIXO)
+    .where(FieldPath.documentId(), '<', `${PREFIXO}\uf8ff`)
+    .get();
   const lotes = [];
   for (let i = 0; i < snap.docs.length; i += 400) {
     const lote = db().batch();

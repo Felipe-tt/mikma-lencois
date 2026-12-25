@@ -1,4 +1,5 @@
 import { collection, getDocs, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
+
 import { db } from '@/lib/firebase/db';
 import { ehTeste, msDaVenda, STATUS_PAGOS } from '@/lib/orders/relatorio';
 import { diaBr } from '@/lib/utils/format';
@@ -16,22 +17,26 @@ const comId = (d: { id: string; data: () => object }) => ({ id: d.id, ...d.data(
  */
 export async function buscarPedidosPagos(inicio: string, fim?: string): Promise<Order[]> {
   const [porPagamento, antigos] = await Promise.all([
-    getDocs(query(
-      collection(db, 'orders'),
-      where('status', 'in', pagos),
-      where('payment.paidAt', '>=', Timestamp.fromDate(new Date(inicio))),
-      ...(fim ? [where('payment.paidAt', '<', Timestamp.fromDate(new Date(fim)))] : []),
-      orderBy('payment.paidAt', 'desc'),
-    )),
+    getDocs(
+      query(
+        collection(db, 'orders'),
+        where('status', 'in', pagos),
+        where('payment.paidAt', '>=', Timestamp.fromDate(new Date(inicio))),
+        ...(fim ? [where('payment.paidAt', '<', Timestamp.fromDate(new Date(fim)))] : []),
+        orderBy('payment.paidAt', 'desc'),
+      ),
+    ),
     // Pedido pago sem paidAt (não deveria existir) fica de fora da
     // consulta acima: entra pelo createdAt.
-    getDocs(query(
-      collection(db, 'orders'),
-      where('status', 'in', pagos),
-      where('createdAt', '>=', inicio),
-      ...(fim ? [where('createdAt', '<', fim)] : []),
-      orderBy('createdAt', 'desc'),
-    )),
+    getDocs(
+      query(
+        collection(db, 'orders'),
+        where('status', 'in', pagos),
+        where('createdAt', '>=', inicio),
+        ...(fim ? [where('createdAt', '<', fim)] : []),
+        orderBy('createdAt', 'desc'),
+      ),
+    ),
   ]);
   const semPagamento = antigos.docs.filter(d => !(d.get('payment') as { paidAt?: unknown } | undefined)?.paidAt);
   return [...porPagamento.docs, ...semPagamento]
@@ -45,12 +50,9 @@ export async function buscarPedidosPagos(inicio: string, fim?: string): Promise<
  * recente fora do período na tela. Mesmo índice da consulta acima.
  */
 export async function buscarUltimosPagos(quantos = 5): Promise<Order[]> {
-  const snap = await getDocs(query(
-    collection(db, 'orders'),
-    where('status', 'in', pagos),
-    orderBy('payment.paidAt', 'desc'),
-    limit(quantos),
-  ));
+  const snap = await getDocs(
+    query(collection(db, 'orders'), where('status', 'in', pagos), orderBy('payment.paidAt', 'desc'), limit(quantos)),
+  );
   return snap.docs.map(comId).filter(o => !ehTeste(o));
 }
 

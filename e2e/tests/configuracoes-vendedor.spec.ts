@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { prepare, staffLogin } from './helpers';
 import { FieldValue } from 'firebase-admin/firestore';
-import { db, forgetPasskeys } from './db';
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+import { db, forgetPasskeys } from './db';
+import { prepare, staffLogin } from './helpers';
+
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 // A regra do Firestore aceita do vendedor só os campos da lista dele: as
 // telas que ele usa precisam continuar salvando, e dinheiro continua do admin.
@@ -23,7 +26,10 @@ test('painel: vendedor salva Configurações e Pesos padrão, mas não o descont
     await expect.poll(async () => (await store.get()).get('storeSlogan')).toBe('Conforto direto da fábrica E2E');
 
     // Desconto PIX é do admin: a gravação inteira é recusada e o valor fica.
-    await page.getByRole('button', { name: /Entrega/ }).first().click();
+    await page
+      .getByRole('button', { name: /Entrega/ })
+      .first()
+      .click();
     await page.getByLabel('Percentual de desconto (%)').fill('50');
     await page.getByRole('button', { name: 'Salvar alterações' }).click();
     await expect(page.getByText(/Só o administrador pode mudar desconto PIX/)).toBeVisible();
@@ -38,9 +44,12 @@ test('painel: vendedor salva Configurações e Pesos padrão, mas não o descont
     await expect(page.getByRole('button', { name: 'Salvar padrões' })).toBeHidden();
     await expect.poll(async () => (await store.get()).get('defaultWeightsBySize.casal')).toBe(1.3);
   } finally {
-    await store.set({
-      storeSlogan: antes.storeSlogan ?? FieldValue.delete(),
-      defaultWeightsBySize: antes.defaultWeightsBySize ?? FieldValue.delete(),
-    }, { merge: true });
+    await store.set(
+      {
+        storeSlogan: antes.storeSlogan ?? FieldValue.delete(),
+        defaultWeightsBySize: antes.defaultWeightsBySize ?? FieldValue.delete(),
+      },
+      { merge: true },
+    );
   }
 });

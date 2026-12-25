@@ -47,7 +47,10 @@ export function sroDate(v: string | undefined): Date | null {
 export function postedAt(o: SroObjeto | undefined): string | null {
   const evs = (o?.eventos ?? []).filter(e => MANUSEIO.has(e.codigo));
   if (!evs.length) return null;
-  const first = evs.map(e => e.dtHrCriado ?? '').filter(Boolean).sort()[0];
+  const first = evs
+    .map(e => e.dtHrCriado ?? '')
+    .filter(Boolean)
+    .sort()[0];
   return (sroDate(first) ?? new Date()).toISOString();
 }
 
@@ -78,9 +81,12 @@ export async function trackObjects(codes: string[]): Promise<Map<string, SroObje
         headers: { Authorization: `Bearer ${token}`, 'Accept-Language': 'pt-BR' },
         signal: AbortSignal.timeout(15_000),
       });
-      if (res.status === 401 && attempt === 0) { dropCorreiosToken(); continue; }
+      if (res.status === 401 && attempt === 0) {
+        dropCorreiosToken();
+        continue;
+      }
       if (!res.ok) throw new Error(`rastreio dos Correios: HTTP ${res.status}`);
-      const data = await res.json() as { objetos?: SroObjeto[] };
+      const data = (await res.json()) as { objetos?: SroObjeto[] };
       for (const o of data.objetos ?? []) if (o.codObjeto) out.set(o.codObjeto, o);
       break;
     }
@@ -96,11 +102,14 @@ export function timelineEvents(o: SroObjeto | undefined) {
     .map(e => {
       const d = sroDate(e.dtHrCriado);
       const ok = !!d;
-      const lugar = (u?: SroEvento['unidade']) => [u?.endereco?.cidade, u?.endereco?.uf].filter(Boolean).join(' - ') || u?.nome || '';
+      const lugar = (u?: SroEvento['unidade']) =>
+        [u?.endereco?.cidade, u?.endereco?.uf].filter(Boolean).join(' - ') || u?.nome || '';
       const destino = lugar(e.unidadeDestino);
       return {
         date: ok ? d!.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '',
-        time: ok ? d!.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : '',
+        time: ok
+          ? d!.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })
+          : '',
         location: lugar(e.unidade),
         status: e.descricao ?? '',
         subStatus: [e.detalhe, destino ? `Para ${destino}` : ''].filter(Boolean) as string[],

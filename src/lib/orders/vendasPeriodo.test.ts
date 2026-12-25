@@ -1,12 +1,32 @@
 import { describe, expect, it } from 'vitest';
+
 import { resumoVendas } from './relatorio';
 import {
-  acumulado, deslocarPeriodo, diasEntre, fatiasDoPeriodo, formasDePagamento, intervaloDoPeriodo, melhorFatia,
-  mesmoPeriodoAnoPassado, pecaMaisVendida, pedidosDoPeriodo, periodoAtual, ultimaVenda, vendasPorFatia,
+  acumulado,
+  deslocarPeriodo,
+  diasEntre,
+  fatiasDoPeriodo,
+  formasDePagamento,
+  intervaloDoPeriodo,
+  melhorFatia,
+  mesmoPeriodoAnoPassado,
+  pecaMaisVendida,
+  pedidosDoPeriodo,
+  periodoAtual,
+  ultimaVenda,
+  vendasPorFatia,
 } from './vendasPeriodo';
 
 const pago = (iso: string, totalCents: number, extra: Record<string, unknown> = {}, productId = 'a', quantity = 1) => ({
-  items: [{ productId, productName: `Lençol ${productId}`, unitPrice: Math.round(totalCents / quantity), quantity, image: `/${productId}.jpg` }],
+  items: [
+    {
+      productId,
+      productName: `Lençol ${productId}`,
+      unitPrice: Math.round(totalCents / quantity),
+      quantity,
+      image: `/${productId}.jpg`,
+    },
+  ],
   totalCents,
   ...extra,
   payment: { paidAt: { toMillis: () => Date.parse(iso) }, ...(extra.payment as object) },
@@ -29,7 +49,10 @@ describe('períodos', () => {
   });
 
   it('janela do dia 1º à meia-noite de Brasília até o início do seguinte', () => {
-    expect(intervaloDoPeriodo('2026-12')).toEqual({ inicio: '2026-12-01T03:00:00.000Z', fim: '2027-01-01T03:00:00.000Z' });
+    expect(intervaloDoPeriodo('2026-12')).toEqual({
+      inicio: '2026-12-01T03:00:00.000Z',
+      fim: '2027-01-01T03:00:00.000Z',
+    });
     expect(intervaloDoPeriodo('2026')).toEqual({ inicio: '2026-01-01T03:00:00.000Z', fim: '2027-01-01T03:00:00.000Z' });
   });
 
@@ -37,7 +60,9 @@ describe('períodos', () => {
     expect(fatiasDoPeriodo('2028-02')).toHaveLength(29);
     expect(fatiasDoPeriodo('2026-02')).toHaveLength(28);
     expect(fatiasDoPeriodo('2026-12').at(-1)).toBe('2026-12-31');
-    expect(fatiasDoPeriodo('2026')).toEqual(Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`));
+    expect(fatiasDoPeriodo('2026')).toEqual(
+      Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`),
+    );
   });
 });
 
@@ -76,7 +101,13 @@ describe('vendasPorFatia', () => {
   });
 
   it('melhor dia: o que mais vendeu, o primeiro no empate, nenhum sem venda', () => {
-    expect(melhorFatia([{ chave: 'a', revenue: 5, orders: 1 }, { chave: 'b', revenue: 9, orders: 1 }, { chave: 'c', revenue: 9, orders: 2 }])?.chave).toBe('b');
+    expect(
+      melhorFatia([
+        { chave: 'a', revenue: 5, orders: 1 },
+        { chave: 'b', revenue: 9, orders: 1 },
+        { chave: 'c', revenue: 9, orders: 2 },
+      ])?.chave,
+    ).toBe('b');
     expect(melhorFatia(vendasPorFatia([], '2026-12'))).toBeNull();
   });
 });
@@ -95,21 +126,26 @@ describe('destaques', () => {
   });
 
   it('PIX e cartão contam só vendas', () => {
-    expect(formasDePagamento([
-      pago('2026-12-02T10:00:00-03:00', 100, { payment: { method: 'pix' } }),
-      pago('2026-12-02T11:00:00-03:00', 100, { payment: { method: 'card' } }),
-      pago('2026-12-02T12:00:00-03:00', 100),
-      pago('2026-12-02T13:00:00-03:00', 100, { payment: { method: 'card', abacateSandbox: true } }),
-    ])).toEqual({ pix: 2, cartao: 1 });
+    expect(
+      formasDePagamento([
+        pago('2026-12-02T10:00:00-03:00', 100, { payment: { method: 'pix' } }),
+        pago('2026-12-02T11:00:00-03:00', 100, { payment: { method: 'card' } }),
+        pago('2026-12-02T12:00:00-03:00', 100),
+        pago('2026-12-02T13:00:00-03:00', 100, { payment: { method: 'card', abacateSandbox: true } }),
+      ]),
+    ).toEqual({ pix: 2, cartao: 1 });
   });
 
   it('última venda ignora teste e devolução total', () => {
     const certa = pago('2026-12-10T10:00:00-03:00', 100);
-    expect(ultimaVenda([
-      pago('2026-12-01T10:00:00-03:00', 100), certa,
-      pago('2026-12-12T10:00:00-03:00', 100, { payment: { abacateSandbox: true } }),
-      pago('2026-12-13T10:00:00-03:00', 100, { payment: { refundStatus: 'done' } }),
-    ])).toBe(certa);
+    expect(
+      ultimaVenda([
+        pago('2026-12-01T10:00:00-03:00', 100),
+        certa,
+        pago('2026-12-12T10:00:00-03:00', 100, { payment: { abacateSandbox: true } }),
+        pago('2026-12-13T10:00:00-03:00', 100, { payment: { refundStatus: 'done' } }),
+      ]),
+    ).toBe(certa);
     expect(ultimaVenda([])).toBeNull();
   });
 

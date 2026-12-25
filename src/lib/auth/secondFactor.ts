@@ -5,6 +5,7 @@ import {
   type MultiFactorError,
   type UserCredential,
 } from 'firebase/auth';
+
 import { auth } from '@/lib/firebase/client';
 
 /**

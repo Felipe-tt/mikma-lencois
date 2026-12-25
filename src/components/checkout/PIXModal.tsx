@@ -1,21 +1,22 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { SwapText } from '@/components/ui/SwapText';
-import { BusyLabel } from '@/components/ui/BusyLabel';
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { createPortal } from 'react-dom';
 import { doc, onSnapshot } from 'firebase/firestore';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+import { BusyLabel } from '@/components/ui/BusyLabel';
+import { SwapText } from '@/components/ui/SwapText';
+import { trackPurchase } from '@/lib/analytics';
+import { callApi } from '@/lib/callApi';
+import { copyText } from '@/lib/clipboard';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
-import { trackPurchase } from '@/lib/analytics';
-import { copyText } from '@/lib/clipboard';
-import { requestNewPix } from '@/lib/orders/requestNewPix';
-import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
-import { formatCurrency } from '@/lib/utils/format';
 import { vibrate } from '@/lib/haptics';
-import { callApi } from '@/lib/callApi';
+import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
+import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { useFlash } from '@/lib/useFlash';
+import { userMessage } from '@/lib/userMessage';
+import { formatCurrency } from '@/lib/utils/format';
 
 interface Props {
   qrCode: string;
@@ -58,12 +59,24 @@ function usePaymentStatus(orderId: string, totalCents: number): PaymentStatus {
         setStatus('confirmed');
         if (tracked.current) return;
         tracked.current = true;
-        const items = (data.items ?? []) as Array<{ sku: string; productId: string; productName: string; unitPrice: number; quantity: number }>;
+        const items = (data.items ?? []) as Array<{
+          sku: string;
+          productId: string;
+          productName: string;
+          unitPrice: number;
+          quantity: number;
+        }>;
         trackPurchase({
           orderId,
           totalCents,
           shippingCents: data.shippingCents,
-          items: items.map(i => ({ sku: i.sku, productId: i.productId, productName: i.productName, unitPriceCents: i.unitPrice, quantity: i.quantity })),
+          items: items.map(i => ({
+            sku: i.sku,
+            productId: i.productId,
+            productName: i.productName,
+            unitPriceCents: i.unitPrice,
+            quantity: i.quantity,
+          })),
         });
       } else if (s === 'cancelled') {
         // Pago e cancelado depois: antes dizia "o pagamento não foi
@@ -80,8 +93,20 @@ function usePaymentStatus(orderId: string, totalCents: number): PaymentStatus {
   return status;
 }
 
-export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents: initialTotal, orderId, expiresAt: initialExpires, onClose }: Props) {
-  const [pix, setPix] = useState({ qrCode: initialQr, copyPaste: initialCopy, expiresAt: initialExpires, totalCents: initialTotal });
+export function PIXModal({
+  qrCode: initialQr,
+  copyPaste: initialCopy,
+  totalCents: initialTotal,
+  orderId,
+  expiresAt: initialExpires,
+  onClose,
+}: Props) {
+  const [pix, setPix] = useState({
+    qrCode: initialQr,
+    copyPaste: initialCopy,
+    expiresAt: initialExpires,
+    totalCents: initialTotal,
+  });
   const { qrCode, copyPaste, expiresAt, totalCents } = pix;
   const [regenerating, setRegenerating] = useState(false);
   const [regenError, setRegenError] = useState('');
@@ -100,7 +125,9 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
   const pushedRef = useRef(false);
   const closingRef = useRef(false);
   const finishRef = useRef(finishClose);
-  useEffect(() => { finishRef.current = finishClose; });
+  useEffect(() => {
+    finishRef.current = finishClose;
+  });
   useEffect(() => {
     // StrictMode roda o efeito duas vezes em dev: uma entrada só.
     if (!pushedRef.current) {
@@ -118,7 +145,10 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
   }, []);
   const requestClose = () => {
     if (!open || closingRef.current) return;
-    if (pushedRef.current) { window.history.back(); return; }
+    if (pushedRef.current) {
+      window.history.back();
+      return;
+    }
     closingRef.current = true;
     finishClose();
   };
@@ -138,7 +168,12 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
     setRegenError('');
     try {
       const next = await requestNewPix(orderId);
-      setPix({ qrCode: next.qrCode, copyPaste: next.copyPaste, expiresAt: next.expiresAt, totalCents: next.totalCents ?? totalCents });
+      setPix({
+        qrCode: next.qrCode,
+        copyPaste: next.copyPaste,
+        expiresAt: next.expiresAt,
+        totalCents: next.totalCents ?? totalCents,
+      });
     } catch (err) {
       setRegenError(userMessage(err, 'Não foi possível gerar o PIX. Tente novamente.'));
     } finally {
@@ -152,7 +187,9 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
     <div
       className="overlay-backdrop fixed inset-0 z-[100] flex items-end justify-center p-0 sm:items-center sm:p-4"
       data-state={state}
-      onClick={e => { if (e.target === e.currentTarget) requestClose(); }}
+      onClick={e => {
+        if (e.target === e.currentTarget) requestClose();
+      }}
     >
       <div
         ref={panelRef}
@@ -165,24 +202,28 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
       >
         {/* Alça e cabeçalho: arrastar para baixo fecha, no celular. */}
         <div {...drag} className="shrink-0 touch-none sm:touch-auto">
-        <span aria-hidden="true" className="mx-auto mt-2.5 mb-0.5 block h-1 w-10 shrink-0 rounded-full bg-mist-d sm:hidden" />
+          <span
+            aria-hidden="true"
+            className="mx-auto mt-2.5 mb-0.5 block h-1 w-10 shrink-0 rounded-full bg-mist-d sm:hidden"
+          />
 
-        {/* ── Header ── */}
-        <div className="border-mist flex shrink-0 items-start justify-between gap-3 border-b px-6 pt-6 pb-5">
-          <div>
-            <p className="mb-1 text-[10px] font-bold tracking-[0.2em] text-faint uppercase">
-              Pedido #{orderId.slice(-8).toUpperCase()}
-            </p>
-            <h2 id="pix-modal-title" className="font-display text-2xl leading-tight font-normal text-ink">
-              {confirmed ? 'Pagamento confirmado' : 'Pague com PIX'}
-            </h2>
+          {/* ── Header ── */}
+          <div className="border-mist flex shrink-0 items-start justify-between gap-3 border-b px-6 pt-6 pb-5">
+            <div>
+              <p className="mb-1 text-[10px] font-bold tracking-[0.2em] text-faint uppercase">
+                Pedido #{orderId.slice(-8).toUpperCase()}
+              </p>
+              <h2 id="pix-modal-title" className="font-display text-2xl leading-tight font-normal text-ink">
+                {confirmed ? 'Pagamento confirmado' : 'Pague com PIX'}
+              </h2>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="mb-0.5 text-[10px] tracking-wide text-faint uppercase">Total</p>
+              <p className={`font-display text-xl leading-none ${confirmed ? 'text-emerald-700' : 'text-ink'}`}>
+                {total}
+              </p>
+            </div>
           </div>
-          <div className="shrink-0 text-right">
-            <p className="mb-0.5 text-[10px] tracking-wide text-faint uppercase">Total</p>
-            <p className={`font-display text-xl leading-none ${confirmed ? 'text-emerald-700' : 'text-ink'}`}>{total}</p>
-          </div>
-        </div>
-
         </div>
 
         {/* ── Body ── */}
@@ -191,10 +232,15 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
               inteiro era a região viva e o relógio do PIX era lido a cada
               segundo. */}
           <p role="status" className="sr-only">
-            {confirmed ? 'Pagamento recebido. Seu pedido foi confirmado.' : refunded || failed ? 'Pedido cancelado.' : expired ? 'Código PIX expirado.' : ''}
+            {confirmed
+              ? 'Pagamento recebido. Seu pedido foi confirmado.'
+              : refunded || failed
+                ? 'Pedido cancelado.'
+                : expired
+                  ? 'Código PIX expirado.'
+                  : ''}
           </p>
           <div className="flex flex-col items-center gap-5 px-6 py-6">
-
             {/* ── CONFIRMADO ── */}
             {confirmed && (
               <div className="flex w-full animate-fade-in flex-col items-center gap-4 py-4 text-center">
@@ -205,7 +251,11 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
                     Seu pedido foi confirmado e já está sendo preparado.
                   </p>
                 </div>
-                <Link href={`/pedidos/${orderId}`} replace className="border w-full rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100">
+                <Link
+                  href={`/pedidos/${orderId}`}
+                  replace
+                  className="border w-full rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100"
+                >
                   Acompanhar o pedido
                 </Link>
               </div>
@@ -215,9 +265,19 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
             {!confirmed && (expired || failed) && (
               <div className="flex w-full animate-fade-in flex-col items-center gap-4 py-4 text-center">
                 <div className="border border-mist flex h-16 w-16 items-center justify-center rounded-full bg-warm">
-                  <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-clay">
-                    <circle cx="12" cy="12" r="9"/>
-                    <path d="M12 7v5l3 3"/>
+                  <svg
+                    aria-hidden="true"
+                    width="26"
+                    height="26"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    className="text-clay"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 3" />
                   </svg>
                 </div>
                 <div>
@@ -228,8 +288,8 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
                     {refunded
                       ? 'O pedido foi cancelado e o valor pago volta para você pelo mesmo meio de pagamento. Os detalhes estão no e-mail.'
                       : failed
-                      ? 'O pagamento não foi identificado e o pedido foi cancelado.'
-                      : 'O tempo para pagamento esgotou. Gere um novo código para pagar o mesmo pedido.'}
+                        ? 'O pagamento não foi identificado e o pedido foi cancelado.'
+                        : 'O tempo para pagamento esgotou. Gere um novo código para pagar o mesmo pedido.'}
                   </p>
                 </div>
                 {!failed && (
@@ -242,7 +302,11 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
                     <BusyLabel busy={regenerating} idle="Gerar novo PIX" busyText="Gerando…" />
                   </button>
                 )}
-                {regenError && <p role="alert" className="text-xs text-red-600">{regenError}</p>}
+                {regenError && (
+                  <p role="alert" className="text-xs text-red-600">
+                    {regenError}
+                  </p>
+                )}
               </div>
             )}
 
@@ -264,18 +328,28 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
           </button>
           {!confirmed && !expired && !failed && (
             <p className="flex items-center gap-1.5 text-xs text-faint">
-              <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+              <svg
+                aria-hidden="true"
+                width="11"
+                height="11"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0110 0v4" />
+              </svg>
               Conexão segura
             </p>
           )}
         </div>
-
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
-
 
 /**
  * Bloco de pagamento PIX (tempo, copia e cola, QR e passos). Usado no modal
@@ -294,13 +368,18 @@ function usePixStatusPolling(orderId: string | undefined) {
 
   async function check(manual: boolean) {
     if (!orderId || !auth.currentUser) return;
-    if (manual) { setChecking(true); setHint(null); }
+    if (manual) {
+      setChecking(true);
+      setHint(null);
+    }
     try {
       const { data } = await callApi<{ status: string }>(`/api/orders/${orderId}/check-payment`, { method: 'POST' });
       if (manual && data.status !== 'paid') {
-        setHint(data.status === 'expired'
-          ? 'Este PIX venceu. Gere um novo código para pagar.'
-          : 'Ainda não recebemos o pagamento. Depois de pagar, pode levar alguns segundos.');
+        setHint(
+          data.status === 'expired'
+            ? 'Este PIX venceu. Gere um novo código para pagar.'
+            : 'Ainda não recebemos o pagamento. Depois de pagar, pode levar alguns segundos.',
+        );
       }
     } catch {
       if (manual) setHint('Não deu para consultar agora. Tente de novo em instantes.');
@@ -321,9 +400,14 @@ function usePixStatusPolling(orderId: string | undefined) {
       busy = false;
     };
     const id = setInterval(tick, 6000);
-    const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible); };
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [orderId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { checking, hint, checkNow: () => check(true) };
@@ -332,12 +416,25 @@ function usePixStatusPolling(orderId: string | undefined) {
 /** Check animado de pagamento confirmado (também usado na página do pedido). */
 export function PaidCheck({ size = 80 }: { size?: number }) {
   // Toque curto no celular quando confirma (ignorado onde não existe).
-  useEffect(() => { vibrate(40); }, []);
+  useEffect(() => {
+    vibrate(40);
+  }, []);
   return (
     <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
       <span aria-hidden="true" className="paid-ring absolute inset-0 rounded-full bg-emerald-400/40" />
       <span className="paid-pop relative flex h-full w-full items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/15">
-        <svg width={size * 0.45} height={size * 0.45} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-600 dark:text-emerald-400" aria-hidden="true">
+        <svg
+          width={size * 0.45}
+          height={size * 0.45}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="text-emerald-600 dark:text-emerald-400"
+          aria-hidden="true"
+        >
           <polyline className="paid-check" points="20 6 9 17 4 12" />
         </svg>
       </span>
@@ -345,7 +442,17 @@ export function PaidCheck({ size = 80 }: { size?: number }) {
   );
 }
 
-export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode: string; copyPaste: string; expiresAt?: string; orderId?: string }) {
+export function PixPayBlock({
+  qrCode,
+  copyPaste,
+  expiresAt,
+  orderId,
+}: {
+  qrCode: string;
+  copyPaste: string;
+  expiresAt?: string;
+  orderId?: string;
+}) {
   const { checking, hint, checkNow } = usePixStatusPolling(orderId);
   const [copied, flashCopied] = useFlash(2500);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -375,27 +482,58 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
     setJustCopied(true);
   }
 
-  const timeLabel = secondsLeft === null ? null
-    : `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`;
+  const timeLabel =
+    secondsLeft === null
+      ? null
+      : `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`;
   const urgency = secondsLeft !== null && secondsLeft < 120 && secondsLeft > 0;
 
-  const copyIcon = copied
-    ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-    : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>;
+  const copyIcon = copied ? (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  ) : (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <rect x="9" y="9" width="11" height="11" rx="1.5" />
+      <path d="M5 15V5a2 2 0 012-2h10" />
+    </svg>
+  );
 
   return (
     <div className="flex w-full flex-col items-center gap-5">
       {/* Status + tempo */}
-      <div className={`border flex w-full items-center justify-between rounded-2xl px-4 py-3 ${urgency ? 'border-amber-200 bg-amber-50' : 'border-mist bg-warm/40'}`}>
+      <div
+        className={`border flex w-full items-center justify-between rounded-2xl px-4 py-3 ${urgency ? 'border-amber-200 bg-amber-50' : 'border-mist bg-warm/40'}`}
+      >
         <div className="flex items-center gap-2">
           <span className="relative flex h-2.5 w-2.5 shrink-0">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-clay opacity-50"/>
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-clay"/>
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-clay opacity-50" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-clay" />
           </span>
           <span className="text-xs font-semibold text-mid">Aguardando pagamento</span>
         </div>
         {timeLabel && (
-          <span className={`tabular-nums font-mono text-xs font-bold ${urgency ? 'text-amber-700' : 'text-faint'}`} aria-label={`Expira em ${timeLabel}`}>
+          <span
+            className={`tabular-nums font-mono text-xs font-bold ${urgency ? 'text-amber-700' : 'text-faint'}`}
+            aria-label={`Expira em ${timeLabel}`}
+          >
             {timeLabel}
           </span>
         )}
@@ -421,11 +559,15 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
         {copyIcon}
         {copied ? 'Código copiado' : 'Copiar código PIX'}
       </button>
-      <span className="sr-only" aria-live="polite">{copied ? 'Código PIX copiado' : ''}</span>
+      <span className="sr-only" aria-live="polite">
+        {copied ? 'Código PIX copiado' : ''}
+      </span>
       {/* Próximo passo logo depois de copiar (no celular é o que falta). */}
       {justCopied && (
         <div className="border -mt-2 w-full animate-toast-in rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3 text-[12.5px] leading-relaxed text-emerald-800 sm:hidden dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-          <strong className="font-semibold">Código copiado.</strong> Agora abra o app do seu banco, vá em <strong className="font-semibold">Pix › Pix Copia e Cola</strong> e cole. Ao pagar, esta tela confirma sozinha.
+          <strong className="font-semibold">Código copiado.</strong> Agora abra o app do seu banco, vá em{' '}
+          <strong className="font-semibold">Pix › Pix Copia e Cola</strong> e cole. Ao pagar, esta tela confirma
+          sozinha.
         </div>
       )}
 
@@ -435,7 +577,7 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
             fundo transparente) e some num fundo escuro. */}
         <div className="border-mist bg-white rounded-2xl border-2 p-3">
           {qrCode ? (
-            <img src={qrCode} alt="QR Code PIX" className="block h-40 w-40 sm:h-44 sm:w-44" width={176} height={176}/>
+            <img src={qrCode} alt="QR Code PIX" className="block h-40 w-40 sm:h-44 sm:w-44" width={176} height={176} />
           ) : (
             <div className="flex h-44 w-44 items-center justify-center rounded-xl bg-warm">
               <span className="px-4 text-center text-xs text-faint">QR Code indisponível</span>
@@ -480,15 +622,23 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
       {/* Aviso */}
       <div className="w-full border-l-2 border-clay/40 py-1 pl-3">
         <p className="text-xs leading-relaxed text-mid">
-          Após pagar, a confirmação é <strong className="text-ink">automática e imediata</strong>. Não é necessário enviar comprovante.
+          Após pagar, a confirmação é <strong className="text-ink">automática e imediata</strong>. Não é necessário
+          enviar comprovante.
         </p>
       </div>
 
       {/* Passos */}
       <ol className="flex w-full flex-col gap-2.5">
-        {['Abra o app do seu banco', 'Escolha a opção PIX', 'Cole o código (ou escaneie o QR)', 'Confirme o valor e finalize'].map((text, i) => (
+        {[
+          'Abra o app do seu banco',
+          'Escolha a opção PIX',
+          'Cole o código (ou escaneie o QR)',
+          'Confirme o valor e finalize',
+        ].map((text, i) => (
           <li key={text} className="flex items-center gap-3 text-xs text-mid">
-            <span className="border border-mist flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-warm text-[10px] font-bold text-faint">{i + 1}</span>
+            <span className="border border-mist flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-warm text-[10px] font-bold text-faint">
+              {i + 1}
+            </span>
             {text}
           </li>
         ))}
@@ -506,7 +656,11 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
             {/* spinner-dark: o claro sumia neste botão de fundo claro. */}
             <BusyLabel busy={checking} idle="Já paguei" busyText="Consultando…" spinner="dark" />
           </button>
-          {hint && <p role="status" className="max-w-[32ch] text-center text-xs text-mid">{hint}</p>}
+          {hint && (
+            <p role="status" className="max-w-[32ch] text-center text-xs text-mid">
+              {hint}
+            </p>
+          )}
         </div>
       )}
     </div>

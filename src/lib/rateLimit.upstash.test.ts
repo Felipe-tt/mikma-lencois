@@ -33,7 +33,9 @@ vi.mock('@upstash/redis', () => ({
           });
           return tx;
         },
-        async exec() { return queued.map(run => run()); },
+        async exec() {
+          return queued.map(run => run());
+        },
       };
       return tx;
     }
@@ -51,7 +53,10 @@ describe('rateLimit no Upstash', () => {
   it('soma e põe o prazo na mesma transação, só se a chave não tiver prazo', async () => {
     calls.length = 0;
     expect(await rateLimit('a', 2, 60_000)).toBe(true);
-    expect(calls).toEqual([['incr', 'ratelimit:a'], ['expire', 'ratelimit:a', '60', 'NX']]);
+    expect(calls).toEqual([
+      ['incr', 'ratelimit:a'],
+      ['expire', 'ratelimit:a', '60', 'NX'],
+    ]);
     expect(store.get('ratelimit:a')).toEqual({ value: 1, ttl: 60 });
   });
 

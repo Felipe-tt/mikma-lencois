@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { authenticate, authenticationOptions, PasskeyError } from '@/lib/passkeys';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { readJson } from '@/lib/body';
+import { authenticate, authenticationOptions, PasskeyError } from '@/lib/passkeys';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 
 /**
  * Entrar com passkey, em dois passos: { step: 'options' } devolve o
@@ -14,11 +16,15 @@ import { readJson } from '@/lib/body';
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `passkey-login:ip:${ip}`;
-  if (!await rateLimit(key, 30, 15 * 60_000)) {
+  if (!(await rateLimit(key, 30, 15 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Tente novamente em alguns minutos.');
   }
 
-  const body = await readJson(req, 65_536).catch(() => null) as { step?: string; challengeId?: unknown; response?: unknown } | null;
+  const body = (await readJson(req, 65_536).catch(() => null)) as {
+    step?: string;
+    challengeId?: unknown;
+    response?: unknown;
+  } | null;
   try {
     if (body?.step === 'options') {
       return NextResponse.json(await authenticationOptions(), { headers: { 'Cache-Control': 'no-store' } });

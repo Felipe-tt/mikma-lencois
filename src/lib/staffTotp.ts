@@ -1,11 +1,18 @@
 import type { UserRecord } from 'firebase-admin/auth';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { deviceLabel, listPasskeys } from '@/lib/passkeys';
-import { securityRecipients } from '@/lib/staffDevices';
+
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/html';
-import { APPROVED_FACTORS_CLAIM, TOTP_CUTOFF_MS, approvedFactorIds, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staffMfa';
+import { deviceLabel, listPasskeys } from '@/lib/passkeys';
+import { securityRecipients } from '@/lib/staffDevices';
+import {
+  APPROVED_FACTORS_CLAIM,
+  TOTP_CUTOFF_MS,
+  approvedFactorIds,
+  usedFirebaseSecondFactor,
+  type MfaClaims,
+} from '@/lib/staffMfa';
 
 /**
  * App autenticador (TOTP) aprovado da equipe.
@@ -35,10 +42,11 @@ const cache = new Map<string, { ok: boolean; until: number }>();
 const OK_TTL_MS = 10 * 60_000;
 const DENY_TTL_MS = 60_000;
 
-export function clearTotpCache() { cache.clear(); }
+export function clearTotpCache() {
+  cache.clear();
+}
 
-const totpFactors = (user: UserRecord) =>
-  (user.multiFactor?.enrolledFactors ?? []).filter(f => f.factorId === 'totp');
+const totpFactors = (user: UserRecord) => (user.multiFactor?.enrolledFactors ?? []).filter(f => f.factorId === 'totp');
 
 const beforeCutoff = (enrollmentTime: string | undefined) => {
   const t = Date.parse(enrollmentTime ?? '');
@@ -48,7 +56,9 @@ const beforeCutoff = (enrollmentTime: string | undefined) => {
 /** Fatores aprovados que ainda estão cadastrados (claim ou anteriores ao corte). */
 function approvedEnrolled(user: UserRecord): string[] {
   const claim = approvedFactorIds(user.customClaims);
-  return totpFactors(user).filter(f => claim.includes(f.uid) || beforeCutoff(f.enrollmentTime)).map(f => f.uid);
+  return totpFactors(user)
+    .filter(f => claim.includes(f.uid) || beforeCutoff(f.enrollmentTime))
+    .map(f => f.uid);
 }
 
 /** Conta sem passkey e sem TOTP aprovado: o primeiro TOTP é livre. */
@@ -101,7 +111,9 @@ export async function reviewSecondFactor(decoded: Decoded, info: RequestInfo): P
       ok = true;
     }
   }
-  if (!ok) await alertUnapproved(decoded, factorId, info).catch(err => console.error('[staffTotp] alerta falhou:', err));
+  if (!ok) {
+    await alertUnapproved(decoded, factorId, info).catch(err => console.error('[staffTotp] alerta falhou:', err));
+  }
   cache.set(key, { ok, until: Date.now() + (ok ? OK_TTL_MS : DENY_TTL_MS) });
   return ok;
 }
@@ -132,7 +144,7 @@ export async function approveEnrolledTotp(decoded: Decoded, factorId: string, in
     return true;
   });
 
-  if (intentOk || beforeCutoff(factor.enrollmentTime) || await firstFactorFree(user, factorId)) {
+  if (intentOk || beforeCutoff(factor.enrollmentTime) || (await firstFactorFree(user, factorId))) {
     await approve(user, factorId);
     await notifyTotp('approved', decoded, info).catch(err => console.error('[staffTotp] aviso falhou:', err));
     return true;
@@ -146,7 +158,7 @@ async function alertUnapproved(decoded: Decoded, factorId: string, info: Request
   const fresh = await adminDb.runTransaction(async tx => {
     const ref = stateRef(decoded.uid);
     const snap = await tx.get(ref);
-    const alerted: string[] = snap.exists ? snap.data()?.alerted ?? [] : [];
+    const alerted: string[] = snap.exists ? (snap.data()?.alerted ?? []) : [];
     if (alerted.includes(factorId)) return false;
     tx.set(ref, { alerted: [...alerted, factorId].slice(-MAX_ALERTED) }, { merge: true });
     return true;
@@ -157,7 +169,11 @@ async function alertUnapproved(decoded: Decoded, factorId: string, info: Request
 async function notifyTotp(kind: 'approved' | 'blocked', decoded: Decoded, info: RequestInfo): Promise<void> {
   const to = await securityRecipients(decoded.email, true);
   if (to.length === 0) return;
-  const when = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
+  const when = new Date().toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
   const place = info.place || 'local desconhecido';
   const label = deviceLabel(info.userAgent);
   const account = `${decoded.email ?? decoded.uid} (${decoded.role === 'admin' ? 'admin' : 'vendedor'})`;
@@ -166,16 +182,30 @@ async function notifyTotp(kind: 'approved' | 'blocked', decoded: Decoded, info: 
   const lead = blocked
     ? `Alguém entrou na conta <strong>${escapeHtml(account)}</strong> com um app autenticador cadastrado por fora do painel. Ele não vale como verificação em duas etapas e o acesso foi recusado.`
     : `Um app autenticador foi ligado na conta <strong>${escapeHtml(account)}</strong>. A partir de agora ele vale como verificação em duas etapas.`;
-  const html = emailLayout(emailSection({
-    eyebrow: 'Segurança da equipe',
-    title,
-    html: [
-      emailParagraph(lead),
-      emailParagraph(`<strong>Quando:</strong> ${escapeHtml(when)}<br><strong>Aparelho:</strong> ${escapeHtml(label)}<br><strong>De onde:</strong> ${escapeHtml(place)} (IP ${escapeHtml(info.ip)})`),
-      emailParagraph(`<strong>${blocked ? 'Não foi você?' : 'Não reconhece?'}</strong> Troque a senha dessa conta agora e desligue o app autenticador desconhecido no Painel, em Segurança.`, { muted: true }),
-    ].join(''),
-  }), { replyHint: false, footerNote: 'E-mail automático de segurança da equipe.', preheader: `${title}: ${decoded.email ?? 'conta da equipe'}` });
+  const html = emailLayout(
+    emailSection({
+      eyebrow: 'Segurança da equipe',
+      title,
+      html: [
+        emailParagraph(lead),
+        emailParagraph(
+          `<strong>Quando:</strong> ${escapeHtml(when)}<br><strong>Aparelho:</strong> ${escapeHtml(label)}<br><strong>De onde:</strong> ${escapeHtml(place)} (IP ${escapeHtml(info.ip)})`,
+        ),
+        emailParagraph(
+          `<strong>${blocked ? 'Não foi você?' : 'Não reconhece?'}</strong> Troque a senha dessa conta agora e desligue o app autenticador desconhecido no Painel, em Segurança.`,
+          { muted: true },
+        ),
+      ].join(''),
+    }),
+    {
+      replyHint: false,
+      footerNote: 'E-mail automático de segurança da equipe.',
+      preheader: `${title}: ${decoded.email ?? 'conta da equipe'}`,
+    },
+  );
   const text = `${title} na conta ${account} em ${when}, ${label}, ${place} (IP ${info.ip}). Não reconhece? Troque a senha agora e desligue o app autenticador desconhecido no Painel, em Segurança.`;
-  const subject = blocked ? 'Alerta: app autenticador desconhecido na conta da Mikma' : 'App autenticador ligado na conta da Mikma';
+  const subject = blocked
+    ? 'Alerta: app autenticador desconhecido na conta da Mikma'
+    : 'App autenticador ligado na conta da Mikma';
   await Promise.allSettled(to.map(addr => sendEmail({ to: addr, subject, text, html })));
 }

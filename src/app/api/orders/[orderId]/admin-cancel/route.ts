@@ -1,32 +1,32 @@
-import { handleNfeOnOrderCancel } from '@/lib/nfe/service';
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { recordShippingCollected } from '@/lib/shipping-ledger';
-import { requireStaff, validateBody, limitPerMinute } from '@/lib/security';
-import { adminCancelSchema } from './schema';
-import { orderStockLines } from '@/lib/orderStockLines';
-import { orderStockLog } from '@/lib/stockHistory';
-import { releaseCouponUse } from '@/lib/orders/couponUsage';
-import { uberCancelDelivery } from '@/lib/uber-direct';
-import { cancelPrePostagem } from '@/lib/correiosPrepostagem';
-import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
-import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
+import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
+import { cancelPrePostagem } from '@/lib/correiosPrepostagem';
+import { invalidDocId, isDocId } from '@/lib/docId';
+import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
+import { adminDb } from '@/lib/firebase/admin';
+import { handleNfeOnOrderCancel } from '@/lib/nfe/service';
+import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { anotarTimeline, timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { orderStockLines } from '@/lib/orderStockLines';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { anotarTimeline, timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { invalidDocId, isDocId } from '@/lib/docId';
+import { requireStaff, validateBody, limitPerMinute } from '@/lib/security';
+import { recordShippingCollected } from '@/lib/shipping-ledger';
+import { orderStockLog } from '@/lib/stockHistory';
+import { uberCancelDelivery } from '@/lib/uber-direct';
+
+import { adminCancelSchema } from './schema';
 
 // Statuses que ainda não tiveram o estoque debitado (só reservado)
 const PENDING_STATUSES = new Set(['pending_payment']);
 // Statuses sem reserva nem débito ativo (PIX expirou, reserva já liberada)
 const NO_STOCK_STATUSES = new Set(['payment_expired']);
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ orderId: string }> }
-) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   if (!isDocId(orderId)) return invalidDocId();
 
@@ -55,13 +55,20 @@ export async function POST(
   // a coleta não vir buscar um pedido cancelado.
   let prePostagemToCancel: { id: string; codigoObjeto: string } | null = null;
   // Dados pro e-mail ao cliente, enviado só depois do commit.
-  let cancelled: { userId?: string; items?: unknown; totalCents?: number; wasPaid: boolean; emTransito?: boolean; byCustomer?: boolean } | null = null;
+  let cancelled: {
+    userId?: string;
+    items?: unknown;
+    totalCents?: number;
+    wasPaid: boolean;
+    emTransito?: boolean;
+    byCustomer?: boolean;
+  } | null = null;
   // Produto da página de pagamento de um pedido nunca pago: arquiva depois.
   let unpaidPayment: unknown;
   // Peças devolvidas ao estoque agora: as bipadas no pacote voltam também.
   let pecasDeVolta = false;
   try {
-    await adminDb.runTransaction(async (tx) => {
+    await adminDb.runTransaction(async tx => {
       const snap = await tx.get(ref);
       if (!snap.exists) throw new Error('NOT_FOUND');
       const order = snap.data()!;
@@ -82,7 +89,11 @@ export async function POST(
       const emTransito = order.status === 'shipped' && isManualDispatch((order.delivery?.carrier ?? '') as CarrierKey);
       const mode = PENDING_STATUSES.has(order.status)
         ? 'release'
-        : NO_STOCK_STATUSES.has(order.status) ? 'none' : emTransito ? 'await_return' : 'restock';
+        : NO_STOCK_STATUSES.has(order.status)
+          ? 'none'
+          : emTransito
+            ? 'await_return'
+            : 'restock';
       const paid = mode === 'restock' || mode === 'await_return';
       pecasDeVolta = mode === 'restock';
 
@@ -90,9 +101,8 @@ export async function POST(
       // motoboy seguia com o pacote de um pedido já cancelado e o estoque
       // já devolvido.
       const uberId = order.delivery?.uberDirectDeliveryId as string | undefined;
-      uberToCancel = order.status === 'shipped' && uberId
-        ? { id: uberId, sandbox: !!order.delivery?.uberSandbox }
-        : null;
+      uberToCancel =
+        order.status === 'shipped' && uberId ? { id: uberId, sandbox: !!order.delivery?.uberSandbox } : null;
 
       const pre = (order.delivery as { prePostagem?: { id: string; codigoObjeto: string } } | undefined)?.prePostagem;
       prePostagemToCancel = pre && order.status !== 'shipped' ? { id: pre.id, codigoObjeto: pre.codigoObjeto } : null;
@@ -100,16 +110,21 @@ export async function POST(
       // Cliente desistiu pelo site: o cancelamento é a pedido dele.
       const byCustomer = !!(order.cancelRequest as { at?: string } | undefined)?.at;
       const note = byCustomer && reason === 'Cancelado pelo lojista' ? 'Cancelado a pedido do cliente' : reason;
-      cancelled = { userId: order.userId as string | undefined, items: order.items, totalCents: order.totalCents as number | undefined, wasPaid: paid, emTransito: order.status === 'shipped', byCustomer };
+      cancelled = {
+        userId: order.userId as string | undefined,
+        items: order.items,
+        totalCents: order.totalCents as number | undefined,
+        wasPaid: paid,
+        emTransito: order.status === 'shipped',
+        byCustomer,
+      };
 
       // Pedido que nunca foi pago devolve o uso do cupom (fora da transação).
       unpaidCouponCode = paid ? undefined : (order.couponCode as string | undefined);
       unpaidPayment = paid ? undefined : order.payment;
       shippingToReverse = paid ? ((order.shippingCents as number | undefined) ?? 0) : 0;
 
-      const lines = mode === 'none' || mode === 'await_return'
-        ? []
-        : orderStockLines(order.items);
+      const lines = mode === 'none' || mode === 'await_return' ? [] : orderStockLines(order.items);
       const invRefs = lines.map(l => adminDb.collection('inventory').doc(l.sku));
       const invSnaps = await Promise.all(invRefs.map(r => tx.get(r)));
 
@@ -121,29 +136,51 @@ export async function POST(
         // confirmar no painel que devolveu o dinheiro.
         ...(paid ? { 'payment.refundStatus': 'pending' } : {}),
         ...(mode === 'await_return' ? { restockPending: true } : {}),
-        ...timelineNoPedido(tx, ref,
+        ...timelineNoPedido(
+          tx,
+          ref,
           { status: 'cancelled', at: now, note },
-          ...(mode === 'await_return' ? [{ status: 'cancelled', at: now, note: 'O pacote já estava com a transportadora: as peças voltam ao estoque quando ele chegar de volta na loja.' }] : []),
+          ...(mode === 'await_return'
+            ? [
+                {
+                  status: 'cancelled',
+                  at: now,
+                  note: 'O pacote já estava com a transportadora: as peças voltam ao estoque quando ele chegar de volta na loja.',
+                },
+              ]
+            : []),
         ),
       });
 
       for (let i = 0; i < lines.length; i++) {
         if (!invSnaps[i].exists) continue;
-        tx.update(invRefs[i], mode === 'release'
-          ? { reserved: FieldValue.increment(-lines[i].quantity), updatedAt: FieldValue.serverTimestamp() }
-          : {
-              quantity: FieldValue.increment(lines[i].quantity),
-              history: FieldValue.arrayUnion(orderStockLog(orderId, 'order_cancel', lines[i].quantity, i, now)),
-              updatedAt: FieldValue.serverTimestamp(),
-            });
+        tx.update(
+          invRefs[i],
+          mode === 'release'
+            ? { reserved: FieldValue.increment(-lines[i].quantity), updatedAt: FieldValue.serverTimestamp() }
+            : {
+                quantity: FieldValue.increment(lines[i].quantity),
+                history: FieldValue.arrayUnion(orderStockLog(orderId, 'order_cancel', lines[i].quantity, i, now)),
+                updatedAt: FieldValue.serverTimestamp(),
+              },
+        );
       }
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
-    if (message === 'ALREADY_CANCELLED') return NextResponse.json({ error: 'Pedido já está cancelado' }, { status: 400 });
-    if (message === 'DISPATCHING') return NextResponse.json({ error: 'O pedido está sendo despachado pela Uber agora. Aguarde alguns segundos e tente de novo.' }, { status: 409 });
-    if (message === 'DELIVERED') return NextResponse.json({ error: 'Não é possível cancelar pedido já entregue' }, { status: 400 });
+    if (message === 'ALREADY_CANCELLED') {
+      return NextResponse.json({ error: 'Pedido já está cancelado' }, { status: 400 });
+    }
+    if (message === 'DISPATCHING') {
+      return NextResponse.json(
+        { error: 'O pedido está sendo despachado pela Uber agora. Aguarde alguns segundos e tente de novo.' },
+        { status: 409 },
+      );
+    }
+    if (message === 'DELIVERED') {
+      return NextResponse.json({ error: 'Não é possível cancelar pedido já entregue' }, { status: 400 });
+    }
     throw err;
   }
 
@@ -156,8 +193,11 @@ export async function POST(
   // de frete o que entrou na confirmação. Sem isso o saldo ficava inflado e
   // o frete grátis seguia ligado além do teto de prejuízo configurado.
   if (shippingToReverse > 0) {
-    try { await recordShippingCollected(-shippingToReverse); }
-    catch (err) { console.warn('[shipping-ledger] falha ao estornar frete do pedido %s:', orderId, err); }
+    try {
+      await recordShippingCollected(-shippingToReverse);
+    } catch (err) {
+      console.warn('[shipping-ledger] falha ao estornar frete do pedido %s:', orderId, err);
+    }
   }
 
   // Melhor esforço: o pedido já está cancelado. Se a Uber recusar (motoboy
@@ -196,16 +236,29 @@ export async function POST(
     }
   }
 
-  const c = cancelled as { userId?: string; items?: unknown; totalCents?: number; wasPaid: boolean; emTransito?: boolean; byCustomer?: boolean } | null;
+  const c = cancelled as {
+    userId?: string;
+    items?: unknown;
+    totalCents?: number;
+    wasPaid: boolean;
+    emTransito?: boolean;
+    byCustomer?: boolean;
+  } | null;
   // O motivo digitado no painel vai no e-mail (o painel diz que o cliente vê).
-  if (c) await notifyOrderCancelled(orderId, c, {
-    refund: c.wasPaid,
-    byCustomer: c.byCustomer === true,
-    ...(reason !== 'Cancelado pelo lojista' ? { reason } : {}),
-    emTransito: c.emTransito === true,
-  });
+  if (c) {
+    await notifyOrderCancelled(orderId, c, {
+      refund: c.wasPaid,
+      byCustomer: c.byCustomer === true,
+      ...(reason !== 'Cancelado pelo lojista' ? { reason } : {}),
+      emTransito: c.emTransito === true,
+    });
+  }
   // Nota fiscal já autorizada: cancela (até 24h) ou avisa da devolução.
   if (c?.wasPaid) await handleNfeOnOrderCancel(orderId);
 
-  return NextResponse.json({ ok: true, ...(uberCancelFailed ? { uberCancelFailed: true } : {}), ...(prePostagemCancelFailed ? { prePostagemCancelFailed: true } : {}) });
+  return NextResponse.json({
+    ok: true,
+    ...(uberCancelFailed ? { uberCancelFailed: true } : {}),
+    ...(prePostagemCancelFailed ? { prePostagemCancelFailed: true } : {}),
+  });
 }

@@ -1,19 +1,23 @@
 'use client';
 
-import { plural } from '@/lib/plural';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { parseBRL, priceInputFromText } from '@/lib/parseBRL';
-import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Papa from 'papaparse';
-import { auth } from '@/lib/firebase/client';
-import { CATEGORIES, SIZES, SIZE_LABEL, FABRICS } from '@/lib/productOptions';
+import { useState, useRef, useEffect, useCallback } from 'react';
+
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCamera, IconCheck, IconTrash, IconX } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { Thumb } from '@/components/ui/Thumb';
+import { auth } from '@/lib/firebase/client';
+import { parseBRL, priceInputFromText } from '@/lib/parseBRL';
+import { plural } from '@/lib/plural';
+import { CATEGORIES, SIZES, SIZE_LABEL, FABRICS } from '@/lib/productOptions';
 
 // ── Tipos ────────────────────────────────────────────────────────────────
-interface DraftImage { url: string; path: string }
+interface DraftImage {
+  url: string;
+  path: string;
+}
 
 interface StagingItem {
   localId: string;
@@ -70,7 +74,7 @@ const HEADER_ALIASES: Record<string, string[]> = {
 };
 
 function findColumn(headers: string[], aliases: string[]): string | null {
-  const normalized = headers.map((h) => h.trim().toLowerCase());
+  const normalized = headers.map(h => h.trim().toLowerCase());
   for (const alias of aliases) {
     const idx = normalized.indexOf(alias);
     if (idx !== -1) return headers[idx];
@@ -88,7 +92,6 @@ function readDecimalBR(raw: string | undefined): number {
   if (!cleaned.includes(',')) return parseFloat(cleaned);
   return parseFloat(cleaned.includes('.') ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned.replace(',', '.'));
 }
-
 
 // Peso em kg precisa de até 3 casas decimais (ex.: 0,275 kg = 275 g), sem
 // as 2 casas fixas do preço, que arredondariam 0,275 para 0,28.
@@ -139,9 +142,12 @@ function parseGenericCsv(csvText: string): { items: StagingItem[]; skipped: numb
 
   let skipped = 0;
   const items: StagingItem[] = [];
-  parsed.data.forEach((row) => {
+  parsed.data.forEach(row => {
     const rawName = nameCol ? (row[nameCol] ?? '').trim() : '';
-    if (!rawName) { skipped++; return; }
+    if (!rawName) {
+      skipped++;
+      return;
+    }
 
     const rawSize = sizeCol ? (row[sizeCol] ?? '') : '';
     const sizeGuess = guessSize(rawSize) || guessSize(rawName);
@@ -185,19 +191,33 @@ function compressToWebp(file: File, maxDim = 1600, quality = 0.82): Promise<Blob
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
-      if (!ctx) { reject(new Error('canvas indisponível')); return; }
+      if (!ctx) {
+        reject(new Error('canvas indisponível'));
+        return;
+      }
       ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob((blob) => {
-        if (!blob) { reject(new Error('Falha ao gerar webp')); return; }
-        resolve(blob);
-      }, 'image/webp', quality);
+      canvas.toBlob(
+        blob => {
+          if (!blob) {
+            reject(new Error('Falha ao gerar webp'));
+            return;
+          }
+          resolve(blob);
+        },
+        'image/webp',
+        quality,
+      );
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não consegui abrir essa imagem')); };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Não consegui abrir essa imagem'));
+    };
     img.src = url;
   });
 }
 
-const inputSm = 'w-full border border-mist bg-paper px-2 py-1.5 text-[15px] sm:text-[13px] focus:outline-none focus:ring-1 focus:ring-clay/20 rounded-[4px]';
+const inputSm =
+  'w-full border border-mist bg-paper px-2 py-1.5 text-[15px] sm:text-[13px] focus:outline-none focus:ring-1 focus:ring-clay/20 rounded-[4px]';
 const selectSm = inputSm;
 
 export default function ImportarCsvPage() {
@@ -230,7 +250,11 @@ export default function ImportarCsvPage() {
     if (!token) throw new Error('Sessão expirada. Atualize a página e entre novamente.');
     const res = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` } });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || data?.error) throw new Error(typeof data?.error === 'string' ? data.error : (data?.error?.formErrors?.[0] ?? `Erro (status ${res.status})`));
+    if (!res.ok || data?.error) {
+      throw new Error(
+        typeof data?.error === 'string' ? data.error : (data?.error?.formErrors?.[0] ?? `Erro (status ${res.status})`),
+      );
+    }
     return data;
   }
 
@@ -248,8 +272,10 @@ export default function ImportarCsvPage() {
   }, []);
 
   // Busca os dados ao abrir (e quando o filtro muda): carregar do servidor é o uso certo de um effect.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { fetchDrafts(); }, [fetchDrafts]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchDrafts();
+  }, [fetchDrafts]);
 
   function handleCsvUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -265,7 +291,7 @@ export default function ImportarCsvPage() {
           setCsvError('Nenhuma linha com nome/produto encontrada nesse CSV.');
           return;
         }
-        setStaging((prev) => [...prev, ...items]);
+        setStaging(prev => [...prev, ...items]);
         if (skipped > 0) setCsvError(`${plural(skipped, 'linha ignorada', 'linhas ignoradas')} por não ter nome.`);
       } catch (err) {
         setCsvError(err instanceof Error ? err.message : 'Não foi possível ler esse CSV.');
@@ -277,10 +303,10 @@ export default function ImportarCsvPage() {
   }
 
   function updateStaging(idx: number, patch: Partial<StagingItem>) {
-    setStaging((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+    setStaging(prev => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
   }
   function removeStaging(idx: number) {
-    setStaging((prev) => prev.filter((_, i) => i !== idx));
+    setStaging(prev => prev.filter((_, i) => i !== idx));
   }
 
   async function saveStagingAsDrafts() {
@@ -288,7 +314,7 @@ export default function ImportarCsvPage() {
     setSavingBatch(true);
     setCsvError('');
     try {
-      const items = staging.map((it) => ({
+      const items = staging.map(it => ({
         name: it.name,
         description: it.description,
         category: it.category,
@@ -317,11 +343,15 @@ export default function ImportarCsvPage() {
   }
 
   // ── Edição / imagens / publicação dos rascunhos salvos ──
-  function setBusy(id: string, v: boolean) { setRowBusy((p) => ({ ...p, [id]: v })); }
-  function setErr(id: string, v: string) { setRowError((p) => ({ ...p, [id]: v })); }
+  function setBusy(id: string, v: boolean) {
+    setRowBusy(p => ({ ...p, [id]: v }));
+  }
+  function setErr(id: string, v: string) {
+    setRowError(p => ({ ...p, [id]: v }));
+  }
 
   function updateDraftLocal(id: string, patch: Partial<SavedDraft>) {
-    setDrafts((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+    setDrafts(prev => prev.map(d => (d.id === id ? { ...d, ...patch } : d)));
   }
 
   async function saveDraftField(draft: SavedDraft) {
@@ -346,8 +376,14 @@ export default function ImportarCsvPage() {
       });
       // Salvou com sucesso: descarta o buffer de digitação pra voltar a
       // exibir o valor formatado a partir do número já persistido.
-      setPriceTextById((p) => { const { [draft.id]: _omit, ...rest } = p; return rest; });
-      setWeightTextById((p) => { const { [draft.id]: _omit, ...rest } = p; return rest; });
+      setPriceTextById(p => {
+        const { [draft.id]: _omit, ...rest } = p;
+        return rest;
+      });
+      setWeightTextById(p => {
+        const { [draft.id]: _omit, ...rest } = p;
+        return rest;
+      });
     } catch (err) {
       setErr(draft.id, err instanceof Error ? err.message : 'Não salvou essa alteração.');
     } finally {
@@ -359,7 +395,7 @@ export default function ImportarCsvPage() {
     setBusy(id, true);
     try {
       await authedFetch(`/api/painel/catalog-drafts/${id}`, { method: 'DELETE' });
-      setDrafts((prev) => prev.filter((d) => d.id !== id));
+      setDrafts(prev => prev.filter(d => d.id !== id));
     } catch (err) {
       setErr(id, err instanceof Error ? err.message : 'Não deu pra apagar.');
       setBusy(id, false);
@@ -367,7 +403,7 @@ export default function ImportarCsvPage() {
   }
 
   async function deleteAllDrafts() {
-    const targets = drafts.filter((d) => d.status !== 'published');
+    const targets = drafts.filter(d => d.status !== 'published');
     if (targets.length === 0) return;
     const { confirmed } = await confirmDialog({
       message: `Apagar ${targets.length} rascunho${targets.length !== 1 ? 's' : ''} pendente${targets.length !== 1 ? 's' : ''}?`,
@@ -380,14 +416,14 @@ export default function ImportarCsvPage() {
     setDeletingAll(true);
     setDraftsError('');
     const results = await Promise.allSettled(
-      targets.map((d) => authedFetch(`/api/painel/catalog-drafts/${d.id}`, { method: 'DELETE' }))
+      targets.map(d => authedFetch(`/api/painel/catalog-drafts/${d.id}`, { method: 'DELETE' })),
     );
-    const failedIds = new Set(
-      targets.filter((_, i) => results[i].status === 'rejected').map((d) => d.id)
-    );
-    setDrafts((prev) => prev.filter((d) => d.status === 'published' || failedIds.has(d.id)));
+    const failedIds = new Set(targets.filter((_, i) => results[i].status === 'rejected').map(d => d.id));
+    setDrafts(prev => prev.filter(d => d.status === 'published' || failedIds.has(d.id)));
     if (failedIds.size > 0) {
-      setDraftsError(`${failedIds.size === 1 ? '1 rascunho não foi apagado' : `${failedIds.size} rascunhos não foram apagados`}, tente de novo.`);
+      setDraftsError(
+        `${failedIds.size === 1 ? '1 rascunho não foi apagado' : `${failedIds.size} rascunhos não foram apagados`}, tente de novo.`,
+      );
     }
     setDeletingAll(false);
   }
@@ -411,15 +447,17 @@ export default function ImportarCsvPage() {
     setErr(draft.id, '');
     try {
       const fileArr = Array.from(files);
-      const webps = await Promise.all(fileArr.map((f) => compressToWebp(f)));
+      const webps = await Promise.all(fileArr.map(f => compressToWebp(f)));
 
-      const { uploads } = await authedFetch('/api/painel/catalog-drafts/sign-upload', {
+      const { uploads } = (await authedFetch('/api/painel/catalog-drafts/sign-upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          files: webps.map((b) => ({ contentType: 'image/webp', sizeBytes: b.size })),
+          files: webps.map(b => ({ contentType: 'image/webp', sizeBytes: b.size })),
         }),
-      }) as { uploads: { signedUrl: string; publicUrl: string; destination: string; headers: Record<string, string> }[] };
+      })) as {
+        uploads: Array<{ signedUrl: string; publicUrl: string; destination: string; headers: Record<string, string> }>;
+      };
 
       const responses = await Promise.all(
         webps.map((blob, i) =>
@@ -429,13 +467,13 @@ export default function ImportarCsvPage() {
             // (inclusive o limite de tamanho que o Storage confere).
             headers: { 'Content-Type': 'image/webp', ...uploads[i].headers },
             body: blob,
-          })
-        )
+          }),
+        ),
       );
       // Upload recusado (ex.: maior que o limite) não pode virar foto do rascunho.
-      if (responses.some((r) => !r.ok)) throw new Error('Não deu pra enviar essas imagens, tente de novo.');
+      if (responses.some(r => !r.ok)) throw new Error('Não deu pra enviar essas imagens, tente de novo.');
 
-      const newImages: DraftImage[] = uploads.map((u) => ({ url: u.publicUrl, path: u.destination }));
+      const newImages: DraftImage[] = uploads.map(u => ({ url: u.publicUrl, path: u.destination }));
       const allImages = [...draft.images, ...newImages];
 
       await authedFetch(`/api/painel/catalog-drafts/${draft.id}`, {
@@ -468,8 +506,8 @@ export default function ImportarCsvPage() {
     }
   }
 
-  const pendingDrafts = drafts.filter((d) => d.status !== 'published');
-  const publishedDrafts = drafts.filter((d) => d.status === 'published');
+  const pendingDrafts = drafts.filter(d => d.status !== 'published');
+  const publishedDrafts = drafts.filter(d => d.status === 'published');
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -477,28 +515,41 @@ export default function ImportarCsvPage() {
         <div>
           <h1 className="font-display text-2xl font-normal text-ink">Importar catálogo de um CSV</h1>
           <p className="mt-1 max-w-2xl text-[15px] text-faint sm:text-[13px]">
-            Suba qualquer CSV (nome/categoria, tamanho, cor, preço...), revise e edite as linhas, e salve como
-            rascunho. Rascunhos ficam guardados aqui, não viram produto na loja até você adicionar as fotos e
-            clicar em publicar.
+            Suba qualquer CSV (nome/categoria, tamanho, cor, preço...), revise e edite as linhas, e salve como rascunho.
+            Rascunhos ficam guardados aqui, não viram produto na loja até você adicionar as fotos e clicar em publicar.
           </p>
         </div>
-        <Link href="/painel/produtos" className="inline-flex min-h-11 shrink-0 items-center text-[15px] font-semibold whitespace-nowrap text-mid hover:text-ink sm:text-[12px]">Voltar</Link>
+        <Link
+          href="/painel/produtos"
+          className="inline-flex min-h-11 shrink-0 items-center text-[15px] font-semibold whitespace-nowrap text-mid hover:text-ink sm:text-[12px]"
+        >
+          Voltar
+        </Link>
       </div>
 
       {/* ── Passo 1: upload + edição antes de salvar ── */}
       <section className="bg-paper border border-mist mb-6 rounded-xl p-5">
         <div className="mb-3 flex items-baseline gap-2.5">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-paper sm:text-[12px]">1</span>
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-paper sm:text-[12px]">
+            1
+          </span>
           <h2 className="text-[15px] font-bold tracking-[0.02em] text-ink sm:text-[13px]">Suba o CSV</h2>
         </div>
 
         <p className="ml-[30px] max-w-lg text-[15px] text-ink sm:text-[13px]">
-          Aceita qualquer cabeçalho comum (nome, categoria, tamanho, cor, preço, observação, tecido, peso) -
-          não precisa ser um formato específico.
+          Aceita qualquer cabeçalho comum (nome, categoria, tamanho, cor, preço, observação, tecido, peso) - não precisa
+          ser um formato específico.
         </p>
 
         <div className="mt-4 ml-[30px] flex max-w-sm flex-col gap-3">
-          <input ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={handleCsvUpload} className="hidden" aria-label="Arquivo CSV" />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            onChange={handleCsvUpload}
+            className="hidden"
+            aria-label="Arquivo CSV"
+          />
           <button
             onClick={() => fileInputRef.current?.click()}
             className="btn-primary min-h-12 self-start px-6 text-[15px] font-semibold"
@@ -506,7 +557,9 @@ export default function ImportarCsvPage() {
             Enviar CSV
           </button>
           {csvFileName && !csvError && (
-            <p className="text-[13px] text-faint sm:text-[12px]">Arquivo: <strong>{csvFileName}</strong></p>
+            <p className="text-[13px] text-faint sm:text-[12px]">
+              Arquivo: <strong>{csvFileName}</strong>
+            </p>
           )}
           {csvError && (
             <div className="border flex items-start gap-2 rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-700 sm:text-[12px]">
@@ -518,7 +571,9 @@ export default function ImportarCsvPage() {
         {staging.length > 0 && (
           <div className="mt-5">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-[15px] font-semibold text-ink sm:text-[12px]">{staging.length} linha{staging.length !== 1 ? 's' : ''} pra revisar antes de salvar</p>
+              <p className="text-[15px] font-semibold text-ink sm:text-[12px]">
+                {staging.length} linha{staging.length !== 1 ? 's' : ''} pra revisar antes de salvar
+              </p>
               <button
                 onClick={saveStagingAsDrafts}
                 disabled={savingBatch}
@@ -539,22 +594,29 @@ export default function ImportarCsvPage() {
                     <th className="min-w-[90px] p-2">Preço R$</th>
                     <th className="min-w-[80px] p-2">Peso (kg)</th>
                     <th className="min-w-[70px] p-2">Peças</th>
-                    <th className="w-8 p-2"></th>
+                    <th className="w-8 p-2" />
                   </tr>
                 </thead>
                 <tbody>
                   {staging.map((it, idx) => (
                     <tr key={it.localId} className="border-mist border-t align-top">
                       <td className="p-1.5">
-                        <input className={inputSm} value={it.name} onChange={(e) => updateStaging(idx, { name: e.target.value })} />
+                        <input
+                          className={inputSm}
+                          value={it.name}
+                          onChange={e => updateStaging(idx, { name: e.target.value })}
+                        />
                       </td>
                       <td className="p-1.5">
                         <Select
                           ariaLabel="Categoria"
                           triggerClassName={selectSm + ' flex items-center justify-between gap-2 cursor-pointer'}
                           value={it.category}
-                          onChange={(v) => updateStaging(idx, { category: v })}
-                          options={[{ value: '', label: 'Selecione' }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]}
+                          onChange={v => updateStaging(idx, { category: v })}
+                          options={[
+                            { value: '', label: 'Selecione' },
+                            ...CATEGORIES.map(c => ({ value: c, label: c })),
+                          ]}
                         />
                       </td>
                       <td className="p-1.5">
@@ -565,8 +627,11 @@ export default function ImportarCsvPage() {
                             ariaLabel="Tamanho"
                             triggerClassName={selectSm + ' flex items-center justify-between gap-2 cursor-pointer'}
                             value={it.size}
-                            onChange={(v) => updateStaging(idx, { size: v })}
-                            options={[{ value: '', label: 'Selecione' }, ...SIZES.filter((s) => s !== 'unico').map((s) => ({ value: s, label: SIZE_LABEL[s] }))]}
+                            onChange={v => updateStaging(idx, { size: v })}
+                            options={[
+                              { value: '', label: 'Selecione' },
+                              ...SIZES.filter(s => s !== 'unico').map(s => ({ value: s, label: SIZE_LABEL[s] })),
+                            ]}
                           />
                         )}
                       </td>
@@ -575,24 +640,50 @@ export default function ImportarCsvPage() {
                           ariaLabel="Tecido"
                           triggerClassName={selectSm + ' flex items-center justify-between gap-2 cursor-pointer'}
                           value={it.fabric}
-                          onChange={(v) => updateStaging(idx, { fabric: v })}
-                          options={[{ value: '', label: 'Selecione' }, ...FABRICS.map((f) => ({ value: f, label: f }))]}
+                          onChange={v => updateStaging(idx, { fabric: v })}
+                          options={[{ value: '', label: 'Selecione' }, ...FABRICS.map(f => ({ value: f, label: f }))]}
                         />
                       </td>
                       <td className="p-1.5">
-                        <input className={inputSm} value={it.colorName} onChange={(e) => updateStaging(idx, { colorName: e.target.value })} />
+                        <input
+                          className={inputSm}
+                          value={it.colorName}
+                          onChange={e => updateStaging(idx, { colorName: e.target.value })}
+                        />
                       </td>
                       <td className="p-1.5">
-                        <input className={inputSm} inputMode="decimal" value={it.priceInput} onChange={(e) => updateStaging(idx, { priceInput: e.target.value })} placeholder="0,00" />
+                        <input
+                          className={inputSm}
+                          inputMode="decimal"
+                          value={it.priceInput}
+                          onChange={e => updateStaging(idx, { priceInput: e.target.value })}
+                          placeholder="0,00"
+                        />
                       </td>
                       <td className="p-1.5">
-                        <input className={inputSm} inputMode="decimal" value={it.weightInput} onChange={(e) => updateStaging(idx, { weightInput: e.target.value })} placeholder="0,800" />
+                        <input
+                          className={inputSm}
+                          inputMode="decimal"
+                          value={it.weightInput}
+                          onChange={e => updateStaging(idx, { weightInput: e.target.value })}
+                          placeholder="0,800"
+                        />
                       </td>
                       <td className="p-1.5">
-                        <input className={inputSm} inputMode="numeric" value={it.pieceCountInput} onChange={(e) => updateStaging(idx, { pieceCountInput: e.target.value })} placeholder="3" />
+                        <input
+                          className={inputSm}
+                          inputMode="numeric"
+                          value={it.pieceCountInput}
+                          onChange={e => updateStaging(idx, { pieceCountInput: e.target.value })}
+                          placeholder="3"
+                        />
                       </td>
                       <td className="p-1.5 text-center">
-                        <button onClick={() => removeStaging(idx)} aria-label="Remover linha" className="text-faint hover:text-red-600">
+                        <button
+                          onClick={() => removeStaging(idx)}
+                          aria-label="Remover linha"
+                          className="text-faint hover:text-red-600"
+                        >
                           <IconX size={13} />
                         </button>
                       </td>
@@ -609,9 +700,12 @@ export default function ImportarCsvPage() {
       <section className="mb-10">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <div className="flex items-baseline gap-2.5">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-paper sm:text-[12px]">2</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-paper sm:text-[12px]">
+              2
+            </span>
             <h2 className="text-[15px] font-bold tracking-[0.02em] text-ink sm:text-[13px]">
-              Rascunhos salvos {pendingDrafts.length > 0 && `(${pendingDrafts.length} pendente${pendingDrafts.length !== 1 ? 's' : ''})`}
+              Rascunhos salvos{' '}
+              {pendingDrafts.length > 0 && `(${pendingDrafts.length} pendente${pendingDrafts.length !== 1 ? 's' : ''})`}
             </h2>
           </div>
           {pendingDrafts.length > 0 && (
@@ -625,18 +719,28 @@ export default function ImportarCsvPage() {
           )}
         </div>
 
-        {loadingDrafts && <div className="ml-[30px]"><div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">{Array.from({ length: 2 }).map((_, i) => <div key={i} className="skeleton h-10 !rounded-lg" />)}</div></div>}
+        {loadingDrafts && (
+          <div className="ml-[30px]">
+            <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <div key={i} className="skeleton h-10 !rounded-lg" />
+              ))}
+            </div>
+          </div>
+        )}
         {draftsError && (
           <div className="border ml-[30px] flex max-w-lg items-start gap-2 rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-700 sm:text-[12px]">
             <IconAlert size={12} className="mt-0.5 shrink-0" /> {draftsError}
           </div>
         )}
         {!loadingDrafts && pendingDrafts.length === 0 && (
-          <p className="ml-[30px] text-[15px] text-faint sm:text-[13px]">Nenhum rascunho pendente. Suba um CSV acima pra começar.</p>
+          <p className="ml-[30px] text-[15px] text-faint sm:text-[13px]">
+            Nenhum rascunho pendente. Suba um CSV acima pra começar.
+          </p>
         )}
 
         <div className="mt-3 flex flex-col gap-3">
-          {pendingDrafts.map((d) => {
+          {pendingDrafts.map(d => {
             const busy = !!rowBusy[d.id];
             const err = rowError[d.id];
             return (
@@ -648,25 +752,31 @@ export default function ImportarCsvPage() {
                       (dragOverId === d.id ? 'border-ink bg-warm' : 'border-transparent')
                     }
                     style={{ maxWidth: 240 }}
-                    onDragOver={(e) => { e.preventDefault(); if (!busy) setDragOverId(d.id); }}
-                    onDragLeave={(e) => {
+                    onDragOver={e => {
+                      e.preventDefault();
+                      if (!busy) setDragOverId(d.id);
+                    }}
+                    onDragLeave={e => {
                       // Só limpa o destaque quando o cursor realmente sai do
                       // container (não a cada filho sobrevoado, senão pisca).
                       if (e.currentTarget === e.target) setDragOverId(null);
                     }}
-                    onDrop={(e) => {
+                    onDrop={e => {
                       e.preventDefault();
                       setDragOverId(null);
                       if (busy) return;
-                      const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'));
+                      const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
                       if (files.length === 0) return;
                       const dt = new DataTransfer();
-                      files.forEach((f) => dt.items.add(f));
+                      files.forEach(f => dt.items.add(f));
                       handleAddImages(d, dt.files);
                     }}
                   >
                     {d.images.map((img, i) => (
-                      <div key={img.path} className="border border-mist bg-white group relative h-20 w-20 overflow-hidden rounded-xl">
+                      <div
+                        key={img.path}
+                        className="border border-mist bg-white group relative h-20 w-20 overflow-hidden rounded-xl"
+                      >
                         <Thumb src={img.url} sizes="80px" />
                         <button
                           onClick={() => removeImage(d, i)}
@@ -686,7 +796,10 @@ export default function ImportarCsvPage() {
                       }
                     >
                       {busy ? (
-                        <span className="border-mist h-4 w-4 animate-spin rounded-full border-2 border-t-ink" aria-hidden />
+                        <span
+                          className="border-mist h-4 w-4 animate-spin rounded-full border-2 border-t-ink"
+                          aria-hidden
+                        />
                       ) : (
                         <IconCamera size={16} className="shrink-0" />
                       )}
@@ -697,7 +810,10 @@ export default function ImportarCsvPage() {
                         multiple
                         className="hidden"
                         disabled={busy}
-                        onChange={(e) => { handleAddImages(d, e.target.files); e.target.value = ''; }}
+                        onChange={e => {
+                          handleAddImages(d, e.target.files);
+                          e.target.value = '';
+                        }}
                       />
                     </label>
                   </div>
@@ -705,26 +821,42 @@ export default function ImportarCsvPage() {
                   <div className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
                     <div className="col-span-2 sm:col-span-4">
                       <label className="label">Nome</label>
-                      <input className={inputSm} value={d.name} onChange={(e) => updateDraftLocal(d.id, { name: e.target.value })} onBlur={() => saveDraftField(d)} />
+                      <input
+                        className={inputSm}
+                        value={d.name}
+                        onChange={e => updateDraftLocal(d.id, { name: e.target.value })}
+                        onBlur={() => saveDraftField(d)}
+                      />
                     </div>
                     <div className="col-span-2 sm:col-span-4">
                       <label className="label">Descrição</label>
-                      <textarea className={inputSm} rows={2} value={d.description} onChange={(e) => updateDraftLocal(d.id, { description: e.target.value })} onBlur={() => saveDraftField(d)} />
+                      <textarea
+                        className={inputSm}
+                        rows={2}
+                        value={d.description}
+                        onChange={e => updateDraftLocal(d.id, { description: e.target.value })}
+                        onBlur={() => saveDraftField(d)}
+                      />
                     </div>
                     <div>
                       <label className="label">Preço (R$)</label>
                       <input
                         className={inputSm}
                         inputMode="decimal"
-                        value={priceTextById[d.id] ?? (d.priceBRL != null ? d.priceBRL.toFixed(2).replace('.', ',') : '')}
-                        onChange={(e) => {
+                        value={
+                          priceTextById[d.id] ?? (d.priceBRL != null ? d.priceBRL.toFixed(2).replace('.', ',') : '')
+                        }
+                        onChange={e => {
                           const raw = e.target.value;
-                          setPriceTextById((p) => ({ ...p, [d.id]: raw }));
+                          setPriceTextById(p => ({ ...p, [d.id]: raw }));
                           const v = parseBRL(raw);
                           updateDraftLocal(d.id, { priceBRL: Number.isFinite(v) ? v : null });
                         }}
                         onBlur={() => {
-                          setPriceTextById((p) => { const { [d.id]: _omit, ...rest } = p; return rest; });
+                          setPriceTextById(p => {
+                            const { [d.id]: _omit, ...rest } = p;
+                            return rest;
+                          });
                           saveDraftField(d);
                         }}
                         placeholder="0,00"
@@ -736,14 +868,17 @@ export default function ImportarCsvPage() {
                         className={inputSm}
                         inputMode="decimal"
                         value={weightTextById[d.id] ?? (d.weightKg != null ? String(d.weightKg).replace('.', ',') : '')}
-                        onChange={(e) => {
+                        onChange={e => {
                           const raw = e.target.value;
-                          setWeightTextById((p) => ({ ...p, [d.id]: raw }));
+                          setWeightTextById(p => ({ ...p, [d.id]: raw }));
                           const v = parseFloat(raw.replace(',', '.'));
                           updateDraftLocal(d.id, { weightKg: Number.isFinite(v) ? v : null });
                         }}
                         onBlur={() => {
-                          setWeightTextById((p) => { const { [d.id]: _omit, ...rest } = p; return rest; });
+                          setWeightTextById(p => {
+                            const { [d.id]: _omit, ...rest } = p;
+                            return rest;
+                          });
                           saveDraftField(d);
                         }}
                         placeholder="0,275"
@@ -755,7 +890,7 @@ export default function ImportarCsvPage() {
                         className={inputSm}
                         inputMode="numeric"
                         value={d.pieceCount != null ? String(d.pieceCount) : ''}
-                        onChange={(e) => {
+                        onChange={e => {
                           const v = parseInt(e.target.value, 10);
                           updateDraftLocal(d.id, { pieceCount: Number.isFinite(v) ? v : null });
                         }}
@@ -769,8 +904,11 @@ export default function ImportarCsvPage() {
                         ariaLabel="Categoria"
                         triggerClassName={selectSm + ' flex items-center justify-between gap-2 cursor-pointer'}
                         value={d.category}
-                        onChange={(v) => { updateDraftLocal(d.id, { category: v }); saveDraftField({ ...d, category: v }); }}
-                        options={[{ value: '', label: 'Selecione' }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]}
+                        onChange={v => {
+                          updateDraftLocal(d.id, { category: v });
+                          saveDraftField({ ...d, category: v });
+                        }}
+                        options={[{ value: '', label: 'Selecione' }, ...CATEGORIES.map(c => ({ value: c, label: c }))]}
                       />
                     </div>
                     <div>
@@ -782,8 +920,14 @@ export default function ImportarCsvPage() {
                           ariaLabel="Tamanho"
                           triggerClassName={selectSm + ' flex items-center justify-between gap-2 cursor-pointer'}
                           value={d.size}
-                          onChange={(v) => { updateDraftLocal(d.id, { size: v }); saveDraftField({ ...d, size: v }); }}
-                          options={[{ value: '', label: 'Selecione' }, ...SIZES.filter((s) => s !== 'unico').map((s) => ({ value: s, label: SIZE_LABEL[s] }))]}
+                          onChange={v => {
+                            updateDraftLocal(d.id, { size: v });
+                            saveDraftField({ ...d, size: v });
+                          }}
+                          options={[
+                            { value: '', label: 'Selecione' },
+                            ...SIZES.filter(s => s !== 'unico').map(s => ({ value: s, label: SIZE_LABEL[s] })),
+                          ]}
                         />
                       )}
                     </div>
@@ -793,15 +937,32 @@ export default function ImportarCsvPage() {
                         ariaLabel="Tecido"
                         triggerClassName={selectSm + ' flex items-center justify-between gap-2 cursor-pointer'}
                         value={d.fabric}
-                        onChange={(v) => { updateDraftLocal(d.id, { fabric: v }); saveDraftField({ ...d, fabric: v }); }}
-                        options={[{ value: '', label: 'Selecione' }, ...FABRICS.map((f) => ({ value: f, label: f }))]}
+                        onChange={v => {
+                          updateDraftLocal(d.id, { fabric: v });
+                          saveDraftField({ ...d, fabric: v });
+                        }}
+                        options={[{ value: '', label: 'Selecione' }, ...FABRICS.map(f => ({ value: f, label: f }))]}
                       />
                     </div>
                     <div className="col-span-2">
-                      <label className="label">Cor <span className="font-normal text-faint">(opcional)</span></label>
+                      <label className="label">
+                        Cor <span className="font-normal text-faint">(opcional)</span>
+                      </label>
                       <div className="flex gap-2">
-                        <input className={inputSm} value={d.colorHex} onChange={(e) => updateDraftLocal(d.id, { colorHex: e.target.value })} onBlur={() => saveDraftField(d)} placeholder="#1a1a2e" />
-                        <input className={inputSm} value={d.colorName} onChange={(e) => updateDraftLocal(d.id, { colorName: e.target.value })} onBlur={() => saveDraftField(d)} placeholder="Azul marinho" />
+                        <input
+                          className={inputSm}
+                          value={d.colorHex}
+                          onChange={e => updateDraftLocal(d.id, { colorHex: e.target.value })}
+                          onBlur={() => saveDraftField(d)}
+                          placeholder="#1a1a2e"
+                        />
+                        <input
+                          className={inputSm}
+                          value={d.colorName}
+                          onChange={e => updateDraftLocal(d.id, { colorName: e.target.value })}
+                          onBlur={() => saveDraftField(d)}
+                          placeholder="Azul marinho"
+                        />
                       </div>
                     </div>
                   </div>
@@ -827,7 +988,9 @@ export default function ImportarCsvPage() {
                   {d.sourceRaw && (
                     <details className="text-[15px] text-faint sm:text-[12px]">
                       <summary className="cursor-pointer py-2.5 select-none">Ver linha original do CSV</summary>
-                      <pre className="border border-mist mt-1 rounded-xl bg-warm p-2 text-[13px] break-all whitespace-pre-wrap sm:text-[12px]">{d.sourceRaw}</pre>
+                      <pre className="border border-mist mt-1 rounded-xl bg-warm p-2 text-[13px] break-all whitespace-pre-wrap sm:text-[12px]">
+                        {d.sourceRaw}
+                      </pre>
                     </details>
                   )}
                 </div>
@@ -844,11 +1007,18 @@ export default function ImportarCsvPage() {
             <h2 className="text-[15px] font-bold tracking-[0.02em] text-ink sm:text-[13px]">Publicados recentemente</h2>
           </div>
           <div className="flex flex-col gap-2">
-            {publishedDrafts.map((d) => (
-              <div key={d.id} className="border border-mist flex items-center justify-between rounded-xl bg-warm/40 p-3 text-[15px] sm:text-[12px]">
-                <span className="flex items-center gap-2 text-ink"><IconCheck size={12} className="text-green-600" /> {d.name}</span>
+            {publishedDrafts.map(d => (
+              <div
+                key={d.id}
+                className="border border-mist flex items-center justify-between rounded-xl bg-warm/40 p-3 text-[15px] sm:text-[12px]"
+              >
+                <span className="flex items-center gap-2 text-ink">
+                  <IconCheck size={12} className="text-green-600" /> {d.name}
+                </span>
                 {d.publishedProductId && (
-                  <Link href="/painel/produtos" className="font-semibold text-clay hover:text-clay-d">Ver na lista de produtos</Link>
+                  <Link href="/painel/produtos" className="font-semibold text-clay hover:text-clay-d">
+                    Ver na lista de produtos
+                  </Link>
                 )}
               </div>
             ))}

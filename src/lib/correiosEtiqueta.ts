@@ -4,16 +4,25 @@
  * pedidos. Só servidor (Admin SDK).
  */
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { getSettings } from '@/lib/settings';
-import { shippingBlockReason } from '@/lib/orders/shippingBlock';
-import { unitWeightKg } from '@/lib/shipping-pricing';
+
 import {
-  buildPrePostagem, cancelPrePostagem, createPrePostagem, CorreiosError, prePostagemProblems, remetenteFrom, type PrePostagemInfo,
+  buildPrePostagem,
+  cancelPrePostagem,
+  createPrePostagem,
+  CorreiosError,
+  prePostagemProblems,
+  remetenteFrom,
+  type PrePostagemInfo,
 } from '@/lib/correiosPrepostagem';
+import { adminDb } from '@/lib/firebase/admin';
+import { shippingBlockReason } from '@/lib/orders/shippingBlock';
+import { getSettings } from '@/lib/settings';
+import { unitWeightKg } from '@/lib/shipping-pricing';
 import type { Order } from '@/types';
 
-type OrderWithLabel = Order & { delivery: Order['delivery'] & { prePostagem?: PrePostagemInfo; prePostagemLock?: number } };
+type OrderWithLabel = Order & {
+  delivery: Order['delivery'] & { prePostagem?: PrePostagemInfo; prePostagemLock?: number };
+};
 
 export async function loadOrder(orderId: string) {
   const ref = adminDb.collection('orders').doc(orderId);
@@ -21,7 +30,8 @@ export async function loadOrder(orderId: string) {
   return { ref, order: snap.exists ? ({ id: snap.id, ...snap.data() } as OrderWithLabel) : null };
 }
 
-const PEDIDO_MUDOU = 'O pedido não está mais em separação (foi cancelado ou atualizado por outra pessoa). Atualize a página.';
+const PEDIDO_MUDOU =
+  'O pedido não está mais em separação (foi cancelado ou atualizado por outra pessoa). Atualize a página.';
 
 /**
  * Cria a etiqueta do pedido (ou devolve a que já existe). Lança
@@ -46,7 +56,10 @@ export async function generateLabel(orderId: string, coleta: boolean): Promise<P
   const ids = [...new Set(order.items.map(i => i.productId))];
   const snaps = await Promise.all(ids.map(id => adminDb.collection('products').doc(id).get()));
   const weight = new Map(snaps.map(s => [s.id, unitWeightKg(s.get('weightKg'), settings.defaultItemWeightKg)]));
-  const weightKg = order.items.reduce((sum, i) => sum + (weight.get(i.productId) ?? unitWeightKg(undefined, settings.defaultItemWeightKg)) * i.quantity, 0);
+  const weightKg = order.items.reduce(
+    (sum, i) => sum + (weight.get(i.productId) ?? unitWeightKg(undefined, settings.defaultItemWeightKg)) * i.quantity,
+    0,
+  );
 
   // Trava o pedido enquanto fala com os Correios: dois cliques (ou duas
   // pessoas, ou o lote junto com o botão do pedido) não geram duas
@@ -64,7 +77,9 @@ export async function generateLabel(orderId: string, coleta: boolean): Promise<P
     const pre = (await loadOrder(orderId)).order?.delivery?.prePostagem;
     if (pre) return pre;
   }
-  if (locked === 'gerando') throw new CorreiosError('A etiqueta deste pedido já está sendo gerada. Aguarde alguns segundos.', 409);
+  if (locked === 'gerando') {
+    throw new CorreiosError('A etiqueta deste pedido já está sendo gerada. Aguarde alguns segundos.', 409);
+  }
   if (locked === 'status') throw new CorreiosError(PEDIDO_MUDOU, 409);
 
   let created: Awaited<ReturnType<typeof createPrePostagem>>;
@@ -84,7 +99,11 @@ export async function generateLabel(orderId: string, coleta: boolean): Promise<P
       if (cur) tx.update(ref, { 'delivery.prePostagemLock': FieldValue.delete() });
       return false;
     }
-    tx.update(ref, { 'delivery.prePostagem': prePostagem, 'delivery.prePostagemLock': FieldValue.delete(), updatedAt: new Date().toISOString() });
+    tx.update(ref, {
+      'delivery.prePostagem': prePostagem,
+      'delivery.prePostagemLock': FieldValue.delete(),
+      updatedAt: new Date().toISOString(),
+    });
     return true;
   });
   if (saved) return prePostagem;
@@ -92,7 +111,10 @@ export async function generateLabel(orderId: string, coleta: boolean): Promise<P
     await cancelPrePostagem(created.id);
   } catch (err) {
     console.error('[etiqueta] etiqueta de pedido que saiu da separação não foi cancelada:', err);
-    throw new CorreiosError(`O pedido saiu da separação enquanto a etiqueta era gerada. Cancele a etiqueta ${created.codigoObjeto} no site dos Correios.`, 409);
+    throw new CorreiosError(
+      `O pedido saiu da separação enquanto a etiqueta era gerada. Cancele a etiqueta ${created.codigoObjeto} no site dos Correios.`,
+      409,
+    );
   }
   throw new CorreiosError(PEDIDO_MUDOU, 409);
 }

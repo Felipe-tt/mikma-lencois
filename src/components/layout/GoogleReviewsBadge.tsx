@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+
 import { MERCHANT_ID } from '@/components/order/GoogleReviewsOptIn';
 
 /**
@@ -15,19 +16,28 @@ export function GoogleReviewsBadge() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const render = () => window.gapi?.load('ratingbadge', () => {
-      if (el.childElementCount === 0) window.gapi?.ratingbadge?.render(el, { merchant_id: MERCHANT_ID, position: 'INLINE' });
-    });
-    const io = new IntersectionObserver(entries => {
-      if (!entries.some(e => e.isIntersecting)) return;
-      io.disconnect();
-      if (window.gapi) { render(); return; }
-      window.renderBadge = render;
-      const s = document.createElement('script');
-      s.src = 'https://apis.google.com/js/platform.js?onload=renderBadge';
-      s.async = true;
-      document.head.appendChild(s);
-    }, { rootMargin: '400px' });
+    const render = () =>
+      window.gapi?.load('ratingbadge', () => {
+        if (el.childElementCount === 0) {
+          window.gapi?.ratingbadge?.render(el, { merchant_id: MERCHANT_ID, position: 'INLINE' });
+        }
+      });
+    const io = new IntersectionObserver(
+      entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        io.disconnect();
+        if (window.gapi) {
+          render();
+          return;
+        }
+        window.renderBadge = render;
+        const s = document.createElement('script');
+        s.src = 'https://apis.google.com/js/platform.js?onload=renderBadge';
+        s.async = true;
+        document.head.appendChild(s);
+      },
+      { rootMargin: '400px' },
+    );
     // Vazio, o selo fica escondido (sem espaço sobrando no rodapé): observa a
     // faixa em volta, que está sempre na tela.
     io.observe(el.parentElement ?? el);

@@ -13,7 +13,7 @@ export function serialize<T>(data: unknown): T {
 
   // Array
   if (Array.isArray(data)) {
-    return data.map((item) => serialize(item)) as unknown as T;
+    return data.map(item => serialize(item)) as unknown as T;
   }
 
   // Plain object

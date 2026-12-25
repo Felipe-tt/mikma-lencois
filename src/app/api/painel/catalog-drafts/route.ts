@@ -1,11 +1,12 @@
-
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { verifyAuth, tooManyRequests, safeJson } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+
 import { CatalogDraftSchema } from '@/lib/catalogDraft';
+import { adminDb } from '@/lib/firebase/admin';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, tooManyRequests, safeJson } from '@/lib/security';
 
 // Lista todos os rascunhos (qualquer seller/admin pode ver e continuar
 // trabalhando neles, não é "por dono", já que a loja é gerida em conjunto).
@@ -13,13 +14,9 @@ export async function GET(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
 
-  const snap = await adminDb
-    .collection('catalogDrafts')
-    .orderBy('createdAt', 'desc')
-    .limit(500)
-    .get();
+  const snap = await adminDb.collection('catalogDrafts').orderBy('createdAt', 'desc').limit(500).get();
 
-  const drafts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const drafts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   return NextResponse.json({ drafts });
 }
 
@@ -35,7 +32,7 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const key = `catalog-drafts:import:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 10, 60 * 60 * 1000)) {
+  if (!(await rateLimit(key, 10, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(key));
   }
 

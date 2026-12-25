@@ -20,7 +20,10 @@ export async function municipioDoCep(cep: string, uf: string): Promise<Municipio
   if (hit) return mesmaUf(hit.uf, uf) ? { ibge: hit.ibge } : { falha: 'invalido' };
   let data: { ibge?: string; uf?: string; erro?: boolean | string };
   try {
-    const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`, { signal: AbortSignal.timeout(8_000), cache: 'no-store' });
+    const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`, {
+      signal: AbortSignal.timeout(8_000),
+      cache: 'no-store',
+    });
     // 400: formato recusado (definitivo). Fora do ar, limite, 5xx: passageira.
     if (res.status === 400 || res.status === 404) return { falha: 'invalido' };
     if (!res.ok) return { falha: 'indisponivel' };

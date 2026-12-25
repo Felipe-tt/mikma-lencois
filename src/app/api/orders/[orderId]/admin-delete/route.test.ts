@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -12,8 +14,6 @@ vi.mock('@/lib/shipping-ledger', () => ({ recomputeShippingLedger }));
 const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/pecasServer', () => ({ liberarPecasDoPedido }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
-
-import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const ID = 'ord_00000000abcd1234';
@@ -30,7 +30,13 @@ describe('POST /api/orders/[orderId]/admin-delete', () => {
   beforeEach(() => {
     resetDb();
     vi.clearAllMocks();
-    seed(`orders/${ID}`, { userId: 'cliente1', status: 'paid', items, couponCode: 'BEMVINDO', payment: { paidAt: 'p' } });
+    seed(`orders/${ID}`, {
+      userId: 'cliente1',
+      status: 'paid',
+      items,
+      couponCode: 'BEMVINDO',
+      payment: { paidAt: 'p' },
+    });
     seed('inventory/lencol1_casal', { quantity: 8, reserved: 0, history: [manual, sale] });
   });
 
@@ -108,7 +114,12 @@ describe('POST /api/orders/[orderId]/admin-delete', () => {
   });
 
   it('corrida da Uber em andamento: cancela a corrida', async () => {
-    seed(`orders/${ID}`, { userId: 'cliente1', status: 'shipped', items, delivery: { uberDirectDeliveryId: 'del_1', uberSandbox: true } });
+    seed(`orders/${ID}`, {
+      userId: 'cliente1',
+      status: 'shipped',
+      items,
+      delivery: { uberDirectDeliveryId: 'del_1', uberSandbox: true },
+    });
     expect((await del()).status).toBe(200);
     expect(uberCancelDelivery).toHaveBeenCalledWith('del_1', 'other', 'Pedido removido pela loja', true);
   });

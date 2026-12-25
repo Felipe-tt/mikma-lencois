@@ -1,19 +1,21 @@
 'use client';
 import { useState } from 'react';
-import { formatCurrency } from '@/lib/utils/format';
+
 import type { Fatia } from '@/lib/orders/vendasPeriodo';
-import { Legenda } from './GraficoDoMes';
+import { formatCurrency } from '@/lib/utils/format';
+
 import { topoDaEscala, reaisCurto } from './grafico';
+import { Legenda } from './GraficoDoMes';
 import { maiuscula, mesCurto, nomeDoMes, pedidosEValor } from './textos';
 
-type Props = {
+interface Props {
   fatias: Fatia[];
   anterior: Fatia[];
   ano: string;
   /** Índice do mês de hoje, no ano de hoje: os seguintes ainda não chegaram. */
   ultimo: number;
   onAbrirMes: (mes: string) => void;
-};
+}
 
 const ALTURA = 200;
 
@@ -54,24 +56,48 @@ export function GraficoDoAno({ fatias, anterior, ano, ultimo, onAbrirMes }: Prop
                   onPointerLeave={() => setFoco(null)}
                   onFocus={() => setFoco(i)}
                   onBlur={() => setFoco(null)}
-                  aria-label={futuro ? `${maiuscula(nome)}: ainda não chegou` : `${maiuscula(nome)}: ${pedidosEValor(f.orders, f.revenue)}. Abrir o mês.`}
+                  aria-label={
+                    futuro
+                      ? `${maiuscula(nome)}: ainda não chegou`
+                      : `${maiuscula(nome)}: ${pedidosEValor(f.orders, f.revenue)}. Abrir o mês.`
+                  }
                   className="group flex h-full w-full flex-col items-center justify-end rounded-lg outline-offset-2 transition-colors duration-150 enabled:hover:bg-warm/70 disabled:cursor-default"
                 >
                   <span className="relative flex w-full flex-1 items-end justify-center">
                     {temAnterior && antes > 0 && (
-                      <span aria-hidden="true" className="absolute bottom-0 w-[min(28px,70%)] rounded-t-[4px] bg-faint/25" style={{ height: altura(antes) }} />
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0 w-[min(28px,70%)] rounded-t-[4px] bg-faint/25"
+                        style={{ height: altura(antes) }}
+                      />
                     )}
                     {f.revenue > 0 && (
-                      <span aria-hidden="true" className="relative w-[min(18px,46%)] rounded-t-[4px] bg-clay transition-opacity duration-150 group-hover:opacity-85" style={{ height: altura(f.revenue) }} />
+                      <span
+                        aria-hidden="true"
+                        className="relative w-[min(18px,46%)] rounded-t-[4px] bg-clay transition-opacity duration-150 group-hover:opacity-85"
+                        style={{ height: altura(f.revenue) }}
+                      />
                     )}
                   </span>
-                  <span aria-hidden="true" className={`flex h-7 items-end text-[12px] ${i === ultimo ? 'font-semibold text-clay' : 'text-faint'}`}>{mesCurto(f.chave)}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-7 items-end text-[12px] ${i === ultimo ? 'font-semibold text-clay' : 'text-faint'}`}
+                  >
+                    {mesCurto(f.chave)}
+                  </span>
                 </button>
                 {foco === i && !futuro && (
-                  <div aria-hidden="true" className={`border border-mist bg-paper pointer-events-none absolute -top-2 z-10 w-max max-w-[240px] -translate-y-full rounded-xl px-3.5 py-2.5 text-[14px] leading-snug shadow-card-hover ${i < 3 ? 'left-0' : i > 8 ? 'right-0' : 'left-1/2 -translate-x-1/2'}`}>
+                  <div
+                    aria-hidden="true"
+                    className={`border border-mist bg-paper pointer-events-none absolute -top-2 z-10 w-max max-w-[240px] -translate-y-full rounded-xl px-3.5 py-2.5 text-[14px] leading-snug shadow-card-hover ${i < 3 ? 'left-0' : i > 8 ? 'right-0' : 'left-1/2 -translate-x-1/2'}`}
+                  >
                     <p className="font-semibold text-ink">{maiuscula(nome)}</p>
                     <p className="text-ink">{maiuscula(pedidosEValor(f.orders, f.revenue))}</p>
-                    {temAnterior && <p className="text-mid">Em {nomeDoMes(f.chave)} de {anoAnterior}: {formatCurrency(antes)}</p>}
+                    {temAnterior && (
+                      <p className="text-mid">
+                        Em {nomeDoMes(f.chave)} de {anoAnterior}: {formatCurrency(antes)}
+                      </p>
+                    )}
                     <p className="mt-1 text-mid">Toque ou clique para abrir o mês</p>
                   </div>
                 )}
@@ -80,7 +106,12 @@ export function GraficoDoAno({ fatias, anterior, ano, ultimo, onAbrirMes }: Prop
           })}
         </ol>
       </div>
-      <Legenda itens={[{ nome: ano, classe: 'bg-clay', barra: true }, ...(temAnterior ? [{ nome: anoAnterior, classe: 'bg-faint/25', barra: true }] : [])]} />
+      <Legenda
+        itens={[
+          { nome: ano, classe: 'bg-clay', barra: true },
+          ...(temAnterior ? [{ nome: anoAnterior, classe: 'bg-faint/25', barra: true }] : []),
+        ]}
+      />
     </div>
   );
 }

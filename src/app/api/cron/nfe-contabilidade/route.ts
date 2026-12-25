@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { cronUnauthorized } from '@/lib/cronAuth';
-import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { runContabil } from '@/lib/nfe/contabilidade';
+import { getSettings } from '@/lib/settings';
 
 /**
  * GET /api/cron/nfe-contabilidade (uma vez por dia): no começo do mês manda
@@ -12,7 +14,7 @@ import { runContabil } from '@/lib/nfe/contabilidade';
 export async function GET(req: NextRequest) {
   const unauthorized = cronUnauthorized(req);
   if (unauthorized) return unauthorized;
-  const config = nfeConfigFrom(await getSettings() as unknown as Record<string, unknown>);
+  const config = nfeConfigFrom((await getSettings()) as unknown as Record<string, unknown>);
   const action = await runContabil(config);
   console.log('[cron nfe-contabilidade]', action);
   return NextResponse.json({ ok: true, action });

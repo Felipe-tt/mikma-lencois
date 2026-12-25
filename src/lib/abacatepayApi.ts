@@ -21,7 +21,9 @@ export async function createPixWithRetry(call: () => Promise<Response>): Promise
   try {
     const res = await call();
     if (res.status < 500 && res.status !== 429) return res;
-  } catch { /* timeout/rede: tenta de novo abaixo */ }
+  } catch {
+    /* timeout/rede: tenta de novo abaixo */
+  }
   await new Promise(r => setTimeout(r, 800));
   return call().catch(() => new Response(JSON.stringify({ error: 'timeout' }), { status: 504 }));
 }
@@ -34,7 +36,7 @@ export async function createPixWithRetry(call: () => Promise<Response>): Promise
 export function parseAbacateData<T extends object>(text: string): T | null {
   try {
     const data = (JSON.parse(text) as { data?: unknown } | null)?.data;
-    return data && typeof data === 'object' ? data as T : null;
+    return data && typeof data === 'object' ? (data as T) : null;
   } catch {
     return null;
   }
@@ -46,7 +48,11 @@ export function abacatePayKey(sandbox: boolean): string {
 
 type AbacateResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
-async function request<T>(path: string, sandbox: boolean, init: { method?: 'GET' | 'POST'; body?: unknown; timeoutMs?: number } = {}): Promise<AbacateResult<T>> {
+async function request<T>(
+  path: string,
+  sandbox: boolean,
+  init: { method?: 'GET' | 'POST'; body?: unknown; timeoutMs?: number } = {},
+): Promise<AbacateResult<T>> {
   const key = abacatePayKey(sandbox);
   if (!key) return { ok: false, status: 0, error: 'Chave da AbacatePay não configurada' };
   const method = init.method ?? 'GET';
@@ -61,7 +67,11 @@ async function request<T>(path: string, sandbox: boolean, init: { method?: 'GET'
         signal: AbortSignal.timeout(init.timeoutMs ?? 15_000),
         cache: 'no-store',
       });
-      const json = await res.json().catch(() => null) as { data?: T; error?: string | null; success?: boolean } | null;
+      const json = (await res.json().catch(() => null)) as {
+        data?: T;
+        error?: string | null;
+        success?: boolean;
+      } | null;
       if (res.ok && json && json.success !== false && json.data != null) return { ok: true, data: json.data };
       last = { ok: false, status: res.status, error: (json?.error as string) || `HTTP ${res.status}` };
       if (res.status < 500 && res.status !== 429) return last;
@@ -72,19 +82,41 @@ async function request<T>(path: string, sandbox: boolean, init: { method?: 'GET'
   return last;
 }
 
-type ChargeStatus = 'PENDING' | 'EXPIRED' | 'CANCELLED' | 'PAID' | 'APPROVED' | 'UNDER_DISPUTE' | 'REFUNDED' | 'REDEEMED' | 'FAILED' | 'ACTIVE';
+type ChargeStatus =
+  | 'PENDING'
+  | 'EXPIRED'
+  | 'CANCELLED'
+  | 'PAID'
+  | 'APPROVED'
+  | 'UNDER_DISPUTE'
+  | 'REFUNDED'
+  | 'REDEEMED'
+  | 'FAILED'
+  | 'ACTIVE';
 
 /** Status do PIX transparente (`pix_char_...`). Sem cache, feito para polling. */
 export function checkPixStatus(txId: string, sandbox: boolean) {
-  return request<{ id: string; status: ChargeStatus; expiresAt: string }>(`/transparents/check?id=${encodeURIComponent(txId)}`, sandbox);
+  return request<{ id: string; status: ChargeStatus; expiresAt: string }>(
+    `/transparents/check?id=${encodeURIComponent(txId)}`,
+    sandbox,
+  );
 }
 
 /** Status do checkout de cartão (`bill_...`). */
 export function getCheckoutStatus(checkoutId: string, sandbox: boolean) {
-  return request<{ id: string; status: ChargeStatus; externalId: string | null }>(`/checkouts/get?id=${encodeURIComponent(checkoutId)}`, sandbox);
+  return request<{ id: string; status: ChargeStatus; externalId: string | null }>(
+    `/checkouts/get?id=${encodeURIComponent(checkoutId)}`,
+    sandbox,
+  );
 }
 
-interface AbacateRefund { id: string; status: string; amount: number; reason: string | null; originalId: string }
+interface AbacateRefund {
+  id: string;
+  status: string;
+  amount: number;
+  reason: string | null;
+  originalId: string;
+}
 
 /**
  * Estorno total. Cobrança transparente (PIX `pix_char_` ou cartão `card_`):
@@ -93,7 +125,11 @@ interface AbacateRefund { id: string; status: string; amount: number; reason: st
  */
 export function refundCharge(kind: 'transparent' | 'checkout', id: string, reason: string, sandbox: boolean) {
   const path = kind === 'transparent' ? '/transparents/refund' : '/checkouts/refund';
-  return request<AbacateRefund>(path, sandbox, { method: 'POST', body: { id, reason: reason.slice(0, 500) }, timeoutMs: 30_000 });
+  return request<AbacateRefund>(path, sandbox, {
+    method: 'POST',
+    body: { id, reason: reason.slice(0, 500) },
+    timeoutMs: 30_000,
+  });
 }
 
 // ── PIX para o cliente (devolução parcial, diferença de troca) ─────────────
@@ -102,12 +138,27 @@ export function refundCharge(kind: 'transparent' | 'checkout', id: string, reaso
 // taxa sai do próprio valor; quem chama soma a taxa para o cliente receber
 // o valor cheio. Uma transferência por loja a cada 30 s; o externalId é a
 // chave de idempotência (repetir devolve a mesma transferência).
-interface AbacateTransfer { id: string; status: string; amount: number; platformFee: number; receiptUrl?: string; externalId?: string }
+interface AbacateTransfer {
+  id: string;
+  status: string;
+  amount: number;
+  platformFee: number;
+  receiptUrl?: string;
+  externalId?: string;
+}
 
-export function sendPixTransfer(body: { amount: number; externalId: string; description?: string; cpf: string }, sandbox: boolean) {
+export function sendPixTransfer(
+  body: { amount: number; externalId: string; description?: string; cpf: string },
+  sandbox: boolean,
+) {
   return request<AbacateTransfer>('/pix/send', sandbox, {
     method: 'POST',
-    body: { amount: body.amount, externalId: body.externalId, ...(body.description ? { description: body.description.slice(0, 140) } : {}), pix: { key: body.cpf, type: 'CPF' } },
+    body: {
+      amount: body.amount,
+      externalId: body.externalId,
+      ...(body.description ? { description: body.description.slice(0, 140) } : {}),
+      pix: { key: body.cpf, type: 'CPF' },
+    },
     timeoutMs: 30_000,
   });
 }
@@ -119,7 +170,7 @@ export function getPixTransfer(id: string, sandbox: boolean) {
 // ── Cartão no próprio site (checkout transparente) ──────────────────────────
 
 interface CardCharge {
-  id: string;             // card_...
+  id: string; // card_...
   amount: number;
   status: ChargeStatus;
   brand?: string;
@@ -170,7 +221,11 @@ export function createCardCharge(input: {
  * "Pedido #..." para sempre no catálogo da AbacatePay.
  */
 export function archiveProduct(id: string, sandbox: boolean) {
-  return request<{ id: string; status: string }>('/products/delete', sandbox, { method: 'POST', body: { id }, timeoutMs: 8_000 });
+  return request<{ id: string; status: string }>('/products/delete', sandbox, {
+    method: 'POST',
+    body: { id },
+    timeoutMs: 8_000,
+  });
 }
 
 /** Pedido não pago cancelado: arquiva o produto dele, se houver (best-effort). */

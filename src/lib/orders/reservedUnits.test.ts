@@ -1,12 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DocumentReference } from 'firebase-admin/firestore';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { adminDb, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
+import {
+  DEFAULT_MAX_RESERVED_UNITS,
+  maxReservedUnits,
+  nearReservedLimit,
+  reservedUnitsMessage,
+  unitsOf,
+} from './reservedUnits';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
 
-import { adminDb, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { DEFAULT_MAX_RESERVED_UNITS, maxReservedUnits, nearReservedLimit, reservedUnitsMessage, unitsOf } from './reservedUnits';
 const { reserveStockAndCreateOrder } = await import('./placeOrder');
 
 type Opts = Parameters<typeof reserveStockAndCreateOrder>[0];
@@ -17,16 +25,32 @@ function novoPedido(uid: string, sku: string, quantity: number, opts: { cpf?: st
   const items = [{ productId: sku.split('_')[0], sku, quantity }];
   return reserveStockAndCreateOrder({
     uid,
-    cart: { sanitizedItems: items, verifiedItems: [], productMap: {}, productsCents: 10_000 * quantity, totalWeightKg: 1, cartCouponCode: null } as unknown as Opts['cart'],
-    coupon: { couponDiscountCents: 0, couponCode: null, couponPaidBefore: false, couponKeys: opts.cpf ? [`cpf_${opts.cpf}`] : [] },
+    cart: {
+      sanitizedItems: items,
+      verifiedItems: [],
+      productMap: {},
+      productsCents: 10_000 * quantity,
+      totalWeightKg: 1,
+      cartCouponCode: null,
+    } as unknown as Opts['cart'],
+    coupon: {
+      couponDiscountCents: 0,
+      couponCode: null,
+      couponPaidBefore: false,
+      couponKeys: opts.cpf ? [`cpf_${opts.cpf}`] : [],
+    },
     orderRef,
     order: { userId: uid, status: 'pending_payment', items },
     maxReservedUnits: opts.limit ?? 30,
   });
 }
 
-const pendente = (userId: string, quantity: number, extra: Record<string, unknown> = {}) =>
-  ({ userId, status: 'pending_payment', items: [{ productId: 'velho', sku: 'velho_casal', quantity }], ...extra });
+const pendente = (userId: string, quantity: number, extra: Record<string, unknown> = {}) => ({
+  userId,
+  status: 'pending_payment',
+  items: [{ productId: 'velho', sku: 'velho_casal', quantity }],
+  ...extra,
+});
 
 describe('teto de peças reservadas: contas', () => {
   it('padrão de 30; vazio, zero, fração ou absurdo voltam para o padrão', () => {

@@ -1,17 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@/lib/revalidateProduct', () => ({ revalidateProduct: () => {} }));
 vi.mock('@/lib/repriceSite', () => ({ repriceCarts: async () => 0 }));
-
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 const { GET: precoGET } = await import('../../preco/[id]/route');
 
-const massa = (ids: string[], changes: unknown) => POST(apiReq('/api/painel/produtos/massa', { token: 'vendedor', body: { ids, changes } }));
-const preco = (id: string) => precoGET(apiReq(`/api/painel/preco/${id}`, { method: 'GET', token: 'vendedor' }), { params: Promise.resolve({ id }) });
+const massa = (ids: string[], changes: unknown) =>
+  POST(apiReq('/api/painel/produtos/massa', { token: 'vendedor', body: { ids, changes } }));
+const preco = (id: string) =>
+  precoGET(apiReq(`/api/painel/preco/${id}`, { method: 'GET', token: 'vendedor' }), {
+    params: Promise.resolve({ id }),
+  });
 
 describe('preço da loja física no interno do produto', () => {
   beforeEach(() => {

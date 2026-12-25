@@ -1,36 +1,56 @@
 'use client';
-import { plural } from '@/lib/plural';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { doc, getDoc, writeBatch, increment, arrayUnion, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { IconBox, IconCheck, IconX, IconSearch, IconReceipt, IconMinusCircle, IconPlusCircle } from '@/components/ui/Icon';
-import { variantLabel } from '@/lib/variantLabel';
-import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import type { MovementLog } from '@/types';
-import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventoryTap';
+import {
+  IconBox,
+  IconCheck,
+  IconX,
+  IconSearch,
+  IconReceipt,
+  IconMinusCircle,
+  IconPlusCircle,
+} from '@/components/ui/Icon';
+import { Thumb } from '@/components/ui/Thumb';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { avisarEstoque } from '@/lib/avisarEstoque';
+import { db } from '@/lib/firebase/db';
+import { vibrate } from '@/lib/haptics';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
+import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
+import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventoryTap';
+import { plural } from '@/lib/plural';
+import { readLocal, writeLocal } from '@/lib/safeStorage';
 import { staffActor } from '@/lib/staffActor';
 import { foldText } from '@/lib/text';
-import { avisarEstoque } from '@/lib/avisarEstoque';
-import { Thumb } from '@/components/ui/Thumb';
-import { vibrate } from '@/lib/haptics';
-import { readLocal, writeLocal } from '@/lib/safeStorage';
+import { variantLabel } from '@/lib/variantLabel';
+import type { MovementLog } from '@/types';
 
-type InventoryItem = {
-  id: string; productId: string; productName?: string; sku: string;
+interface InventoryItem {
+  id: string;
+  productId: string;
+  productName?: string;
+  sku: string;
   variant: { size: string; fabric: string; color: string; colorName?: string };
-  quantity: number; reserved: number; lowStockThreshold: number; history?: MovementLog[];
-};
+  quantity: number;
+  reserved: number;
+  lowStockThreshold: number;
+  history?: MovementLog[];
+}
 
 // No celular 4 colunas deixavam a foto pequena demais pra acertar o toque.
 const COL_OPTIONS_MOBILE = [2, 3];
 const COL_OPTIONS_DESKTOP = [3, 4, 5, 6, 8];
 const COLS_KEY = 'mikma_estoque_grid_cols';
 
-export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
+export function NovaVendaSheet({
+  items,
+  onClose,
+  onDone,
+  embedded = false,
+}: {
   items: InventoryItem[];
   onClose?: () => void;
   onDone: (msg: string, onUndo?: () => void) => void;
@@ -58,7 +78,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
       setIsMobile(mobile);
       const options = mobile ? COL_OPTIONS_MOBILE : COL_OPTIONS_DESKTOP;
       const saved = Number(readLocal(COLS_KEY));
-      setCols(options.includes(saved) ? saved : (mobile ? 2 : 4));
+      setCols(options.includes(saved) ? saved : mobile ? 2 : 4);
     }
     applyForViewport(!mq.matches);
     const onChange = (e: MediaQueryListEvent) => applyForViewport(!e.matches);
@@ -70,15 +90,17 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
     const ids = Array.from(new Set(items.map(i => i.productId))).filter(id => !(id in images));
     if (ids.length === 0) return;
     (async () => {
-      const entries = await Promise.all(ids.map(async (id) => {
-        try {
-          const snap = await getDoc(doc(db, 'products', id));
-          const imgs = snap.exists() ? (snap.data().images as string[] | undefined) : undefined;
-          return [id, imgs?.[0] || ''] as const;
-        } catch {
-          return [id, ''] as const;
-        }
-      }));
+      const entries = await Promise.all(
+        ids.map(async id => {
+          try {
+            const snap = await getDoc(doc(db, 'products', id));
+            const imgs = snap.exists() ? (snap.data().images as string[] | undefined) : undefined;
+            return [id, imgs?.[0] || ''] as const;
+          } catch {
+            return [id, ''] as const;
+          }
+        }),
+      );
       setImages(prev => ({ ...prev, ...Object.fromEntries(entries) }));
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,7 +144,12 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
   const filteredItems = useMemo(() => {
     if (!search) return items;
     const q = foldText(search);
-    return items.filter(i => foldText(i.productName || '').includes(q) || foldText(variantLabel(i.variant)).includes(q) || foldText(i.sku || '').includes(q));
+    return items.filter(
+      i =>
+        foldText(i.productName || '').includes(q) ||
+        foldText(variantLabel(i.variant)).includes(q) ||
+        foldText(i.sku || '').includes(q),
+    );
   }, [items, search]);
 
   const pendingEntries = Object.entries(deltas).filter(([, d]) => d !== 0);
@@ -144,7 +171,9 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
       .map(([id, delta]) => ({ item: items.find(i => i.id === id), delta }))
       .filter((e): e is { item: InventoryItem; delta: number } => !!e.item);
 
-    const overAvail = withItems.filter(({ item, delta }) => delta < 0 && Math.abs(delta) > (item.quantity - item.reserved));
+    const overAvail = withItems.filter(
+      ({ item, delta }) => delta < 0 && Math.abs(delta) > item.quantity - item.reserved,
+    );
     if (overAvail.length > 0) {
       const { confirmed } = await confirmDialog({
         message: `${overAvail.length === 1 ? 'Um item vai ficar' : `${overAvail.length} itens vão ficar`} negativo no estoque`,
@@ -157,15 +186,17 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
 
     setSaving(true);
     const batchId = `mov_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const logs: { itemId: string; log: MovementLog }[] = [];
+    const logs: Array<{ itemId: string; log: MovementLog }> = [];
     const batch = writeBatch(db);
     for (const { item, delta } of withItems) {
       const qty = Math.abs(delta);
       const type: 'in' | 'out' = delta < 0 ? 'out' : 'in';
       const log: MovementLog = {
-        type, quantity: qty,
+        type,
+        quantity: qty,
         reason: type === 'out' ? 'Venda presencial (loja física)' : 'Reposição de estoque',
-        date: new Date().toISOString(), saleId: batchId,
+        date: new Date().toISOString(),
+        saleId: batchId,
         by: staffActor(user),
       };
       logs.push({ itemId: item.id, log });
@@ -191,9 +222,10 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
     if (sales > 0) parts.push(`${sales} ${sales === 1 ? 'venda' : 'vendas'}`);
     if (restocks > 0) parts.push(`${restocks} ${restocks === 1 ? 'reposição' : 'reposições'}`);
 
-    const offlineNote = typeof navigator !== 'undefined' && !navigator.onLine
-      ? ' Sem internet agora, vai sincronizar sozinho assim que voltar.'
-      : '';
+    const offlineNote =
+      typeof navigator !== 'undefined' && !navigator.onLine
+        ? ' Sem internet agora, vai sincronizar sozinho assim que voltar.'
+        : '';
     onDone(`Registrado: ${parts.join(' e ')} (${plural(pendingUnits, 'peça', 'peças')}).${offlineNote}`, async () => {
       try {
         const undoBatch = writeBatch(db);
@@ -201,8 +233,12 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
           undoBatch.update(doc(db, 'inventory', itemId), {
             quantity: increment(log.type === 'out' ? log.quantity : -log.quantity),
             history: arrayUnion({
-              type: log.type === 'out' ? 'in' : 'out', quantity: log.quantity, reason: `Desfeito: ${log.reason}`,
-              date: new Date().toISOString(), saleId: batchId, by: staffActor(user),
+              type: log.type === 'out' ? 'in' : 'out',
+              quantity: log.quantity,
+              reason: `Desfeito: ${log.reason}`,
+              date: new Date().toISOString(),
+              saleId: batchId,
+              by: staffActor(user),
             }),
             updatedAt: serverTimestamp(),
           });
@@ -221,10 +257,13 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
     // A tela já seguiu em frente (o vendedor não espera isso). Só se der um
     // erro de verdade, não simplesmente "ainda sem sincronizar", que avisa,
     // porque isso não se resolve sozinho quando a internet voltar.
-    commitPromise.then(() => avisarEstoque(withItems.map(e => e.item.productId)), err => {
-      console.error('[nova-venda] falha ao sincronizar', err);
-      onDone('Atenção: uma venda não terminou de salvar (erro, não só rede fraca), confira o estoque desse produto.');
-    });
+    commitPromise.then(
+      () => avisarEstoque(withItems.map(e => e.item.productId)),
+      err => {
+        console.error('[nova-venda] falha ao sincronizar', err);
+        onDone('Atenção: uma venda não terminou de salvar (erro, não só rede fraca), confira o estoque desse produto.');
+      },
+    );
   }
 
   return (
@@ -234,7 +273,9 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
       role={embedded ? undefined : 'dialog'}
       aria-modal={embedded ? undefined : true}
       aria-label={embedded ? undefined : 'Registrar movimentação'}
-      className={embedded ? 'flex flex-col' : 'bg-paper overlay-enter fixed inset-0 z-[60] flex h-[100dvh] flex-col outline-none'}
+      className={
+        embedded ? 'flex flex-col' : 'bg-paper overlay-enter fixed inset-0 z-[60] flex h-[100dvh] flex-col outline-none'
+      }
       style={!embedded && viewportHeight ? { height: viewportHeight } : undefined}
     >
       {/* Cabeçalho */}
@@ -242,7 +283,12 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
         {!embedded && (
           <div className="flex items-center justify-between gap-2">
             <p className="text-[15px] font-bold text-ink">Registrar movimentação</p>
-            <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90" aria-label="Fechar">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
+              aria-label="Fechar"
+            >
               <IconX size={20} />
             </button>
           </div>
@@ -250,13 +296,18 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
 
         {/* Venda ou Reposição */}
         <div className="border border-mist bg-white grid grid-cols-2 rounded-xl p-1 dark:bg-warm">
-          <button onClick={() => setMode('venda')}
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-3 text-[15px] font-bold tracking-normal normal-case transition-colors ${mode === 'venda' ? 'bg-ink text-paper' : 'text-mid'}`}>
+          <button
+            onClick={() => setMode('venda')}
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-3 text-[15px] font-bold tracking-normal normal-case transition-colors ${mode === 'venda' ? 'bg-ink text-paper' : 'text-mid'}`}
+          >
             <IconMinusCircle size={15} /> Vender
           </button>
-          <button onClick={() => setMode('reposicao')}
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-3 text-[15px] font-bold tracking-normal normal-case transition-colors ${mode === 'reposicao' ? 'bg-emerald-600 text-white' : 'text-mid'}`}>
-            <IconPlusCircle size={15} /> <span className="sm:hidden">Chegou</span><span className="hidden sm:inline">Chegou mercadoria</span>
+          <button
+            onClick={() => setMode('reposicao')}
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-3 text-[15px] font-bold tracking-normal normal-case transition-colors ${mode === 'reposicao' ? 'bg-emerald-600 text-white' : 'text-mid'}`}
+          >
+            <IconPlusCircle size={15} /> <span className="sm:hidden">Chegou</span>
+            <span className="hidden sm:inline">Chegou mercadoria</span>
           </button>
         </div>
 
@@ -269,16 +320,26 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <IconSearch size={13} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint" />
-            <input type="search" aria-label="Buscar produto" placeholder="Buscar" value={search} onChange={e => setSearch(e.target.value)}
-              className="border border-mist bg-white w-full rounded-xl py-2 pr-2 pl-8 text-[15px] focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-[13px] dark:bg-warm" />
+            <input
+              type="search"
+              aria-label="Buscar produto"
+              placeholder="Buscar"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="border border-mist bg-white w-full rounded-xl py-2 pr-2 pl-8 text-[15px] focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-[13px] dark:bg-warm"
+            />
           </div>
           <div className="border border-mist bg-white flex shrink-0 items-center rounded-xl dark:bg-warm">
             <span className="flex items-center pr-1 pl-2.5 text-[13px] leading-tight text-faint sm:text-[12px]">
               Fotos por linha
             </span>
             {(isMobile ? COL_OPTIONS_MOBILE : COL_OPTIONS_DESKTOP).map(n => (
-              <button key={n} onClick={() => changeCols(n)} title={`${n} fotos por linha`}
-                className={`h-10 w-10 rounded-lg text-[15px] font-bold transition-colors sm:text-[12.5px] ${cols === n ? 'bg-ink text-paper' : 'text-mid hover:bg-warm'}`}>
+              <button
+                key={n}
+                onClick={() => changeCols(n)}
+                title={`${n} fotos por linha`}
+                className={`h-10 w-10 rounded-lg text-[15px] font-bold transition-colors sm:text-[12.5px] ${cols === n ? 'bg-ink text-paper' : 'text-mid hover:bg-warm'}`}
+              >
                 {n}
               </button>
             ))}
@@ -304,12 +365,20 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                   {/* Nome inteiro em até 2 linhas (cortado em uma, "Lençol Casal Ma…"
                       não dizia qual era). Altura de 2 linhas sempre: as fotos
                       da mesma fileira ficam alinhadas. */}
-                  <p title={item.productName} className="line-clamp-2 min-h-[2.5em] px-0.5 text-[15px] leading-tight font-semibold break-words text-ink sm:text-[13px]">{item.productName}</p>
-                  <button type="button" onClick={() => tap(item)}
+                  <p
+                    title={item.productName}
+                    className="line-clamp-2 min-h-[2.5em] px-0.5 text-[15px] leading-tight font-semibold break-words text-ink sm:text-[13px]"
+                  >
+                    {item.productName}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => tap(item)}
                     aria-label={`${item.productName}, ${variantLabel(item.variant)}: ${avail.toLocaleString('pt-BR')} em estoque`}
                     className={`relative aspect-square overflow-hidden rounded-2xl border-2 transition-colors ${
                       delta < 0 ? 'border-red-500' : delta > 0 ? 'border-emerald-500' : 'border-mist'
-                    }`}>
+                    }`}
+                  >
                     {image ? (
                       <Thumb src={image} sizes="(min-width: 640px) 25vw, 50vw" />
                     ) : (
@@ -321,15 +390,27 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                     <span className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-black/80 to-transparent px-1.5 pt-4 pb-1.5 text-left">
                       <span className="block text-[15px] leading-tight font-bold text-white sm:text-[13px]">
                         {/* Estoque baixo em destaque */}
-                        <span className={avail <= item.lowStockThreshold ? 'inline-block rounded-sm bg-amber-700 px-1.5 text-white' : undefined}>{avail.toLocaleString('pt-BR')} em estoque</span>
+                        <span
+                          className={
+                            avail <= item.lowStockThreshold
+                              ? 'inline-block rounded-sm bg-amber-700 px-1.5 text-white'
+                              : undefined
+                          }
+                        >
+                          {avail.toLocaleString('pt-BR')} em estoque
+                        </span>
                       </span>
                     </span>
                     {delta !== 0 && (
                       <>
-                        <span className={`absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full text-[13px] leading-none font-bold text-white sm:text-[12px] ${delta < 0 ? 'bg-red-600' : 'bg-emerald-500'}`}>
+                        <span
+                          className={`absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full text-[13px] leading-none font-bold text-white sm:text-[12px] ${delta < 0 ? 'bg-red-600' : 'bg-emerald-500'}`}
+                        >
                           {delta < 0 ? '×' : '✓'}
                         </span>
-                        <span className={`absolute top-1 left-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[13px] leading-none font-bold text-white sm:text-[12px] ${delta < 0 ? 'bg-red-600' : 'bg-emerald-500'}`}>
+                        <span
+                          className={`absolute top-1 left-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[13px] leading-none font-bold text-white sm:text-[12px] ${delta < 0 ? 'bg-red-600' : 'bg-emerald-500'}`}
+                        >
                           {delta < 0 ? `−${Math.abs(delta)}` : `+${delta}`}
                         </span>
                       </>
@@ -337,7 +418,9 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                   </button>
                   {/* Variação embaixo da foto, inteira: em cima dela, cortada
                       numa linha, "Único · Malha · Az…" não dizia qual era. */}
-                  <p className="px-0.5 text-[15px] leading-snug break-words text-mid sm:text-[13px]">{variantLabel(item.variant)}</p>
+                  <p className="px-0.5 text-[15px] leading-snug break-words text-mid sm:text-[13px]">
+                    {variantLabel(item.variant)}
+                  </p>
                 </div>
               );
             })}
@@ -346,26 +429,40 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
       </div>
 
       {/* Barra de confirmação */}
-      <div className={`bg-paper flex items-center gap-2 px-4 py-3 ${embedded
-        // Só gruda com algo marcado: parada, a dica "Toque nos produtos"
-        // cobria a última fileira de fotos à toa.
-        ? `-mx-5 sm:mx-0 sm:rounded-2xl ${pendingCount > 0 || saving ? 'above-panel-tabbar border-mist sticky z-10 border-t shadow-[0_-4px_10px_rgba(0,0,0,0.06)] sm:border' : 'bg-transparent'}`
-        : 'border-mist shrink-0 border-t'}`}>
+      <div
+        className={`bg-paper flex items-center gap-2 px-4 py-3 ${
+          embedded
+            ? // Só gruda com algo marcado: parada, a dica "Toque nos produtos"
+              // cobria a última fileira de fotos à toa.
+              `-mx-5 sm:mx-0 sm:rounded-2xl ${pendingCount > 0 || saving ? 'above-panel-tabbar border-mist sticky z-10 border-t shadow-[0_-4px_10px_rgba(0,0,0,0.06)] sm:border' : 'bg-transparent'}`
+            : 'border-mist shrink-0 border-t'
+        }`}
+      >
         {pendingCount > 0 && (
-          <button onClick={clearAll} disabled={saving}
-            className="border border-mist shrink-0 rounded-xl px-3 py-3 text-[15px] font-semibold text-mid hover:bg-warm disabled:opacity-50 sm:text-[12px]">
+          <button
+            onClick={clearAll}
+            disabled={saving}
+            className="border border-mist shrink-0 rounded-xl px-3 py-3 text-[15px] font-semibold text-mid hover:bg-warm disabled:opacity-50 sm:text-[12px]"
+          >
             Limpar
           </button>
         )}
         {pendingCount === 0 && !saving ? (
           // Sem nada marcado: só a dica (antes era um botão apagado com ✓,
           // parecia quebrado).
-          <p className="flex h-12 flex-1 items-center justify-center text-[15px] text-faint sm:text-[13px]">Toque nos produtos acima</p>
+          <p className="flex h-12 flex-1 items-center justify-center text-[15px] text-faint sm:text-[13px]">
+            Toque nos produtos acima
+          </p>
         ) : (
-          <button onClick={confirmAll} disabled={saving}
-            className="flex h-12 flex-1 animate-fade-in items-center justify-center gap-2 rounded-xl bg-ink text-[15px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-40 sm:text-[13px]">
+          <button
+            onClick={confirmAll}
+            disabled={saving}
+            className="flex h-12 flex-1 animate-fade-in items-center justify-center gap-2 rounded-xl bg-ink text-[15px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-40 sm:text-[13px]"
+          >
             <IconCheck size={15} />
-            {saving ? 'Salvando...' : `Confirmar (${pendingCount} ${pendingCount === 1 ? 'produto' : 'produtos'} · ${pendingUnits} ${pendingUnits === 1 ? 'peça' : 'peças'})`}
+            {saving
+              ? 'Salvando...'
+              : `Confirmar (${pendingCount} ${pendingCount === 1 ? 'produto' : 'produtos'} · ${pendingUnits} ${pendingUnits === 1 ? 'peça' : 'peças'})`}
           </button>
         )}
       </div>

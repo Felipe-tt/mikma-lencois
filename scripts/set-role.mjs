@@ -56,21 +56,30 @@ await auth.revokeRefreshTokens(user.uid);
 // Mudança feita pela loja: a marca da conta acompanha (src/lib/auth/authStamp.ts),
 // senão o próximo login pedia confirmação por e-mail como se fosse invasão.
 const fresh = await auth.getUser(user.uid);
-await db.collection('auth_stamps').doc(user.uid).set({
-  email: (fresh.email ?? '').trim().toLowerCase(),
-  validAfter: fresh.tokensValidAfterTime ?? '',
-  at: new Date().toISOString(),
-});
+await db
+  .collection('auth_stamps')
+  .doc(user.uid)
+  .set({
+    email: (fresh.email ?? '').trim().toLowerCase(),
+    validAfter: fresh.tokensValidAfterTime ?? '',
+    at: new Date().toISOString(),
+  });
 
 if (isStaff) {
-  await db.collection('team').doc(user.uid).set({
-    email: user.email ?? email,
-    displayName: user.displayName ?? null,
-    role,
-    addedBy: 'set-role',
-    addedByEmail: null,
-    addedAt: FieldValue.serverTimestamp(),
-  }, { merge: true });
+  await db
+    .collection('team')
+    .doc(user.uid)
+    .set(
+      {
+        email: user.email ?? email,
+        displayName: user.displayName ?? null,
+        role,
+        addedBy: 'set-role',
+        addedByEmail: null,
+        addedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
 } else {
   await db.collection('team').doc(user.uid).delete();
   if (wasStaff) {

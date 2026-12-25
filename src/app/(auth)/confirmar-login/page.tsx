@@ -1,10 +1,11 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useState, Suspense } from 'react';
+
 import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { BrandLogo } from '@/components/BrandLogo';
+import { userMessage } from '@/lib/userMessage';
 
 type Action = 'confirm' | 'deny';
 
@@ -31,11 +32,14 @@ function ConfirmContent() {
   async function send(action: Action) {
     setBusy(action);
     try {
-      const res = await fetch(action === 'confirm' ? '/api/auth/login-confirm-challenge' : '/api/auth/login-deny-challenge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, token }),
-      });
+      const res = await fetch(
+        action === 'confirm' ? '/api/auth/login-confirm-challenge' : '/api/auth/login-deny-challenge',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, token }),
+        },
+      );
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error);
       if (action === 'deny') {
@@ -46,7 +50,14 @@ function ConfirmContent() {
       }
     } catch (err: unknown) {
       setState('error');
-      setError(userMessage(err, action === 'confirm' ? 'Não foi possível confirmar o login.' : 'Não foi possível bloquear agora. Tente de novo.'));
+      setError(
+        userMessage(
+          err,
+          action === 'confirm'
+            ? 'Não foi possível confirmar o login.'
+            : 'Não foi possível bloquear agora. Tente de novo.',
+        ),
+      );
     } finally {
       setBusy(null);
     }
@@ -66,28 +77,72 @@ function ConfirmContent() {
           </h1>
           <p className="mb-8 text-sm leading-relaxed text-mid">
             {denyFirst ? (
-              <>Quem tentou entrar na conta <strong className="break-all text-ink">{email}</strong> sabe a sua senha. Bloqueie a tentativa e crie uma senha nova agora.</>
+              <>
+                Quem tentou entrar na conta <strong className="break-all text-ink">{email}</strong> sabe a sua senha.
+                Bloqueie a tentativa e crie uma senha nova agora.
+              </>
             ) : (
-              <>Alguém digitou a senha certa da conta <strong className="break-all text-ink">{email}</strong>. No e-mail estão o horário, o aparelho e de onde foi.</>
+              <>
+                Alguém digitou a senha certa da conta <strong className="break-all text-ink">{email}</strong>. No e-mail
+                estão o horário, o aparelho e de onde foi.
+              </>
             )}
           </p>
           <div className="flex flex-col gap-3" aria-busy={busy !== null}>
             {denyFirst ? (
               <>
-                <button type="button" onClick={() => send('deny')} disabled={busy !== null} className="btn-primary-lg w-full gap-2 disabled:opacity-60">
-                  {busy === 'deny' ? <><span className="spinner" aria-hidden="true" /> Bloqueando…</> : 'Bloquear e criar senha nova'}
+                <button
+                  type="button"
+                  onClick={() => send('deny')}
+                  disabled={busy !== null}
+                  className="btn-primary-lg w-full gap-2 disabled:opacity-60"
+                >
+                  {busy === 'deny' ? (
+                    <>
+                      <span className="spinner" aria-hidden="true" /> Bloqueando…
+                    </>
+                  ) : (
+                    'Bloquear e criar senha nova'
+                  )}
                 </button>
-                <button type="button" onClick={() => send('confirm')} disabled={busy !== null} className="mx-auto inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay hover:underline disabled:opacity-60">
+                <button
+                  type="button"
+                  onClick={() => send('confirm')}
+                  disabled={busy !== null}
+                  className="mx-auto inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay hover:underline disabled:opacity-60"
+                >
                   {busy === 'confirm' ? 'Confirmando…' : 'Na verdade fui eu, confirmar'}
                 </button>
               </>
             ) : (
               <>
-                <button type="button" onClick={() => send('confirm')} disabled={busy !== null} className="btn-primary-lg w-full gap-2 disabled:opacity-60">
-                  {busy === 'confirm' ? <><span className="spinner" aria-hidden="true" /> Confirmando…</> : 'Sim, fui eu'}
+                <button
+                  type="button"
+                  onClick={() => send('confirm')}
+                  disabled={busy !== null}
+                  className="btn-primary-lg w-full gap-2 disabled:opacity-60"
+                >
+                  {busy === 'confirm' ? (
+                    <>
+                      <span className="spinner" aria-hidden="true" /> Confirmando…
+                    </>
+                  ) : (
+                    'Sim, fui eu'
+                  )}
                 </button>
-                <button type="button" onClick={() => send('deny')} disabled={busy !== null} className="btn-outline-lg w-full gap-2 disabled:opacity-60">
-                  {busy === 'deny' ? <><span className="spinner-dark" aria-hidden="true" /> Bloqueando…</> : 'Não fui eu'}
+                <button
+                  type="button"
+                  onClick={() => send('deny')}
+                  disabled={busy !== null}
+                  className="btn-outline-lg w-full gap-2 disabled:opacity-60"
+                >
+                  {busy === 'deny' ? (
+                    <>
+                      <span className="spinner-dark" aria-hidden="true" /> Bloqueando…
+                    </>
+                  ) : (
+                    'Não fui eu'
+                  )}
                 </button>
               </>
             )}
@@ -100,8 +155,8 @@ function ConfirmContent() {
           <AuthStatusIcon tone="success" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Login confirmado!</h1>
           <p className="text-sm text-mid">
-            Pode fechar esta aba e voltar para a tela onde você digitou sua senha:
-            ela continua sozinha em alguns segundos.
+            Pode fechar esta aba e voltar para a tela onde você digitou sua senha: ela continua sozinha em alguns
+            segundos.
           </p>
         </div>
       )}
@@ -111,15 +166,20 @@ function ConfirmContent() {
           <AuthStatusIcon tone="shield" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Tentativa bloqueada</h1>
           <p className="mb-8 text-sm leading-relaxed text-mid">
-            Essa entrada não acontece mais. Mas quem tentou sabe a sua senha: crie uma nova agora.
-            Com a senha nova, todos os aparelhos conectados à conta saem.
+            Essa entrada não acontece mais. Mas quem tentou sabe a sua senha: crie uma nova agora. Com a senha nova,
+            todos os aparelhos conectados à conta saem.
           </p>
           {resetUrl ? (
-            <Link href={resetUrl} className="btn-primary-lg w-full">Criar senha nova</Link>
+            <Link href={resetUrl} className="btn-primary-lg w-full">
+              Criar senha nova
+            </Link>
           ) : (
             <>
               <p className="mb-6 text-sm text-mid">Na tela de login, use &quot;Esqueci minha senha&quot;.</p>
-              <Link href="/entrar" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">
+              <Link
+                href="/entrar"
+                className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold"
+              >
                 Ir para o login
               </Link>
             </>
@@ -132,7 +192,10 @@ function ConfirmContent() {
           <AuthStatusIcon tone="error" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Não foi possível concluir</h1>
           <p className="mb-6 text-sm text-mid">{error}</p>
-          <Link href="/entrar" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">
+          <Link
+            href="/entrar"
+            className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold"
+          >
             Voltar para o login
           </Link>
         </div>

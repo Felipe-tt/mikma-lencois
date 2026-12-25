@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
-import { CorreiosError, labelPdf } from '@/lib/correiosPrepostagem';
+
 import { generateLabel, loadOrder } from '@/lib/correiosEtiqueta';
+import { CorreiosError, labelPdf } from '@/lib/correiosPrepostagem';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 
 /**
  * Etiquetas dos Correios em lote, para a lista de pedidos (equipe).
@@ -64,6 +66,9 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     if (err instanceof CorreiosError) return NextResponse.json({ error: err.message }, { status: err.status });
     console.error('[etiquetas-pdf]', err);
-    return NextResponse.json({ error: 'Não foi possível falar com os Correios agora. Tente de novo.' }, { status: 502 });
+    return NextResponse.json(
+      { error: 'Não foi possível falar com os Correios agora. Tente de novo.' },
+      { status: 502 },
+    );
   }
 }

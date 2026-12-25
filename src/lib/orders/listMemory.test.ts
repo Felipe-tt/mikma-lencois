@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { forgetOrdersList, markOrderDetail, peekOrdersList, rememberOrdersList } from './listMemory';
 
 const m = { uid: 'u1', orders: [], pageSize: 40, y: 900 };
 
 describe('listMemory', () => {
-  afterEach(() => { forgetOrdersList(); markOrderDetail(false); });
+  afterEach(() => {
+    forgetOrdersList();
+    markOrderDetail(false);
+  });
 
   it('volta do pedido: devolve a lista guardada', () => {
     rememberOrdersList(m);

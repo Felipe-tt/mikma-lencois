@@ -41,7 +41,7 @@ export function PainelDashboardSkeleton() {
       <div className={`h-7 w-48 ${bar}`} />
       {/* Stat cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[1,2,3,4].map(i => (
+        {[1, 2, 3, 4].map(i => (
           <div key={i} className={`${card} rounded-xl p-5`}>
             <div className={`mb-3 h-3 w-20 ${soft}`} />
             <div className={`h-8 w-28 ${soft}`} />
@@ -50,7 +50,7 @@ export function PainelDashboardSkeleton() {
       </div>
       {/* Table */}
       <div className="mt-2 flex flex-col gap-3">
-        {[1,2,3,4,5].map(i => (
+        {[1, 2, 3, 4, 5].map(i => (
           <div key={i} className={`${card} flex items-center gap-4 rounded-xl p-4`}>
             <div className={`h-3.5 w-1/3 flex-1 ${soft}`} />
             <div className={`h-3 w-20 ${soft}`} />
@@ -66,7 +66,7 @@ export function PainelFormSkeleton() {
   return (
     <div className="flex max-w-2xl flex-col gap-5">
       <div className={`mb-2 h-7 w-48 ${bar}`} />
-      {[1,2,3].map(i => (
+      {[1, 2, 3].map(i => (
         <div key={i} className={`${card} flex flex-col gap-4 rounded-xl p-5`}>
           <div className={`h-4 w-32 ${soft}`} />
           <div className={`h-10 ${soft}`} />

@@ -1,7 +1,9 @@
-import { test, expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
-import { ABACATE, addToCart, charges, goToPayment, login, payPix, prepare, staffLogin } from './helpers';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+import { test, expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
+
 import { db, emptyCart, forgetPasskeys, rawOrder, readOrder, stockOf } from './db';
+import { ABACATE, addToCart, charges, goToPayment, login, payPix, prepare, staffLogin } from './helpers';
 
 /**
  * Venda pelos Correios do começo ao fim, com o contrato e o Melhor Envio
@@ -38,7 +40,7 @@ async function payWithPix(page: Page, payPixButton: Locator) {
     payPixButton.click(),
   ]);
   expect(response.status(), 'resposta do servidor ao gerar o PIX').toBe(200);
-  const { orderId } = await response.json() as { orderId: string };
+  const { orderId } = (await response.json()) as { orderId: string };
   await expect(page.getByText('Pague com PIX').first()).toBeVisible();
   // Pela referência do pedido, não "a última cobrança": numa segunda tentativa
   // do teste a loja devolve o mesmo PIX, sem criar outra cobrança.
@@ -55,16 +57,27 @@ function setRastreio(code: string, situacao: 'postado' | 'entregue') {
 
 /** Roda a rotina que acompanha o rastreio (o Worker chama a cada 30 min). */
 async function runRastreio(request: APIRequestContext) {
-  const res = await request.get('/api/cron/correios-rastreio', { headers: { 'x-cron-secret': 'e2e_cron_secret_0123456789' } });
+  const res = await request.get('/api/cron/correios-rastreio', {
+    headers: { 'x-cron-secret': 'e2e_cron_secret_0123456789' },
+  });
   expect(res.status()).toBe(200);
   return res.json() as Promise<{ checked: number; shipped: number; delivered: number; errors: number }>;
 }
 
 /** Pré-postagens que a loja mandou aos Correios simulados (e2e/mocks/correios.mjs). */
-function correiosLog(): Array<{ id?: string; codigoObjeto?: string; body?: Record<string, unknown>; cancelada?: string }> {
+function correiosLog(): Array<{
+  id?: string;
+  codigoObjeto?: string;
+  body?: Record<string, unknown>;
+  cancelada?: string;
+}> {
   const file = process.env.E2E_CORREIOS_LOG;
   if (!file || !existsSync(file)) return [];
-  return readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l));
+  return readFileSync(file, 'utf8')
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map(l => JSON.parse(l));
 }
 
 /**
@@ -72,7 +85,12 @@ function correiosLog(): Array<{ id?: string; codigoObjeto?: string; body?: Recor
  * depois de cancelar uma), imprime e confirma o despacho com o código que a
  * etiqueta trouxe. Devolve o código de rastreio.
  */
-async function dispatch(browser: Browser, orderId: string, servico: string, opts: { cancelarAntes: boolean; confirmar: boolean }) {
+async function dispatch(
+  browser: Browser,
+  orderId: string,
+  servico: string,
+  opts: { cancelarAntes: boolean; confirmar: boolean },
+) {
   const { staff, panel } = await staffPanel(browser);
   await panel.goto(`/painel/pedidos/${orderId}`);
   await panel.getByRole('button', { name: 'Comecei a separar o pedido' }).click();
@@ -107,7 +125,10 @@ async function dispatch(browser: Browser, orderId: string, servico: string, opts
   await expect(code).toHaveValue(pre!.codigoObjeto!);
   const sent = correiosLog().find(e => e.id === pre!.id)?.body;
   expect(sent).toMatchObject({
-    remetente: { cpfCnpj: '05338341000195', endereco: { cep: '89010100', logradouro: 'Rua da Fábrica', numero: '100', cidade: 'Blumenau', uf: 'SC' } },
+    remetente: {
+      cpfCnpj: '05338341000195',
+      endereco: { cep: '89010100', logradouro: 'Rua da Fábrica', numero: '100', cidade: 'Blumenau', uf: 'SC' },
+    },
     destinatario: { endereco: { cep: '01310100', cidade: 'São Paulo', uf: 'SP' } },
     solicitarColeta: opts.cancelarAntes ? 'N' : 'S',
     itensDeclaracaoConteudo: [{ conteudo: 'Jogo de Cama King Malha Cinza', quantidade: '1', valor: '399.90' }],
@@ -120,7 +141,11 @@ async function dispatch(browser: Browser, orderId: string, servico: string, opts
     if (route.request().method() !== 'GET') return route.fallback();
     const response = await route.fetch();
     const body = await response.body();
-    label = { status: response.status(), type: response.headers()['content-type'] ?? '', start: body.subarray(0, 5).toString() };
+    label = {
+      status: response.status(),
+      type: response.headers()['content-type'] ?? '',
+      start: body.subarray(0, 5).toString(),
+    };
     await route.fulfill({ response, body });
   });
   await panel.getByRole('button', { name: 'Imprimir etiqueta' }).click();
@@ -139,7 +164,9 @@ async function dispatch(browser: Browser, orderId: string, servico: string, opts
   return pre!.codigoObjeto!;
 }
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 test('página do produto: frete e prazo do contrato dos Correios', async ({ page }) => {
   await page.goto(`/produtos/${JOGO_KING.id}`);
@@ -162,7 +189,13 @@ test('monitor: o servidor informa se consegue cotar pelo contrato', async ({ req
   // É o que a rotina correios-cws.yml confere no site publicado depois de cada deploy.
   const headers = { 'x-cron-secret': 'e2e_cron_secret_0123456789' };
   const checked = await (await request.get('/api/cron/health?correios=1', { headers })).json();
-  expect(checked.correios).toMatchObject({ configured: true, token: true, pacCents: 2190, sedexCents: 3127, etiqueta: [] });
+  expect(checked.correios).toMatchObject({
+    configured: true,
+    token: true,
+    pacCents: 2190,
+    sedexCents: 3127,
+    etiqueta: [],
+  });
   expect(checked.correios).toHaveProperty('rastreioAt');
   // O monitor de saúde (de 10 em 10 minutos) não passa o parâmetro e não consulta os Correios.
   const plain = await (await request.get('/api/cron/health', { headers })).json();
@@ -177,7 +210,12 @@ const CASOS = [
 ] as const;
 
 for (const c of CASOS) {
-  test(`compra por ${c.nome}: frete do contrato, pagamento, despacho com rastreio e entrega`, async ({ page, browser, baseURL, request }) => {
+  test(`compra por ${c.nome}: frete do contrato, pagamento, despacho com rastreio e entrega`, async ({
+    page,
+    browser,
+    baseURL,
+    request,
+  }) => {
     test.setTimeout(240_000);
     await emptyCart(c.email);
     await login(page, c.email, SENHA);
@@ -252,7 +290,11 @@ for (const c of CASOS) {
         // Rodar de novo não mexe em nada.
         expect(await runRastreio(request)).toMatchObject({ shipped: 0, delivered: 0, errors: 0 });
         // A rodada fica registrada para a checagem diária ver que a rotina está viva.
-        const health = await (await request.get('/api/cron/health?correios=1', { headers: { 'x-cron-secret': 'e2e_cron_secret_0123456789' } })).json();
+        const health = await (
+          await request.get('/api/cron/health?correios=1', {
+            headers: { 'x-cron-secret': 'e2e_cron_secret_0123456789' },
+          })
+        ).json();
         expect(Date.now() - Date.parse(health.correios.rastreioAt)).toBeLessThan(60_000);
       });
       return;
@@ -269,7 +311,10 @@ for (const c of CASOS) {
     await test.step('cliente vê o rastreio e confirma que recebeu', async () => {
       await page.goto(`/pedidos/${orderId}`);
       await expect(page.getByText(codigo).first()).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Rastrear' }).first()).toHaveAttribute('href', new RegExp(`rastreamento\\.correios\\.com\\.br.*${codigo}`));
+      await expect(page.getByRole('link', { name: 'Rastrear' }).first()).toHaveAttribute(
+        'href',
+        new RegExp(`rastreamento\\.correios\\.com\\.br.*${codigo}`),
+      );
       await page.getByRole('button', { name: 'Já recebi meu pedido' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Já recebi' }).click();
       await expect.poll(async () => (await readOrder(orderId)).status).toBe('delivered');
@@ -284,7 +329,10 @@ test('pedido cancelado com etiqueta: a etiqueta é cancelada nos Correios', asyn
   await login(page, email, SENHA);
   await addToCart(page, JOGO_KING.id);
   const payPixButton = await goToPayment(page);
-  await page.getByRole('radiogroup', { name: 'Opção de entrega' }).getByRole('radio', { name: /Correios PAC/ }).click();
+  await page
+    .getByRole('radiogroup', { name: 'Opção de entrega' })
+    .getByRole('radio', { name: /Correios PAC/ })
+    .click();
   const { orderId, charge } = await payWithPix(page, payPixButton);
   expect((await payPix(baseURL!, charge.id, orderId, charge.amount)).status).toBe(200);
 
@@ -317,14 +365,21 @@ test('pedido cancelado com etiqueta: a etiqueta é cancelada nos Correios', asyn
   await staff.close();
 });
 
-test('pedido cancelado já com os Correios: o estoque volta só quando o pacote volta', async ({ page, browser, baseURL }) => {
+test('pedido cancelado já com os Correios: o estoque volta só quando o pacote volta', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
   test.setTimeout(240_000);
   const email = 'cancela@e2e.mikma';
   await emptyCart(email);
   await login(page, email, SENHA);
   await addToCart(page, JOGO_KING.id);
   const payPixButton = await goToPayment(page);
-  await page.getByRole('radiogroup', { name: 'Opção de entrega' }).getByRole('radio', { name: /Correios PAC/ }).click();
+  await page
+    .getByRole('radiogroup', { name: 'Opção de entrega' })
+    .getByRole('radio', { name: /Correios PAC/ })
+    .click();
   const { orderId, charge } = await payWithPix(page, payPixButton);
   expect((await payPix(baseURL!, charge.id, orderId, charge.amount)).status).toBe(200);
   await dispatch(browser, orderId, 'Correios PAC', { cancelarAntes: false, confirmar: true });
@@ -357,16 +412,36 @@ test('pedido cancelado já com os Correios: o estoque volta só quando o pacote 
 test('desistir da compra: o cliente pede pelo site, a loja cancela e devolve o dinheiro', async ({ page, browser }) => {
   test.setTimeout(150_000);
   const user = (await db().collection('users').where('email', '==', 'cancela@e2e.mikma').limit(1).get()).docs[0];
-  const charge = (await (await fetch(`${ABACATE}/__e2e/charge`, { method: 'POST', body: JSON.stringify({ amount: 42180 }) })).json()).data;
-  const item = { productId: 'p3', productName: 'Jogo de Cama King Malha Cinza', sku: 'p3_v1', variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' }, quantity: 1, unitPrice: 39990 };
+  const charge = (
+    await (await fetch(`${ABACATE}/__e2e/charge`, { method: 'POST', body: JSON.stringify({ amount: 42180 }) })).json()
+  ).data;
+  const item = {
+    productId: 'p3',
+    productName: 'Jogo de Cama King Malha Cinza',
+    sku: 'p3_v1',
+    variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+    quantity: 1,
+    unitPrice: 39990,
+  };
   const agora = new Date().toISOString();
   // Pago e ainda na loja, direto no banco (a compra já é testada acima).
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'paid', customerName: 'Elisa Moura', customerEmail: 'cancela@e2e.mikma',
-    items: [item], address: user.get('address'), totalCents: 42180, shippingCents: 2190,
-    delivery: { carrier: 'correios_pac', priceCents: 2190 }, selectedShipping: { carrier: 'correios_pac' },
-    payment: { method: 'pix', txId: charge.id, paidAt: agora }, createdAt: agora, timeline: [{ status: 'paid', at: agora }],
-  });
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'paid',
+      customerName: 'Elisa Moura',
+      customerEmail: 'cancela@e2e.mikma',
+      items: [item],
+      address: user.get('address'),
+      totalCents: 42180,
+      shippingCents: 2190,
+      delivery: { carrier: 'correios_pac', priceCents: 2190 },
+      selectedShipping: { carrier: 'correios_pac' },
+      payment: { method: 'pix', txId: charge.id, paidAt: agora },
+      createdAt: agora,
+      timeline: [{ status: 'paid', at: agora }],
+    });
   const antes = await stockOf('p3_v1');
 
   // Cliente desiste pelo próprio pedido e vê a confirmação.
@@ -378,7 +453,12 @@ test('desistir da compra: o cliente pede pelo site, a loja cancela e devolve o d
   if (process.env.E2E_SHOTS) await page.screenshot({ path: 'test-results/desistir-confirmar.png' });
   await page.getByRole('dialog').getByRole('button', { name: 'Desistir da compra' }).click();
   await expect(page.getByText('Você pediu para desistir', { exact: true })).toBeVisible();
-  if (process.env.E2E_SHOTS) await page.getByRole('status').filter({ hasText: 'Você pediu para desistir' }).screenshot({ path: 'test-results/desistir-pedido.png' });
+  if (process.env.E2E_SHOTS) {
+    await page
+      .getByRole('status')
+      .filter({ hasText: 'Você pediu para desistir' })
+      .screenshot({ path: 'test-results/desistir-pedido.png' });
+  }
   expect((await orderRef.get()).get('cancelRequest')).toEqual({ at: expect.any(String) });
 
   // Desistiu por engano: mantém o pedido; depois desiste de novo.
@@ -418,7 +498,10 @@ test('lote: etiquetas do dia geradas de uma vez e impressas num PDF só', async 
     await emptyCart(email);
     await addToCart(page, JOGO_KING.id);
     const payPixButton = await goToPayment(page);
-    await page.getByRole('radiogroup', { name: 'Opção de entrega' }).getByRole('radio', { name: new RegExp(`Correios ${servico}`) }).click();
+    await page
+      .getByRole('radiogroup', { name: 'Opção de entrega' })
+      .getByRole('radio', { name: new RegExp(`Correios ${servico}`) })
+      .click();
     const { orderId, charge } = await payWithPix(page, payPixButton);
     expect((await payPix(baseURL!, charge.id, orderId, charge.amount)).status).toBe(200);
     orderIds.push(orderId);
@@ -445,7 +528,9 @@ test('lote: etiquetas do dia geradas de uma vez e impressas num PDF só', async 
   await panel.route('**/api/painel/etiquetas?pedidos=*', async route => {
     const response = await route.fetch();
     label = { status: response.status(), type: response.headers()['content-type'] ?? '' };
-    expect(new URL(route.request().url()).searchParams.get('pedidos')?.split(',')).toEqual(expect.arrayContaining(orderIds));
+    expect(new URL(route.request().url()).searchParams.get('pedidos')?.split(',')).toEqual(
+      expect.arrayContaining(orderIds),
+    );
     await route.fulfill({ response });
   });
   await expect(bar).toContainText('todos com etiqueta');
@@ -455,16 +540,37 @@ test('lote: etiquetas do dia geradas de uma vez e impressas num PDF só', async 
   await staff.close();
 });
 
-test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Correios, o pacote volta', async ({ page, browser, request }) => {
+test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Correios, o pacote volta', async ({
+  page,
+  browser,
+  request,
+}) => {
   test.setTimeout(240_000);
   // Pedido entregue, direto no banco (a compra já é testada acima).
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'delivered', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
-    items: [{ productId: 'p3', productName: 'Jogo de Cama King Malha Cinza', sku: 'p3_v1', variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' }, quantity: 1, unitPrice: 39990 }],
-    address: user.get('address'), totalCents: 42180, delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: new Date().toISOString() },
-    payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() }, createdAt: new Date().toISOString(),
-  });
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'delivered',
+      customerName: 'Gabriela Torres',
+      customerEmail: 'devolve@e2e.mikma',
+      items: [
+        {
+          productId: 'p3',
+          productName: 'Jogo de Cama King Malha Cinza',
+          sku: 'p3_v1',
+          variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+          quantity: 1,
+          unitPrice: 39990,
+        },
+      ],
+      address: user.get('address'),
+      totalCents: 42180,
+      delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: new Date().toISOString() },
+      payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+    });
 
   // Cliente pede a troca no próprio pedido.
   await login(page, 'devolve@e2e.mikma', SENHA);
@@ -483,8 +589,12 @@ test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Corr
   await expect(form.getByRole('alert')).toContainText('não foram lavadas nem usadas');
   // Uma foto anexada (PNG 2x2): o navegador regrava em JPEG e sobe para a pasta do cliente.
   await form.getByLabel('Adicionar fotos').setInputFiles({
-    name: 'costura.png', mimeType: 'image/png',
-    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64'),
+    name: 'costura.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==',
+      'base64',
+    ),
   });
   await expect(form.getByRole('img', { name: 'Foto 1' })).toBeVisible();
   await form.getByRole('checkbox', { name: 'As peças não foram lavadas nem usadas.' }).check();
@@ -499,7 +609,15 @@ test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Corr
   expect(ret.get('saldoCents')).toBeGreaterThan(0);
   expect(ret.get('saldoCents')).toBe(ret.get('freteCents'));
   expect(ret.get('fotos')).toEqual([expect.stringMatching(new RegExp(`^returns/${user.id}/\\d+_0\\.jpg$`))]);
-  expect(ret.data()).toMatchObject({ status: 'solicitada', type: 'troca', devolverPor: 'correios', semUsoConfirmado: true, createdBy: 'cliente', userId: user.id, items: [{ sku: 'p3_v1', quantity: 1 }] });
+  expect(ret.data()).toMatchObject({
+    status: 'solicitada',
+    type: 'troca',
+    devolverPor: 'correios',
+    semUsoConfirmado: true,
+    createdBy: 'cliente',
+    userId: user.id,
+    items: [{ sku: 'p3_v1', quantity: 1 }],
+  });
 
   // Loja aprova e gera o código de devolução.
   const { staff, panel } = await staffPanel(browser);
@@ -510,14 +628,20 @@ test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Corr
   await expect.poll(async () => (await ret.ref.get()).get('reenvioOrderId')).toBeTruthy();
   const novoId = (await ret.ref.get()).get('reenvioOrderId') as string;
   const novo = await readOrder(novoId);
-  expect(novo).toMatchObject({ status: 'pending_payment', totalCents: ret.get('saldoCents'), userId: user.id, troca: { returnId: ret.id, aguardandoPecas: true } });
+  expect(novo).toMatchObject({
+    status: 'pending_payment',
+    totalCents: ret.get('saldoCents'),
+    userId: user.id,
+    troca: { returnId: ret.id, aguardandoPecas: true },
+  });
   await panel.getByRole('button', { name: 'Gerar código de devolução (Correios)' }).click();
   await expect(panel.getByText('Código de devolução dos Correios')).toBeVisible();
   const reversa = (await ret.ref.get()).get('reversa') as { id: string; codigoObjeto: string; validade: string };
   expect(reversa.codigoObjeto).toMatch(/^LR\d{9}BR$/);
   const sent = correiosLog().find(e => e.id === reversa.id)?.body;
   expect(sent).toMatchObject({
-    codigoServico: '03301', logisticaReversa: 'S',
+    codigoServico: '03301',
+    logisticaReversa: 'S',
     remetente: { cpfCnpj: '93541134780', email: 'devolve@e2e.mikma', endereco: { cep: '01310100' } },
     destinatario: { cpfCnpj: '05338341000195', endereco: { cep: '89010100' } },
     itensDeclaracaoConteudo: [{ conteudo: 'Jogo de Cama King Malha Cinza', quantidade: '1', valor: '399.90' }],
@@ -550,15 +674,35 @@ test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Corr
   await staff.close();
 });
 
-test('troca de pedido da Uber: o cliente escolhe entregar na loja e a equipe marca o recebimento', async ({ page, browser }) => {
+test('troca de pedido da Uber: o cliente escolhe entregar na loja e a equipe marca o recebimento', async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(180_000);
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'delivered', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
-    items: [{ productId: 'p3', productName: 'Jogo de Cama King Malha Cinza', sku: 'p3_v1', variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' }, quantity: 1, unitPrice: 39990 }],
-    address: user.get('address'), totalCents: 41490, delivery: { carrier: 'uber_direct', priceCents: 1500, deliveredAt: new Date().toISOString() },
-    payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() }, createdAt: new Date().toISOString(),
-  });
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'delivered',
+      customerName: 'Gabriela Torres',
+      customerEmail: 'devolve@e2e.mikma',
+      items: [
+        {
+          productId: 'p3',
+          productName: 'Jogo de Cama King Malha Cinza',
+          sku: 'p3_v1',
+          variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+          quantity: 1,
+          unitPrice: 39990,
+        },
+      ],
+      address: user.get('address'),
+      totalCents: 41490,
+      delivery: { carrier: 'uber_direct', priceCents: 1500, deliveredAt: new Date().toISOString() },
+      payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+    });
 
   await login(page, 'devolve@e2e.mikma', SENHA);
   await page.goto(`/pedidos/${orderRef.id}`);
@@ -608,17 +752,47 @@ test('troca de pedido da Uber: o cliente escolhe entregar na loja e a equipe mar
 test('devolução: a equipe confere as peças e o dinheiro volta pela AbacatePay', async ({ browser }) => {
   test.setTimeout(150_000);
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
-  const charge = (await (await fetch(`${ABACATE}/__e2e/charge`, { method: 'POST', body: JSON.stringify({ amount: 42180 }) })).json()).data;
-  const item = { productId: 'p3', productName: 'Jogo de Cama King Malha Cinza', sku: 'p3_v1', variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' }, quantity: 1, unitPrice: 39990 };
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'delivered', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
-    items: [item], address: user.get('address'), totalCents: 42180, delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: new Date().toISOString() },
-    payment: { method: 'pix', txId: charge.id, paidAt: new Date().toISOString() }, createdAt: new Date().toISOString(), timeline: [],
-  });
-  const retRef = await db().collection('returns').add({
-    orderId: orderRef.id, userId: user.id, customerName: 'Gabriela Torres', type: 'devolucao', reason: 'Desisti da compra', items: [item],
-    devolverPor: 'loja', status: 'aprovada', restocked: false, createdAt: new Date().toISOString(), createdBy: 'cliente',
-  });
+  const charge = (
+    await (await fetch(`${ABACATE}/__e2e/charge`, { method: 'POST', body: JSON.stringify({ amount: 42180 }) })).json()
+  ).data;
+  const item = {
+    productId: 'p3',
+    productName: 'Jogo de Cama King Malha Cinza',
+    sku: 'p3_v1',
+    variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+    quantity: 1,
+    unitPrice: 39990,
+  };
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'delivered',
+      customerName: 'Gabriela Torres',
+      customerEmail: 'devolve@e2e.mikma',
+      items: [item],
+      address: user.get('address'),
+      totalCents: 42180,
+      delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: new Date().toISOString() },
+      payment: { method: 'pix', txId: charge.id, paidAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+      timeline: [],
+    });
+  const retRef = await db()
+    .collection('returns')
+    .add({
+      orderId: orderRef.id,
+      userId: user.id,
+      customerName: 'Gabriela Torres',
+      type: 'devolucao',
+      reason: 'Desisti da compra',
+      items: [item],
+      devolverPor: 'loja',
+      status: 'aprovada',
+      restocked: false,
+      createdAt: new Date().toISOString(),
+      createdBy: 'cliente',
+    });
 
   const { staff, panel } = await staffPanel(browser);
   await panel.goto('/painel/trocas');
@@ -633,25 +807,56 @@ test('devolução: a equipe confere as peças e o dinheiro volta pela AbacatePay
   await expect(card.getByText(/R\$\s?421,80/)).toBeVisible();
   expect((await orderRef.get()).get('payment.refundStatus')).toBe('done');
   expect((await retRef.get()).get('estorno')).toMatchObject({ status: 'feito', cents: 42180, via: 'abacatepay' });
-  expect((await charges() as { id: string; status: string }[]).find(c => c.id === charge.id)?.status).toBe('REFUNDED');
+  expect(((await charges()) as Array<{ id: string; status: string }>).find(c => c.id === charge.id)?.status).toBe(
+    'REFUNDED',
+  );
   await staff.close();
 });
 
 test('devolução de parte do pedido: a AbacatePay manda PIX no CPF do cliente', async ({ browser }) => {
   test.setTimeout(150_000);
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
-  const charge = (await (await fetch(`${ABACATE}/__e2e/charge`, { method: 'POST', body: JSON.stringify({ amount: 82170 }) })).json()).data;
-  const item = (sku: string, unitPrice: number) => ({ productId: 'p3', productName: `Jogo ${sku}`, sku, variant: { id: sku.split('_')[1], size: 'king', fabric: 'Malha', colorName: 'Cinza' }, quantity: 1, unitPrice });
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'delivered', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
-    items: [item('p3_v1', 39990), item('p3_v2', 39990)], address: user.get('address'), totalCents: 82170,
-    delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: new Date().toISOString() },
-    payment: { method: 'pix', txId: charge.id, paidAt: new Date().toISOString() }, createdAt: new Date().toISOString(), timeline: [],
+  const charge = (
+    await (await fetch(`${ABACATE}/__e2e/charge`, { method: 'POST', body: JSON.stringify({ amount: 82170 }) })).json()
+  ).data;
+  const item = (sku: string, unitPrice: number) => ({
+    productId: 'p3',
+    productName: `Jogo ${sku}`,
+    sku,
+    variant: { id: sku.split('_')[1], size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+    quantity: 1,
+    unitPrice,
   });
-  const retRef = await db().collection('returns').add({
-    orderId: orderRef.id, userId: user.id, customerName: 'Gabriela Torres', type: 'devolucao', reason: 'Desisti da compra', items: [item('p3_v1', 39990)],
-    devolverPor: 'loja', status: 'aprovada', restocked: false, createdAt: new Date().toISOString(), createdBy: 'cliente',
-  });
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'delivered',
+      customerName: 'Gabriela Torres',
+      customerEmail: 'devolve@e2e.mikma',
+      items: [item('p3_v1', 39990), item('p3_v2', 39990)],
+      address: user.get('address'),
+      totalCents: 82170,
+      delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: new Date().toISOString() },
+      payment: { method: 'pix', txId: charge.id, paidAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+      timeline: [],
+    });
+  const retRef = await db()
+    .collection('returns')
+    .add({
+      orderId: orderRef.id,
+      userId: user.id,
+      customerName: 'Gabriela Torres',
+      type: 'devolucao',
+      reason: 'Desisti da compra',
+      items: [item('p3_v1', 39990)],
+      devolverPor: 'loja',
+      status: 'aprovada',
+      restocked: false,
+      createdAt: new Date().toISOString(),
+      createdBy: 'cliente',
+    });
 
   const { staff, panel } = await staffPanel(browser);
   await panel.goto('/painel/trocas');
@@ -668,7 +873,9 @@ test('devolução de parte do pedido: a AbacatePay manda PIX no CPF do cliente',
   if (process.env.E2E_SHOTS) await dinheiro.screenshot({ path: 'test-results/dinheiro-devolvido.png' });
   const estorno = (await retRef.get()).get('estorno');
   expect(estorno).toMatchObject({ status: 'feito', cents: 39990, via: 'pix' });
-  const pix = (await charges() as unknown as { id: string; pixKey?: string; amount: number }[]).find(c => c.id === estorno.transferId);
+  const pix = ((await charges()) as unknown as Array<{ id: string; pixKey?: string; amount: number }>).find(
+    c => c.id === estorno.transferId,
+  );
   // R$ 0,80 da taxa do PIX de saída somados: o cliente recebe os R$ 399,90 cheios.
   expect(pix).toMatchObject({ pixKey: '93541134780', amount: 40070 });
   // O pagamento original não foi estornado inteiro.
@@ -692,13 +899,33 @@ test('devolução de parte do pedido: a AbacatePay manda PIX no CPF do cliente',
 test('fronha trocada: o painel e a nota de separação mostram qual fronha embalar', async ({ browser }) => {
   test.setTimeout(120_000);
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'paid', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
-    items: [{ productId: 'p3', productName: 'Jogo de Cama King Malha Cinza', sku: 'p3_v1', variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' }, quantity: 1, unitPrice: 39990,
-      swapSku: 'p4_v1', swapQtyPerUnit: 1, note: 'Fronha trocada: Fronhas Azul' }],
-    address: user.get('address'), totalCents: 42180, delivery: { carrier: 'correios_pac', priceCents: 2190 },
-    payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() }, createdAt: new Date().toISOString(), timeline: [],
-  });
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'paid',
+      customerName: 'Gabriela Torres',
+      customerEmail: 'devolve@e2e.mikma',
+      items: [
+        {
+          productId: 'p3',
+          productName: 'Jogo de Cama King Malha Cinza',
+          sku: 'p3_v1',
+          variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+          quantity: 1,
+          unitPrice: 39990,
+          swapSku: 'p4_v1',
+          swapQtyPerUnit: 1,
+          note: 'Fronha trocada: Fronhas Azul',
+        },
+      ],
+      address: user.get('address'),
+      totalCents: 42180,
+      delivery: { carrier: 'correios_pac', priceCents: 2190 },
+      payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+      timeline: [],
+    });
   const { staff, panel } = await staffPanel(browser);
   await panel.goto(`/painel/pedidos/${orderRef.id}`);
   const troca = panel.getByText('Trocar a fronha do jogo por').first().locator('..');
@@ -711,16 +938,36 @@ test('fronha trocada: o painel e a nota de separação mostram qual fronha embal
   await staff.close();
 });
 
-test('troca registrada pelo painel em pedido da Uber volta pela Uber, e dá para mudar o caminho', async ({ browser }) => {
+test('troca registrada pelo painel em pedido da Uber volta pela Uber, e dá para mudar o caminho', async ({
+  browser,
+}) => {
   test.setTimeout(150_000);
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'delivered', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
-    items: [{ productId: 'p3', productName: 'Jogo de Cama King Malha Cinza', sku: 'p3_v1', variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' }, quantity: 1, unitPrice: 39990 }],
-    address: user.get('address'), totalCents: 41490, delivery: { carrier: 'uber_direct', priceCents: 1500, deliveredAt: new Date().toISOString() },
-    selectedShipping: { carrier: 'uber_direct' },
-    payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() }, createdAt: new Date().toISOString(), timeline: [],
-  });
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'delivered',
+      customerName: 'Gabriela Torres',
+      customerEmail: 'devolve@e2e.mikma',
+      items: [
+        {
+          productId: 'p3',
+          productName: 'Jogo de Cama King Malha Cinza',
+          sku: 'p3_v1',
+          variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+          quantity: 1,
+          unitPrice: 39990,
+        },
+      ],
+      address: user.get('address'),
+      totalCents: 41490,
+      delivery: { carrier: 'uber_direct', priceCents: 1500, deliveredAt: new Date().toISOString() },
+      selectedShipping: { carrier: 'uber_direct' },
+      payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+      timeline: [],
+    });
   const { staff, panel } = await staffPanel(browser);
   await panel.goto(`/painel/pedidos/${orderRef.id}`);
   await panel.getByRole('button', { name: /Registrar troca ou devolução/ }).click();
@@ -730,28 +977,63 @@ test('troca registrada pelo painel em pedido da Uber volta pela Uber, e dá para
   await expect(modal.getByRole('radio', { name: 'Uber busca no cliente' })).toHaveAttribute('aria-checked', 'true');
   await modal.getByRole('textbox').fill('Cliente desistiu, combinado por telefone.');
   await modal.getByRole('button', { name: 'Registrar' }).click();
-  await expect.poll(async () => (await db().collection('returns').where('orderId', '==', orderRef.id).get()).docs[0]?.get('devolverPor')).toBe('uber');
+  await expect
+    .poll(async () =>
+      (await db().collection('returns').where('orderId', '==', orderRef.id).get()).docs[0]?.get('devolverPor'),
+    )
+    .toBe('uber');
 
   await panel.goto('/painel/trocas');
   const card = panel.locator('div.border', { hasText: `Pedido #${orderRef.id.slice(-8).toUpperCase()}` }).first();
   await card.getByRole('radio', { name: 'Cliente entrega na loja' }).click();
-  await expect.poll(async () => (await db().collection('returns').where('orderId', '==', orderRef.id).get()).docs[0]?.get('devolverPor')).toBe('loja');
+  await expect
+    .poll(async () =>
+      (await db().collection('returns').where('orderId', '==', orderRef.id).get()).docs[0]?.get('devolverPor'),
+    )
+    .toBe('loja');
   await staff.close();
 });
 
 test('recusa exige motivo e o cliente vê o motivo', async ({ page, browser }) => {
   test.setTimeout(150_000);
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
-  const item = { productId: 'p3', productName: 'Jogo de Cama King Malha Cinza', sku: 'p3_v1', variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' }, quantity: 1, unitPrice: 39990 };
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'delivered', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
-    items: [item], address: user.get('address'), totalCents: 42180, delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: new Date().toISOString() },
-    payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() }, createdAt: new Date().toISOString(),
-  });
-  const retRef = await db().collection('returns').add({
-    orderId: orderRef.id, userId: user.id, customerName: 'Gabriela Torres', type: 'devolucao', reason: 'Desisti da compra', items: [item],
-    devolverPor: 'correios', status: 'solicitada', restocked: false, createdAt: new Date().toISOString(), createdBy: 'cliente',
-  });
+  const item = {
+    productId: 'p3',
+    productName: 'Jogo de Cama King Malha Cinza',
+    sku: 'p3_v1',
+    variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+    quantity: 1,
+    unitPrice: 39990,
+  };
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'delivered',
+      customerName: 'Gabriela Torres',
+      customerEmail: 'devolve@e2e.mikma',
+      items: [item],
+      address: user.get('address'),
+      totalCents: 42180,
+      delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: new Date().toISOString() },
+      payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+    });
+  const retRef = await db()
+    .collection('returns')
+    .add({
+      orderId: orderRef.id,
+      userId: user.id,
+      customerName: 'Gabriela Torres',
+      type: 'devolucao',
+      reason: 'Desisti da compra',
+      items: [item],
+      devolverPor: 'correios',
+      status: 'solicitada',
+      restocked: false,
+      createdAt: new Date().toISOString(),
+      createdBy: 'cliente',
+    });
 
   const { staff, panel } = await staffPanel(browser);
   await panel.goto('/painel/trocas');
@@ -764,7 +1046,9 @@ test('recusa exige motivo e o cliente vê o motivo', async ({ page, browser }) =
   await form.getByRole('textbox').fill('As fronhas chegaram com cheiro de amaciante.');
   await form.getByRole('button', { name: 'Confirmar recusa' }).click();
   await expect(card.getByText(/Motivo da recusa:/)).toBeVisible();
-  await expect.poll(async () => (await retRef.get()).get('motivoRecusa')).toBe('Peças lavadas ou com sinais de uso. As fronhas chegaram com cheiro de amaciante.');
+  await expect
+    .poll(async () => (await retRef.get()).get('motivoRecusa'))
+    .toBe('Peças lavadas ou com sinais de uso. As fronhas chegaram com cheiro de amaciante.');
   expect((await retRef.get()).get('status')).toBe('recusada');
 
   await login(page, 'devolve@e2e.mikma', SENHA);
@@ -776,16 +1060,45 @@ test('recusa exige motivo e o cliente vê o motivo', async ({ page, browser }) =
 test('troca recusada depois de 7 dias: o cliente ainda pede por defeito', async ({ page }) => {
   test.setTimeout(120_000);
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
-  const item = { productId: 'p3', productName: 'Jogo de Cama King Malha Cinza', sku: 'p3_v1', variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' }, quantity: 1, unitPrice: 39990 };
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'delivered', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
-    items: [item], address: user.get('address'), totalCents: 42180, delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: new Date(Date.now() - 20 * 86_400_000).toISOString() },
-    payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() }, createdAt: new Date().toISOString(),
-  });
-  await db().collection('returns').add({
-    orderId: orderRef.id, userId: user.id, type: 'troca', reason: 'Primeiro pedido, sem foto.', items: [item],
-    status: 'recusada', restocked: false, createdAt: new Date(Date.now() - 86_400_000).toISOString(), createdBy: 'cliente',
-  });
+  const item = {
+    productId: 'p3',
+    productName: 'Jogo de Cama King Malha Cinza',
+    sku: 'p3_v1',
+    variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+    quantity: 1,
+    unitPrice: 39990,
+  };
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'delivered',
+      customerName: 'Gabriela Torres',
+      customerEmail: 'devolve@e2e.mikma',
+      items: [item],
+      address: user.get('address'),
+      totalCents: 42180,
+      delivery: {
+        carrier: 'correios_pac',
+        priceCents: 2190,
+        deliveredAt: new Date(Date.now() - 20 * 86_400_000).toISOString(),
+      },
+      payment: { method: 'pix', txId: 't', paidAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+    });
+  await db()
+    .collection('returns')
+    .add({
+      orderId: orderRef.id,
+      userId: user.id,
+      type: 'troca',
+      reason: 'Primeiro pedido, sem foto.',
+      items: [item],
+      status: 'recusada',
+      restocked: false,
+      createdAt: new Date(Date.now() - 86_400_000).toISOString(),
+      createdBy: 'cliente',
+    });
 
   await login(page, 'devolve@e2e.mikma', SENHA);
   await page.goto(`/pedidos/${orderRef.id}`);
@@ -839,7 +1152,9 @@ test('cartão: o pedido leva o serviço e o frete do contrato', async ({ page })
   await addToCart(page, JOGO_KING.id);
   await goToPayment(page);
 
-  const sedex = page.getByRole('radiogroup', { name: 'Opção de entrega' }).getByRole('radio', { name: /Correios SEDEX/ });
+  const sedex = page
+    .getByRole('radiogroup', { name: 'Opção de entrega' })
+    .getByRole('radio', { name: /Correios SEDEX/ });
   await expect(sedex).toContainText(reais(3127));
   await sedex.click();
   await expect(sedex).toHaveAttribute('aria-checked', 'true');
@@ -851,7 +1166,9 @@ test('cartão: o pedido leva o serviço e o frete do contrato', async ({ page })
   // pagamento da AbacatePay (simulada aqui por uma página em branco). A
   // resposta do servidor é lida no caminho: depois de sair da página o
   // navegador não guarda mais o corpo dela.
-  await page.route('https://abacatepay.example/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>pagamento</p>' }));
+  await page.route('https://abacatepay.example/**', route =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<p>pagamento</p>' }),
+  );
   let created: { status: number; orderId?: string } = { status: 0 };
   await page.route('**/api/payment/create-checkout', async route => {
     const response = await route.fetch();

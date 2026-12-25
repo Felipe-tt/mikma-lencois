@@ -1,7 +1,7 @@
-import { FABRIC_LABEL } from '@/lib/productOptions';
-import type { Product } from '@/types';
-import { foldText } from '@/lib/text';
 import { editDistance } from '@/lib/editDistance';
+import { FABRIC_LABEL } from '@/lib/productOptions';
+import { foldText } from '@/lib/text';
+import type { Product } from '@/types';
 
 /** Minúsculas e sem acento: "Lençóis" e "lencois" batem. */
 export function normalizeSearch(text: string): string {
@@ -9,7 +9,28 @@ export function normalizeSearch(text: string): string {
 }
 
 // Palavras que não ajudam a achar nada ("jogo de lençol", "158 x 198 cm").
-const STOPWORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'para', 'pra', 'com', 'e', 'o', 'a', 'os', 'as', 'x', 'cm', 'size', 'tamanho', 'tam', 'um', 'uma']);
+const STOPWORDS = new Set([
+  'de',
+  'da',
+  'do',
+  'das',
+  'dos',
+  'para',
+  'pra',
+  'com',
+  'e',
+  'o',
+  'a',
+  'os',
+  'as',
+  'x',
+  'cm',
+  'size',
+  'tamanho',
+  'tam',
+  'um',
+  'uma',
+]);
 
 // Como o cliente chama x como a loja chama (já sem acento e no singular).
 const SYNONYMS: Record<string, string[]> = {
@@ -64,7 +85,10 @@ interface SearchOptions<T> {
   measuresOf?: (p: T) => number[];
 }
 
-interface Field { tokens: string[]; weight: number }
+interface Field {
+  tokens: string[];
+  weight: number;
+}
 
 function fieldsOf<T extends Searchable>(p: T, opts?: SearchOptions<T>): Field[] {
   const category = normalizeSearch(p.category ?? '');
@@ -73,7 +97,12 @@ function fieldsOf<T extends Searchable>(p: T, opts?: SearchOptions<T>): Field[] 
   const contains = category.startsWith('jogo') ? 'lencol fronha' : '';
   return [
     { tokens: tokenize(p.name ?? ''), weight: 3 },
-    { tokens: tokenize(`${p.category ?? ''} ${(p.variants ?? []).map(v => `${v.size} ${v.colorName ?? ''}`).join(' ')}`), weight: 2 },
+    {
+      tokens: tokenize(
+        `${p.category ?? ''} ${(p.variants ?? []).map(v => `${v.size} ${v.colorName ?? ''}`).join(' ')}`,
+      ),
+      weight: 2,
+    },
     { tokens: tokenize(`${p.description ?? ''} ${(p.tags ?? []).join(' ')} ${FABRIC_LABEL} ${contains}`), weight: 1 },
     { tokens: (opts?.measuresOf?.(p) ?? []).map(String), weight: 2 },
   ];
@@ -82,9 +111,13 @@ function fieldsOf<T extends Searchable>(p: T, opts?: SearchOptions<T>): Field[] 
 function termScore(term: string, fields: Field[]): number {
   const variants = [term, ...(SYNONYMS[term] ?? [])];
   let best = 0;
-  for (const f of fields) for (const tok of f.tokens) for (const v of variants) {
-    const q = matchQuality(v, tok);
-    if (q) best = Math.max(best, q * f.weight);
+  for (const f of fields) {
+    for (const tok of f.tokens) {
+      for (const v of variants) {
+        const q = matchQuality(v, tok);
+        if (q) best = Math.max(best, q * f.weight);
+      }
+    }
   }
   return best;
 }
@@ -102,7 +135,11 @@ interface SearchResult<T> {
  * bate pelo nome vem primeiro. Sem nenhum produto com todas as palavras,
  * devolve os que batem com mais delas (approximate).
  */
-export function searchCatalog<T extends Searchable>(products: T[], query: string, opts?: SearchOptions<T>): SearchResult<T> {
+export function searchCatalog<T extends Searchable>(
+  products: T[],
+  query: string,
+  opts?: SearchOptions<T>,
+): SearchResult<T> {
   const terms = tokenize(query).filter(t => !STOPWORDS.has(t));
   if (terms.length === 0) return { products, approximate: false };
   const scored = products.map((p, i) => {
@@ -110,10 +147,14 @@ export function searchCatalog<T extends Searchable>(products: T[], query: string
     const scores = terms.map(t => termScore(t, fields));
     return { p, i, hits: scores.filter(Boolean).length, score: scores.reduce((a, b) => a + b, 0) };
   });
-  const rank = (a: typeof scored[number], b: typeof scored[number]) => b.hits - a.hits || b.score - a.score || a.i - b.i;
+  const rank = (a: (typeof scored)[number], b: (typeof scored)[number]) =>
+    b.hits - a.hits || b.score - a.score || a.i - b.i;
   const exact = scored.filter(s => s.hits === terms.length).sort(rank);
   if (exact.length) return { products: exact.map(s => s.p), approximate: false };
-  const near = scored.filter(s => s.hits > 0).sort(rank).slice(0, 12);
+  const near = scored
+    .filter(s => s.hits > 0)
+    .sort(rank)
+    .slice(0, 12);
   return { products: near.map(s => s.p), approximate: near.length > 0 };
 }
 

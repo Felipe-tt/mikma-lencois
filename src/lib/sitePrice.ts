@@ -3,7 +3,7 @@
  * do PIX (se a loja repassa) e, se quiser, final ",90" para o preço
  * parecer escolhido (103,95 vira 104,90). Tudo em centavos.
  */
-import { pixFeeInPriceCents } from '@/lib/gatewayFees';
+import { type GatewayFeeSettings, pixFeeInPriceCents } from '@/lib/gatewayFees';
 
 export type SitePriceRounding = 'exato' | '90';
 
@@ -36,11 +36,16 @@ export function sitePriceCents(storeCents: number, rule: Partial<SitePriceRule> 
   return exact % 100 <= 90 ? reais * 100 + 90 : (reais + 1) * 100 + 90;
 }
 
+/** Os campos das Configurações que formam a regra do preço do site. */
+export type SitePriceSettings = Partial<
+  Record<'sitePriceMarkupPct' | 'sitePriceRounding' | keyof GatewayFeeSettings, unknown>
+>;
+
 /** A regra salva nas Configurações (acréscimo, arredondamento e taxa do PIX). */
-export function siteRuleFrom(s: Record<string, unknown> | undefined): SitePriceRule {
+export function siteRuleFrom(s: SitePriceSettings | undefined): SitePriceRule {
   return normalizeRule({
     pct: s?.sitePriceMarkupPct as number,
     rounding: s?.sitePriceRounding as SitePriceRounding,
-    feeCents: pixFeeInPriceCents(s as never),
+    feeCents: pixFeeInPriceCents(s),
   });
 }

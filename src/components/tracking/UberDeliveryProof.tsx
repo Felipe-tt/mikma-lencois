@@ -1,15 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+
 import type { Order } from '@/types';
 
 type Delivery = Order['delivery'];
 type TokenUser = { getIdToken(): Promise<string> } | null | undefined;
 
 const UBER_GREEN = '#06C167';
-const hhmm = (iso?: string) => (iso && !Number.isNaN(Date.parse(iso))
-  ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
-  : null);
+const hhmm = (iso?: string) =>
+  iso && !Number.isNaN(Date.parse(iso))
+    ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+    : null;
 
 /** Endereço de cada imagem do comprovante: a equipe lê do Storage; o cliente pela API do pedido. */
 function useProofUrls(orderId: string, delivery: Delivery, audience: 'cliente' | 'loja', user: TokenUser) {
@@ -23,8 +25,12 @@ function useProofUrls(orderId: string, delivery: Delivery, audience: 'cliente' |
     let blobUrl: string | null = null;
     (async () => {
       if (audience === 'loja') {
-        const [{ storage }, { ref, getDownloadURL }] = await Promise.all([import('@/lib/firebase/storage'), import('firebase/storage')]);
-        const get = (p?: string) => (p ? getDownloadURL(ref(storage, p)).catch(() => null) : Promise.resolve(undefined));
+        const [{ storage }, { ref, getDownloadURL }] = await Promise.all([
+          import('@/lib/firebase/storage'),
+          import('firebase/storage'),
+        ]);
+        const get = (p?: string) =>
+          p ? getDownloadURL(ref(storage, p)).catch(() => null) : Promise.resolve(undefined);
         const [pic, sig] = await Promise.all([get(picture), get(signature)]);
         if (vivo) setUrls({ picture: pic, signature: sig });
         return;
@@ -36,8 +42,13 @@ function useProofUrls(orderId: string, delivery: Delivery, audience: 'cliente' |
       if (!res.ok) throw new Error(String(res.status));
       blobUrl = URL.createObjectURL(await res.blob());
       if (vivo) setUrls({ picture: blobUrl });
-    })().catch(() => { if (vivo) setUrls({ picture: null, signature: null }); });
-    return () => { vivo = false; if (blobUrl) URL.revokeObjectURL(blobUrl); };
+    })().catch(() => {
+      if (vivo) setUrls({ picture: null, signature: null });
+    });
+    return () => {
+      vivo = false;
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    };
   }, [orderId, picture, signature, audience, user]);
 
   return urls;
@@ -48,8 +59,16 @@ function useProofUrls(orderId: string, delivery: Delivery, audience: 'cliente' |
  * assinatura de quem recebeu (só a equipe). A Uber pede que a loja mostre a
  * foto ao cliente; a cópia fica guardada mesmo depois que a Uber apaga a dela.
  */
-export function UberDeliveryProof({ orderId, delivery, audience, user }: {
-  orderId: string; delivery: Delivery; audience: 'cliente' | 'loja'; user?: TokenUser;
+export function UberDeliveryProof({
+  orderId,
+  delivery,
+  audience,
+  user,
+}: {
+  orderId: string;
+  delivery: Delivery;
+  audience: 'cliente' | 'loja';
+  user?: TokenUser;
 }) {
   const urls = useProofUrls(orderId, delivery, audience, user);
   const proof = delivery.proof;
@@ -60,20 +79,38 @@ export function UberDeliveryProof({ orderId, delivery, audience, user }: {
   return (
     <div className="border border-mist bg-paper overflow-hidden rounded-2xl">
       <div className="px-5 pt-4 pb-3">
-        <p className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold text-[#05733f] dark:text-[#5fe3a1]" style={{ background: 'color-mix(in srgb, #06C167 16%, transparent)' }}>
+        <p
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold text-[#05733f] dark:text-[#5fe3a1]"
+          style={{ background: 'color-mix(in srgb, #06C167 16%, transparent)' }}
+        >
           <span className="h-2 w-2 rounded-full" style={{ background: UBER_GREEN }} aria-hidden="true" />
           {at ? `Entregue às ${at}` : 'Entregue'}
         </p>
         {proof.signerName && (
-          <p className="mt-2 text-[13px] text-mid">Recebido por {proof.signerName}{audience === 'cliente' ? ' (assinou no app do entregador)' : ''}</p>
+          <p className="mt-2 text-[13px] text-mid">
+            Recebido por {proof.signerName}
+            {audience === 'cliente' ? ' (assinou no app do entregador)' : ''}
+          </p>
         )}
         {audience === 'loja' && (
-          <p className="mt-1 text-[11.5px] text-faint">Comprovante guardado até o pedido ser anonimizado (5 anos). Serve de prova num &ldquo;não recebi&rdquo; ou numa contestação.</p>
+          <p className="mt-1 text-[11.5px] text-faint">
+            Comprovante guardado até o pedido ser anonimizado (5 anos). Serve de prova num &ldquo;não recebi&rdquo; ou
+            numa contestação.
+          </p>
         )}
       </div>
       <div className={`grid gap-2 px-5 pb-5 ${showSignature && proof.picture ? 'grid-cols-[3fr_2fr]' : 'grid-cols-1'}`}>
-        {proof.picture && <ProofImage url={urls?.picture} alt="Foto da entrega feita pelo entregador" label="Foto da entrega" />}
-        {showSignature && <ProofImage url={urls?.signature} alt={`Assinatura${proof.signerName ? ` de ${proof.signerName}` : ''}`} label={proof.signerName ?? 'Assinatura'} white />}
+        {proof.picture && (
+          <ProofImage url={urls?.picture} alt="Foto da entrega feita pelo entregador" label="Foto da entrega" />
+        )}
+        {showSignature && (
+          <ProofImage
+            url={urls?.signature}
+            alt={`Assinatura${proof.signerName ? ` de ${proof.signerName}` : ''}`}
+            label={proof.signerName ?? 'Assinatura'}
+            white
+          />
+        )}
       </div>
     </div>
   );
@@ -104,7 +141,12 @@ const REASONS: Record<string, string> = {
   UBER_WRONG_ITEM: 'Item errado',
   UBER_UNDELIVERED: 'Não entregue',
 };
-const FAULT: Record<string, string> = { UBER: 'culpa da Uber', MERCHANT: 'culpa da loja', PARTNER: 'culpa da loja', CUSTOMER: 'culpa do cliente' };
+const FAULT: Record<string, string> = {
+  UBER: 'culpa da Uber',
+  MERCHANT: 'culpa da loja',
+  PARTNER: 'culpa da loja',
+  CUSTOMER: 'culpa do cliente',
+};
 
 /** Reembolsos que a Uber registrou na corrida (só a equipe vê). */
 export function UberRefunds({ delivery }: { delivery: Delivery }) {
@@ -117,12 +159,26 @@ export function UberRefunds({ delivery }: { delivery: Delivery }) {
           <p className="text-[13px] font-semibold text-ink">Reembolso registrado pela Uber</p>
           {r.reasons.map((x, i) => (
             <p key={i} className="text-[12.5px] text-mid">
-              {[REASONS[x.reason] ?? x.reason, x.faultOf ? FAULT[x.faultOf] ?? x.faultOf : null, x.items.join(', ') || null].filter(Boolean).join(' · ')}
+              {[
+                REASONS[x.reason] ?? x.reason,
+                x.faultOf ? (FAULT[x.faultOf] ?? x.faultOf) : null,
+                x.items.join(', ') || null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
           ))}
           <dl className="mt-1.5 grid grid-cols-[1fr_auto] gap-x-3 text-[12.5px]">
-            <dt className="text-mid">Uber devolve à loja</dt><dd className="tabular-nums text-right font-semibold whitespace-nowrap text-ink">{brl(r.uberCents)}</dd>
-            {r.partnerCents > 0 && <><dt className="text-mid">Loja devolve ao cliente</dt><dd className="tabular-nums text-right font-semibold whitespace-nowrap text-ink">{brl(r.partnerCents)}</dd></>}
+            <dt className="text-mid">Uber devolve à loja</dt>
+            <dd className="tabular-nums text-right font-semibold whitespace-nowrap text-ink">{brl(r.uberCents)}</dd>
+            {r.partnerCents > 0 && (
+              <>
+                <dt className="text-mid">Loja devolve ao cliente</dt>
+                <dd className="tabular-nums text-right font-semibold whitespace-nowrap text-ink">
+                  {brl(r.partnerCents)}
+                </dd>
+              </>
+            )}
           </dl>
         </div>
       ))}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { christmasCountdownText, daysUntilChristmas } from './christmas';
 
 // Meia-noite e meia em Brasília (UTC-3) é 03:30 UTC.

@@ -34,9 +34,10 @@ export function isFeedPhotoUrl(raw: string): boolean {
     if (SITE_HOSTS.has(u.hostname)) return true;
     const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
     const buckets = bucket ? [...BUCKETS, bucket] : BUCKETS;
-    return u.hostname === 'firebasestorage.googleapis.com'
-      && buckets.some(b => u.pathname.startsWith(`/v0/b/${b}/o/`));
-  } catch { return false; }
+    return u.hostname === 'firebasestorage.googleapis.com' && buckets.some(b => u.pathname.startsWith(`/v0/b/${b}/o/`));
+  } catch {
+    return false;
+  }
 }
 
 const MAX_REDIRECTS = 3;
@@ -69,7 +70,10 @@ async function convert(src: string): Promise<Uint8Array | null> {
 }
 
 /** Converte uma vez por foto; pedidos juntos esperam a mesma conversão. Falha: null. */
-export function feedPhoto(src: string, run: (src: string) => Promise<Uint8Array | null> = convert): Promise<Uint8Array | null> {
+export function feedPhoto(
+  src: string,
+  run: (src: string) => Promise<Uint8Array | null> = convert,
+): Promise<Uint8Array | null> {
   const hit = converted.get(src);
   if (hit) return hit;
   const job = run(src).catch(err => {
@@ -77,7 +81,9 @@ export function feedPhoto(src: string, run: (src: string) => Promise<Uint8Array 
     return null;
   });
   // Falha não fica guardada: a próxima tentativa busca de novo.
-  void job.then(out => { if (!out && converted.get(src) === job) converted.delete(src); });
+  void job.then(out => {
+    if (!out && converted.get(src) === job) converted.delete(src);
+  });
   if (converted.size >= MAX_CACHED) converted.delete(converted.keys().next().value!);
   converted.set(src, job);
   return job;

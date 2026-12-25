@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { adminAuth, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -26,10 +28,12 @@ vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email', () => ({ emailEnabled: () => true, sendEmail }));
 
-import { adminAuth, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { DELETE } = await import('./route');
 
-const auth = adminAuth as typeof adminAuth & { revokeRefreshTokens: ReturnType<typeof vi.fn>; deleteUser: ReturnType<typeof vi.fn> };
+const auth = adminAuth as typeof adminAuth & {
+  revokeRefreshTokens: ReturnType<typeof vi.fn>;
+  deleteUser: ReturnType<typeof vi.fn>;
+};
 auth.revokeRefreshTokens = vi.fn(async () => {});
 auth.deleteUser = vi.fn(async () => {});
 
@@ -42,7 +46,12 @@ describe('DELETE /api/user/delete', () => {
     trusted = true;
     blocker = null;
     vi.clearAllMocks();
-    vi.mocked(adminAuth.getUser).mockResolvedValue({ uid: 'cliente1', email: 'Maria@Example.com', emailVerified: true, providerData: [{}] } as never);
+    vi.mocked(adminAuth.getUser).mockResolvedValue({
+      uid: 'cliente1',
+      email: 'Maria@Example.com',
+      emailVerified: true,
+      providerData: [{}],
+    } as never);
     seed('users/cliente1', { name: 'Maria Silva', cpfEnc: 'x' });
     seed('carts/cliente1', { items: [], share: { token: 'tok1' } });
     seed('sharedCarts/tok1', { uid: 'cliente1' });
@@ -93,7 +102,14 @@ describe('DELETE /api/user/delete', () => {
 
   it('apaga os dados da pessoa, só dela, e a conta', async () => {
     expect((await del()).status).toBe(200);
-    for (const p of ['users/cliente1', 'carts/cliente1', 'sharedCarts/tok1', 'wishlists/cliente1', 'notifications/cliente1/items/n1', 'restockRequests/r1']) {
+    for (const p of [
+      'users/cliente1',
+      'carts/cliente1',
+      'sharedCarts/tok1',
+      'wishlists/cliente1',
+      'notifications/cliente1/items/n1',
+      'restockRequests/r1',
+    ]) {
       expect(read(p), p).toBeUndefined();
     }
     expect(read('users/cliente2')).toBeDefined();
@@ -148,13 +164,23 @@ describe('DELETE /api/user/delete', () => {
   });
 
   it('convidado (sem cadastro): não recebe e-mail de conta excluída', async () => {
-    vi.mocked(adminAuth.getUser).mockResolvedValue({ uid: 'cliente1', email: 'maria@example.com', emailVerified: true, providerData: [] } as never);
+    vi.mocked(adminAuth.getUser).mockResolvedValue({
+      uid: 'cliente1',
+      email: 'maria@example.com',
+      emailVerified: true,
+      providerData: [],
+    } as never);
     expect((await del()).status).toBe(200);
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it('e-mail não confirmado (cadastro direto no Firebase): não apaga os avise-me desse e-mail nem manda aviso', async () => {
-    vi.mocked(adminAuth.getUser).mockResolvedValue({ uid: 'cliente1', email: 'maria@example.com', emailVerified: false, providerData: [{}] } as never);
+    vi.mocked(adminAuth.getUser).mockResolvedValue({
+      uid: 'cliente1',
+      email: 'maria@example.com',
+      emailVerified: false,
+      providerData: [{}],
+    } as never);
     expect((await del()).status).toBe(200);
     expect(read('restockRequests/r1')).toBeDefined();
     expect(sendEmail).not.toHaveBeenCalled();

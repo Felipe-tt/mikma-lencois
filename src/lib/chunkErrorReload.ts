@@ -25,9 +25,13 @@ const RELOAD_KEY = 'mikma_chunk_reload_attempt';
 
 export function isChunkError(reason: unknown): boolean {
   const msg = String(
-    (reason && typeof reason === 'object' && 'message' in reason ? (reason as { message?: unknown }).message : reason) ?? ''
+    (reason && typeof reason === 'object' && 'message' in reason
+      ? (reason as { message?: unknown }).message
+      : reason) ?? '',
   );
-  return /ChunkLoadError|Loading chunk .* failed|Failed to fetch dynamically imported module|error loading dynamically imported module|module factory is not available|Cannot find module/i.test(msg);
+  return /ChunkLoadError|Loading chunk .* failed|Failed to fetch dynamically imported module|error loading dynamically imported module|module factory is not available|Cannot find module/i.test(
+    msg,
+  );
 }
 
 export function reloadOnce(): boolean {
@@ -36,14 +40,20 @@ export function reloadOnce(): boolean {
   try {
     if (window.sessionStorage.getItem(RELOAD_KEY)) return false; // já tentamos nessa aba, não insiste
     window.sessionStorage.setItem(RELOAD_KEY, '1');
-  } catch { return false; }
+  } catch {
+    return false;
+  }
   window.location.reload();
   return true;
 }
 
 export function clearReloadAttempt(): void {
   // Roda no layout raiz: um erro aqui derrubava o site inteiro.
-  try { window.sessionStorage.removeItem(RELOAD_KEY); } catch { /* sem storage */ }
+  try {
+    window.sessionStorage.removeItem(RELOAD_KEY);
+  } catch {
+    /* sem storage */
+  }
 }
 
 // Depois de um deploy, uma aba aberta antes dele pode carregar arquivos
@@ -63,14 +73,21 @@ function hasNewVersion(): Promise<boolean> {
   versionCheck ??= fetch('/api/version', { cache: 'no-store' })
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then((d: { version?: string }) => {
-      setTimeout(() => { versionCheck = null; }, 10_000);
+      setTimeout(() => {
+        versionCheck = null;
+      }, 10_000);
       return !!d?.version && d.version !== mine;
     })
-    .catch(() => { versionCheck = null; return false; });
+    .catch(() => {
+      versionCheck = null;
+      return false;
+    });
   return versionCheck;
 }
 
 /** Erro qualquer: recarrega uma vez se ele veio de código de uma versão velha. */
 export function reloadIfStale(): void {
-  void hasNewVersion().then(stale => { if (stale) reloadOnce(); });
+  void hasNewVersion().then(stale => {
+    if (stale) reloadOnce();
+  });
 }

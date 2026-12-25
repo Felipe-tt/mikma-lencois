@@ -14,6 +14,7 @@
  */
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldPath, FieldValue } from 'firebase-admin/firestore';
+
 import { migrarProduto, semMudanca } from './lib/produtos-preco-interno.mjs';
 
 const aplicar = process.argv.includes('--aplicar');
@@ -25,7 +26,10 @@ const db = getFirestore();
 
 const internoRef = ref => ref.collection('interno').doc('loja');
 const avisos = new Map();
-let lidos = 0, afetados = 0, gravados = 0, falhas = 0;
+let lidos = 0,
+  afetados = 0,
+  gravados = 0,
+  falhas = 0;
 
 /** Muda um produto numa transação. Devolve true se gravou. */
 async function migrar(ref) {
@@ -35,7 +39,9 @@ async function migrar(ref) {
     if (!p.exists) return false;
     const m = migrarProduto(p.data(), i.exists ? i.data() : null);
     if (semMudanca(m)) return false;
-    if (m.interno.storePrice !== undefined) tx.set(iRef, { storePrice: m.interno.storePrice, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    if (m.interno.storePrice !== undefined) {
+      tx.set(iRef, { storePrice: m.interno.storePrice, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    }
     if (m.apagar) tx.update(ref, { storePrice: FieldValue.delete() });
     return true;
   });
@@ -66,6 +72,8 @@ for (;;) {
   if (snap.size < PAGINA) break;
 }
 
-console.log(`${lidos} produtos lidos, ${afetados} com preço da loja no produto${aplicar ? `, ${gravados} alterados, ${falhas} falhas` : ' (só contagem; use --aplicar para gravar)'}`);
+console.log(
+  `${lidos} produtos lidos, ${afetados} com preço da loja no produto${aplicar ? `, ${gravados} alterados, ${falhas} falhas` : ' (só contagem; use --aplicar para gravar)'}`,
+);
 for (const [a, n] of avisos) console.log(`aviso: ${a} (${n} produtos)`);
 if (falhas) process.exitCode = 1;

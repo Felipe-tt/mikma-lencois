@@ -10,10 +10,21 @@
  */
 import { pagoPorFora } from '@/lib/orders/custosInternos';
 
-interface ItemPedido { sku: string; quantity: number; unitPrice: number }
+interface ItemPedido {
+  sku: string;
+  quantity: number;
+  unitPrice: number;
+}
 interface Pagamento {
-  method?: string; txId?: string; checkoutId?: string; paidAt?: unknown;
-  confirmedManually?: boolean; confirmedManuallyBy?: string; abacateSandbox?: boolean; refundStatus?: string; refundForReturn?: string;
+  method?: string;
+  txId?: string;
+  checkoutId?: string;
+  paidAt?: unknown;
+  confirmedManually?: boolean;
+  confirmedManuallyBy?: string;
+  abacateSandbox?: boolean;
+  refundStatus?: string;
+  refundForReturn?: string;
 }
 export interface PedidoParaEstorno {
   items: ItemPedido[];
@@ -22,7 +33,10 @@ export interface PedidoParaEstorno {
   payment?: Pagamento;
 }
 
-export function valorDaDevolucao(order: PedidoParaEstorno, devolvidos: { sku: string; quantity: number }[]): { cents: number; inteira: boolean } {
+export function valorDaDevolucao(
+  order: PedidoParaEstorno,
+  devolvidos: Array<{ sku: string; quantity: number }>,
+): { cents: number; inteira: boolean } {
   const comprado = new Map<string, number>();
   for (const i of order.items) comprado.set(i.sku, (comprado.get(i.sku) ?? 0) + i.quantity);
   const voltou = new Map<string, number>();
@@ -37,15 +51,15 @@ export function valorDaDevolucao(order: PedidoParaEstorno, devolvidos: { sku: st
 }
 
 /** Qual cobrança estornar na AbacatePay, ou por que não dá. */
-export function cobrancaAbacate(p: Pagamento | undefined):
-  | { ok: true; kind: 'transparent' | 'checkout'; chargeId: string; sandbox: boolean }
-  | { ok: false; motivo: string } {
+export function cobrancaAbacate(
+  p: Pagamento | undefined,
+): { ok: true; kind: 'transparent' | 'checkout'; chargeId: string; sandbox: boolean } | { ok: false; motivo: string } {
   if (!p?.paidAt) return { ok: false, motivo: 'O pedido não consta como pago.' };
   if (pagoPorFora(p)) return { ok: false, motivo: 'O pedido foi pago por fora da AbacatePay.' };
   // Cartão no próprio site (card_) e PIX são cobranças transparentes;
   // cartão pela página da AbacatePay é um checkout (bill_).
   const transparentCard = p.method === 'card' && !!p.txId?.startsWith('card_');
-  const kind = p.method === 'card' && !transparentCard ? 'checkout' as const : 'transparent' as const;
+  const kind = p.method === 'card' && !transparentCard ? ('checkout' as const) : ('transparent' as const);
   const chargeId = kind === 'transparent' ? p.txId : p.checkoutId;
   if (!chargeId) return { ok: false, motivo: 'Cobrança da AbacatePay não encontrada no pedido.' };
   return { ok: true, kind, chargeId, sandbox: !!p.abacateSandbox };
@@ -59,7 +73,7 @@ export function cobrancaAbacate(p: Pagamento | undefined):
  */
 export function tetoDoPedido(
   totalCents: number,
-  outras: { estorno?: { status?: string; cents?: number } }[],
+  outras: Array<{ estorno?: { status?: string; cents?: number } }>,
   cents: number,
 ): { ok: true } | { ok: false; restanteCents: number } {
   const devolvido = outras.reduce((s, t) => {

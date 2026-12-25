@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { newDeviceEmail } from './newDeviceEmail';
 
 const base = {
@@ -38,7 +39,12 @@ describe('e-mail de acesso por aparelho novo', () => {
   });
 
   it('o que vem do navegador não vira HTML', () => {
-    const { html } = newDeviceEmail({ ...base, device: '<img src=x onerror=alert(1)>', place: 'São Paulo <b>', email: 'a"b@x.com' });
+    const { html } = newDeviceEmail({
+      ...base,
+      device: '<img src=x onerror=alert(1)>',
+      place: 'São Paulo <b>',
+      email: 'a"b@x.com',
+    });
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(html).toContain('São Paulo &lt;b&gt;');

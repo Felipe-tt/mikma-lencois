@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { applyPriceChange, bulkChangesSchema, bulkUpdateFor, currentStorePrice } from '@/lib/bulkProducts';
 
 const rule = { pct: 10, rounding: 'exato' as const };
@@ -22,12 +23,15 @@ describe('alteração em massa de produtos', () => {
   });
 
   it('preço do site sai da regra das configurações', () => {
-    expect(bulkUpdateFor({ price: 11000, storePrice: 10000 }, { price: { mode: 'set', cents: 20000 } }, rule))
-      .toEqual({ update: { storePrice: 20000, price: 22000 } });
+    expect(bulkUpdateFor({ price: 11000, storePrice: 10000 }, { price: { mode: 'set', cents: 20000 } }, rule)).toEqual({
+      update: { storePrice: 20000, price: 22000 },
+    });
   });
 
   it('visibilidade e peso sem mexer no preço', () => {
-    expect(bulkUpdateFor({ price: 100 }, { active: false, weightKg: 0.75 }, rule)).toEqual({ update: { active: false, weightKg: 0.75 } });
+    expect(bulkUpdateFor({ price: 100 }, { active: false, weightKg: 0.75 }, rule)).toEqual({
+      update: { active: false, weightKg: 0.75 },
+    });
   });
 
   it('pedido vazio, % zero ou campo desconhecido é recusado', () => {

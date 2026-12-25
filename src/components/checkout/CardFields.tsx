@@ -42,7 +42,11 @@ function loadScript(): Promise<void> {
       el.src = SCRIPT_SRC;
       el.async = true;
       el.onload = () => (window.AbacatePay ? resolve() : reject(new Error('PROVIDER_LOAD')));
-      el.onerror = () => { scriptPromise = null; el.remove(); reject(new Error('PROVIDER_LOAD')); };
+      el.onerror = () => {
+        scriptPromise = null;
+        el.remove();
+        reject(new Error('PROVIDER_LOAD'));
+      };
       document.head.appendChild(el);
     });
   }
@@ -75,7 +79,11 @@ function providerTheme() {
       label: { color: rgb('--c-mid'), fontSize: '12px', fontWeight: '600' },
       input,
       'input::placeholder': { color: rgb('--c-faint') },
-      'input:focus': { borderColor: rgb('--c-clay', 0.6), boxShadow: `0 0 0 3px ${rgb('--c-clay', 0.12)}`, outline: 'none' },
+      'input:focus': {
+        borderColor: rgb('--c-clay', 0.6),
+        boxShadow: `0 0 0 3px ${rgb('--c-clay', 0.12)}`,
+        outline: 'none',
+      },
       '.error, [data-error]': { color: '#b42318', fontSize: '12px' },
     },
   };
@@ -86,17 +94,23 @@ export function cardFieldsErrorMessage(err: unknown): string {
   const code = (err as { code?: string } | null)?.code;
   const msg = String((err as { message?: string } | null)?.message ?? '');
   switch (code) {
-    case 'CARD_INCOMPLETE': return 'Preencha todos os dados do cartão.';
-    case 'CARD_INVALID': return 'Confira os dados do cartão.';
-    case 'THREE_DS_FAILED': return 'O banco não confirmou a compra. Tente de novo ou use outro cartão.';
-    case 'NETWORK': return 'Falha de conexão. Confira a internet e tente de novo.';
-    case 'PAYER_INVALID': return 'Confira nome, e-mail e CPF na etapa de identificação.';
+    case 'CARD_INCOMPLETE':
+      return 'Preencha todos os dados do cartão.';
+    case 'CARD_INVALID':
+      return 'Confira os dados do cartão.';
+    case 'THREE_DS_FAILED':
+      return 'O banco não confirmou a compra. Tente de novo ou use outro cartão.';
+    case 'NETWORK':
+      return 'Falha de conexão. Confira a internet e tente de novo.';
+    case 'PAYER_INVALID':
+      return 'Confira nome, e-mail e CPF na etapa de identificação.';
     case 'API':
       if (/cpf|cnpj|taxid/i.test(msg)) return 'CPF inválido. Confira na etapa de identificação.';
       if (/email/i.test(msg)) return 'E-mail inválido. Confira na etapa de identificação.';
       if (/too many/i.test(msg)) return 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.';
       return 'Não foi possível processar o pagamento com este cartão. Confira os dados ou tente outro cartão.';
-    default: return 'Não foi possível validar o cartão. Tente de novo.';
+    default:
+      return 'Não foi possível validar o cartão. Tente de novo.';
   }
 }
 
@@ -122,14 +136,20 @@ export const CardFields = forwardRef<CardFieldsHandle, Props>(function CardField
   const [state, setState] = useState<'loading' | 'ready'>('loading');
   // Callbacks em ref: trocar de função não deve remontar o formulário.
   const cbs = useRef({ onReadyChange, onUnavailable });
-  useEffect(() => { cbs.current = { onReadyChange, onUnavailable }; });
+  useEffect(() => {
+    cbs.current = { onReadyChange, onUnavailable };
+  });
 
-  useImperativeHandle(ref, () => ({
-    tokenize: (payer, address) => {
-      if (!checkout.current) return Promise.reject(Object.assign(new Error('NOT_MOUNTED'), { code: 'NOT_MOUNTED' }));
-      return checkout.current.tokenize(payer, address);
-    },
-  }), []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      tokenize: (payer, address) => {
+        if (!checkout.current) return Promise.reject(Object.assign(new Error('NOT_MOUNTED'), { code: 'NOT_MOUNTED' }));
+        return checkout.current.tokenize(payer, address);
+      },
+    }),
+    [],
+  );
 
   // O token sai para um valor exato: mudar as parcelas (juros) ou o frete
   // refaz o formulário com o novo total.
@@ -148,7 +168,9 @@ export const CardFields = forwardRef<CardFieldsHandle, Props>(function CardField
           locale: 'pt',
           icons: true,
           theme: providerTheme(),
-          onCardChange: ({ canTokenize }) => { if (!cancelled) cbs.current.onReadyChange(canTokenize); },
+          onCardChange: ({ canTokenize }) => {
+            if (!cancelled) cbs.current.onReadyChange(canTokenize);
+          },
         });
         checkout.current = instance;
         await instance.mount(host);
@@ -161,7 +183,11 @@ export const CardFields = forwardRef<CardFieldsHandle, Props>(function CardField
       });
     return () => {
       cancelled = true;
-      try { instance?.destroy(); } catch { /* já removido */ }
+      try {
+        instance?.destroy();
+      } catch {
+        /* já removido */
+      }
       if (checkout.current === instance) checkout.current = null;
       host?.remove();
     };
@@ -187,7 +213,12 @@ export const CardFields = forwardRef<CardFieldsHandle, Props>(function CardField
           </div>
         </div>
       )}
-      <div ref={area} data-card-fields className={state === 'loading' ? 'h-0 overflow-hidden' : ''} aria-busy={state === 'loading'} />
+      <div
+        ref={area}
+        data-card-fields
+        className={state === 'loading' ? 'h-0 overflow-hidden' : ''}
+        aria-busy={state === 'loading'}
+      />
       {state === 'loading' && <span className="sr-only">Carregando o formulário do cartão</span>}
     </div>
   );

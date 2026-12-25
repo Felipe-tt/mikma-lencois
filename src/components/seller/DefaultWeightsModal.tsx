@@ -15,21 +15,22 @@
  * os tamanhos não alterados.
  */
 
-import { useState } from 'react';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+import { useState } from 'react';
+
 import { Overlay } from '@/components/ui/Overlay';
+import { db } from '@/lib/firebase/db';
 import { SIZES, SIZE_LABEL } from '@/lib/productOptions';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
 
 // "Único" é o tamanho da fronha avulsa: aqui o nome que a equipe reconhece.
 const weightLabel = (s: string) => (s === 'unico' ? 'Fronha' : SIZE_LABEL[s]);
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
 
-type Props = {
+interface Props {
   current: StoreSettings['defaultWeightsBySize'];
   onClose: () => void;
   onSaved: (next: StoreSettings['defaultWeightsBySize']) => void;
-};
+}
 
 export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
   const [values, setValues] = useState<Record<string, string>>(() => {
@@ -82,51 +83,78 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
       labelledBy="weights-title"
       className="bg-paper flex max-h-[85dvh] w-full max-w-sm flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl p-5 shadow-xl"
     >
-      {close => (<>
-        <div>
-          <h2 id="weights-title" className="text-[17px] font-bold text-ink sm:text-[14px]">Pesos padrão por tamanho</h2>
-          <p className="mt-1 text-[13px] text-faint sm:text-[12px]">
-            Usado pra sugerir o peso automaticamente ao cadastrar um produto novo.
-            Você sempre pode ajustar o peso de um produto específico depois.
-          </p>
-        </div>
-
-        {error && (
-          <div role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]">
-            {error}
+      {close => (
+        <>
+          <div>
+            <h2 id="weights-title" className="text-[17px] font-bold text-ink sm:text-[14px]">
+              Pesos padrão por tamanho
+            </h2>
+            <p className="mt-1 text-[13px] text-faint sm:text-[12px]">
+              Usado pra sugerir o peso automaticamente ao cadastrar um produto novo. Você sempre pode ajustar o peso de
+              um produto específico depois.
+            </p>
           </div>
-        )}
 
-        <div className="flex flex-col gap-2.5">
-          {SIZES.map(s => (
-            <div key={s} className="flex items-center justify-between gap-3">
-              <label htmlFor={`weight-${s}`} className="text-[15px] font-medium text-mid sm:text-[13px]">{weightLabel(s)}</label>
-              <div className="relative w-28">
-                <input
-                  id={`weight-${s}`}
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  inputMode="decimal"
-                  value={values[s] ?? ''}
-                  onChange={e => setValue(s, e.target.value)}
-                  className="input-sm w-full pr-9 text-right text-[15px] sm:text-sm"
-                />
-                <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[13px] text-faint sm:text-[11px]">kg</span>
-              </div>
+          {error && (
+            <div
+              role="alert"
+              className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]"
+            >
+              {error}
             </div>
-          ))}
-        </div>
+          )}
 
-        <div className="flex gap-2 pt-1">
-          <button type="button" onClick={() => handleSave(close)} disabled={saving} className="btn-primary flex-1 py-2.5 text-[15px] sm:text-[13px]">
-            {saving ? <><span className="spinner" />Salvando…</> : 'Salvar padrões'}
-          </button>
-          <button type="button" onClick={close} className="border border-mist rounded-xl px-4 py-2.5 text-[15px] font-medium text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.98] sm:text-[13px]">
-            Cancelar
-          </button>
-        </div>
-      </>)}
+          <div className="flex flex-col gap-2.5">
+            {SIZES.map(s => (
+              <div key={s} className="flex items-center justify-between gap-3">
+                <label htmlFor={`weight-${s}`} className="text-[15px] font-medium text-mid sm:text-[13px]">
+                  {weightLabel(s)}
+                </label>
+                <div className="relative w-28">
+                  <input
+                    id={`weight-${s}`}
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    inputMode="decimal"
+                    value={values[s] ?? ''}
+                    onChange={e => setValue(s, e.target.value)}
+                    className="input-sm w-full pr-9 text-right text-[15px] sm:text-sm"
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[13px] text-faint sm:text-[11px]">
+                    kg
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => handleSave(close)}
+              disabled={saving}
+              className="btn-primary flex-1 py-2.5 text-[15px] sm:text-[13px]"
+            >
+              {saving ? (
+                <>
+                  <span className="spinner" />
+                  Salvando…
+                </>
+              ) : (
+                'Salvar padrões'
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={close}
+              className="border border-mist rounded-xl px-4 py-2.5 text-[15px] font-medium text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.98] sm:text-[13px]"
+            >
+              Cancelar
+            </button>
+          </div>
+        </>
+      )}
     </Overlay>
   );
 }

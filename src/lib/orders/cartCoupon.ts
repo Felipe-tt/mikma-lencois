@@ -8,7 +8,11 @@ import type { Coupon } from '@/types';
  * (inclusive o limite por cliente e a primeira compra, quando vem o uid).
  * 0 quando não há cupom, ele não existe ou não vale para o pedido.
  */
-export async function cartCouponDiscountCents(code: string | null | undefined, productsCents: number, uid?: string): Promise<number> {
+export async function cartCouponDiscountCents(
+  code: string | null | undefined,
+  productsCents: number,
+  uid?: string,
+): Promise<number> {
   if (!code) return 0;
   try {
     const [snap, usage] = await Promise.all([

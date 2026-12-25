@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { sendEmail } from '@/lib/email';
-import { requireTrustedUser, limitPerMinute } from '@/lib/security';
-import { buildDelivered } from '@/lib/email/orderStatusEmails';
-import type { Order, User } from '@/types';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { sendEmail } from '@/lib/email';
+import { CONTACT_EMAIL } from '@/lib/email/layout';
+import { buildDelivered } from '@/lib/email/orderStatusEmails';
+import { adminDb } from '@/lib/firebase/admin';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { requireTrustedUser, limitPerMinute } from '@/lib/security';
+import type { Order, User } from '@/types';
 
 /**
  * POST /api/orders/[orderId]/confirm-received
@@ -23,7 +25,12 @@ import { invalidDocId, isDocId } from '@/lib/docId';
  * está "recebendo" remotamente).
  */
 class ConfirmError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
@@ -50,7 +57,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       const current = { id: snap.id, ...snap.data() } as Order;
       if (current.userId !== uid) throw new ConfirmError(403, 'Sem permissão');
       if (current.status !== 'shipped') {
-        throw new ConfirmError(400, current.status === 'delivered' ? 'Este pedido já está marcado como entregue.' : 'Este pedido ainda não foi despachado.');
+        throw new ConfirmError(
+          400,
+          current.status === 'delivered'
+            ? 'Este pedido já está marcado como entregue.'
+            : 'Este pedido ainda não foi despachado.',
+        );
       }
       if (current.delivery?.carrier === 'pickup') {
         throw new ConfirmError(400, 'Pedidos de retirada na loja são confirmados pelo vendedor no balcão.');
@@ -71,13 +83,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // Notifica o vendedor (best-effort, nunca deve afetar a resposta pro cliente)
   try {
-    await adminDb.collection('notifications').doc('seller').collection('items').add({
-      type: 'order_delivered',
-      orderId,
-      message: `Cliente confirmou recebimento: #${orderId.slice(-8).toUpperCase()}`,
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
-    });
+    await adminDb
+      .collection('notifications')
+      .doc('seller')
+      .collection('items')
+      .add({
+        type: 'order_delivered',
+        orderId,
+        message: `Cliente confirmou recebimento: #${orderId.slice(-8).toUpperCase()}`,
+        read: false,
+        createdAt: FieldValue.serverTimestamp(),
+      });
   } catch (err) {
     console.warn('[confirm-received] falha ao notificar vendedor (best-effort):', err);
   }
@@ -91,7 +107,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     const customerEmail = userData?.email;
     const firstName = (userData?.name ?? '').split(' ')[0] || 'cliente';
     if (customerEmail) {
-      const payload = buildDelivered({ ...order, status: 'delivered' }, firstName, guestOrderLink(orderId, order.userId, userData, GUEST_EMAIL_LINK_TTL_MS));
+      const payload = buildDelivered(
+        { ...order, status: 'delivered' },
+        firstName,
+        guestOrderLink(orderId, order.userId, userData, GUEST_EMAIL_LINK_TTL_MS),
+      );
       await sendEmail({
         to: customerEmail,
         subject: payload.subject,

@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { cspReportUrl } from '@/lib/cspReport';
+import { edgeHtmlCache } from '@/lib/edgeCache';
 import { cameThroughEdge, clientIpFromHeaders } from '@/lib/ip';
 import { maintenanceDocId, maintenanceExemptPath, pathOnly } from '@/lib/maintenanceQueue';
-import { edgeHtmlCache } from '@/lib/edgeCache';
 import { SCRIPT_ORIGINS, isCheckoutPath } from '@/lib/scriptOrigins';
-import { cspReportUrl } from '@/lib/cspReport';
+import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
 
 // Firebase Emulator Suite em desenvolvimento local e nos testes E2E, que
 // rodam o build de produção com a CSP valendo (ver lib/firebase/client.ts).
@@ -63,7 +65,7 @@ async function firestoreHeaders(): Promise<HeadersInit> {
 async function fetchMaintenanceDoc(projectId: string): Promise<Response> {
   return fetch(
     `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/maintenance/status`,
-    { signal: AbortSignal.timeout(3000), cache: 'no-store', headers: await firestoreHeaders() }
+    { signal: AbortSignal.timeout(3000), cache: 'no-store', headers: await firestoreHeaders() },
   );
 }
 
@@ -92,7 +94,7 @@ async function isIpReleased(projectId: string, docId: string): Promise<boolean> 
   try {
     const res = await fetch(
       `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/maintenance_queue/${docId}`,
-      { signal: AbortSignal.timeout(3000), cache: 'no-store', headers: await firestoreHeaders() }
+      { signal: AbortSignal.timeout(3000), cache: 'no-store', headers: await firestoreHeaders() },
     );
     if (!res.ok) return false;
     const data = await res.json();
@@ -101,7 +103,6 @@ async function isIpReleased(projectId: string, docId: string): Promise<boolean> 
     return false;
   }
 }
-
 
 // Fallback da Cloudflare: se ela cair, o workflow cloudflare-fallback.yml liga
 // edge/status.bypass e tira o proxy dela do DNS, e os visitantes passam a
@@ -118,7 +119,7 @@ async function isEdgeBypassActive(projectId: string): Promise<boolean> {
   try {
     const res = await fetch(
       `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/edge/status`,
-      { signal: AbortSignal.timeout(3000), cache: 'no-store', headers: await firestoreHeaders() }
+      { signal: AbortSignal.timeout(3000), cache: 'no-store', headers: await firestoreHeaders() },
     );
     if (res.ok) value = (await res.json())?.fields?.bypass?.booleanValue === true;
     else if (res.status === 404) value = false;
@@ -137,8 +138,8 @@ async function isEdgeBypassActive(projectId: string): Promise<boolean> {
 // Robôs de busca, para responder 503 durante a manutenção.
 const SEARCH_BOT = /googlebot|google-inspectiontool|bingbot|duckduckbot|yandex|baiduspider|applebot|slurp|petalbot/i;
 
-const SCANNER_PATH_PATTERN = /^\/(wp-admin|wp-login|wp-content|wp-includes|wp-json|xmlrpc\.php|\.env|\.git|phpmyadmin|admin\.php|config\.php|_ignition|actuator|\.well-known\/traffic-advice)/i;
-
+const SCANNER_PATH_PATTERN =
+  /^\/(wp-admin|wp-login|wp-content|wp-includes|wp-json|xmlrpc\.php|\.env|\.git|phpmyadmin|admin\.php|config\.php|_ignition|actuator|\.well-known\/traffic-advice)/i;
 
 // ── Security headers (aplicados em todas as respostas) ───────────────────────
 
@@ -163,7 +164,9 @@ const CHECKOUT_PAYMENT_STRICT = [
   'https://t-sandbox.rinne.com.br',
   'https://js.evervault.com',
   'https://*.evervault.com',
-].map(o => ` ${o}`).join('');
+]
+  .map(o => ` ${o}`)
+  .join('');
 
 // Bloqueios da CSP viram relatório no Sentry (só com DSN, ou seja, produção).
 const CSP_REPORT_URL = cspReportUrl(process.env.NEXT_PUBLIC_SENTRY_DSN);
@@ -174,21 +177,25 @@ function contentSecurityPolicy(pay: string): string {
     `script-src 'self' 'unsafe-inline' ${SCRIPT_ORIGINS.join(' ')}` + pay,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
     "font-src 'self' data: https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https://www.google.com https://widget.trustpilot.com https://firebasestorage.googleapis.com https://lh3.googleusercontent.com https://d1w2poirtb3as9.cloudfront.net https://www.googletagmanager.com https://*.tile.openstreetmap.org https://www.facebook.com https://csi.gstatic.com" + (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1' ? ' http://127.0.0.1:9199' : ''),
+    "img-src 'self' data: blob: https://www.google.com https://widget.trustpilot.com https://firebasestorage.googleapis.com https://lh3.googleusercontent.com https://d1w2poirtb3as9.cloudfront.net https://www.googletagmanager.com https://*.tile.openstreetmap.org https://www.facebook.com https://csi.gstatic.com" +
+      (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1' ? ' http://127.0.0.1:9199' : ''),
     // www.google.com também em connect-src (não só script-src): o próprio
     // script do reCAPTCHA faz uma chamada de rede pra /recaptcha/api2/clr,
     // sem isso ela quebrava silenciosamente por CSP (bug preexistente,
     // achado ao investigar por que o GA4 não carregava).
     // apis.google.com: o platform.js do selo do Google Avaliações do
     // Consumidor manda a própria telemetria para /js/gen_204.
-    "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://apis.google.com https://oauth2.googleapis.com https://api.abacatepay.com https://viacep.com.br https://nominatim.openstreetmap.org https://www.thecolorapi.com https://tessdata.projectnaptha.com https://cdn.jsdelivr.net https://unpkg.com https://storage.googleapis.com https://*.ingest.us.sentry.io https://*.ingest.sentry.io https://www.google.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://api.pwnedpasswords.com https://tiles.openfreemap.org https://tile.openstreetmap.org https://challenges.cloudflare.com https://cloudflareinsights.com" + EMULATOR_CONNECT_SRC + pay,
-    "frame-src https://challenges.cloudflare.com https://widget.trustpilot.com https://www.google.com https://recaptcha.google.com https://accounts.google.com https://*.firebaseapp.com https://*.web.app" + pay,
+    "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://apis.google.com https://oauth2.googleapis.com https://api.abacatepay.com https://viacep.com.br https://nominatim.openstreetmap.org https://www.thecolorapi.com https://tessdata.projectnaptha.com https://cdn.jsdelivr.net https://unpkg.com https://storage.googleapis.com https://*.ingest.us.sentry.io https://*.ingest.sentry.io https://www.google.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://api.pwnedpasswords.com https://tiles.openfreemap.org https://tile.openstreetmap.org https://challenges.cloudflare.com https://cloudflareinsights.com" +
+      EMULATOR_CONNECT_SRC +
+      pay,
+    'frame-src https://challenges.cloudflare.com https://widget.trustpilot.com https://www.google.com https://recaptcha.google.com https://accounts.google.com https://*.firebaseapp.com https://*.web.app' +
+      pay,
     "worker-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'self'",
-    "upgrade-insecure-requests",
+    'upgrade-insecure-requests',
     // Todo script carregado passa pela política de Trusted Types do site
     // (src/components/TrustedTypesScript.tsx).
     "require-trusted-types-for 'script'",
@@ -225,7 +232,12 @@ function applySecurityHeaders(res: NextResponse, pathname = ''): void {
 }
 
 // GET públicos e iguais para todo mundo, com Cache-Control próprio.
-const PUBLIC_CACHED_API = new Set(['/api/maintenance/status', '/api/settings/public', '/api/products', '/api/checkout/pix-discount']);
+const PUBLIC_CACHED_API = new Set([
+  '/api/maintenance/status',
+  '/api/settings/public',
+  '/api/products',
+  '/api/checkout/pix-discount',
+]);
 
 // ── Middleware principal ──────────────────────────────────────────────────────
 
@@ -237,11 +249,7 @@ export async function proxy(req: NextRequest) {
   // pularia o firewall, o anti-bot e o limite de DDoS da Cloudflare. Sem o
   // segredo configurado, nada muda.
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? 'mikma-lencois';
-  if (
-    process.env.EDGE_SHARED_SECRET &&
-    !cameThroughEdge(req.headers) &&
-    !(await isEdgeBypassActive(projectId))
-  ) {
+  if (process.env.EDGE_SHARED_SECRET && !cameThroughEdge(req.headers) && !(await isEdgeBypassActive(projectId))) {
     return new NextResponse('Forbidden', { status: 403, headers: { 'Cache-Control': 'no-store' } });
   }
 
@@ -298,7 +306,11 @@ export async function proxy(req: NextRequest) {
           if (SEARCH_BOT.test(req.headers.get('user-agent') ?? '')) {
             return new NextResponse('Em manutenção. Voltamos em breve.', {
               status: 503,
-              headers: { 'Retry-After': '3600', 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' },
+              headers: {
+                'Retry-After': '3600',
+                'Cache-Control': 'no-store',
+                'Content-Type': 'text/plain; charset=utf-8',
+              },
             });
           }
           const target = new URL('/manutencao', req.url);
@@ -361,5 +373,7 @@ export const config = {
   // caminho: /painel/pedidos/x.png abria o painel sem CSP nem
   // X-Frame-Options (dava para pôr o painel num iframe de outro site) e
   // sem a checagem da Cloudflare e da manutenção.
-  matcher: ['/((?!_next/static|_next/image|favicon|logo|public|icons|manifest|brand/|(?:natal/|pagamento/|feed/|\\.well-known/)?[^/]+\\.(?:jpg|jpeg|png|webp|avif|svg|ico|gif|txt|xml|webmanifest|woff2?)$).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon|logo|public|icons|manifest|brand/|(?:natal/|pagamento/|feed/|\\.well-known/)?[^/]+\\.(?:jpg|jpeg|png|webp|avif|svg|ico|gif|txt|xml|webmanifest|woff2?)$).*)',
+  ],
 };

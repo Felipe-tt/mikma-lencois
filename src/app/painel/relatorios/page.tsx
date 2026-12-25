@@ -1,15 +1,25 @@
 'use client';
 
-import { plural } from '@/lib/plural';
 import { useCallback, useEffect, useRef, useState } from 'react';
+
 import { IconMoney, IconBox, IconReceipt, IconTrophy, IconTruck, IconReports, IconAlert } from '@/components/ui/Icon';
 import { carrierNameVendor, type CarrierKey } from '@/lib/carriers';
-import type { Order } from '@/types';
-import { refundedCents } from '@/lib/orders/refunded';
-import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import { downloadBlob } from '@/lib/download';
-import { csvCell, intervaloDoPeriodoBr, msDaVenda, nomeDoMesBr, partesDoPedido, resumoVendas, type PeriodoRelatorio, type ResumoVendas } from '@/lib/orders/relatorio';
 import { buscarPedidosPagos } from '@/lib/orders/pedidosPagos';
+import { refundedCents } from '@/lib/orders/refunded';
+import {
+  csvCell,
+  intervaloDoPeriodoBr,
+  msDaVenda,
+  nomeDoMesBr,
+  partesDoPedido,
+  resumoVendas,
+  type PeriodoRelatorio,
+  type ResumoVendas,
+} from '@/lib/orders/relatorio';
+import { plural } from '@/lib/plural';
+import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
+import type { Order } from '@/types';
 
 type Period = PeriodoRelatorio;
 // Faturamento separado (produtos, frete, descontos): frete é repassado à
@@ -17,18 +27,17 @@ type Period = PeriodoRelatorio;
 // mais do que vende.
 type Stats = ResumoVendas & {
   rows: Order[];
-  byCarrier: { name: string; count: number }[];
+  byCarrier: Array<{ name: string; count: number }>;
 };
-
 
 // "Este mês" abre primeiro: é a conta que a loja faz (quanto vendeu no mês),
 // a mesma do Início. No celular os meses ficam numa linha e os dias na outra.
-const PERIODS: { id: Period; label: string; arquivo: string; span: string }[] = [
-  { id: 'mes',        label: 'Este mês',    arquivo: 'este-mes',    span: 'col-span-3' },
+const PERIODS: Array<{ id: Period; label: string; arquivo: string; span: string }> = [
+  { id: 'mes', label: 'Este mês', arquivo: 'este-mes', span: 'col-span-3' },
   { id: 'mesPassado', label: 'Mês passado', arquivo: 'mes-passado', span: 'col-span-3' },
-  { id: '7d',         label: '7 dias',      arquivo: '7-dias',      span: 'col-span-2' },
-  { id: '30d',        label: '30 dias',     arquivo: '30-dias',     span: 'col-span-2' },
-  { id: '90d',        label: '90 dias',     arquivo: '90-dias',     span: 'col-span-2' },
+  { id: '7d', label: '7 dias', arquivo: '7-dias', span: 'col-span-2' },
+  { id: '30d', label: '30 dias', arquivo: '30-dias', span: 'col-span-2' },
+  { id: '90d', label: '90 dias', arquivo: '90-dias', span: 'col-span-2' },
 ];
 
 /** "em dezembro, até hoje", "em novembro", "nos últimos 7 dias". */
@@ -39,10 +48,14 @@ function fraseDoPeriodo(p: Period): string {
   return `nos últimos ${PERIODS.find(x => x.id === p)!.label}`;
 }
 
-const chosenCarrier = (o: Order) => (o as Order & { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
+const chosenCarrier = (o: Order) =>
+  (o as Order & { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
 
 const STATUS_PT: Record<string, string> = {
-  paid: 'Pago', preparing: 'Separando', shipped: 'Enviado', delivered: 'Entregue',
+  paid: 'Pago',
+  preparing: 'Separando',
+  shipped: 'Enviado',
+  delivered: 'Entregue',
 };
 
 // CSV no formato que o Excel brasileiro abre direto: ";" como separador,
@@ -50,7 +63,19 @@ const STATUS_PT: Record<string, string> = {
 function exportCsv(rows: Order[], arquivo: string) {
   const money = (c: number) => (c / 100).toFixed(2).replace('.', ',');
   const cell = csvCell;
-  const header = ['Pedido', 'Pago em', 'Status', 'Pagamento', 'Itens', 'Produtos (R$)', 'Frete (R$)', 'Taxa do cartão (R$)', 'Desconto (R$)', 'Total (R$)', 'Devolvido (R$)'];
+  const header = [
+    'Pedido',
+    'Pago em',
+    'Status',
+    'Pagamento',
+    'Itens',
+    'Produtos (R$)',
+    'Frete (R$)',
+    'Taxa do cartão (R$)',
+    'Desconto (R$)',
+    'Total (R$)',
+    'Devolvido (R$)',
+  ];
   const lines = rows.map(o => {
     const partes = partesDoPedido(o);
     return [
@@ -65,7 +90,9 @@ function exportCsv(rows: Order[], arquivo: string) {
       money(partes.desconto),
       money(o.totalCents),
       money(refundedCents(o)),
-    ].map(v => cell(String(v))).join(';');
+    ]
+      .map(v => cell(String(v)))
+      .join(';');
   });
   const blob = new Blob(['\uFEFF' + [header.join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   downloadBlob(blob, `vendas-mikma-${arquivo}-${diaBr(new Date())}.csv`);
@@ -107,7 +134,9 @@ export default function RelatoriosPage() {
       setStats({
         ...resumoVendas(orders),
         rows: orders,
-        byCarrier: Object.entries(carrierMap).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+        byCarrier: Object.entries(carrierMap)
+          .map(([name, count]) => ({ name, count }))
+          .sort((a, b) => b.count - a.count),
       });
     } catch (err) {
       if (requestId !== requestRef.current) return;
@@ -120,8 +149,10 @@ export default function RelatoriosPage() {
   }, [period]);
 
   // Busca os dados ao abrir (e quando o filtro muda): carregar do servidor é o uso certo de um effect.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
 
   const frase = fraseDoPeriodo(period);
   const arquivo = PERIODS.find(p => p.id === period)!.arquivo;
@@ -134,7 +165,11 @@ export default function RelatoriosPage() {
           <p className="mt-1 text-[15px] text-faint sm:text-[13px]">Como a loja se saiu {frase}.</p>
         </div>
         {stats && stats.orders > 0 && (
-          <button onClick={() => exportCsv(stats.rows, arquivo)} disabled={loading} className="btn-outline h-11 !rounded-full px-4 text-[15px] disabled:opacity-50 sm:text-[12px]">
+          <button
+            onClick={() => exportCsv(stats.rows, arquivo)}
+            disabled={loading}
+            className="btn-outline h-11 !rounded-full px-4 text-[15px] disabled:opacity-50 sm:text-[12px]"
+          >
             Baixar planilha
           </button>
         )}
@@ -164,38 +199,74 @@ export default function RelatoriosPage() {
       {loading && !stats ? (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {[1, 2, 3].map(i => <div key={i} className={`skeleton h-28 rounded-2xl ${i === 1 ? 'col-span-2 sm:col-span-1' : ''}`} />)}
+            {[1, 2, 3].map(i => (
+              <div key={i} className={`skeleton h-28 rounded-2xl ${i === 1 ? 'col-span-2 sm:col-span-1' : ''}`} />
+            ))}
           </div>
           <div className="skeleton h-48 rounded-2xl" />
         </div>
       ) : error ? (
         <div className="panel-card panel-empty">
-          <span className="panel-empty-icon"><IconAlert size={20} /></span>
+          <span className="panel-empty-icon">
+            <IconAlert size={20} />
+          </span>
           <p className="text-[15px] text-mid sm:text-[13px]">{error}</p>
-          <button onClick={load} className="btn-outline mt-4 min-h-11 !rounded-full px-5 text-[15px] sm:text-[13px]">Tentar de novo</button>
+          <button onClick={load} className="btn-outline mt-4 min-h-11 !rounded-full px-5 text-[15px] sm:text-[13px]">
+            Tentar de novo
+          </button>
         </div>
       ) : !stats ? null : stats.orders === 0 ? (
-        <div className={`panel-card panel-empty transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
-          <span className="panel-empty-icon"><IconReports size={20} /></span>
+        <div
+          className={`panel-card panel-empty transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`}
+          aria-busy={loading}
+        >
+          <span className="panel-empty-icon">
+            <IconReports size={20} />
+          </span>
           <p className="text-[15px] font-medium text-ink sm:text-[13px]">Nenhuma venda {frase}</p>
-          <p className="mt-1 text-[13px] text-faint sm:text-[12px]">Escolha um período maior para ver mais histórico.</p>
+          <p className="mt-1 text-[13px] text-faint sm:text-[12px]">
+            Escolha um período maior para ver mais histórico.
+          </p>
         </div>
       ) : (
-        <div className={`flex flex-col gap-4 transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
-
+        <div
+          className={`flex flex-col gap-4 transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`}
+          aria-busy={loading}
+        >
           {/* No celular: faturamento na largura toda, pedidos e ticket lado a
               lado (antes eram três cartões de 150px empilhados). */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
               // Palavras do dia a dia: "Ticket médio" e "Faturamento" eram
               // termo de gerente, e o rótulo em caixa alta pesava a leitura.
-              { Icon: IconMoney,   label: 'Total vendido', value: formatCurrency(stats.revenue),   desc: 'pedidos pagos, menos devoluções' },
-              { Icon: IconBox,     label: 'Pedidos pagos', value: String(stats.orders), desc: 'trocas não entram' },
-              { Icon: IconReceipt, label: 'Média por pedido', value: formatCurrency(stats.avgTicket), desc: 'quanto cada cliente gastou, em média' },
-              ...(stats.refundedCents > 0 ? [{ Icon: IconMoney, label: 'Devolvido', value: formatCurrency(stats.refundedCents), desc: 'estornos e devoluções aos clientes' }] : []),
+              {
+                Icon: IconMoney,
+                label: 'Total vendido',
+                value: formatCurrency(stats.revenue),
+                desc: 'pedidos pagos, menos devoluções',
+              },
+              { Icon: IconBox, label: 'Pedidos pagos', value: String(stats.orders), desc: 'trocas não entram' },
+              {
+                Icon: IconReceipt,
+                label: 'Média por pedido',
+                value: formatCurrency(stats.avgTicket),
+                desc: 'quanto cada cliente gastou, em média',
+              },
+              ...(stats.refundedCents > 0
+                ? [
+                    {
+                      Icon: IconMoney,
+                      label: 'Devolvido',
+                      value: formatCurrency(stats.refundedCents),
+                      desc: 'estornos e devoluções aos clientes',
+                    },
+                  ]
+                : []),
             ].map((k, i) => (
               <div key={k.label} className={`panel-stat min-w-0 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
-                <span className="panel-stat-icon mb-3"><k.Icon size={17} /></span>
+                <span className="panel-stat-icon mb-3">
+                  <k.Icon size={17} />
+                </span>
                 <p className="mb-1.5 text-[15px] font-semibold text-mid sm:text-[13px]">{k.label}</p>
                 <p className="font-display text-2xl leading-none text-ink">{k.value}</p>
                 <p className="mt-1.5 text-[13px] leading-snug text-faint sm:text-[12px]">{k.desc}</p>
@@ -203,17 +274,23 @@ export default function RelatoriosPage() {
             ))}
           </div>
 
-          <section className={`panel-card grid grid-cols-1 gap-3 px-5 py-4 sm:gap-6 ${stats.cardFeeCents > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+          <section
+            className={`panel-card grid grid-cols-1 gap-3 px-5 py-4 sm:gap-6 ${stats.cardFeeCents > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}
+          >
             {[
               { label: 'Produtos', value: stats.productsCents, hint: 'o que a loja vendeu' },
               { label: 'Frete cobrado', value: stats.shippingCents, hint: 'repassado às transportadoras' },
               // Taxa do cartão repassada ao cliente: vai para a operadora.
-              ...(stats.cardFeeCents > 0 ? [{ label: 'Taxa do cartão', value: stats.cardFeeCents, hint: 'repassada à operadora' }] : []),
+              ...(stats.cardFeeCents > 0
+                ? [{ label: 'Taxa do cartão', value: stats.cardFeeCents, hint: 'repassada à operadora' }]
+                : []),
               { label: 'Descontos', value: -stats.discountCents, hint: 'cupons usados' },
             ].map(r => (
               <div key={r.label} className="flex items-baseline justify-between gap-1 sm:flex-col sm:items-start">
                 <span className="text-[15px] font-semibold text-faint sm:text-[12px]">{r.label}</span>
-                <span className="tabular-nums text-[15px] font-semibold text-ink">{r.value < 0 ? `− ${formatCurrency(-r.value)}` : formatCurrency(Math.abs(r.value))}</span>
+                <span className="tabular-nums text-[15px] font-semibold text-ink">
+                  {r.value < 0 ? `− ${formatCurrency(-r.value)}` : formatCurrency(Math.abs(r.value))}
+                </span>
                 <span className="hidden text-[13px] text-faint sm:block sm:text-[12px]">{r.hint}</span>
               </div>
             ))}
@@ -235,12 +312,18 @@ export default function RelatoriosPage() {
                   <div key={i} className="px-5 py-4">
                     <div className="mb-2 flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="tabular-nums w-4 shrink-0 text-[13px] font-bold text-faint/70 sm:text-[12px]">{i + 1}</span>
+                        <span className="tabular-nums w-4 shrink-0 text-[13px] font-bold text-faint/70 sm:text-[12px]">
+                          {i + 1}
+                        </span>
                         <span className="truncate text-[15px] font-medium text-ink sm:text-[13px]">{p.name}</span>
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
-                        <span className="tabular-nums text-[13px] text-faint sm:text-[12px]">{plural(p.qty, 'unidade', 'unidades')}</span>
-                        <span className="tabular-nums text-[15px] font-semibold text-ink sm:text-[13px]">{formatCurrency(p.revenue)}</span>
+                        <span className="tabular-nums text-[13px] text-faint sm:text-[12px]">
+                          {plural(p.qty, 'unidade', 'unidades')}
+                        </span>
+                        <span className="tabular-nums text-[15px] font-semibold text-ink sm:text-[13px]">
+                          {formatCurrency(p.revenue)}
+                        </span>
                       </div>
                     </div>
                     <div

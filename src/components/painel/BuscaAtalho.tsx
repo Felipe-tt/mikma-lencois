@@ -32,8 +32,10 @@ export function useBuscaAtalho(ref: RefObject<HTMLInputElement | null>) {
  */
 export function DicaAtalho({ className = 'right-3' }: { className?: string }) {
   return (
-    <kbd aria-hidden="true"
-      className={`border-mist border pointer-events-none absolute top-1/2 hidden h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-md px-1 font-sans text-[13px] leading-none text-faint transition-opacity duration-150 peer-focus:opacity-0 peer-[:not(:placeholder-shown)]:opacity-0 sm:text-[12px] pointer-fine:flex ${className}`}>
+    <kbd
+      aria-hidden="true"
+      className={`border-mist border pointer-events-none absolute top-1/2 hidden h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-md px-1 font-sans text-[13px] leading-none text-faint transition-opacity duration-150 peer-focus:opacity-0 peer-[:not(:placeholder-shown)]:opacity-0 sm:text-[12px] pointer-fine:flex ${className}`}
+    >
       /
     </kbd>
   );

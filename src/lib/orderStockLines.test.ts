@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { expandStockLines } from './orderStockLines';
 
 describe('expandStockLines', () => {
@@ -28,9 +29,7 @@ describe('expandStockLines', () => {
   });
 
   it('swapSku sem swapQtyPerUnit não gera linha extra (dado incompleto, ignora)', () => {
-    const lines = expandStockLines([
-      { productId: 'jogo1', sku: 'jogo1_v1', quantity: 1, swapSku: 'fronha2_v1' },
-    ]);
+    const lines = expandStockLines([{ productId: 'jogo1', sku: 'jogo1_v1', quantity: 1, swapSku: 'fronha2_v1' }]);
     expect(lines).toEqual([{ productId: 'jogo1', sku: 'jogo1_v1', quantity: 1 }]);
   });
 

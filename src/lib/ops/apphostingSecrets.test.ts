@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+
+import { describe, it, expect } from 'vitest';
+
 import { secretNames, missingBindings, REQUIRED_BINDINGS } from '../../../scripts/lib/apphosting-secrets.mjs';
 
 describe('secretNames', () => {
@@ -33,13 +35,18 @@ describe('secretNames', () => {
 
 describe('missingBindings', () => {
   it('política igual à dos secrets que funcionam não falta nada', () => {
-    const policy = { bindings: REQUIRED_BINDINGS.map(b => ({ role: b.role, members: [b.member, 'user:outro@x.com'] })) };
+    const policy = {
+      bindings: REQUIRED_BINDINGS.map(b => ({ role: b.role, members: [b.member, 'user:outro@x.com'] })),
+    };
     expect(missingBindings(policy)).toEqual([]);
   });
 
   it('só o acesso do site (o erro do #377) acusa viewer e o agente do App Hosting', () => {
     const policy = { bindings: [{ role: REQUIRED_BINDINGS[0].role, members: [REQUIRED_BINDINGS[0].member] }] };
-    expect(missingBindings(policy).map(b => b.role)).toEqual(['roles/secretmanager.viewer', 'roles/secretmanager.secretVersionManager']);
+    expect(missingBindings(policy).map(b => b.role)).toEqual([
+      'roles/secretmanager.viewer',
+      'roles/secretmanager.secretVersionManager',
+    ]);
   });
 
   it('secret sem política acusa tudo', () => {

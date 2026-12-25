@@ -2,7 +2,7 @@
 // do prazo e o cartão com a página de pagamento já aberta. O checkout avisa
 // de ambos para não gerar outro pedido; "Meus pedidos" muda o texto.
 
-type PendingLike = {
+interface PendingLike {
   id: string;
   status: string;
   totalCents: number;
@@ -12,7 +12,7 @@ type PendingLike = {
     expiresAt?: unknown;
     checkoutUrl?: string;
   } | null;
-};
+}
 
 /** Vencimento do PIX: Timestamp do Firestore ou ISO (pedidos antigos). */
 export function pixExpiry(expiresAt: unknown): Date | null {
@@ -41,17 +41,30 @@ function safeCheckoutUrl(url: unknown): string | null {
   }
 }
 
-export type PendingPix = { id: string; totalCents: number };
-export type PendingCard = { id: string; totalCents: number; checkoutUrl: string };
+export interface PendingPix {
+  id: string;
+  totalCents: number;
+}
+export interface PendingCard {
+  id: string;
+  totalCents: number;
+  checkoutUrl: string;
+}
 
 /** O PIX e o cartão pendentes mais recentes (a lista vem da mais nova). */
-export function findPendingPayments(orders: PendingLike[], now = Date.now()): { pix: PendingPix | null; card: PendingCard | null } {
+export function findPendingPayments(
+  orders: PendingLike[],
+  now = Date.now(),
+): { pix: PendingPix | null; card: PendingCard | null } {
   const pix = orders.find(o => o.payment?.method === 'pix' && hasValidPix(o, now));
   let card: PendingCard | null = null;
   for (const o of orders) {
     if (o.status !== 'pending_payment' || o.payment?.method !== 'card') continue;
     const checkoutUrl = safeCheckoutUrl(o.payment.checkoutUrl);
-    if (checkoutUrl) { card = { id: o.id, totalCents: o.totalCents, checkoutUrl }; break; }
+    if (checkoutUrl) {
+      card = { id: o.id, totalCents: o.totalCents, checkoutUrl };
+      break;
+    }
   }
   return { pix: pix ? { id: pix.id, totalCents: pix.totalCents } : null, card };
 }

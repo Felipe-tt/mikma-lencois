@@ -1,4 +1,4 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -7,9 +7,18 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: '/',
         disallow: [
-          '/painel', '/contabilidade', '/checkout', '/api/', '/conta/', '/perfil/',
+          '/painel',
+          '/contabilidade',
+          '/checkout',
+          '/api/',
+          '/conta/',
+          '/perfil/',
           // Páginas privadas/transacionais, sem valor de busca.
-          '/carrinho', '/favoritos', '/pedidos', '/redefinir-senha', '/confirmar-login',
+          '/carrinho',
+          '/favoritos',
+          '/pedidos',
+          '/redefinir-senha',
+          '/confirmar-login',
         ],
       },
     ],

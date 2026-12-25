@@ -7,60 +7,76 @@
  * some, em vez de vazar.
  */
 
-interface TimelineEntry { status: string; at: string; note?: string | null }
-interface CustomerEvent { status: string; at: string; title: string; detail?: string }
+interface TimelineEntry {
+  status: string;
+  at: string;
+  note?: string | null;
+}
+interface CustomerEvent {
+  status: string;
+  at: string;
+  title: string;
+  detail?: string;
+}
 
 const TIMELINE_LABEL: Record<string, string> = {
-  created:            'Pedido criado',
-  payment_initiated:  'Aguardando pagamento',
+  created: 'Pedido criado',
+  payment_initiated: 'Aguardando pagamento',
   payment_processing: 'Pagamento em análise',
-  payment_confirmed:  'Pagamento confirmado',
-  payment_expired:    'PIX expirou',
-  payment_failed:     'Pagamento recusado',
-  pending_payment:    'Aguardando pagamento',
-  paid:               'Pagamento confirmado',
-  preparing:          'Pedido em preparação',
-  shipped:            'Pedido despachado',
+  payment_confirmed: 'Pagamento confirmado',
+  payment_expired: 'PIX expirou',
+  payment_failed: 'Pagamento recusado',
+  pending_payment: 'Aguardando pagamento',
+  paid: 'Pagamento confirmado',
+  preparing: 'Pedido em preparação',
+  shipped: 'Pedido despachado',
   delivery_cancelled: 'Entrega remarcada, novo envio em breve',
-  cancel_requested:   'Você pediu para desistir da compra',
-  cancel_withdrawn:   'Pedido mantido',
-  delivered:          'Pedido entregue',
-  cancelled:          'Pedido cancelado',
+  cancel_requested: 'Você pediu para desistir da compra',
+  cancel_withdrawn: 'Pedido mantido',
+  delivered: 'Pedido entregue',
+  cancelled: 'Pedido cancelado',
 };
 
 // Notas que podem ser mostradas, com o texto pro cliente. null = esconde a
 // nota mas mantém o evento.
 const NOTE_TEXT: Record<string, string | null> = {
-  'Pedido criado':                'Pedido criado',
-  'PIX gerado':                   'PIX gerado',
+  'Pedido criado': 'Pedido criado',
+  'PIX gerado': 'PIX gerado',
   'Novo PIX gerado pelo cliente': 'Novo PIX gerado',
-  'Cliente retirou na loja':      'Retirado na loja',
-  'Confirmado pelo cliente':      'Você confirmou o recebimento',
-  'Cancelado pelo cliente':       'Cancelado por você',
-  'Cancelado pelo lojista':       'Cancelado pela loja',
+  'Cliente retirou na loja': 'Retirado na loja',
+  'Confirmado pelo cliente': 'Você confirmou o recebimento',
+  'Cancelado pelo cliente': 'Cancelado por você',
+  'Cancelado pelo lojista': 'Cancelado pela loja',
   'Cancelado a pedido do cliente': 'Cancelado a seu pedido',
-  'Conta excluída pelo cliente':  'Cancelado porque a conta foi excluída',
+  'Conta excluída pelo cliente': 'Cancelado porque a conta foi excluída',
   'Cancelado automaticamente por falta de pagamento após 48h': 'Cancelado por falta de pagamento em 48h',
 };
 
 // Etapas da corrida da Uber viram o título do evento ("Entregador a caminho").
 const UBER_TITLE: Record<string, string | null> = {
   'Procurando entregador (Uber Direct)': 'Procurando entregador',
-  'Entregador a caminho da loja':        'Entregador a caminho da loja',
-  'Entregador saiu com o pacote':        'Entregador retirou o pedido',
-  'Entregador a caminho do cliente':     'Entregador a caminho',
-  'Entregue via Uber Direct':            'Pedido entregue',
-  'Entrega Uber Direct cancelada':       null,
-  'Pacote devolvido pelo Uber Direct':   null,
+  'Entregador a caminho da loja': 'Entregador a caminho da loja',
+  'Entregador saiu com o pacote': 'Entregador retirou o pedido',
+  'Entregador a caminho do cliente': 'Entregador a caminho',
+  'Entregue via Uber Direct': 'Pedido entregue',
+  'Entrega Uber Direct cancelada': null,
+  'Pacote devolvido pelo Uber Direct': null,
 };
 
 // Eventos inteiros que são só operação da loja.
 // Atenção: no cancelamento, nota que não está aqui aparece para o cliente
 // como motivo. Toda nota de operação gravada com status 'cancelled' entra.
 const INTERNAL_EVENT = [
-  /^Pagamento recebido depois d/, /^Contestação/, /^Código de rastreio corrigido/, /^Pedido conferido pela equipe/,
-  /^Segunda cobrança paga/, /^Pagamento pela AbacatePay .*chegou depois/, /^Não foi possível cancelar a etiqueta/,
-  /^Não foi possível cancelar a corrida/, /^O pacote já estava com a transportadora/, /^Pacote de volta na loja/,
+  /^Pagamento recebido depois d/,
+  /^Contestação/,
+  /^Código de rastreio corrigido/,
+  /^Pedido conferido pela equipe/,
+  /^Segunda cobrança paga/,
+  /^Pagamento pela AbacatePay .*chegou depois/,
+  /^Não foi possível cancelar a etiqueta/,
+  /^Não foi possível cancelar a corrida/,
+  /^O pacote já estava com a transportadora/,
+  /^Pacote de volta na loja/,
 ];
 const REFUND = /^Estorno/;
 const CARD_NOTE = /^(Cartão no site|Checkout cartão iniciado) \((\d+)x\)$/;

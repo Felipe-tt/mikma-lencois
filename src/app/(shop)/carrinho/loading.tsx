@@ -1,2 +1,5 @@
 import { CartSkeleton } from '@/components/ui/Skeleton';
-export default function Loading() { return <CartSkeleton />; }
+
+export default function Loading() {
+  return <CartSkeleton />;
+}

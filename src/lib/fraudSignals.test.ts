@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { assessRisk, computeFraudSignals, isDisposableEmail, normalizeAddressKey, RISK_HIGH } from './fraudSignals';
+
 import type { Address } from '@/types';
+
+import { assessRisk, computeFraudSignals, isDisposableEmail, normalizeAddressKey, RISK_HIGH } from './fraudSignals';
 
 const addr = (overrides: Partial<Address> = {}): Address => ({
   cep: '89050-000',
@@ -89,7 +91,13 @@ describe('computeFraudSignals', () => {
   });
 
   it('sem clientIp no pedido atual: não sinaliza por IP', () => {
-    const o = order({ id: 'ord_2', userId: 'user2', clientIp: undefined, totalCents: 60000, address: addr({ number: '999' }) });
+    const o = order({
+      id: 'ord_2',
+      userId: 'user2',
+      clientIp: undefined,
+      totalCents: 60000,
+      address: addr({ number: '999' }),
+    });
     const prev = order({ id: 'ord_1', userId: 'user1', totalCents: 60000, address: addr({ number: '888' }) });
     expect(computeFraudSignals(o, [prev])).toEqual([]);
   });
@@ -112,7 +120,12 @@ describe('computeFraudSignals', () => {
 
 describe('assessRisk', () => {
   const ctx = (o: Partial<import('./fraudSignals').RiskContext> = {}) => ({
-    candidates: [], sameCpfAccounts: 0, cardDeclines24h: 0, isGuest: false, pickup: false, ...o,
+    candidates: [],
+    sameCpfAccounts: 0,
+    cardDeclines24h: 0,
+    isGuest: false,
+    pickup: false,
+    ...o,
   });
 
   it('pedido comum: risco baixo, sem sinais e sem segurar nada', () => {
@@ -127,21 +140,30 @@ describe('assessRisk', () => {
   });
 
   it('vários sinais somados: risco alto', () => {
-    const r = assessRisk(order({ totalCents: 80000 }), ctx({
-      candidates: [order({ id: 'ord_2', userId: 'outra' })],
-      cardDeclines24h: 4,
-      accountAgeMs: 5 * 60_000,
-      email: 'x@mailinator.com',
-    }));
+    const r = assessRisk(
+      order({ totalCents: 80000 }),
+      ctx({
+        candidates: [order({ id: 'ord_2', userId: 'outra' })],
+        cardDeclines24h: 4,
+        accountAgeMs: 5 * 60_000,
+        email: 'x@mailinator.com',
+      }),
+    );
     expect(r.level).toBe('alto');
     expect(r.score).toBeGreaterThanOrEqual(RISK_HIGH);
     const reasons = r.signals.map(s => s.reason).join(' | ');
-    for (const p of [/Mesmo endereço/, /cartões recusados/, /Conta criada minutos antes/, /temporário/]) expect(reasons).toMatch(p);
+    for (const p of [/Mesmo endereço/, /cartões recusados/, /Conta criada minutos antes/, /temporário/]) {
+      expect(reasons).toMatch(p);
+    }
   });
 
   it('conta nova ou convidado só contam em compra de valor alto, e retirada não conta conta nova', () => {
-    expect(assessRisk(order({ totalCents: 10000 }), ctx({ accountAgeMs: 60_000, isGuest: true })).signals).toHaveLength(0);
-    expect(assessRisk(order({ totalCents: 90000 }), ctx({ accountAgeMs: 60_000, pickup: true })).signals).toHaveLength(0);
+    expect(assessRisk(order({ totalCents: 10000 }), ctx({ accountAgeMs: 60_000, isGuest: true })).signals).toHaveLength(
+      0,
+    );
+    expect(assessRisk(order({ totalCents: 90000 }), ctx({ accountAgeMs: 60_000, pickup: true })).signals).toHaveLength(
+      0,
+    );
     expect(assessRisk(order({ totalCents: 90000 }), ctx({ isGuest: true })).signals[0].reason).toMatch(/convidado/);
   });
 

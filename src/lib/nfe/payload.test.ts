@@ -1,14 +1,45 @@
+import fc from 'fast-check';
 import { describe, it, expect } from 'vitest';
-import { apportion, brasiliaIso, buildNfe, chaveAcesso, chaveDv, codigoProduto, descricaoItem, NfeDataError, HOMOLOGACAO_DEST_NAME, randomCNF, type NfeOrder, type NfeIdentity } from './payload';
+
 import { nfeConfigFrom, type NfeConfig } from './config';
+import {
+  apportion,
+  brasiliaIso,
+  buildNfe,
+  chaveAcesso,
+  chaveDv,
+  codigoProduto,
+  descricaoItem,
+  NfeDataError,
+  HOMOLOGACAO_DEST_NAME,
+  randomCNF,
+  type NfeOrder,
+  type NfeIdentity,
+} from './payload';
+import { buildNfeDevolucao, ibsCbsDaNota, nfeProblems, pctOf, rtcSimples, valorVendido } from './payload';
 
 const cents = (s: unknown) => Math.round(Number(s ?? 0) * 100);
 const customer = { name: 'Maria da Silva', cpf: '529.982.247-25', email: 'maria@ex.com', phone: '(47) 99999-0000' };
-const address = { cep: '89010-000', street: 'Rua XV de Novembro', number: '100', neighborhood: 'Centro', city: 'Blumenau', state: 'SC' };
+const address = {
+  cep: '89010-000',
+  street: 'Rua XV de Novembro',
+  number: '100',
+  neighborhood: 'Centro',
+  city: 'Blumenau',
+  state: 'SC',
+};
 const config = nfeConfigFrom({
-  storeName: 'Mikma Lençóis', storeState: 'SC', storeCity: 'Blumenau', storeAddress: 'Rua das Flores', storeNumber: '10',
-  storeNeighborhood: 'Centro', storeCep: '89010-100', storePhone: '(47) 3333-4444', storeEmail: 'contato@mikma.com.br',
-  nfeRazaoSocial: 'MIKMA COMERCIO DE ROUPAS DE CAMA LTDA', nfeIe: '123.456.789',
+  storeName: 'Mikma Lençóis',
+  storeState: 'SC',
+  storeCity: 'Blumenau',
+  storeAddress: 'Rua das Flores',
+  storeNumber: '10',
+  storeNeighborhood: 'Centro',
+  storeCep: '89010-100',
+  storePhone: '(47) 3333-4444',
+  storeEmail: 'contato@mikma.com.br',
+  nfeRazaoSocial: 'MIKMA COMERCIO DE ROUPAS DE CAMA LTDA',
+  nfeIe: '123.456.789',
 });
 const base: NfeOrder = {
   id: 'ord_abc123def456',
@@ -16,17 +47,33 @@ const base: NfeOrder = {
     { sku: 'p1_queen', productName: 'Jogo de cama Queen', quantity: 2, unitPrice: 18990 },
     { sku: 'p2_v1', productName: 'Fronha', quantity: 1, unitPrice: 3333 },
   ],
-  productsCents: 41313, shippingCents: 2500, totalCents: 43813,
-  address, payment: { method: 'pix' }, delivery: { carrier: 'correios_pac' },
+  productsCents: 41313,
+  shippingCents: 2500,
+  totalCents: 43813,
+  address,
+  payment: { method: 'pix' },
+  delivery: { carrier: 'correios_pac' },
 };
-const ident: NfeIdentity = { numero: 123, serie: 1, cNF: '12345678', dhEmi: '2026-10-27T12:00:00-03:00', homologacao: false, cMunDest: '4202404' };
+const ident: NfeIdentity = {
+  numero: 123,
+  serie: 1,
+  cNF: '12345678',
+  dhEmi: '2026-10-27T12:00:00-03:00',
+  homologacao: false,
+  cMunDest: '4202404',
+};
 
-type Det = { prod: Record<string, string | number>; imposto: Record<string, unknown> };
+interface Det {
+  prod: Record<string, string | number>;
+  imposto: Record<string, unknown>;
+}
 function inf(order: NfeOrder, id: Partial<NfeIdentity> = {}) {
   const { nfe, chave } = buildNfe(order, customer, config, { ...ident, ...id });
   return { chave, inf: (nfe.NFe as { infNFe: Record<string, unknown> }).infNFe as Record<string, any> };
 }
-function itemSum(det: Det[], k: string) { return det.reduce((a, d) => a + cents(d.prod[k]), 0); }
+function itemSum(det: Det[], k: string) {
+  return det.reduce((a, d) => a + cents(d.prod[k]), 0);
+}
 
 describe('apportion', () => {
   it('reparte sem perder centavo e na proporção', () => {
@@ -34,7 +81,11 @@ describe('apportion', () => {
     expect(apportion(1, [3, 1])).toEqual([1, 0]);
     expect(apportion(500, [0, 100])).toEqual([0, 500]);
     expect(apportion(0, [5, 5])).toEqual([0, 0]);
-    for (const [t, w] of [[999, [7, 13, 1]], [4381, [37980, 3333]], [1, [1, 1, 1]]] as const) {
+    for (const [t, w] of [
+      [999, [7, 13, 1]],
+      [4381, [37980, 3333]],
+      [1, [1, 1, 1]],
+    ] as const) {
       expect(apportion(t, [...w]).reduce((a, b) => a + b, 0)).toBe(t);
     }
   });
@@ -43,7 +94,10 @@ describe('apportion', () => {
 describe('chave de acesso', () => {
   // Mesmo cálculo da nfewizard-io (pesos 4,3,2,9..2 da esquerda).
   const libDv = (seq: string) => {
-    const pesos = [4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const pesos = [
+      4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2, 9, 8, 7,
+      6, 5, 4, 3, 2,
+    ];
     const r = seq.split('').reduce((a, c, i) => a + Number(c) * pesos[i], 0) % 11;
     return r < 2 ? 0 : 11 - r;
   };
@@ -68,7 +122,9 @@ describe('buildNfe', () => {
     expect(n.Id).toBe(chave);
     expect(itemSum(det, 'vProd')).toBe(41313);
     expect(itemSum(det, 'vFrete')).toBe(2500);
-    expect(itemSum(det, 'vProd') - itemSum(det, 'vDesc') + itemSum(det, 'vFrete') + itemSum(det, 'vOutro')).toBe(cents(n.total.ICMSTot.vNF));
+    expect(itemSum(det, 'vProd') - itemSum(det, 'vDesc') + itemSum(det, 'vFrete') + itemSum(det, 'vOutro')).toBe(
+      cents(n.total.ICMSTot.vNF),
+    );
     expect(cents(n.total.ICMSTot.vNF)).toBe(43813);
     expect(n.ide.idDest).toBe(1);
     expect(det.every(d => d.prod.CFOP === 5101)).toBe(true);
@@ -89,8 +145,12 @@ describe('buildNfe', () => {
 
   it('desconto e acréscimo do cartão rateados, fora de SC', () => {
     const order: NfeOrder = {
-      ...base, couponDiscountCents: 1000, discountCents: 1000, totalCents: 41313 - 1000 + 2500 + 1777,
-      address: { ...address, state: 'sp', city: 'São Paulo' }, payment: { method: 'card' },
+      ...base,
+      couponDiscountCents: 1000,
+      discountCents: 1000,
+      totalCents: 41313 - 1000 + 2500 + 1777,
+      address: { ...address, state: 'sp', city: 'São Paulo' },
+      payment: { method: 'card' },
     };
     const { inf: n } = inf(order, { cMunDest: '3550308' });
     const det = n.det as Det[];
@@ -119,12 +179,19 @@ describe('buildNfe', () => {
 
   it('lista tudo o que falta em vez de mandar nota inválida', () => {
     try {
-      buildNfe({ ...base, address: { ...address, cep: '123', state: 'XX' } }, { ...customer, cpf: '111.111.111-11' }, { ...config, ie: '' }, { ...ident, cMunDest: '' });
+      buildNfe(
+        { ...base, address: { ...address, cep: '123', state: 'XX' } },
+        { ...customer, cpf: '111.111.111-11' },
+        { ...config, ie: '' },
+        { ...ident, cMunDest: '' },
+      );
       expect.unreachable();
     } catch (err) {
       expect(err).toBeInstanceOf(NfeDataError);
       const problems = (err as NfeDataError).problems.join(' | ');
-      for (const p of [/CPF/, /CEP/, /UF do endereço/, /inscrição estadual/, /IBGE da cidade do cliente/]) expect(problems).toMatch(p);
+      for (const p of [/CPF/, /CEP/, /UF do endereço/, /inscrição estadual/, /IBGE da cidade do cliente/]) {
+        expect(problems).toMatch(p);
+      }
     }
   });
 
@@ -134,7 +201,12 @@ describe('buildNfe', () => {
   });
 
   it('limpa quebras de linha e limita tamanhos', () => {
-    const { inf: n } = inf({ ...base, items: [{ ...base.items[0], productName: 'Jogo\nde cama' + 'x'.repeat(300) }], productsCents: 37980, totalCents: 40480 });
+    const { inf: n } = inf({
+      ...base,
+      items: [{ ...base.items[0], productName: 'Jogo\nde cama' + 'x'.repeat(300) }],
+      productsCents: 37980,
+      totalCents: 40480,
+    });
     const x = (n.det as Det[])[0].prod.xProd as string;
     expect(x).not.toMatch(/\n/);
     expect(x.length).toBeLessThanOrEqual(120);
@@ -150,10 +222,20 @@ describe('código, descrição e transporte', () => {
   });
   it('descrição sem repetir o que o nome já diz', () => {
     const i = { sku: 'x', quantity: 1, unitPrice: 1 };
-    expect(descricaoItem({ ...i, productName: 'Jogo Casal Padrão 3 Peças', variant: { size: 'casal', colorName: 'Mescla' } })).toBe('Jogo Casal Padrão 3 Peças Mescla');
-    expect(descricaoItem({ ...i, productName: 'Lençol Malha Branco', variant: { size: 'queen', colorName: 'Branco' } })).toBe('Lençol Malha Branco Queen');
+    expect(
+      descricaoItem({
+        ...i,
+        productName: 'Jogo Casal Padrão 3 Peças',
+        variant: { size: 'casal', colorName: 'Mescla' },
+      }),
+    ).toBe('Jogo Casal Padrão 3 Peças Mescla');
+    expect(
+      descricaoItem({ ...i, productName: 'Lençol Malha Branco', variant: { size: 'queen', colorName: 'Branco' } }),
+    ).toBe('Lençol Malha Branco Queen');
     expect(descricaoItem({ ...i, productName: 'Lençol Berco', variant: { size: 'berco' } })).toBe('Lençol Berco');
-    expect(descricaoItem({ ...i, productName: 'Fronha Floral', variant: { size: 'unico', colorName: 'Rosa' } })).toBe('Fronha Floral Rosa');
+    expect(descricaoItem({ ...i, productName: 'Fronha Floral', variant: { size: 'unico', colorName: 'Rosa' } })).toBe(
+      'Fronha Floral Rosa',
+    );
   });
   it('entrega leva o volume; Correios, a transportadora; retirada, sem frete', () => {
     const correios = inf({ ...base, delivery: { carrier: 'correios_pac' } }).inf.transp as Record<string, unknown>;
@@ -171,7 +253,12 @@ describe('brasiliaIso / nfeConfigFrom', () => {
     expect(brasiliaIso(new Date('2026-01-01T02:30:00Z'))).toBe('2025-12-31T23:30:00-03:00');
   });
   it('usa o padrão campo a campo e os dados da loja', () => {
-    const c = nfeConfigFrom({ nfeEnvironment: 'producao', nfeNcm: '6302.10.00', nfeCsosn: '', storeCnpj: '29.966.649/0001-43' });
+    const c = nfeConfigFrom({
+      nfeEnvironment: 'producao',
+      nfeNcm: '6302.10.00',
+      nfeCsosn: '',
+      storeCnpj: '29.966.649/0001-43',
+    });
     expect(c.environment).toBe('producao');
     expect(c.ncm).toBe('63021000');
     expect(c.csosn).toBe('102');
@@ -181,12 +268,16 @@ describe('brasiliaIso / nfeConfigFrom', () => {
   });
 });
 
-import { buildNfeDevolucao } from './payload';
-
 describe('nota de devolução', () => {
   const refChave = '42261005338341000195550010000001231123456781';
   const dev = (items: NfeOrder['items'], valorCents: number, inteira = false) => {
-    const { nfe } = buildNfeDevolucao(base, { items, valorCents, inteira, refChave, returnId: 'r1' }, customer, config, ident);
+    const { nfe } = buildNfeDevolucao(
+      base,
+      { items, valorCents, inteira, refChave, returnId: 'r1' },
+      customer,
+      config,
+      ident,
+    );
     return (nfe.NFe as { infNFe: Record<string, any> }).infNFe;
   };
   it('é de entrada, finalidade devolução, referencia a venda e não tem pagamento', () => {
@@ -214,8 +305,6 @@ describe('nota de devolução', () => {
   });
 });
 
-import { ibsCbsDaNota, nfeProblems, pctOf, rtcSimples } from './payload';
-
 describe('reforma tributária: Simples Nacional sem regime regular (NT 2026.005)', () => {
   const rtc: NfeConfig = { ...config, rtcInicio: '2027-03-01', pIBSSN: 0.1, pCBSSN: 3.65 };
   const build = (c = rtc, dhEmi = '2027-03-10T10:00:00-03:00', order: NfeOrder = base) => {
@@ -235,14 +324,18 @@ describe('reforma tributária: Simples Nacional sem regime regular (NT 2026.005)
       expect(g.gIBSCBS).toBeUndefined();
       expect(g.gTribSN.gIBSSN.pIBSSN).toBe('0.1000');
       expect(g.gTribSN.gCBSSN.pCBSSN).toBe('3.6500');
-      expect(cents(g.gTribSN.gIBSSN.vIBSSN)).toBe(Math.round(itemValue(d) * 1000 / 1e6));
-      expect(cents(g.gTribSN.gCBSSN.vCBSSN)).toBe(Math.round(itemValue(d) * 36500 / 1e6));
+      expect(cents(g.gTribSN.gIBSSN.vIBSSN)).toBe(Math.round((itemValue(d) * 1000) / 1e6));
+      expect(cents(g.gTribSN.gCBSSN.vCBSSN)).toBe(Math.round((itemValue(d) * 36500) / 1e6));
       expect(cents((d as any).vItem)).toBe(itemValue(d));
     }
     const tot = n.total.IBSCBSTot;
     expect(tot.vBCIBSCBS).toBe('0.00');
-    expect(cents(tot.gTribSN.vIBSSN)).toBe(det.reduce((s, d: any) => s + cents(d.imposto.IBSCBS.gTribSN.gIBSSN.vIBSSN), 0));
-    expect(cents(tot.gTribSN.vCBSSN)).toBe(det.reduce((s, d: any) => s + cents(d.imposto.IBSCBS.gTribSN.gCBSSN.vCBSSN), 0));
+    expect(cents(tot.gTribSN.vIBSSN)).toBe(
+      det.reduce((s, d: any) => s + cents(d.imposto.IBSCBS.gTribSN.gIBSSN.vIBSSN), 0),
+    );
+    expect(cents(tot.gTribSN.vCBSSN)).toBe(
+      det.reduce((s, d: any) => s + cents(d.imposto.IBSCBS.gTribSN.gCBSSN.vCBSSN), 0),
+    );
     expect(n.total.vNFTot).toBe(n.total.ICMSTot.vNF);
     expect(det.reduce((s, d: any) => s + cents(d.vItem), 0)).toBe(cents(n.total.vNFTot));
     // Ordem do leiaute: vNFTot depois do IBSCBSTot; vItem depois de infAdProd.
@@ -263,7 +356,9 @@ describe('reforma tributária: Simples Nacional sem regime regular (NT 2026.005)
   it('2027 antes da data da reforma: sem PIS/COFINS e ainda sem IBS/CBS', () => {
     const n = build(rtc, '2027-02-27T10:00:00-03:00');
     const det = n.det as Det[];
-    expect(det.every(d => !('PIS' in d.imposto) && !('IBSCBS' in d.imposto) && d.prod.cAtivSN === undefined)).toBe(true);
+    expect(det.every(d => !('PIS' in d.imposto) && !('IBSCBS' in d.imposto) && d.prod.cAtivSN === undefined)).toBe(
+      true,
+    );
     expect(rtcSimples(rtc, '2027-02-28T23:59:59-03:00')).toBe(false);
     expect(rtcSimples(rtc, '2027-03-01T00:00:00-03:00')).toBe(true);
   });
@@ -289,7 +384,12 @@ describe('reforma tributária: Simples Nacional sem regime regular (NT 2026.005)
   it('responsável técnico sempre na nota, com contato@mikma.com.br e o telefone da loja; sem telefone, a nota não sai', () => {
     // O e-mail da loja pode ser outro: o do responsável técnico é fixo.
     expect(nfeConfigFrom({ storeEmail: 'vendas@outro.com.br' }).respTecEmail).toBe('contato@mikma.com.br');
-    expect(build().infRespTec).toEqual({ CNPJ: '05338341000195', xContato: 'MIKMA COMERCIO DE ROUPAS DE CAMA LTDA', email: 'contato@mikma.com.br', fone: '4733334444' });
+    expect(build().infRespTec).toEqual({
+      CNPJ: '05338341000195',
+      xContato: 'MIKMA COMERCIO DE ROUPAS DE CAMA LTDA',
+      email: 'contato@mikma.com.br',
+      fone: '4733334444',
+    });
     expect(nfeProblems(base, customer, { ...config, telefone: '3333' }, false).join()).toMatch(/telefone da loja/);
   });
 
@@ -320,9 +420,19 @@ describe('devolução espelha o IBS/CBS da nota da venda', () => {
 
   it('usa CST, cClassTrib e alíquotas da venda, mesmo com a configuração mudada', () => {
     const espelho = ibsCbsDaNota(venda('2027-03-10T10:00:00-03:00'));
-    expect(espelho.get(codigoProduto('p1_queen'))).toEqual({ CST: '000', cClassTrib: '000001', pIBSSN: 0.1, pCBSSN: 3.65 });
-    const { nfe } = buildNfeDevolucao(base, { items: [base.items[0]], valorCents: 37980, inteira: false, refChave, returnId: 'r1', espelho },
-      customer, { ...rtc, pIBSSN: 0.2, pCBSSN: 5, rtcClassTrib: '999999' }, { ...ident, dhEmi: dhDev });
+    expect(espelho.get(codigoProduto('p1_queen'))).toEqual({
+      CST: '000',
+      cClassTrib: '000001',
+      pIBSSN: 0.1,
+      pCBSSN: 3.65,
+    });
+    const { nfe } = buildNfeDevolucao(
+      base,
+      { items: [base.items[0]], valorCents: 37980, inteira: false, refChave, returnId: 'r1', espelho },
+      customer,
+      { ...rtc, pIBSSN: 0.2, pCBSSN: 5, rtcClassTrib: '999999' },
+      { ...ident, dhEmi: dhDev },
+    );
     const n = (nfe.NFe as { infNFe: Record<string, any> }).infNFe;
     const g = n.det[0].imposto.IBSCBS;
     expect(g.cClassTrib).toBe('000001');
@@ -336,8 +446,13 @@ describe('devolução espelha o IBS/CBS da nota da venda', () => {
   it('venda de antes da reforma: devolução sem IBS/CBS (e sem pedir alíquota)', () => {
     const espelho = ibsCbsDaNota(venda('2027-01-10T10:00:00-03:00'));
     expect(espelho.get(codigoProduto('p1_queen'))).toBeNull();
-    const { nfe } = buildNfeDevolucao(base, { items: [base.items[0]], valorCents: 37980, inteira: false, refChave, returnId: 'r1', espelho },
-      customer, { ...rtc, pIBSSN: null, pCBSSN: null }, { ...ident, dhEmi: dhDev });
+    const { nfe } = buildNfeDevolucao(
+      base,
+      { items: [base.items[0]], valorCents: 37980, inteira: false, refChave, returnId: 'r1', espelho },
+      customer,
+      { ...rtc, pIBSSN: null, pCBSSN: null },
+      { ...ident, dhEmi: dhDev },
+    );
     const n = (nfe.NFe as { infNFe: Record<string, any> }).infNFe;
     expect('IBSCBS' in n.det[0].imposto).toBe(false);
     expect(n.total.IBSCBSTot).toBeUndefined();
@@ -351,8 +466,6 @@ describe('devolução espelha o IBS/CBS da nota da venda', () => {
   });
 });
 
-import { valorVendido } from './payload';
-
 describe('valor das peças na nota de devolução da troca', () => {
   const venda: NfeOrder = {
     id: 'ord_troca',
@@ -360,7 +473,10 @@ describe('valor das peças na nota de devolução da troca', () => {
       { sku: 'A', productName: 'Lençol', quantity: 2, unitPrice: 10000 },
       { sku: 'B', productName: 'Fronha', quantity: 1, unitPrice: 5000 },
     ],
-    productsCents: 25000, shippingCents: 2000, discountCents: 2500, totalCents: 24500,
+    productsCents: 25000,
+    shippingCents: 2000,
+    discountCents: 2500,
+    totalCents: 24500,
   };
 
   it('usa o valor da venda com o desconto, sem o frete', () => {
@@ -379,17 +495,20 @@ describe('valor das peças na nota de devolução da troca', () => {
   });
 });
 
-import fc from 'fast-check';
-
 describe('somas da nota em qualquer pedido', () => {
   // Conferência barata dentro do laço: o expect custa ~3x a montagem da nota.
   // Se falhar, o fast-check reduz e mostra o pedido e a semente.
-  const igual = (o: string, a: unknown, b: unknown) => { if (a !== b) throw new Error(`${o}: ${String(a)} != ${String(b)}`); };
+  const igual = (o: string, a: unknown, b: unknown) => {
+    if (a !== b) throw new Error(`${o}: ${String(a)} != ${String(b)}`);
+  };
   // Pedido aleatório: itens, frete, desconto (PIX e cupom), acréscimo do
   // cartão e destino. A SEFAZ rejeita nota cujas somas não fecham (531 a 535,
   // 564, 610), e um centavo a mais ou a menos no rateio já basta.
   const pedido = fc.record({
-    items: fc.array(fc.record({ quantity: fc.integer({ min: 1, max: 6 }), unitPrice: fc.integer({ min: 1, max: 150_000 }) }), { minLength: 1, maxLength: 8 }),
+    items: fc.array(
+      fc.record({ quantity: fc.integer({ min: 1, max: 6 }), unitPrice: fc.integer({ min: 1, max: 150_000 }) }),
+      { minLength: 1, maxLength: 8 },
+    ),
     shipping: fc.integer({ min: 0, max: 9_000 }),
     discountPct: fc.double({ min: 0, max: 1, noNaN: true }),
     other: fc.integer({ min: 0, max: 5_000 }),
@@ -398,29 +517,45 @@ describe('somas da nota em qualquer pedido', () => {
   });
 
   it('itens somam os totais, vNF é o total do pedido e o pagamento fecha', () => {
-    fc.assert(fc.property(pedido, p => {
-      const items = p.items.map((it, i) => ({ sku: `p${i}_v1`, productName: `Lençol ${i}`, ...it }));
-      const products = items.reduce((a, it) => a + it.quantity * it.unitPrice, 0);
-      const discount = Math.floor(products * p.discountPct);
-      const order: NfeOrder = {
-        ...base, items, productsCents: products, shippingCents: p.shipping, discountCents: discount,
-        totalCents: products - discount + p.shipping + p.other,
-        address: { ...address, state: p.state }, payment: { method: p.method },
-      };
-      const { inf: x } = inf(order);
-      const det = x.det as Det[];
-      const tot = x.total.ICMSTot;
-      for (const k of ['vProd', 'vFrete', 'vDesc', 'vOutro'] as const) igual(`soma de ${k}`, itemSum(det, k), cents(tot[k]));
-      igual('vNF', cents(tot.vNF), order.totalCents);
-      igual('vNF pela fórmula', cents(tot.vProd) - cents(tot.vDesc) + cents(tot.vFrete) + cents(tot.vOutro), cents(tot.vNF));
-      igual('vPag', cents(x.pag.detPag.vPag), order.totalCents);
-      det.forEach((d, i) => {
-        if (cents(d.prod.vDesc) > cents(d.prod.vProd)) throw new Error(`item ${i}: vDesc maior que vProd`);
-        igual(`item ${i}: vProd`, cents(d.prod.vProd), Number(d.prod.qCom) * cents(d.prod.vUnCom));
-        for (const k of ['vFrete', 'vDesc', 'vOutro']) if (cents(d.prod[k]) < 0) throw new Error(`item ${i}: ${k} negativo`);
-        igual(`item ${i}: CFOP`, d.prod.CFOP, p.state === 'SC' ? 5101 : 6107);
-      });
-    }), { numRuns: 3000 });
+    fc.assert(
+      fc.property(pedido, p => {
+        const items = p.items.map((it, i) => ({ sku: `p${i}_v1`, productName: `Lençol ${i}`, ...it }));
+        const products = items.reduce((a, it) => a + it.quantity * it.unitPrice, 0);
+        const discount = Math.floor(products * p.discountPct);
+        const order: NfeOrder = {
+          ...base,
+          items,
+          productsCents: products,
+          shippingCents: p.shipping,
+          discountCents: discount,
+          totalCents: products - discount + p.shipping + p.other,
+          address: { ...address, state: p.state },
+          payment: { method: p.method },
+        };
+        const { inf: x } = inf(order);
+        const det = x.det as Det[];
+        const tot = x.total.ICMSTot;
+        for (const k of ['vProd', 'vFrete', 'vDesc', 'vOutro'] as const) {
+          igual(`soma de ${k}`, itemSum(det, k), cents(tot[k]));
+        }
+        igual('vNF', cents(tot.vNF), order.totalCents);
+        igual(
+          'vNF pela fórmula',
+          cents(tot.vProd) - cents(tot.vDesc) + cents(tot.vFrete) + cents(tot.vOutro),
+          cents(tot.vNF),
+        );
+        igual('vPag', cents(x.pag.detPag.vPag), order.totalCents);
+        det.forEach((d, i) => {
+          if (cents(d.prod.vDesc) > cents(d.prod.vProd)) throw new Error(`item ${i}: vDesc maior que vProd`);
+          igual(`item ${i}: vProd`, cents(d.prod.vProd), Number(d.prod.qCom) * cents(d.prod.vUnCom));
+          for (const k of ['vFrete', 'vDesc', 'vOutro']) {
+            if (cents(d.prod[k]) < 0) throw new Error(`item ${i}: ${k} negativo`);
+          }
+          igual(`item ${i}: CFOP`, d.prod.CFOP, p.state === 'SC' ? 5101 : 6107);
+        });
+      }),
+      { numRuns: 3000 },
+    );
     // 3000 pedidos levam ~1 s numa máquina livre; com a suíte inteira e outros
     // processos disputando a CPU passam dos 5 s padrão do vitest.
   }, 60_000);

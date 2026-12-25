@@ -6,7 +6,10 @@
  * partes) a leitura para assim que passa do teto.
  */
 export class BodyTooLargeError extends Error {
-  constructor() { super('Payload muito grande'); this.name = 'BodyTooLargeError'; }
+  constructor() {
+    super('Payload muito grande');
+    this.name = 'BodyTooLargeError';
+  }
 }
 
 export async function readBodyText(req: Request, maxBytes: number): Promise<string> {
@@ -33,7 +36,10 @@ export async function readBodyBytes(req: Request, maxBytes: number): Promise<Uin
   }
   const all = new Uint8Array(total);
   let at = 0;
-  for (const c of chunks) { all.set(c, at); at += c.byteLength; }
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
   return all;
 }
 

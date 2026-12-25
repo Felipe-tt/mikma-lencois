@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { auth } from '@/lib/firebase/client';
+
 import { PasskeyManager } from '@/components/auth/PasskeyManager';
 import { TotpSetup } from '@/components/painel/TotpSetup';
+import { auth } from '@/lib/firebase/client';
 import { hasSecondFactor, type MfaClaims } from '@/lib/staffMfa';
 
 /** Segurança da conta da equipe: app autenticador (TOTP) e passkeys. */
@@ -14,7 +15,9 @@ export default function SegurancaPage() {
     auth.currentUser?.getIdTokenResult().then(t => {
       if (alive) setSessionOk(hasSecondFactor(t.claims as MfaClaims));
     });
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   return (

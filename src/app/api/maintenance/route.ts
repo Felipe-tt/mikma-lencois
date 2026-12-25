@@ -1,12 +1,14 @@
-
-import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, tooManyRequests, validateBody } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { maintenanceActionSchema } from './schema';
 import { maintenanceDocId } from '@/lib/maintenanceQueue';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requireStaff, tooManyRequests, validateBody } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
+
+import { maintenanceActionSchema } from './schema';
 
 // Validação simples de IPv4/IPv6, evita que um valor arbitrário em
 // body.ip vire parte de um ID de documento no Firestore sem checagem
@@ -19,7 +21,6 @@ function isValidIp(ip: string): boolean {
   return ip.includes(':') && IPV6_RE.test(ip);
 }
 
-
 // GET, retorna status atual + queue
 export async function GET(req: NextRequest) {
   const user = await requireStaff(req);
@@ -28,8 +29,7 @@ export async function GET(req: NextRequest) {
   const snap = await adminDb.doc('maintenance/status').get();
   const status = snap.exists ? snap.data() : { active: false };
 
-  const queueSnap = await adminDb.collection('maintenance_queue')
-    .orderBy('enteredAt', 'desc').limit(200).get();
+  const queueSnap = await adminDb.collection('maintenance_queue').orderBy('enteredAt', 'desc').limit(200).get();
 
   const queue = queueSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   const user = await requireStaff(req);
   if (user instanceof NextResponse) return user;
 
-  if (!await rateLimit(`maintenance:${user.uid}`, 30, 60 * 1000)) {
+  if (!(await rateLimit(`maintenance:${user.uid}`, 30, 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(`maintenance:${user.uid}`));
   }
 
@@ -58,11 +58,14 @@ export async function POST(req: NextRequest) {
       const snap = await adminDb.doc('maintenance/status').get();
       next = !(snap.exists ? (snap.data()?.active ?? false) : false);
     }
-    await adminDb.doc('maintenance/status').set({
-      active: next,
-      updatedAt: new Date().toISOString(),
-      updatedBy: quem,
-    }, { merge: true });
+    await adminDb.doc('maintenance/status').set(
+      {
+        active: next,
+        updatedAt: new Date().toISOString(),
+        updatedBy: quem,
+      },
+      { merge: true },
+    );
 
     // CRÍTICO: purga o cache ISR de todas as páginas.
     // Sem isso, páginas já cacheadas pela CDN do Firebase Hosting
@@ -84,12 +87,15 @@ export async function POST(req: NextRequest) {
     }
     // O ID tem que ser IDÊNTICO ao calculado em src/proxy.ts (HMAC do IP).
     const queueDocId = await maintenanceDocId(body.ip, process.env.STAFF_SESSION_SECRET);
-    await adminDb.collection('maintenance_queue').doc(queueDocId).set({
-      ip: body.ip,
-      released: true,
-      releasedAt: new Date().toISOString(),
-      releasedBy: quem,
-    }, { merge: true });
+    await adminDb.collection('maintenance_queue').doc(queueDocId).set(
+      {
+        ip: body.ip,
+        released: true,
+        releasedAt: new Date().toISOString(),
+        releasedBy: quem,
+      },
+      { merge: true },
+    );
     return NextResponse.json({ ok: true });
   }
 
@@ -99,11 +105,13 @@ export async function POST(req: NextRequest) {
     // Lotes de até 400 (o limite do Firestore é 500 por batch).
     for (let i = 0; i < queueSnap.docs.length; i += 400) {
       const batch = adminDb.batch();
-      queueSnap.docs.slice(i, i + 400).forEach(d => batch.update(d.ref, {
-        released: true,
-        releasedAt: new Date().toISOString(),
-        releasedBy: quem,
-      }));
+      queueSnap.docs.slice(i, i + 400).forEach(d =>
+        batch.update(d.ref, {
+          released: true,
+          releasedAt: new Date().toISOString(),
+          releasedBy: quem,
+        }),
+      );
       await batch.commit();
     }
     return NextResponse.json({ ok: true });

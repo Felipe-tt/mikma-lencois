@@ -4,7 +4,7 @@
 import { DEFAULT_BUSINESS_HOURS } from './business-hours';
 import { GATEWAY_FEE_DEFAULTS } from './gatewayFees';
 
-export type StoreSettings = {
+export interface StoreSettings {
   storeName: string;
   storeSlogan: string;
   storeCity: string;
@@ -146,13 +146,13 @@ export type StoreSettings = {
   // confirmação manual (forceOverspend) no painel. Usa-se o MAIOR entre o
   // valor fixo (centavos) e o percentual sobre o frete cobrado.
   uberOverspendMarginCents: number; // ex: 500 = R$5,00 fixo
-  uberOverspendMarginPct: number;   // ex: 20 = 20% do frete cobrado
+  uberOverspendMarginPct: number; // ex: 20 = 20% do frete cobrado
   // Exigências na entrega Uber (doc: dropoff_verification e
   // undeliverable_action). Ver uberDropoffRules em lib/uber-direct.ts.
-  uberPinEnabled: boolean;          // código de 4 números que o cliente fala ao entregador
-  uberPinMinCents: number;          // a partir de quanto em itens o código vale
-  uberPictureRequired: boolean;     // foto do pacote entregue
-  uberSignatureRequired: boolean;   // nome e assinatura de quem recebe
+  uberPinEnabled: boolean; // código de 4 números que o cliente fala ao entregador
+  uberPinMinCents: number; // a partir de quanto em itens o código vale
+  uberPictureRequired: boolean; // foto do pacote entregue
+  uberSignatureRequired: boolean; // nome e assinatura de quem recebe
   uberUndeliverableAction: 'return' | 'leave_at_door'; // ninguém em casa
   lowStockThreshold: number;
   // Horário de funcionamento (JSON serializado, ver src/lib/business-hours.ts)
@@ -189,7 +189,7 @@ export type StoreSettings = {
   productTrust1: string;
   productTrust2: string;
   productTrust3: string;
-};
+}
 
 export const STORE_DEFAULTS: StoreSettings = {
   storeName: '',
@@ -225,10 +225,22 @@ export const STORE_DEFAULTS: StoreSettings = {
   aboutWhatsappLabel: 'Falar no WhatsApp',
   aboutTimelineTitle: 'Nossa trajetória',
   aboutTimeline: JSON.stringify([
-    { year: '2018', label: 'Fundação', desc: 'A Mikma nasce em Blumenau com o objetivo de levar qualidade têxtil direto da fábrica para as casas.' },
+    {
+      year: '2018',
+      label: 'Fundação',
+      desc: 'A Mikma nasce em Blumenau com o objetivo de levar qualidade têxtil direto da fábrica para as casas.',
+    },
     { year: '2020', label: 'Entrega local', desc: 'Lançamos entrega em até 1h para toda Blumenau.' },
-    { year: '2022', label: 'Brasil todo', desc: 'Expandimos com frete nacional via PAC, SEDEX e transportadoras com rastreio em tempo real.' },
-    { year: '2024', label: 'Loja online', desc: 'Inauguramos nossa loja virtual. Compra fácil, pagamento via PIX, confirmação automática.' },
+    {
+      year: '2022',
+      label: 'Brasil todo',
+      desc: 'Expandimos com frete nacional via PAC, SEDEX e transportadoras com rastreio em tempo real.',
+    },
+    {
+      year: '2024',
+      label: 'Loja online',
+      desc: 'Inauguramos nossa loja virtual. Compra fácil, pagamento via PIX, confirmação automática.',
+    },
   ]),
   originLat: 0,
   originLng: 0,
@@ -260,9 +272,9 @@ export const STORE_DEFAULTS: StoreSettings = {
   abacateFeeCheckedAt: '',
   abacateFeeNotice: '',
   uberOverspendMarginCents: 500, // R$5,00 fixo
-  uberOverspendMarginPct: 0,     // 0 = só usa a margem fixa por padrão
+  uberOverspendMarginPct: 0, // 0 = só usa a margem fixa por padrão
   uberPinEnabled: false,
-  uberPinMinCents: 30000,        // R$ 300,00
+  uberPinMinCents: 30000, // R$ 300,00
   uberPictureRequired: false,
   uberSignatureRequired: false,
   uberUndeliverableAction: 'return', // padrão da Uber: volta para a loja
@@ -288,21 +300,21 @@ export const STORE_DEFAULTS: StoreSettings = {
   featuredTitle: 'Escolhas da semana',
   // Igual ao cartão que vai dentro da embalagem (lençol = medida do colchão).
   sizeGuideRows: JSON.stringify([
-    { Tamanho: 'Solteiro', 'Lençol': '88×188×40', Fronha: '50×70' },
-    { Tamanho: 'Casal',    'Lençol': '138×188×40', Fronha: '50×70' },
-    { Tamanho: 'Queen',    'Lençol': '158×198×40', Fronha: '50×70' },
-    { Tamanho: 'King',     'Lençol': '193×198×40', Fronha: '50×70' },
-    { Tamanho: 'Par de fronhas', 'Lençol': '', Fronha: '50×70' },
+    { Tamanho: 'Solteiro', Lençol: '88×188×40', Fronha: '50×70' },
+    { Tamanho: 'Casal', Lençol: '138×188×40', Fronha: '50×70' },
+    { Tamanho: 'Queen', Lençol: '158×198×40', Fronha: '50×70' },
+    { Tamanho: 'King', Lençol: '193×198×40', Fronha: '50×70' },
+    { Tamanho: 'Par de fronhas', Lençol: '', Fronha: '50×70' },
   ]),
   sizeGuideColumns: JSON.stringify(['Tamanho', 'Lençol', 'Fronha']),
   sizeGuideNote: 'Medidas podem variar ±2 cm após lavagem. Recomendamos lavar antes do primeiro uso.',
   bedSizeColumns: JSON.stringify(['Tamanho', 'Cama', 'Comprimento', 'Largura']),
   bedSizeRows: JSON.stringify([
-    { Tamanho: 'Solteiro',     Cama: '0,88m', Comprimento: '2,20m', Largura: '1,40m' },
+    { Tamanho: 'Solteiro', Cama: '0,88m', Comprimento: '2,20m', Largura: '1,40m' },
     { Tamanho: 'Solteiro Plus', Cama: '1,00m', Comprimento: '2,20m', Largura: '1,50m' },
-    { Tamanho: 'Casal',        Cama: '1,38m', Comprimento: '2,28m', Largura: '1,80m' },
-    { Tamanho: 'Queen',        Cama: '1,58m', Comprimento: '2,28m', Largura: '2,10m' },
-    { Tamanho: 'King',         Cama: '1,93m', Comprimento: '2,28m', Largura: '2,40m' },
+    { Tamanho: 'Casal', Cama: '1,38m', Comprimento: '2,28m', Largura: '1,80m' },
+    { Tamanho: 'Queen', Cama: '1,58m', Comprimento: '2,28m', Largura: '2,10m' },
+    { Tamanho: 'King', Cama: '1,93m', Comprimento: '2,28m', Largura: '2,40m' },
   ]),
   productTrust1: 'Entrega local em Blumenau em até 1h',
   productTrust2: 'Frete para todo o Brasil com rastreio',

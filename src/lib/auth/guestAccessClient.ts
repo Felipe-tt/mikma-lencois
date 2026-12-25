@@ -19,7 +19,10 @@ export async function openGuestAccess(token: string): Promise<void> {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Não deu para abrir o pedido. Tente de novo.');
-  const [{ signInWithCustomToken }, { auth }] = await Promise.all([import('firebase/auth'), import('@/lib/firebase/client')]);
+  const [{ signInWithCustomToken }, { auth }] = await Promise.all([
+    import('firebase/auth'),
+    import('@/lib/firebase/client'),
+  ]);
   await signInWithCustomToken(auth, data.token);
 }
 

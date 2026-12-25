@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
+
 import type { PackageLine, PackagePiece } from '@/lib/packageContents';
 import { foldText } from '@/lib/text';
 
@@ -34,26 +35,49 @@ export function SizeMeasures({ line, note }: { line: PackageLine; note?: string 
           {sheet ? <BedDrawing sheet={sheet} pillow={pillow} /> : pillow ? <PillowDrawing pillow={pillow} /> : null}
         </div>
         {/* key: ao trocar de tamanho, os números entram de novo (fade curto). */}
-        <dl key={line.size} className="animate-measure-in w-full min-w-0 flex-1 divide-y divide-mist" aria-live="polite">
-          {line.pieces.map((p, i) => <Spec key={i} piece={p} />)}
+        <dl
+          key={line.size}
+          className="animate-measure-in w-full min-w-0 flex-1 divide-y divide-mist"
+          aria-live="polite"
+        >
+          {line.pieces.map((p, i) => (
+            <Spec key={i} piece={p} />
+          ))}
         </dl>
       </div>
-      {(note || sheet) && <div className="border-mist flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t px-4 py-2.5 @md:px-5">
-        {note && <p className="min-w-0 flex-1 basis-[220px] text-[11px] leading-snug text-faint">{note}</p>}
-        {sheet && <Link href="/guia-de-tamanhos" className="group relative inline-flex shrink-0 items-center gap-1 py-1 text-[11.5px] font-medium text-clay before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] hover:text-clay-d">
-          Qual é o meu tamanho?
-          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="transition-transform duration-150 group-hover:translate-x-0.5"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-        </Link>}
-      </div>}
+      {(note || sheet) && (
+        <div className="border-mist flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t px-4 py-2.5 @md:px-5">
+          {note && <p className="min-w-0 flex-1 basis-[220px] text-[11px] leading-snug text-faint">{note}</p>}
+          {sheet && (
+            <Link
+              href="/guia-de-tamanhos"
+              className="group relative inline-flex shrink-0 items-center gap-1 py-1 text-[11.5px] font-medium text-clay before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] hover:text-clay-d"
+            >
+              Qual é o meu tamanho?
+              <svg
+                aria-hidden="true"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                className="transition-transform duration-150 group-hover:translate-x-0.5"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 function Spec({ piece }: { piece: PackagePiece }) {
   const { dims } = piece;
-  const name = piece.kind === 'lencol'
-    ? '1 lençol'
-    : `${piece.qty ? `${piece.qty} ` : ''}${piece.label}`;
+  const name = piece.kind === 'lencol' ? '1 lençol' : `${piece.qty ? `${piece.qty} ` : ''}${piece.label}`;
   return (
     <div className="py-2.5 first:pt-0 last:pb-0">
       <dt className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.09em] text-faint uppercase">
@@ -61,11 +85,14 @@ function Spec({ piece }: { piece: PackagePiece }) {
         {name}
       </dt>
       <dd className="mt-1">
-        <span className="tabular-nums text-[18px] leading-none font-semibold whitespace-nowrap text-ink">{pair(dims.l, dims.c)}</span>
+        <span className="tabular-nums text-[18px] leading-none font-semibold whitespace-nowrap text-ink">
+          {pair(dims.l, dims.c)}
+        </span>
         <span className="text-[12px] text-mid"> cm</span>
         {piece.kind === 'lencol' && dims.a ? (
           <span className="mt-1 block text-[12px] leading-snug text-mid">
-            com elástico, para colchão de até <span className="font-semibold whitespace-nowrap text-ink">{fmt(dims.a)} cm</span> de altura
+            com elástico, para colchão de até{' '}
+            <span className="font-semibold whitespace-nowrap text-ink">{fmt(dims.a)} cm</span> de altura
           </span>
         ) : null}
       </dd>
@@ -75,9 +102,17 @@ function Spec({ piece }: { piece: PackagePiece }) {
 
 /** A mesma marca da peça no desenho, para ligar a ficha à figura. */
 function Swatch({ kind }: { kind: PackagePiece['kind'] }) {
-  return kind === 'fronha'
-    ? <span aria-hidden="true" className="border bg-white h-[8px] w-[11px] shrink-0 rounded-[3px] border-ink/25 dark:bg-warm-d" />
-    : <span aria-hidden="true" className="bg-paper h-[11px] w-[11px] shrink-0 rounded-[3px] border-[1.5px] border-clay/60 dark:bg-warm-d" />;
+  return kind === 'fronha' ? (
+    <span
+      aria-hidden="true"
+      className="border bg-white h-[8px] w-[11px] shrink-0 rounded-[3px] border-ink/25 dark:bg-warm-d"
+    />
+  ) : (
+    <span
+      aria-hidden="true"
+      className="bg-paper h-[11px] w-[11px] shrink-0 rounded-[3px] border-[1.5px] border-clay/60 dark:bg-warm-d"
+    />
+  );
 }
 
 // Tudo é medido em cm e multiplicado por --k (px por cm, ver SizeMeasures):
@@ -102,19 +137,31 @@ function BedDrawing({ sheet, pillow }: { sheet: PackagePiece; pillow?: PackagePi
 
   return (
     // Espaço fixo do maior tamanho (King): a página não pula quando o desenho cresce.
-    <div className="relative flex items-end justify-center" style={{ width: `calc(${cm(193)} + ${DIM_RIGHT}px)`, height: `calc(${cm(198)} + ${DIM_BOTTOM}px)` }}>
-      <div className={`relative ${grow}`} style={{ width: cm(l), height: cm(c), marginBottom: DIM_BOTTOM, marginRight: DIM_RIGHT }}>
+    <div
+      className="relative flex items-end justify-center"
+      style={{ width: `calc(${cm(193)} + ${DIM_RIGHT}px)`, height: `calc(${cm(198)} + ${DIM_BOTTOM}px)` }}
+    >
+      <div
+        className={`relative ${grow}`}
+        style={{ width: cm(l), height: cm(c), marginBottom: DIM_BOTTOM, marginRight: DIM_RIGHT }}
+      >
         {/* Laterais do colchão, cobertas pelo lençol (é aqui que entram os 40 cm) */}
         <div className="absolute inset-0 rounded-[10px] border-[1.5px] border-clay/55 bg-warm-d/70 shadow-[0_8px_16px_-10px_rgb(0_0_0/0.35)] dark:bg-warm" />
         {/* Topo do colchão: tecido claro, com uma trama bem leve */}
         <div className="absolute inset-[4px] rounded-[7px] bg-[repeating-linear-gradient(135deg,transparent_0_5px,rgb(var(--c-ink)/0.018)_5px_6px),radial-gradient(120%_90%_at_50%_40%,rgb(var(--c-paper))_55%,rgb(var(--c-warm)))] shadow-[inset_0_0_0_1px_rgb(var(--c-clay)/0.12)] dark:bg-[repeating-linear-gradient(135deg,transparent_0_5px,rgb(255_255_255/0.012)_5px_6px),radial-gradient(120%_90%_at_50%_40%,rgb(var(--c-warm-d))_45%,rgb(var(--c-warm)))]" />
         {/* Cantos com elástico */}
-        {CORNERS.map(k => <span key={k} className={`absolute h-3 w-3 border-dashed border-clay/65 ${k}`} />)}
+        {CORNERS.map(k => (
+          <span key={k} className={`absolute h-3 w-3 border-dashed border-clay/65 ${k}`} />
+        ))}
         {/* Fronhas na cabeceira */}
         {pillows > 0 && (
           <div className="absolute inset-x-0 top-[8px] flex justify-center" style={{ gap }}>
             {Array.from({ length: pillows }, (_, i) => (
-              <span key={i} className={`${PILLOW} relative rounded-[7px] transition-[width,height] duration-500 motion-reduce:transition-none`} style={{ width: pillowW, height: cm(pShort) }} />
+              <span
+                key={i}
+                className={`${PILLOW} relative rounded-[7px] transition-[width,height] duration-500 motion-reduce:transition-none`}
+                style={{ width: pillowW, height: cm(pShort) }}
+              />
             ))}
           </div>
         )}
@@ -133,7 +180,8 @@ const CORNERS = [
 ] as const;
 
 // Fronha: tecido claro, com volume (mais claro no meio) e a costura interna.
-const PILLOW = 'border border-ink/15 bg-[radial-gradient(80%_70%_at_50%_45%,#fff,rgb(var(--c-warm)))] shadow-[0_1.5px_3px_rgb(0_0_0/0.14)] after:absolute after:inset-[3px] after:rounded-[inherit] after:border after:border-dashed after:border-ink/[0.07] dark:bg-[radial-gradient(80%_70%_at_50%_45%,rgb(var(--c-warm-d)),rgb(var(--c-warm)))]';
+const PILLOW =
+  'border border-ink/15 bg-[radial-gradient(80%_70%_at_50%_45%,#fff,rgb(var(--c-warm)))] shadow-[0_1.5px_3px_rgb(0_0_0/0.14)] after:absolute after:inset-[3px] after:rounded-[inherit] after:border after:border-dashed after:border-ink/[0.07] dark:bg-[radial-gradient(80%_70%_at_50%_45%,rgb(var(--c-warm-d)),rgb(var(--c-warm)))]';
 
 /** Uma fronha em destaque (fronha avulsa), com as duas medidas e a quantidade. */
 function PillowDrawing({ pillow }: { pillow: PackagePiece }) {
@@ -148,9 +196,17 @@ function PillowDrawing({ pillow }: { pillow: PackagePiece }) {
     <div className="relative flex items-end justify-center pt-2">
       <div className="relative" style={box}>
         {/* A segunda fronha, atrás */}
-        {many && <span className={`${PILLOW} absolute -top-[8px] -right-[6px] bottom-[8px] left-[6px] rounded-[11px] opacity-70`} />}
+        {many && (
+          <span
+            className={`${PILLOW} absolute -top-[8px] -right-[6px] bottom-[8px] left-[6px] rounded-[11px] opacity-70`}
+          />
+        )}
         <span className={`${PILLOW} absolute inset-0 rounded-[11px]`} />
-        {many && <span className="absolute top-2 left-2 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-paper">×{pillow.qty}</span>}
+        {many && (
+          <span className="absolute top-2 left-2 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-paper">
+            ×{pillow.qty}
+          </span>
+        )}
         <Dimension orientation="h" label={`${fmt(long)} cm`} />
         <Dimension orientation="v" label={`${fmt(short)} cm`} />
       </div>
@@ -165,15 +221,21 @@ function Dimension({ orientation, label }: { orientation: 'h' | 'v'; label: stri
   if (orientation === 'h') {
     return (
       <div className="absolute inset-x-0 top-full mt-[7px] flex flex-col items-center gap-[5px]">
-        <span className={`relative block h-px w-full ${line} before:-top-[3px] before:left-0 before:h-[7px] before:w-px after:-top-[3px] after:right-0 after:h-[7px] after:w-px`} />
+        <span
+          className={`relative block h-px w-full ${line} before:-top-[3px] before:left-0 before:h-[7px] before:w-px after:-top-[3px] after:right-0 after:h-[7px] after:w-px`}
+        />
         <span className={text}>{label}</span>
       </div>
     );
   }
   return (
     <div className="absolute inset-y-0 left-full ml-[7px] flex items-center gap-[5px]">
-      <span className={`relative block h-full w-px ${line} before:top-0 before:-left-[3px] before:h-px before:w-[7px] after:bottom-0 after:-left-[3px] after:h-px after:w-[7px]`} />
-      <span className={text} style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{label}</span>
+      <span
+        className={`relative block h-full w-px ${line} before:top-0 before:-left-[3px] before:h-px before:w-[7px] after:bottom-0 after:-left-[3px] after:h-px after:w-[7px]`}
+      />
+      <span className={text} style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
+        {label}
+      </span>
     </div>
   );
 }

@@ -1,10 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
 
 const receivingGet = vi.fn();
 const notifySeller = vi.fn(async (..._a: unknown[]) => {});
 
-vi.mock('svix', () => ({ Webhook: class { verify() { return undefined; } } }));
+vi.mock('svix', () => ({
+  Webhook: class {
+    verify() {
+      return undefined;
+    }
+  },
+}));
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/email', () => ({ getResend: () => ({ emails: { receiving: { get: receivingGet } } }) }));
@@ -12,8 +21,6 @@ vi.mock('@/lib/email/inboundAttachments', () => ({ saveInboundAttachments: async
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60 }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller }));
 
-import { paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { POST } = await import('./route');
 
 const CONV = 'conversations/ana@example.com';
@@ -88,10 +95,17 @@ describe('POST /api/email/inbound', () => {
 
   it('From forjado (DMARC fail): marca a mensagem e não troca o nome do cliente', async () => {
     seed(CONV, { customerEmail: 'ana@example.com', customerName: 'Ana' });
-    receivingGet.mockResolvedValue({ data: {
-      text: 'Troque o Pix do reembolso', html: '', subject: 'Oi',
-      headers: { 'Authentication-Results': 'mx; spf=fail smtp.mailfrom=example.com; dmarc=fail header.from=example.com' },
-    }, error: null });
+    receivingGet.mockResolvedValue({
+      data: {
+        text: 'Troque o Pix do reembolso',
+        html: '',
+        subject: 'Oi',
+        headers: {
+          'Authentication-Results': 'mx; spf=fail smtp.mailfrom=example.com; dmarc=fail header.from=example.com',
+        },
+      },
+      error: null,
+    });
     await POST(request('em_4', 'Golpista <ana@example.com>'));
     expect(read(`${CONV}/messages/em_4`)).toMatchObject({ senderAuth: 'fail' });
     expect(read(CONV)?.customerName).toBe('Ana');
@@ -99,10 +113,15 @@ describe('POST /api/email/inbound', () => {
 
   it('remetente autenticado: marca pass e atualiza o nome', async () => {
     seed(CONV, { customerEmail: 'ana@example.com', customerName: 'Ana' });
-    receivingGet.mockResolvedValue({ data: {
-      text: 'Oi', html: '', subject: 'Oi',
-      headers: { 'Authentication-Results': 'mx; dkim=pass header.d=example.com; dmarc=pass header.from=example.com' },
-    }, error: null });
+    receivingGet.mockResolvedValue({
+      data: {
+        text: 'Oi',
+        html: '',
+        subject: 'Oi',
+        headers: { 'Authentication-Results': 'mx; dkim=pass header.d=example.com; dmarc=pass header.from=example.com' },
+      },
+      error: null,
+    });
     await POST(request('em_5', 'Ana Souza <ana@example.com>'));
     expect(read(`${CONV}/messages/em_5`)).toMatchObject({ senderAuth: 'pass' });
     expect(read(CONV)?.customerName).toBe('Ana Souza');

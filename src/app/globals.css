@@ -14,25 +14,25 @@
    O dark mode troca só os valores abaixo, nenhum componente precisa de
    classes `dark:` para cores básicas de fundo/texto/borda. */
 :root {
-  --c-ink:      30 18 8;      /* #1E1208, texto principal */
-  --c-paper:    250 248 245;  /* #FAF8F5, fundo da página */
-  --c-warm:     240 234 225;  /* #F0EAE1, superfície elevada (cards, header) */
-  --c-warm-d:   229 221 210;  /* #E5DDD2, superfície elevada, variante */
-  --c-linen:    216 207 191;  /* #D8CFBF */
-  --c-clay:     163 84 40;    /* #A35428, cor de destaque (accent). Era #B8622F,
+  --c-ink: 30 18 8; /* #1E1208, texto principal */
+  --c-paper: 250 248 245; /* #FAF8F5, fundo da página */
+  --c-warm: 240 234 225; /* #F0EAE1, superfície elevada (cards, header) */
+  --c-warm-d: 229 221 210; /* #E5DDD2, superfície elevada, variante */
+  --c-linen: 216 207 191; /* #D8CFBF */
+  --c-clay: 163 84 40; /* #A35428, cor de destaque (accent). Era #B8622F,
                                   4.1:1 sobre o papel (reprovava AA em texto);
                                   agora 5.1:1 no papel e 4.6:1 no warm. */
-  --c-clay-d:   150 80 30;    /* #96501E, accent, hover/escuro */
-  --c-clay-l:   204 122 71;   /* #CC7A47, accent, claro */
-  --c-mist:     230 223 213;  /* #E6DFD5, bordas/divisórias */
-  --c-mist-d:   213 202 192;  /* #D5CAC0, bordas, variante */
-  --c-mid:      112 90 72;    /* #705A48, texto secundário */
-  --c-faint:    120 96 78;    /* #78604E, texto terciário/placeholder — escurecido
+  --c-clay-d: 150 80 30; /* #96501E, accent, hover/escuro */
+  --c-clay-l: 204 122 71; /* #CC7A47, accent, claro */
+  --c-mist: 230 223 213; /* #E6DFD5, bordas/divisórias */
+  --c-mist-d: 213 202 192; /* #D5CAC0, bordas, variante */
+  --c-mid: 112 90 72; /* #705A48, texto secundário */
+  --c-faint: 120 96 78; /* #78604E, texto terciário/placeholder — escurecido
                                   de #B09C8C (contraste ~2.48:1, reprovava AA) pra
                                   este valor (~5.5:1, passa AA). Fica bem perto do
                                   --c-mid visualmente — consequência esperada de
                                   corrigir o contraste de verdade; revisar visual. */
-  --c-faint-l:  204 189 176;  /* #CCBDB0 */
+  --c-faint-l: 204 189 176; /* #CCBDB0 */
 }
 
 /* ── Movimento: durações e curvas ─────────────────────────────────────
@@ -42,14 +42,14 @@
    pouco mais rápido, acelerando (sai do caminho). Só transform e opacity
    se movem; cor e sombra só trocam de valor. */
 :root {
-  --motion-press: 90ms;   /* afundar o botão no toque */
-  --motion-micro: 150ms;  /* hover, cor, foco, ícone girando */
-  --motion-enter: 260ms;  /* modal, gaveta, menu entrando */
-  --motion-toast: 240ms;  /* aviso (toast) e recado curto entrando */
-  --motion-exit: 180ms;   /* saída: mais curta que a entrada */
-  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);  /* chega desacelerando */
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);      /* sai acelerando */
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);  /* troca de estado no lugar */
+  --motion-press: 90ms; /* afundar o botão no toque */
+  --motion-micro: 150ms; /* hover, cor, foco, ícone girando */
+  --motion-enter: 260ms; /* modal, gaveta, menu entrando */
+  --motion-toast: 240ms; /* aviso (toast) e recado curto entrando */
+  --motion-exit: 180ms; /* saída: mais curta que a entrada */
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1); /* chega desacelerando */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1); /* sai acelerando */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* troca de estado no lugar */
 }
 
 /* Campos de formulário com menos de 16px fazem o Safari/iOS dar zoom
@@ -59,49 +59,57 @@
    zoom da página. Força 16px só no mobile, sem mudar a tipografia em
    telas maiores (onde esse problema não existe). */
 @media (max-width: 640px) {
-  input, select, textarea {
+  input,
+  select,
+  textarea {
     font-size: 16px !important;
   }
 }
 
 html.dark {
   color-scheme: dark;
-  --c-ink:      241 233 224;  /* texto principal (claro sobre fundo escuro) */
-  --c-paper:    19 15 11;     /* fundo da página, marrom quase preto */
-  --c-warm:     32 25 18;     /* superfície elevada (cards, header) */
-  --c-warm-d:   42 33 24;     /* superfície elevada, variante (hover) */
-  --c-linen:    54 43 31;     /* superfícies mais destacadas */
-  --c-clay:     217 138 91;   /* accent, mais claro para contraste no escuro */
-  --c-clay-d:   190 112 68;   /* accent, hover */
-  --c-clay-l:   232 165 122;  /* accent, claro/hover sutil */
-  --c-mist:     56 45 33;     /* bordas/divisórias sobre fundo escuro */
-  --c-mist-d:   70 57 42;     /* bordas, variante (mais visível) */
-  --c-mid:      184 166 148;  /* texto secundário */
-  --c-faint:    158 138 120;  /* texto terciário/placeholder. Era 138 118 100
+  --c-ink: 241 233 224; /* texto principal (claro sobre fundo escuro) */
+  --c-paper: 19 15 11; /* fundo da página, marrom quase preto */
+  --c-warm: 32 25 18; /* superfície elevada (cards, header) */
+  --c-warm-d: 42 33 24; /* superfície elevada, variante (hover) */
+  --c-linen: 54 43 31; /* superfícies mais destacadas */
+  --c-clay: 217 138 91; /* accent, mais claro para contraste no escuro */
+  --c-clay-d: 190 112 68; /* accent, hover */
+  --c-clay-l: 232 165 122; /* accent, claro/hover sutil */
+  --c-mist: 56 45 33; /* bordas/divisórias sobre fundo escuro */
+  --c-mist-d: 70 57 42; /* bordas, variante (mais visível) */
+  --c-mid: 184 166 148; /* texto secundário */
+  --c-faint: 158 138 120; /* texto terciário/placeholder. Era 138 118 100
                                   (4.0:1 no warm); agora ≥4.8:1 em todas as
                                   superfícies escuras. */
-  --c-faint-l:  164 145 126;
+  --c-faint-l: 164 145 126;
 }
 
 @layer base {
   /* O "x" nativo do input de busca vinha azul no Chrome/Safari, fora da
      paleta. Mantém a função de limpar, só redesenha na cor do tema. */
-  input[type="search"]::-webkit-search-cancel-button {
+  input[type='search']::-webkit-search-cancel-button {
     -webkit-appearance: none;
     appearance: none;
     width: 12px;
     height: 12px;
     cursor: pointer;
     background-color: rgb(var(--c-faint));
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")
+      center / contain no-repeat;
     transition: background-color 150ms;
   }
-  input[type="search"]::-webkit-search-cancel-button:hover {
+  input[type='search']::-webkit-search-cancel-button:hover {
     background-color: rgb(var(--c-ink));
   }
 
-  *, *::before, *::after { box-sizing: border-box; }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
@@ -117,12 +125,27 @@ html.dark {
     font-size: 16px;
   }
   /* Headings always normal weight with DM Serif */
-  h1, h2, h3, h4 { @apply font-display leading-tight font-normal; }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display leading-tight font-normal;
+  }
   /* Strong elements use 500 weight */
-  strong, b { font-weight: 500; }
-  a { @apply no-underline; }
-  button { @apply cursor-pointer; }
-  img, video { @apply block max-w-full; }
+  strong,
+  b {
+    font-weight: 500;
+  }
+  a {
+    @apply no-underline;
+  }
+  button {
+    @apply cursor-pointer;
+  }
+  img,
+  video {
+    @apply block max-w-full;
+  }
   /* Usa a variável do accent, não um hex fixo: no tema escuro o clay é
      mais claro (#D98A5B), e o valor fixo do tema claro (#B8622F) some
      contra o fundo escuro, deixando quem navega por teclado sem saber
@@ -142,19 +165,27 @@ html.dark {
      olho acha onde o foco foi parar sem o anel "estalar". Fica fora de
      quem já tem animação própria (classe animate-*), que não é trocada. */
   @media (prefers-reduced-motion: no-preference) {
-    *:focus-visible:not([class*="animate"]) { animation: focus-settle 140ms var(--ease-enter); }
+    *:focus-visible:not([class*='animate']) {
+      animation: focus-settle 140ms var(--ease-enter);
+    }
   }
   /* Links de texto (sem fundo nem cantos próprios): contorno com cantos
      suaves e um pouco mais de folga, como o resto da loja. */
-  a:not([class*="rounded"]):not([class^="bg-"]):not([class*=" bg-"]):focus-visible {
+  a:not([class*='rounded']):not([class^='bg-']):not([class*=' bg-']):focus-visible {
     border-radius: 6px;
     outline-offset: 4px;
   }
   /* O highlight cinza que o Chrome/Android pinta ao tocar em qualquer
      elemento clicável briga com os estados de :active próprios do
      painel, que é usado no celular o dia todo. */
-  button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
-  ::selection { background: rgb(var(--c-clay) / 0.22); }
+  button,
+  a,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::selection {
+    background: rgb(var(--c-clay) / 0.22);
+  }
 }
 
 /* Respeita quem pediu menos movimento no sistema. Antes zerava a duração
@@ -167,41 +198,57 @@ html.dark {
    Entradas (aviso, menu, seção) viram um fade curto, sem deslocamento:
    sem nada, o aviso "estalava" na tela e passava despercebido. */
 @property --animation-reduced {
-  syntax: "*";
+  syntax: '*';
   inherits: false;
   initial-value: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation: var(--animation-reduced) !important;
     scroll-behavior: auto !important;
   }
   /* .spinner/.spinner-dark/.spinner-sm aplicam o giro por @apply, sem a
      classe animate-spin no elemento: paravam num quadro só e o botão
      "Salvando…" parecia travado. */
-  .animate-spin, .spinner, .spinner-dark, .spinner-sm { --animation-reduced: spin 2.5s linear infinite; }
-  .animate-fade-in, .animate-fade-up, .animate-toast-in, .animate-drawer-item, .animate-measure-in,
-  .overlay-enter, .overlay-menu {
+  .animate-spin,
+  .spinner,
+  .spinner-dark,
+  .spinner-sm {
+    --animation-reduced: spin 2.5s linear infinite;
+  }
+  .animate-fade-in,
+  .animate-fade-up,
+  .animate-toast-in,
+  .animate-drawer-item,
+  .animate-measure-in,
+  .overlay-enter,
+  .overlay-menu {
     --animation-reduced: motion-fade 150ms ease-out both;
   }
   /* Cards/botões que "sobem" no hover: mantém a mudança de cor, sem mover. */
-  [class*="hover:-translate-"]:hover,
-  [class*="hover:translate-"]:hover,
-  [class*="hover:scale-"]:hover,
-  [class*="active:scale-"]:active {
+  [class*='hover:-translate-']:hover,
+  [class*='hover:translate-']:hover,
+  [class*='hover:scale-']:hover,
+  [class*='active:scale-']:active {
     translate: none !important;
     scale: none !important;
   }
 }
 
-@keyframes motion-fade { from { opacity: 0; } }
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
 
 /* Botão ocupado (spinner dentro, ou aria-busy): o disabled:opacity-40 de
    cada botão deixava "Adicionando…" e o spinner apagados, com cara de
    botão quebrado em vez de ocupado. Continua sem aceitar outro clique
    (disabled), só não some. Fora de @layer para vencer os utilitários. */
 button:disabled:has(.spinner, .spinner-dark, .spinner-sm, .animate-spin),
-button[aria-busy="true"] {
+button[aria-busy='true'] {
   opacity: 1;
   cursor: progress;
 }
@@ -213,7 +260,9 @@ button[aria-busy="true"] {
    A classe era usada em vários lugares, mas nunca tinha sido definida. */
 @utility scrollbar-none {
   scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @utility btn {
@@ -234,12 +283,17 @@ button[aria-busy="true"] {
 }
 
 @layer base {
-  :root { --shop-max: 80rem; }
-  @media (min-width: 1536px) { :root { --shop-max: 90rem; } }
+  :root {
+    --shop-max: 80rem;
+  }
+  @media (min-width: 1536px) {
+    :root {
+      --shop-max: 90rem;
+    }
+  }
 }
 
 @layer components {
-
   /* ─── Buttons ────────────────────────────────────────────────── */
   /* Afundar no toque: 0,98 quase não se via no dedo; 0,97 nos botões
      comuns (os largos ficam em 0,98, que já anda mais pixels), em 90 ms. */
@@ -325,29 +379,53 @@ button[aria-busy="true"] {
   }
 
   /* ─── Badges ──────────────────────────────────────────────────── */
-  .badge-pending   { @apply badge bg-amber-50   text-amber-700  border border-amber-200/80  dark:bg-amber-500/10   dark:text-amber-300  dark:border-amber-500/30; }
-  .badge-paid      { @apply badge bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30; }
-  .badge-preparing { @apply badge bg-blue-50    text-blue-700   border border-blue-200/80   dark:bg-blue-500/10    dark:text-blue-300   dark:border-blue-500/30; }
-  .badge-shipped   { @apply badge bg-violet-50  text-violet-700 border border-violet-200/80  dark:bg-violet-500/10  dark:text-violet-300 dark:border-violet-500/30; }
-  .badge-delivered { @apply badge bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30; }
-  .badge-cancelled { @apply badge text-faint; }
+  .badge-pending {
+    @apply badge bg-amber-50   text-amber-700  border border-amber-200/80  dark:bg-amber-500/10   dark:text-amber-300  dark:border-amber-500/30;
+  }
+  .badge-paid {
+    @apply badge bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30;
+  }
+  .badge-preparing {
+    @apply badge bg-blue-50    text-blue-700   border border-blue-200/80   dark:bg-blue-500/10    dark:text-blue-300   dark:border-blue-500/30;
+  }
+  .badge-shipped {
+    @apply badge bg-violet-50  text-violet-700 border border-violet-200/80  dark:bg-violet-500/10  dark:text-violet-300 dark:border-violet-500/30;
+  }
+  .badge-delivered {
+    @apply badge bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30;
+  }
+  .badge-cancelled {
+    @apply badge text-faint;
+  }
 
   /* ─── Layout ──────────────────────────────────────────────────── */
   /* Largura da coluna da loja numa variável só (o hero da home usa ela
      pra alinhar a foto). Em telas grandes a coluna cresce um pouco. */
-  .container-shop  { @apply mx-auto max-w-[var(--shop-max)] px-5 sm:px-8 lg:px-12; }
+  .container-shop {
+    @apply mx-auto max-w-[var(--shop-max)] px-5 sm:px-8 lg:px-12;
+  }
 
-  .divider         { @apply border-0 border-t border-mist; }
+  .divider {
+    @apply border-0 border-t border-mist;
+  }
 
   /* Espaçamento vertical padrão de seção */
-  .section-md  { @apply py-16 sm:py-24; }
+  .section-md {
+    @apply py-16 sm:py-24;
+  }
 
   /* ─── Spinners ────────────────────────────────────────────────── */
   /* Segue a cor do texto de onde está: em botão claro (texto escuro) o
      spinner fixo em paper sumia no fundo. .spinner-dark continua em clay. */
-  .spinner      { @apply inline-block w-4 h-4 rounded-full border-2 border-current/30 border-t-current animate-spin; }
-  .spinner-dark { @apply inline-block w-4 h-4 rounded-full border-2 border-mist border-t-clay animate-spin; }
-  .spinner-sm   { @apply inline-block w-3.5 h-3.5 rounded-full border-[1.5px] border-current/30 border-t-current animate-spin; }
+  .spinner {
+    @apply inline-block w-4 h-4 rounded-full border-2 border-current/30 border-t-current animate-spin;
+  }
+  .spinner-dark {
+    @apply inline-block w-4 h-4 rounded-full border-2 border-mist border-t-clay animate-spin;
+  }
+  .spinner-sm {
+    @apply inline-block w-3.5 h-3.5 rounded-full border-[1.5px] border-current/30 border-t-current animate-spin;
+  }
 
   /* ─── Skeleton ────────────────────────────────────────────────── */
   /* Brilho claro que atravessa o bloco (antes era uma faixa escura, que
@@ -367,14 +445,23 @@ button[aria-busy="true"] {
     background: linear-gradient(100deg, transparent 25%, var(--skeleton-shine) 50%, transparent 75%);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .skeleton::after { animation: skeleton-sweep 1.6s var(--ease-standard) infinite; }
+    .skeleton::after {
+      animation: skeleton-sweep 1.6s var(--ease-standard) infinite;
+    }
   }
   /* No escuro o bg-warm já é escuro: o brilho é bem mais fraco. */
-  html.dark .skeleton { --skeleton-shine: rgb(255 255 255 / 0.06); }
+  html.dark .skeleton {
+    --skeleton-shine: rgb(255 255 255 / 0.06);
+  }
   /* Alto contraste do Windows apaga fundos: o bloco sumia por inteiro. */
   @media (forced-colors: active) {
-    .skeleton { forced-color-adjust: none; background-color: GrayText; }
-    .skeleton::after { display: none; }
+    .skeleton {
+      forced-color-adjust: none;
+      background-color: GrayText;
+    }
+    .skeleton::after {
+      display: none;
+    }
   }
 }
 
@@ -399,21 +486,31 @@ button[aria-busy="true"] {
 }
 
 @keyframes pulseSubtle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 
 /* @keyframes fora de @layer, dentro de @layer o Tailwind pode descartar
    ou processar incorretamente as keyframes durante o build de produção,
    mesmo funcionando normalmente em dev (causa do skeleton sem shimmer). */
 @keyframes skeleton-sweep {
-  to { transform: translateX(100%); }
+  to {
+    transform: translateX(100%);
+  }
 }
 
 /* Lista que abre de um botão (Select, menus): nasce do botão, curta. Some
    na hora ao fechar (quem fechou já escolheu e quer ver o resultado). */
 @keyframes overlay-menu {
-  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
 }
 .overlay-menu {
   transform-origin: top center;
@@ -428,18 +525,17 @@ button[aria-busy="true"] {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C8B8A8;
+  background: #c8b8a8;
   border-radius: 99px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9C8878;
+  background: #9c8878;
 }
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #C8B8A8 transparent;
+  scrollbar-color: #c8b8a8 transparent;
 }
-
 
 /* ── Dark mode ───────────────────────────────────────────────────── */
 /* A troca de paleta acontece via CSS variables (ver :root / html.dark
@@ -452,25 +548,31 @@ button[aria-busy="true"] {
    do tema escolhido pelo usuário, ex: página de manutenção do sistema. */
 .theme-locked {
   color-scheme: light;
-  --c-ink:      30 18 8;
-  --c-paper:    250 248 245;
-  --c-warm:     240 234 225;
-  --c-warm-d:   229 221 210;
-  --c-linen:    216 207 191;
-  --c-clay:     184 98 47;
-  --c-clay-d:   150 80 30;
-  --c-clay-l:   204 122 71;
-  --c-mist:     230 223 213;
-  --c-mist-d:   213 202 192;
-  --c-mid:      112 90 72;
-  --c-faint:    120 96 78;
-  --c-faint-l:  204 189 176;
+  --c-ink: 30 18 8;
+  --c-paper: 250 248 245;
+  --c-warm: 240 234 225;
+  --c-warm-d: 229 221 210;
+  --c-linen: 216 207 191;
+  --c-clay: 184 98 47;
+  --c-clay-d: 150 80 30;
+  --c-clay-l: 204 122 71;
+  --c-mist: 230 223 213;
+  --c-mist-d: 213 202 192;
+  --c-mid: 112 90 72;
+  --c-faint: 120 96 78;
+  --c-faint-l: 204 189 176;
 }
 
 /* Scrollbar dark */
-html.dark ::-webkit-scrollbar-thumb { background: #3C3028; }
-html.dark ::-webkit-scrollbar-thumb:hover { background: #5A4838; }
-html.dark * { scrollbar-color: #3C3028 transparent; }
+html.dark ::-webkit-scrollbar-thumb {
+  background: #3c3028;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #5a4838;
+}
+html.dark * {
+  scrollbar-color: #3c3028 transparent;
+}
 
 /* ── Painel (admin) — rework visual ──────────────────────────────────
    Tudo aqui vive dentro de `.painel-scope` (aplicado no wrapper raiz do
@@ -487,54 +589,57 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
    vive em @layer utilities), e a barra de navegação mobile continuava
    aparecendo até no desktop. */
 @layer components {
-
-.painel-scope {
-  --panel-radius-sm: 0.625rem;
-  --panel-radius: 0.875rem;
-  /* Altura aproximada da barra de navegação inferior mobile (ver
+  .painel-scope {
+    --panel-radius-sm: 0.625rem;
+    --panel-radius: 0.875rem;
+    /* Altura aproximada da barra de navegação inferior mobile (ver
      .panel-tabbar mais abaixo), usada por qualquer elemento fixo que
      precise ficar ACIMA dela em vez de por baixo/por cima. */
-  --panel-tabbar-h: 4rem;
-}
+    --panel-tabbar-h: 4rem;
+  }
 
-/* Qualquer elemento fixo no rodapé (botão salvar, toast, barra de ação)
+  /* Qualquer elemento fixo no rodapé (botão salvar, toast, barra de ação)
    usa esta classe pra nunca ficar embaixo/por cima da tabbar mobile —
    em vez de cada tela inventar seu próprio "bottom-[64px]" na mão. No
    desktop a tabbar some, então volta pro bottom:0 normal. */
-.above-panel-tabbar {
-  bottom: calc(var(--panel-tabbar-h) + env(safe-area-inset-bottom));
-}
-@media (min-width: 1024px) {
-  .above-panel-tabbar { bottom: 0; }
-}
+  .above-panel-tabbar {
+    bottom: calc(var(--panel-tabbar-h) + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 1024px) {
+    .above-panel-tabbar {
+      bottom: 0;
+    }
+  }
 
-/* Mesma ideia, mas pra toasts flutuantes que já tinham uma folga própria
+  /* Mesma ideia, mas pra toasts flutuantes que já tinham uma folga própria
    da borda (ex.: bottom-6) — mantém essa folga, só soma a altura da
    tabbar no mobile em vez de flutuar por cima dela. */
-.above-panel-tabbar-toast {
-  bottom: calc(var(--panel-tabbar-h) + env(safe-area-inset-bottom) + 1rem);
-}
-@media (min-width: 1024px) {
-  .above-panel-tabbar-toast { bottom: 1.5rem; }
-}
+  .above-panel-tabbar-toast {
+    bottom: calc(var(--panel-tabbar-h) + env(safe-area-inset-bottom) + 1rem);
+  }
+  @media (min-width: 1024px) {
+    .above-panel-tabbar-toast {
+      bottom: 1.5rem;
+    }
+  }
 
-/* Os componentes compartilhados (.btn-*, .input, .select, .badge, .chip)
+  /* Os componentes compartilhados (.btn-*, .input, .select, .badge, .chip)
    são usados também na loja pública, então não mudamos a classe base —
    só arredondamos quando aparecem dentro do painel. */
-.painel-scope .btn-primary,
-.painel-scope .btn-outline,
-.painel-scope .btn-clay,
-.painel-scope .btn-ghost,
-.painel-scope .input,
-.painel-scope .input-sm,
-.painel-scope .select {
-  border-radius: var(--panel-radius-sm);
-}
-.painel-scope .btn-primary-lg,
-.painel-scope .btn-outline-lg {
-  border-radius: var(--panel-radius);
-}
-/* Selos e rótulos no painel: na loja eles são 10px em caixa alta
+  .painel-scope .btn-primary,
+  .painel-scope .btn-outline,
+  .painel-scope .btn-clay,
+  .painel-scope .btn-ghost,
+  .painel-scope .input,
+  .painel-scope .input-sm,
+  .painel-scope .select {
+    border-radius: var(--panel-radius-sm);
+  }
+  .painel-scope .btn-primary-lg,
+  .painel-scope .btn-outline-lg {
+    border-radius: var(--panel-radius);
+  }
+  /* Selos e rótulos no painel: na loja eles são 10px em caixa alta
    espaçada (parte do visual da loja), mas no painel quem lê é a
    vendedora, no celular. Aqui viram letra normal e maior, sem espaço
    entre letras: "Pago, falta separar" se lê de relance. As telas não
@@ -542,172 +647,180 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
    status (.badge-paid etc.) aplicam a base por @apply, então entram na
    lista pelo nome. No celular ficam em 15px, como o resto do texto do
    painel; do tablet para cima voltam ao tamanho compacto. */
-.painel-scope :is(.badge, .badge-pending, .badge-paid, .badge-preparing, .badge-shipped, .badge-delivered, .badge-cancelled) {
-  border-radius: 999px;
-  font-size: 0.9375rem;
-  line-height: 1.375rem;
-  letter-spacing: normal;
-  text-transform: none;
-}
-.painel-scope .label {
-  font-size: 0.9375rem;
-  line-height: 1.375rem;
-  letter-spacing: normal;
-  text-transform: none;
-  color: rgb(var(--c-ink) / 0.8);
-}
-@media (min-width: 640px) {
-  .painel-scope :is(.badge, .badge-pending, .badge-paid, .badge-preparing, .badge-shipped, .badge-delivered, .badge-cancelled) {
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
+  .painel-scope
+    :is(.badge, .badge-pending, .badge-paid, .badge-preparing, .badge-shipped, .badge-delivered, .badge-cancelled) {
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+    letter-spacing: normal;
+    text-transform: none;
   }
   .painel-scope .label {
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+    letter-spacing: normal;
+    text-transform: none;
+    color: rgb(var(--c-ink) / 0.8);
+  }
+  @media (min-width: 640px) {
+    .painel-scope
+      :is(.badge, .badge-pending, .badge-paid, .badge-preparing, .badge-shipped, .badge-delivered, .badge-cancelled) {
+      font-size: 0.8125rem;
+      line-height: 1.25rem;
+    }
+    .painel-scope .label {
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+  }
+  .painel-scope .chip {
+    border-radius: var(--panel-radius-sm);
+    font-size: 0.875rem;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  /* Mesmo motivo para os títulos pequenos (.eyebrow, .page-label): na loja
+   são 10px em caixa alta espaçada; no painel, letra normal e legível. */
+  .painel-scope :is(.eyebrow, .page-label) {
     font-size: 0.875rem;
     line-height: 1.25rem;
+    letter-spacing: normal;
+    text-transform: none;
   }
-}
-.painel-scope .chip {
-  border-radius: var(--panel-radius-sm);
-  font-size: 0.875rem;
-  letter-spacing: normal;
-  text-transform: none;
-}
-/* Mesmo motivo para os títulos pequenos (.eyebrow, .page-label): na loja
-   são 10px em caixa alta espaçada; no painel, letra normal e legível. */
-.painel-scope :is(.eyebrow, .page-label) {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  letter-spacing: normal;
-  text-transform: none;
-}
 
-/* Qualquer bloco com borda cheia (cards, inputs, thumbs, tabelas) ganha
+  /* Qualquer bloco com borda cheia (cards, inputs, thumbs, tabelas) ganha
    cantos suaves em vez de retos — a mudança de maior impacto pro
    "parece tudo quadrado". Bordas parciais (divisórias border-t/border-b
    dentro de um card já arredondado) ficam retas de propósito: é o
    padrão de tabela/lista moderna, linha reta separando itens dentro de
    um contêiner arredondado. */
-.painel-scope .border.border-mist {
-  border-radius: var(--panel-radius-sm);
-}
+  .painel-scope .border.border-mist {
+    border-radius: var(--panel-radius-sm);
+  }
 
-/* Cartão padrão do painel: substitui `bg-paper border border-mist`
+  /* Cartão padrão do painel: substitui `bg-paper border border-mist`
    espalhado pelas páginas. Camadas suaves (borda 1px + sombra rasa)
    em vez de contorno duro. */
-.panel-card {
-  @apply relative bg-paper border border-mist/80 rounded-2xl shadow-card;
-}
+  .panel-card {
+    @apply relative bg-paper border border-mist/80 rounded-2xl shadow-card;
+  }
 
-/* Cabeçalho de card: mesma função do antigo "px-5 py-3.5 border-b
+  /* Cabeçalho de card: mesma função do antigo "px-5 py-3.5 border-b
    border-mist bg-warm", com o canto superior acompanhando o card. */
-.panel-card-header {
-  @apply flex items-center gap-2 px-5 py-3.5 border-b border-mist/70 bg-warm/60 rounded-t-2xl;
-}
+  .panel-card-header {
+    @apply flex items-center gap-2 px-5 py-3.5 border-b border-mist/70 bg-warm/60 rounded-t-2xl;
+  }
 
-/* Linha de lista/tabela dentro de um panel-card — reta de propósito
+  /* Linha de lista/tabela dentro de um panel-card — reta de propósito
    (ver nota acima), só o hover ganha um leve glow lateral do accent. */
-.panel-row {
-  @apply relative px-5 py-3.5 transition-colors duration-150 hover:bg-warm/70;
-}
-.panel-row::before {
-  content: '';
-  @apply absolute left-0 top-0 bottom-0 w-0.5 bg-clay-l scale-y-0 transition-transform duration-150 origin-center;
-}
-.panel-row:hover::before {
-  transform: scaleY(1);
-}
+  .panel-row {
+    @apply relative px-5 py-3.5 transition-colors duration-150 hover:bg-warm/70;
+  }
+  .panel-row::before {
+    content: '';
+    @apply absolute left-0 top-0 bottom-0 w-0.5 bg-clay-l scale-y-0 transition-transform duration-150 origin-center;
+  }
+  .panel-row:hover::before {
+    transform: scaleY(1);
+  }
 
-/* Tile de KPI: profundidade em camada (gradiente muito sutil + borda +
+  /* Tile de KPI: profundidade em camada (gradiente muito sutil + borda +
    sombra), não um retângulo plano. */
-.panel-stat {
-  @apply relative overflow-hidden bg-paper border border-mist/70 rounded-2xl p-4
+  .panel-stat {
+    @apply relative overflow-hidden bg-paper border border-mist/70 rounded-2xl p-4
          shadow-card transition-[box-shadow,translate] duration-200 hover:shadow-card-hover hover:-translate-y-0.5;
-}
-.panel-stat::after {
-  content: '';
-  @apply absolute inset-0 pointer-events-none opacity-[0.05];
-  background: radial-gradient(120px 80px at 100% 0%, rgb(var(--c-clay)), transparent 70%);
-}
-.panel-stat-icon {
-  @apply inline-flex items-center justify-center w-9 h-9 rounded-xl bg-clay/10 text-clay-l;
-}
+  }
+  .panel-stat::after {
+    content: '';
+    @apply absolute inset-0 pointer-events-none opacity-[0.05];
+    background: radial-gradient(120px 80px at 100% 0%, rgb(var(--c-clay)), transparent 70%);
+  }
+  .panel-stat-icon {
+    @apply inline-flex items-center justify-center w-9 h-9 rounded-xl bg-clay/10 text-clay-l;
+  }
 
-/* Pílula de status "ao vivo" — ponto pulsante, usada em vez de texto
+  /* Pílula de status "ao vivo" — ponto pulsante, usada em vez de texto
    plano quando algo precisa de atenção imediata (pedido novo etc). */
-.panel-live-dot {
-  @apply relative inline-flex w-2 h-2 rounded-full bg-clay-l;
-}
-.panel-live-dot::after {
-  content: '';
-  @apply absolute inset-0 rounded-full bg-clay-l animate-ping;
-}
+  .panel-live-dot {
+    @apply relative inline-flex w-2 h-2 rounded-full bg-clay-l;
+  }
+  .panel-live-dot::after {
+    content: '';
+    @apply absolute inset-0 rounded-full bg-clay-l animate-ping;
+  }
 
-/* Topbar mobile e desktop: vidro fosco (glass), gruda no topo com blur,
+  /* Topbar mobile e desktop: vidro fosco (glass), gruda no topo com blur,
    não é mais uma barra sólida reta. */
-.panel-topbar {
-  @apply sticky top-0 z-30 backdrop-blur-xl bg-paper/80 border-b border-mist/70;
-}
+  .panel-topbar {
+    @apply sticky top-0 z-30 backdrop-blur-xl bg-paper/80 border-b border-mist/70;
+  }
 
-/* Item de navegação da sidebar: pílula arredondada com glow quando
+  /* Item de navegação da sidebar: pílula arredondada com glow quando
    ativo, em vez do antigo bloco reto preto. */
-.panel-nav-item {
-  @apply relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-[background-color,color,box-shadow] duration-200;
-}
-.panel-nav-item.is-active {
-  @apply bg-clay/10 text-ink shadow-none;
-}
-.panel-nav-item.is-active::before {
-  content: '';
-  @apply absolute -left-3 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full bg-clay-l;
-}
-.panel-nav-item:not(.is-active) {
-  @apply text-mid hover:text-ink hover:bg-warm;
-}
-/* Notebook com tela baixa (1280x800): os 11 itens não cabiam e o último
+  .panel-nav-item {
+    @apply relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-[background-color,color,box-shadow] duration-200;
+  }
+  .panel-nav-item.is-active {
+    @apply bg-clay/10 text-ink shadow-none;
+  }
+  .panel-nav-item.is-active::before {
+    content: '';
+    @apply absolute -left-3 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full bg-clay-l;
+  }
+  .panel-nav-item:not(.is-active) {
+    @apply text-mid hover:text-ink hover:bg-warm;
+  }
+  /* Notebook com tela baixa (1280x800): os 11 itens não cabiam e o último
    ("Avaliações") ficava escondido atrás do rodapé da barra. */
-@media (max-height: 860px) {
-  .panel-nav-item { @apply py-1.5; }
-}
+  @media (max-height: 860px) {
+    .panel-nav-item {
+      @apply py-1.5;
+    }
+  }
 
-/* Barra de navegação inferior (mobile) — âncora fixa tipo app nativo,
+  /* Barra de navegação inferior (mobile) — âncora fixa tipo app nativo,
    com o item ativo flutuando um pouco acima da linha. */
-.panel-tabbar {
-  @apply fixed bottom-0 inset-x-0 z-40 flex items-stretch justify-around
+  .panel-tabbar {
+    @apply fixed bottom-0 inset-x-0 z-40 flex items-stretch justify-around
          backdrop-blur-xl bg-paper/85 border-t border-mist/70
          pb-[env(safe-area-inset-bottom)];
-}
-.panel-tabbar-item {
-  @apply flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 text-mid
+  }
+  .panel-tabbar-item {
+    @apply flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 text-mid
          transition-[color,scale] duration-200 active:scale-95;
-}
-.panel-tabbar-item.is-active {
-  @apply text-clay;
-}
-/* Ícone dentro de uma pílula que ganha fundo na aba atual (só a cor
+  }
+  .panel-tabbar-item.is-active {
+    @apply text-clay;
+  }
+  /* Ícone dentro de uma pílula que ganha fundo na aba atual (só a cor
    e um ponto de 4px era difícil de notar). */
-.panel-tabbar-icon {
-  @apply relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200;
-}
-.panel-tabbar-item.is-active .panel-tabbar-icon {
-  @apply bg-clay/12;
-}
-/* Nome da aba sempre embaixo do ícone, em 12px legível. */
-.panel-tabbar-label {
-  @apply text-[0.75rem] leading-none font-medium;
-}
-.panel-tabbar-item.is-active .panel-tabbar-label {
-  @apply font-bold;
-}
+  .panel-tabbar-icon {
+    @apply relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200;
+  }
+  .panel-tabbar-item.is-active .panel-tabbar-icon {
+    @apply bg-clay/12;
+  }
+  /* Nome da aba sempre embaixo do ícone, em 12px legível. */
+  .panel-tabbar-label {
+    @apply text-[0.75rem] leading-none font-medium;
+  }
+  .panel-tabbar-item.is-active .panel-tabbar-label {
+    @apply font-bold;
+  }
 
-/* Campo de texto com foco no celular (teclado aberto): a barra some e as
+  /* Campo de texto com foco no celular (teclado aberto): a barra some e as
    barras fixas (.above-panel-tabbar) descem pro rodapé. O atributo é
    ligado pelo PainelSidebarWrapper. */
-@media (max-width: 1023px) {
-  .painel-scope[data-typing] { --panel-tabbar-h: 0px; }
-  .painel-scope[data-typing] .panel-tabbar { display: none; }
-}
+  @media (max-width: 1023px) {
+    .painel-scope[data-typing] {
+      --panel-tabbar-h: 0px;
+    }
+    .painel-scope[data-typing] .panel-tabbar {
+      display: none;
+    }
+  }
 
-/* ── Unificação com as telas antigas ───────────────────────────────
+  /* ── Unificação com as telas antigas ───────────────────────────────
    O rework introduziu .panel-card, mas só a home do painel foi migrada:
    as outras 14 telas continuam escrevendo `bg-paper border border-mist`
    na mão, o que deixava o painel com duas aparências diferentes
@@ -716,83 +829,94 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
    padrão antigo passa a receber a mesma profundidade do card novo.
    A sombra é bem rasa de propósito: em bloco pequeno (miniatura, tile
    de número) ela só assenta o elemento no fundo, não vira "cartão". */
-.painel-scope .bg-paper.border.border-mist,
-.painel-scope .bg-white.border.border-mist {
-  box-shadow: 0 1px 2px 0 rgba(12, 11, 9, 0.05);
-}
+  .painel-scope .bg-paper.border.border-mist,
+  .painel-scope .bg-white.border.border-mist {
+    box-shadow: 0 1px 2px 0 rgba(12, 11, 9, 0.05);
+  }
 
-/* Campos de formulário: cada tela inventou seu próprio anel de foco
+  /* Campos de formulário: cada tela inventou seu próprio anel de foco
    (ring-2/ring-1, clay-l/20, clay/12, com e sem mudança de borda), o
    que fazia o mesmo input parecer diferente entre cadastro de produto,
    cupom e configurações. Aqui todos convergem pro mesmo tratamento.
    Só vale pra foco por teclado (:focus-visible) — clicar num campo com
    o mouse não precisa desenhar o anel. */
-.painel-scope input:focus-visible,
-.painel-scope textarea:focus-visible,
-.painel-scope select:focus-visible {
-  outline: none;
-  border-color: rgb(var(--c-clay) / 0.6);
-  box-shadow: 0 0 0 3px rgb(var(--c-clay) / 0.14);
-}
+  .painel-scope input:focus-visible,
+  .painel-scope textarea:focus-visible,
+  .painel-scope select:focus-visible {
+    outline: none;
+    border-color: rgb(var(--c-clay) / 0.6);
+    box-shadow: 0 0 0 3px rgb(var(--c-clay) / 0.14);
+  }
 
-/* Área de toque mínima no celular. O painel é usado em pé, na loja, com
+  /* Área de toque mínima no celular. O painel é usado em pé, na loja, com
    uma mão — vários controles secundários (Editar, Apagar, +/-) estavam
    em 11-12px de texto sem altura mínima, difíceis de acertar. 40px é o
    piso confortável; no desktop volta ao natural, onde o cursor é
    preciso e a altura extra só faria a lista esticar. */
-@media (max-width: 1023px) {
-  /* Interruptores ficam de fora: esticados viravam um círculo (a área de
+  @media (max-width: 1023px) {
+    /* Interruptores ficam de fora: esticados viravam um círculo (a área de
      toque deles já vem do rótulo inteiro, que também liga e desliga). */
-  .painel-scope button:not(.panel-tabbar-item):not([role="switch"]),
-  .painel-scope a[role="button"] {
-    min-height: 40px;
+    .painel-scope button:not(.panel-tabbar-item):not([role='switch']),
+    .painel-scope a[role='button'] {
+      min-height: 40px;
+    }
   }
-}
 
-/* Barra de rolagem discreta nas listas internas do painel (histórico,
+  /* Barra de rolagem discreta nas listas internas do painel (histórico,
    mensagens, notificações). A barra padrão do Windows é cinza-azulada e
    larga, destoando bastante da paleta quente do resto. */
-.painel-scope ::-webkit-scrollbar { width: 10px; height: 10px; }
-.painel-scope ::-webkit-scrollbar-track { background: transparent; }
-.painel-scope ::-webkit-scrollbar-thumb {
-  background: rgb(var(--c-mist-d));
-  border-radius: 999px;
-  border: 3px solid transparent;
-  background-clip: content-box;
-}
-.painel-scope ::-webkit-scrollbar-thumb:hover { background-clip: content-box; background-color: rgb(var(--c-faint-l)); }
-.painel-scope { scrollbar-width: thin; scrollbar-color: rgb(var(--c-mist-d)) transparent; }
+  .painel-scope ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  .painel-scope ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .painel-scope ::-webkit-scrollbar-thumb {
+    background: rgb(var(--c-mist-d));
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  .painel-scope ::-webkit-scrollbar-thumb:hover {
+    background-clip: content-box;
+    background-color: rgb(var(--c-faint-l));
+  }
+  .painel-scope {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--c-mist-d)) transparent;
+  }
 
-/* Números que mudam ao vivo (totais, contadores, valores) alinhados em
+  /* Números que mudam ao vivo (totais, contadores, valores) alinhados em
    colunas: sem isso os dígitos têm larguras diferentes e o texto
    "pula" a cada atualização do onSnapshot. */
-.painel-scope .font-display,
-.painel-scope .tabular-nums { font-variant-numeric: tabular-nums; }
+  .painel-scope .font-display,
+  .painel-scope .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 
-/* Campo de formulário do painel. Substitui a cadeia de classes que cada
+  /* Campo de formulário do painel. Substitui a cadeia de classes que cada
    tela repetia na mão ("w-full border border-mist bg-white dark:bg-warm
    px-3 py-2.5 text-sm focus:outline-none focus:ring-2 ..."), com
    pequenas variações entre telas que faziam o mesmo campo parecer
    diferente em cada lugar. O foco vem da regra de :focus-visible do
    painel, logo acima. */
-.panel-input {
-  @apply w-full border border-mist bg-white dark:bg-warm px-3 py-2.5 text-sm text-ink
+  .panel-input {
+    @apply w-full border border-mist bg-white dark:bg-warm px-3 py-2.5 text-sm text-ink
          rounded-xl outline-none transition-colors duration-150
          placeholder:text-faint-l hover:border-ink/20
          disabled:opacity-50 disabled:cursor-not-allowed;
-}
+  }
 
-/* Estado vazio: as telas repetiam ícone + duas linhas de texto com
+  /* Estado vazio: as telas repetiam ícone + duas linhas de texto com
    espaçamentos ligeiramente diferentes em cada uma. */
-.panel-empty {
-  @apply flex flex-col items-center justify-center text-center px-6 py-14;
-}
-.panel-empty-icon {
-  @apply inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-warm text-faint mb-3;
-}
-
+  .panel-empty {
+    @apply flex flex-col items-center justify-center text-center px-6 py-14;
+  }
+  .panel-empty-icon {
+    @apply inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-warm text-faint mb-3;
+  }
 } /* fim @layer components (painel admin rework) */
-
 
 /* ── Overlays: modais, sheets e drawers ──────────────────────────────
    Uma só linguagem de movimento pra tudo que abre por cima da página.
@@ -808,7 +932,9 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
   --overlay-ease-out: var(--ease-exit);
   --overlay-dim: rgb(30 18 8 / 0.5);
 }
-html.dark { --overlay-dim: rgb(0 0 0 / 0.62); }
+html.dark {
+  --overlay-dim: rgb(0 0 0 / 0.62);
+}
 
 /* Fundo: escurece e desfoca sem mexer na opacidade dos filhos. A camada
    escura é um ::before atrás do painel (z-index -1 dentro do fundo, que é
@@ -830,7 +956,7 @@ html.dark { --overlay-dim: rgb(0 0 0 / 0.62); }
     backdrop-filter 0s linear var(--overlay-out),
     -webkit-backdrop-filter 0s linear var(--overlay-out);
 }
-.overlay-backdrop[data-state="open"]::before {
+.overlay-backdrop[data-state='open']::before {
   opacity: 1;
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
@@ -847,19 +973,31 @@ html.dark { --overlay-dim: rgb(0 0 0 / 0.62); }
     transform var(--overlay-out) var(--overlay-ease-out);
 }
 /* Fechado, por variante */
-.overlay-panel[data-variant="dialog"] { opacity: 0; transform: translateY(8px) scale(0.97); }
-.overlay-panel[data-variant="sheet"] { transform: translateY(100%); }
+.overlay-panel[data-variant='dialog'] {
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+}
+.overlay-panel[data-variant='sheet'] {
+  transform: translateY(100%);
+}
 /* -100% sozinho deixava a sombra larga do drawer (shadow-modal) vazando
    como uma faixa cinza na borda esquerda de toda tela do painel. */
-.overlay-panel[data-variant="drawer-left"] { transform: translateX(calc(-100% - 80px)); }
+.overlay-panel[data-variant='drawer-left'] {
+  transform: translateX(calc(-100% - 80px));
+}
 /* Sheet no celular, diálogo do sm pra cima */
-.overlay-panel[data-variant="responsive"] { transform: translateY(100%); }
+.overlay-panel[data-variant='responsive'] {
+  transform: translateY(100%);
+}
 @media (min-width: 640px) {
-  .overlay-panel[data-variant="responsive"] { opacity: 0; transform: translateY(8px) scale(0.97); }
+  .overlay-panel[data-variant='responsive'] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
 }
 /* Aberto (mais específico que todas as variantes acima) */
-[data-state="open"] .overlay-panel[data-variant],
-.overlay-panel[data-variant][data-state="open"] {
+[data-state='open'] .overlay-panel[data-variant],
+.overlay-panel[data-variant][data-state='open'] {
   opacity: 1;
   transform: none;
   transition-duration: var(--overlay-in);
@@ -869,23 +1007,43 @@ html.dark { --overlay-dim: rgb(0 0 0 / 0.62); }
 /* Telas cheias (câmera, conta-gotas, registrar venda) que o componente
    pai monta/desmonta direto: só a entrada, curta, sem depender do hook. */
 @keyframes overlay-enter {
-  from { opacity: 0; transform: translateY(12px); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
-.overlay-enter { animation: overlay-enter var(--overlay-in) var(--overlay-ease-in) both; }
+.overlay-enter {
+  animation: overlay-enter var(--overlay-in) var(--overlay-ease-in) both;
+}
 
 @media (prefers-reduced-motion: reduce) {
   /* Sem deslizar nem escalar: só um fade curto. */
-  .overlay-panel[data-variant] { transform: none !important; opacity: 0; }
-  :root { --overlay-in: 140ms; --overlay-out: 100ms; }
+  .overlay-panel[data-variant] {
+    transform: none !important;
+    opacity: 0;
+  }
+  :root {
+    --overlay-in: 140ms;
+    --overlay-out: 100ms;
+  }
 }
 
 /* ── Impressão (etiqueta de envio, etc.) ─────────────────────────── */
 /* Qualquer elemento de chrome do painel (sidebar, topbar, banners) marcado
    com data-no-print some ao imprimir, só o conteúdo da página fica na folha. */
 @media print {
-  [data-no-print] { display: none !important; }
-  main { padding: 0 !important; overflow: visible !important; }
-  body, .bg-warm, .bg-paper { background: #fff !important; }
+  [data-no-print] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body,
+  .bg-warm,
+  .bg-paper {
+    background: #fff !important;
+  }
 }
 
 /* ── Aviso de cookies: cartão de vidro fosco ─────────────────────────
@@ -896,11 +1054,7 @@ html.dark { --overlay-dim: rgb(0 0 0 / 0.62); }
   position: relative;
   overflow: hidden;
   border-radius: 18px;
-  background: linear-gradient(
-    150deg,
-    rgb(var(--c-paper) / 0.82),
-    rgb(var(--c-warm) / 0.66)
-  );
+  background: linear-gradient(150deg, rgb(var(--c-paper) / 0.82), rgb(var(--c-warm) / 0.66));
   -webkit-backdrop-filter: blur(26px) saturate(1.7);
   backdrop-filter: blur(26px) saturate(1.7);
   border: 1px solid rgb(var(--c-ink) / 0.09);
@@ -920,11 +1074,7 @@ html.dark { --overlay-dim: rgb(0 0 0 / 0.62); }
   pointer-events: none;
 }
 html.dark .cookie-glass {
-  background: linear-gradient(
-    150deg,
-    rgb(var(--c-warm) / 0.82),
-    rgb(var(--c-paper) / 0.7)
-  );
+  background: linear-gradient(150deg, rgb(var(--c-warm) / 0.82), rgb(var(--c-paper) / 0.7));
   border-color: rgb(255 255 255 / 0.08);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.07),
@@ -933,7 +1083,9 @@ html.dark .cookie-glass {
 /* Navegadores sem backdrop-filter, ou quem pediu menos transparência no
    sistema: fundo praticamente sólido, pra manter a leitura. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .cookie-glass { background: rgb(var(--c-paper) / 0.97); }
+  .cookie-glass {
+    background: rgb(var(--c-paper) / 0.97);
+  }
 }
 @media (prefers-reduced-transparency: reduce) {
   .cookie-glass {
@@ -958,34 +1110,134 @@ html.dark .cookie-glass {
    Inclui as variantes com opacidade usadas na loja (bg-emerald-50/60 do
    preço no PIX virava uma faixa clara com o texto claro por cima). */
 @layer utilities {
-  html.dark :is(.bg-red-50, .bg-red-100):not([class*="dark:bg-"]) { background-color: rgb(248 113 113 / 0.12); }
-  html.dark :is(.bg-red-50\/70, .bg-red-50\/60, .bg-red-50\/50, .bg-red-50\/40):not([class*="dark:bg-"]) { background-color: rgb(248 113 113 / 0.08); }
-  html.dark :is(.border-red-100, .border-red-200, .border-red-200\/80, .border-red-300, .border-red-300\/60):not([class*="dark:border-"]) { border-color: rgb(248 113 113 / 0.3); }
-  html.dark :is(.text-red-600, .text-red-700, .text-red-700\/90, .text-red-800, .text-red-800\/70, .text-red-900):not([class*="dark:text-"]) { color: rgb(252 165 165); }
-  html.dark :is(.bg-green-50, .bg-green-100):not([class*="dark:bg-"]) { background-color: rgb(74 222 128 / 0.12); }
-  html.dark :is(.bg-green-50\/70, .bg-green-50\/60, .bg-green-50\/50, .bg-green-50\/40):not([class*="dark:bg-"]) { background-color: rgb(74 222 128 / 0.08); }
-  html.dark :is(.border-green-100, .border-green-200, .border-green-200\/80, .border-green-300, .border-green-300\/60):not([class*="dark:border-"]) { border-color: rgb(74 222 128 / 0.3); }
-  html.dark :is(.text-green-600, .text-green-700, .text-green-700\/90, .text-green-800, .text-green-800\/70, .text-green-900):not([class*="dark:text-"]) { color: rgb(134 239 172); }
-  html.dark :is(.bg-emerald-50, .bg-emerald-100):not([class*="dark:bg-"]) { background-color: rgb(52 211 153 / 0.12); }
-  html.dark :is(.bg-emerald-50\/70, .bg-emerald-50\/60, .bg-emerald-50\/50, .bg-emerald-50\/40):not([class*="dark:bg-"]) { background-color: rgb(52 211 153 / 0.08); }
-  html.dark :is(.border-emerald-100, .border-emerald-200, .border-emerald-200\/80, .border-emerald-300, .border-emerald-300\/60):not([class*="dark:border-"]) { border-color: rgb(52 211 153 / 0.3); }
-  html.dark :is(.text-emerald-600, .text-emerald-700, .text-emerald-700\/90, .text-emerald-800, .text-emerald-800\/70, .text-emerald-900):not([class*="dark:text-"]) { color: rgb(110 231 183); }
-  html.dark :is(.bg-amber-50, .bg-amber-100):not([class*="dark:bg-"]) { background-color: rgb(251 191 36 / 0.12); }
-  html.dark :is(.bg-amber-50\/70, .bg-amber-50\/60, .bg-amber-50\/50, .bg-amber-50\/40):not([class*="dark:bg-"]) { background-color: rgb(251 191 36 / 0.08); }
-  html.dark :is(.border-amber-100, .border-amber-200, .border-amber-200\/80, .border-amber-300, .border-amber-300\/60):not([class*="dark:border-"]) { border-color: rgb(251 191 36 / 0.3); }
-  html.dark :is(.text-amber-600, .text-amber-700, .text-amber-700\/90, .text-amber-800, .text-amber-800\/70, .text-amber-900):not([class*="dark:text-"]) { color: rgb(252 211 77); }
-  html.dark :is(.bg-sky-50, .bg-sky-100):not([class*="dark:bg-"]) { background-color: rgb(56 189 248 / 0.12); }
-  html.dark :is(.border-sky-100, .border-sky-200, .border-sky-300):not([class*="dark:border-"]) { border-color: rgb(56 189 248 / 0.3); }
-  html.dark :is(.text-sky-600, .text-sky-700, .text-sky-800):not([class*="dark:text-"]) { color: rgb(125 211 252); }
-  html.dark :is(.bg-blue-50, .bg-blue-100):not([class*="dark:bg-"]) { background-color: rgb(96 165 250 / 0.12); }
-  html.dark :is(.border-blue-100, .border-blue-200, .border-blue-300):not([class*="dark:border-"]) { border-color: rgb(96 165 250 / 0.3); }
-  html.dark :is(.text-blue-600, .text-blue-700, .text-blue-800):not([class*="dark:text-"]) { color: rgb(147 197 253); }
-  html.dark :is(.bg-violet-50, .bg-violet-100):not([class*="dark:bg-"]) { background-color: rgb(167 139 250 / 0.12); }
-  html.dark :is(.text-violet-500, .text-violet-600, .text-violet-700):not([class*="dark:text-"]) { color: rgb(196 181 253); }
-  html.dark :is(.bg-stone-50, .bg-stone-100):not([class*="dark:bg-"]) { background-color: rgb(168 162 158 / 0.12); }
-  html.dark :is(.text-stone-500, .text-stone-600, .text-stone-700):not([class*="dark:text-"]) { color: rgb(214 211 209); }
-  html.dark .hover\:text-emerald-900:hover:not([class*="dark:hover:text-"]) { color: rgb(167 243 208); }
-  html.dark .hover\:bg-red-50:hover:not([class*="dark:hover:bg-"]) { background-color: rgb(248 113 113 / 0.12); }
+  html.dark :is(.bg-red-50, .bg-red-100):not([class*='dark:bg-']) {
+    background-color: rgb(248 113 113 / 0.12);
+  }
+  html.dark :is(.bg-red-50\/70, .bg-red-50\/60, .bg-red-50\/50, .bg-red-50\/40):not([class*='dark:bg-']) {
+    background-color: rgb(248 113 113 / 0.08);
+  }
+  html.dark
+    :is(.border-red-100, .border-red-200, .border-red-200\/80, .border-red-300, .border-red-300\/60):not(
+      [class*='dark:border-']
+    ) {
+    border-color: rgb(248 113 113 / 0.3);
+  }
+  html.dark
+    :is(.text-red-600, .text-red-700, .text-red-700\/90, .text-red-800, .text-red-800\/70, .text-red-900):not(
+      [class*='dark:text-']
+    ) {
+    color: rgb(252 165 165);
+  }
+  html.dark :is(.bg-green-50, .bg-green-100):not([class*='dark:bg-']) {
+    background-color: rgb(74 222 128 / 0.12);
+  }
+  html.dark :is(.bg-green-50\/70, .bg-green-50\/60, .bg-green-50\/50, .bg-green-50\/40):not([class*='dark:bg-']) {
+    background-color: rgb(74 222 128 / 0.08);
+  }
+  html.dark
+    :is(.border-green-100, .border-green-200, .border-green-200\/80, .border-green-300, .border-green-300\/60):not(
+      [class*='dark:border-']
+    ) {
+    border-color: rgb(74 222 128 / 0.3);
+  }
+  html.dark
+    :is(
+      .text-green-600,
+      .text-green-700,
+      .text-green-700\/90,
+      .text-green-800,
+      .text-green-800\/70,
+      .text-green-900
+    ):not([class*='dark:text-']) {
+    color: rgb(134 239 172);
+  }
+  html.dark :is(.bg-emerald-50, .bg-emerald-100):not([class*='dark:bg-']) {
+    background-color: rgb(52 211 153 / 0.12);
+  }
+  html.dark
+    :is(.bg-emerald-50\/70, .bg-emerald-50\/60, .bg-emerald-50\/50, .bg-emerald-50\/40):not([class*='dark:bg-']) {
+    background-color: rgb(52 211 153 / 0.08);
+  }
+  html.dark
+    :is(
+      .border-emerald-100,
+      .border-emerald-200,
+      .border-emerald-200\/80,
+      .border-emerald-300,
+      .border-emerald-300\/60
+    ):not([class*='dark:border-']) {
+    border-color: rgb(52 211 153 / 0.3);
+  }
+  html.dark
+    :is(
+      .text-emerald-600,
+      .text-emerald-700,
+      .text-emerald-700\/90,
+      .text-emerald-800,
+      .text-emerald-800\/70,
+      .text-emerald-900
+    ):not([class*='dark:text-']) {
+    color: rgb(110 231 183);
+  }
+  html.dark :is(.bg-amber-50, .bg-amber-100):not([class*='dark:bg-']) {
+    background-color: rgb(251 191 36 / 0.12);
+  }
+  html.dark :is(.bg-amber-50\/70, .bg-amber-50\/60, .bg-amber-50\/50, .bg-amber-50\/40):not([class*='dark:bg-']) {
+    background-color: rgb(251 191 36 / 0.08);
+  }
+  html.dark
+    :is(.border-amber-100, .border-amber-200, .border-amber-200\/80, .border-amber-300, .border-amber-300\/60):not(
+      [class*='dark:border-']
+    ) {
+    border-color: rgb(251 191 36 / 0.3);
+  }
+  html.dark
+    :is(
+      .text-amber-600,
+      .text-amber-700,
+      .text-amber-700\/90,
+      .text-amber-800,
+      .text-amber-800\/70,
+      .text-amber-900
+    ):not([class*='dark:text-']) {
+    color: rgb(252 211 77);
+  }
+  html.dark :is(.bg-sky-50, .bg-sky-100):not([class*='dark:bg-']) {
+    background-color: rgb(56 189 248 / 0.12);
+  }
+  html.dark :is(.border-sky-100, .border-sky-200, .border-sky-300):not([class*='dark:border-']) {
+    border-color: rgb(56 189 248 / 0.3);
+  }
+  html.dark :is(.text-sky-600, .text-sky-700, .text-sky-800):not([class*='dark:text-']) {
+    color: rgb(125 211 252);
+  }
+  html.dark :is(.bg-blue-50, .bg-blue-100):not([class*='dark:bg-']) {
+    background-color: rgb(96 165 250 / 0.12);
+  }
+  html.dark :is(.border-blue-100, .border-blue-200, .border-blue-300):not([class*='dark:border-']) {
+    border-color: rgb(96 165 250 / 0.3);
+  }
+  html.dark :is(.text-blue-600, .text-blue-700, .text-blue-800):not([class*='dark:text-']) {
+    color: rgb(147 197 253);
+  }
+  html.dark :is(.bg-violet-50, .bg-violet-100):not([class*='dark:bg-']) {
+    background-color: rgb(167 139 250 / 0.12);
+  }
+  html.dark :is(.text-violet-500, .text-violet-600, .text-violet-700):not([class*='dark:text-']) {
+    color: rgb(196 181 253);
+  }
+  html.dark :is(.bg-stone-50, .bg-stone-100):not([class*='dark:bg-']) {
+    background-color: rgb(168 162 158 / 0.12);
+  }
+  html.dark :is(.text-stone-500, .text-stone-600, .text-stone-700):not([class*='dark:text-']) {
+    color: rgb(214 211 209);
+  }
+  html.dark .hover\:text-emerald-900:hover:not([class*='dark:hover:text-']) {
+    color: rgb(167 243 208);
+  }
+  html.dark .hover\:bg-red-50:hover:not([class*='dark:hover:bg-']) {
+    background-color: rgb(248 113 113 / 0.12);
+  }
 }
 
 /* Microinterações: coração ao favoritar e contador do carrinho quando muda.
@@ -997,94 +1249,190 @@ html.dark .cookie-glass {
    outros, abre como sempre. Com "menos movimento", abre direto. */
 @supports (interpolate-size: allow-keywords) and selector(::details-content) {
   @media (prefers-reduced-motion: no-preference) {
-    details { interpolate-size: allow-keywords; }
+    details {
+      interpolate-size: allow-keywords;
+    }
     details::details-content {
       block-size: 0;
       overflow-y: clip;
-      transition: block-size 220ms var(--ease-standard), content-visibility 220ms allow-discrete;
+      transition:
+        block-size 220ms var(--ease-standard),
+        content-visibility 220ms allow-discrete;
     }
-    details[open]::details-content { block-size: auto; }
+    details[open]::details-content {
+      block-size: auto;
+    }
   }
 }
 
-@keyframes focus-settle { from { outline-offset: 5px; } }
+@keyframes focus-settle {
+  from {
+    outline-offset: 5px;
+  }
+}
 
 @keyframes heart-pop {
-  0%   { transform: scale(1); }
-  35%  { transform: scale(1.35); }
-  65%  { transform: scale(0.92); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+  }
+  65% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
-.animate-heart-pop { animation: heart-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.animate-heart-pop {
+  animation: heart-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
 
 /* Pagamento confirmado: o círculo entra com um leve salto, o anel se espalha
    e o check se desenha. Sem movimento quando o sistema pede menos animação. */
 @keyframes paid-pop {
-  0%   { transform: scale(0.6); opacity: 0; }
-  60%  { transform: scale(1.08); opacity: 1; }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 @keyframes paid-ring {
-  0%   { transform: scale(0.9); opacity: 0.55; }
-  100% { transform: scale(1.7); opacity: 0; }
+  0% {
+    transform: scale(0.9);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
 }
-@keyframes paid-check { to { stroke-dashoffset: 0; } }
-.paid-pop { animation: paid-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.paid-ring { animation: paid-ring 900ms ease-out 200ms both; }
-.paid-check { stroke-dasharray: 30; stroke-dashoffset: 30; animation: paid-check 420ms ease-out 260ms forwards; }
+@keyframes paid-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.paid-pop {
+  animation: paid-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.paid-ring {
+  animation: paid-ring 900ms ease-out 200ms both;
+}
+.paid-check {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: paid-check 420ms ease-out 260ms forwards;
+}
 @media (prefers-reduced-motion: reduce) {
-  .paid-pop, .paid-ring { animation: none; }
-  .paid-ring { opacity: 0; }
-  .paid-check { animation: none; stroke-dashoffset: 0; }
+  .paid-pop,
+  .paid-ring {
+    animation: none;
+  }
+  .paid-ring {
+    opacity: 0;
+  }
+  .paid-check {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 /* Contador (carrinho, sino, quantidade): o número novo sobe 35% e
    aparece, em 200 ms. Antes crescia de 0,6 a 1,18 com mola: um pulo que
    chamava mais atenção que o próprio número. */
 @keyframes badge-bump {
-  from { transform: translateY(35%); opacity: 0; }
+  from {
+    transform: translateY(35%);
+    opacity: 0;
+  }
 }
-.animate-badge-bump { animation: badge-bump 200ms var(--ease-enter); }
+.animate-badge-bump {
+  animation: badge-bump 200ms var(--ease-enter);
+}
 @media (prefers-reduced-motion: reduce) {
-  .animate-badge-bump { animation: none; }
+  .animate-badge-bump {
+    animation: none;
+  }
 }
 
 /* Número que rola (components/ui/Rolling.tsx): entra do lado para onde
    foi, 60% da altura, em 180 ms. */
-@keyframes roll-from-below { from { transform: translateY(60%); opacity: 0; } }
-@keyframes roll-from-above { from { transform: translateY(-60%); opacity: 0; } }
+@keyframes roll-from-below {
+  from {
+    transform: translateY(60%);
+    opacity: 0;
+  }
+}
+@keyframes roll-from-above {
+  from {
+    transform: translateY(-60%);
+    opacity: 0;
+  }
+}
 @utility roll-up {
   display: inline-block;
-  @media (prefers-reduced-motion: no-preference) { animation: roll-from-below 180ms var(--ease-enter); }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: roll-from-below 180ms var(--ease-enter);
+  }
 }
 @utility roll-down {
   display: inline-block;
-  @media (prefers-reduced-motion: no-preference) { animation: roll-from-above 180ms var(--ease-enter); }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: roll-from-above 180ms var(--ease-enter);
+  }
 }
 
 /* Check que se desenha em vez de surgir pronto (campo válido, item no
    carrinho). Traço de ~23 unidades no viewBox 24 dos ícones. */
-@keyframes check-draw { from { stroke-dashoffset: 24; } }
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
 @utility check-draw {
   stroke-dasharray: 24;
-  @media (prefers-reduced-motion: no-preference) { animation: check-draw 240ms var(--ease-enter) both; }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: check-draw 240ms var(--ease-enter) both;
+  }
 }
 
 /* Medidas do pacote: os números entram com um fade curto ao trocar de tamanho. */
 @keyframes measure-in {
-  from { opacity: 0; transform: translateY(3px); }
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
 }
-.animate-measure-in { animation: measure-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-measure-in {
+  animation: measure-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .animate-measure-in { animation: none; }
+  .animate-measure-in {
+    animation: none;
+  }
 }
 
 /* Itens do menu mobile entram em sequência quando o drawer abre. */
 @keyframes drawer-item-in {
-  from { opacity: 0; transform: translateX(-8px); }
-  to   { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
-.animate-drawer-item { animation: drawer-item-in 260ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.animate-drawer-item {
+  animation: drawer-item-in 260ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
 
 /* ── Transição de página: foto do cartão vira a foto do produto ─────────
    O React (<ViewTransition share="morph">) dá a classe .morph ao par. O
@@ -1105,7 +1453,9 @@ html.dark .cookie-glass {
   object-fit: cover;
 }
 @keyframes morph-blur {
-  30% { filter: blur(3px); }
+  30% {
+    filter: blur(3px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -1130,7 +1480,9 @@ html.dark .cookie-glass {
     /* A foto fica dentro de uma caixa com overflow: hidden, que vira o
        "rolador" do view() e trava a animação. A linha do tempo fica na
        caixa (que rola com a página) e a foto usa o nome dela. */
-    .sd-zoom-scope { view-timeline-name: --sd-galeria; }
+    .sd-zoom-scope {
+      view-timeline-name: --sd-galeria;
+    }
     /* Foto aproxima o tecido enquanto sai da tela. */
     .sd-zoom {
       animation: sd-zoom linear both;
@@ -1140,11 +1492,19 @@ html.dark .cookie-glass {
   }
 }
 @keyframes sd-rise {
-  from { opacity: 0; translate: 0 24px; }
-  to   { opacity: 1; translate: 0 0; }
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 @keyframes sd-zoom {
-  to { scale: 1.14; }
+  to {
+    scale: 1.14;
+  }
 }
 
 /* ─── Visualizador de fotos do produto (PhotoSwipe) ─────────────────
@@ -1159,195 +1519,581 @@ html.dark .cookie-glass {
   --pswp-preloader-color: rgb(var(--c-mist));
   --pswp-preloader-color-secondary: rgb(var(--c-ink));
 }
-.pswp.mk-pswp .pswp__icn path { stroke: rgb(var(--c-ink)); }
+.pswp.mk-pswp .pswp__icn path {
+  stroke: rgb(var(--c-ink));
+}
 .pswp.mk-pswp .pswp__top-bar {
   height: 64px;
   padding: 0 12px 0 20px;
   align-items: center;
   gap: 12px;
 }
-.pswp.mk-pswp .pswp__button { opacity: 1; }
+.pswp.mk-pswp .pswp__button {
+  opacity: 1;
+}
 .pswp.mk-pswp .pswp__button--close {
-  width: 44px; height: 44px; margin: 0;
+  width: 44px;
+  height: 44px;
+  margin: 0;
   border-radius: 9999px;
   background: rgb(var(--c-warm));
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: background-color 150ms;
 }
-.pswp.mk-pswp .pswp__button--close:hover { background: rgb(var(--c-mist)); }
+.pswp.mk-pswp .pswp__button--close:hover {
+  background: rgb(var(--c-mist));
+}
 .pswp.mk-pswp .pswp__button--close .pswp__icn,
 .pswp.mk-pswp .pswp__button--arrow .pswp__icn {
-  position: static; width: 22px; height: 22px; margin: 0;
+  position: static;
+  width: 22px;
+  height: 22px;
+  margin: 0;
 }
 .pswp.mk-pswp .pswp__button--arrow {
-  width: 52px; height: 52px; margin-top: -26px;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
   border-radius: 9999px;
   background: rgb(var(--c-paper));
   border: 1px solid rgb(var(--c-mist));
   box-shadow: 0 6px 20px -8px rgb(var(--c-ink) / 0.25);
-  display: flex; align-items: center; justify-content: center;
-  transition: background-color 150ms, transform 150ms;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 150ms,
+    transform 150ms;
 }
-.pswp.mk-pswp .pswp__button--arrow:hover { background: rgb(var(--c-warm)); }
-.pswp.mk-pswp .pswp__button--arrow:active { transform: scale(0.95); }
-.pswp.mk-pswp .pswp__button--arrow--prev { left: 20px; }
-.pswp.mk-pswp .pswp__button--arrow--next { right: 20px; }
+.pswp.mk-pswp .pswp__button--arrow:hover {
+  background: rgb(var(--c-warm));
+}
+.pswp.mk-pswp .pswp__button--arrow:active {
+  transform: scale(0.95);
+}
+.pswp.mk-pswp .pswp__button--arrow--prev {
+  left: 20px;
+}
+.pswp.mk-pswp .pswp__button--arrow--next {
+  right: 20px;
+}
 .mk-pswp-title {
-  flex: 1; min-width: 0;
-  display: flex; flex-direction: column; gap: 2px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   pointer-events: none;
 }
 .mk-pswp-name {
   font-family: var(--font-dm-serif), Georgia, serif;
-  font-size: 17px; line-height: 1.2; color: rgb(var(--c-ink));
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 17px;
+  line-height: 1.2;
+  color: rgb(var(--c-ink));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.mk-pswp-count { font-size: 12px; color: rgb(var(--c-faint)); font-variant-numeric: tabular-nums; }
+.mk-pswp-count {
+  font-size: 12px;
+  color: rgb(var(--c-faint));
+  font-variant-numeric: tabular-nums;
+}
 .mk-pswp-thumbs {
-  position: absolute; left: 0; right: 0; bottom: 16px;
-  display: flex; justify-content: center; gap: 8px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
   transition: opacity var(--pswp-transition-duration, 333ms);
 }
-.pswp.mk-pswp.pswp--ui-visible .mk-pswp-thumbs { opacity: 1; }
-.pswp.mk-pswp:not(.pswp--ui-visible) .mk-pswp-thumbs { opacity: 0; pointer-events: none; }
+.pswp.mk-pswp.pswp--ui-visible .mk-pswp-thumbs {
+  opacity: 1;
+}
+.pswp.mk-pswp:not(.pswp--ui-visible) .mk-pswp-thumbs {
+  opacity: 0;
+  pointer-events: none;
+}
 .mk-pswp-thumb {
-  position: relative; padding: 0; border: 0; cursor: pointer;
+  position: relative;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
   /* Celular: pontinho (com área de toque de 24px). */
-  width: 24px; height: 24px; background: transparent;
+  width: 24px;
+  height: 24px;
+  background: transparent;
 }
 .mk-pswp-thumb::after {
-  content: ''; position: absolute; left: 50%; top: 50%;
-  width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 9999px;
-  background: rgb(var(--c-ink) / 0.22); transition: background-color 150ms, transform 150ms;
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 9999px;
+  background: rgb(var(--c-ink) / 0.22);
+  transition:
+    background-color 150ms,
+    transform 150ms;
 }
-.mk-pswp-thumb.is-active::after { background: rgb(var(--c-ink)); transform: scale(1.15); }
-.mk-pswp-thumb img { display: none; }
+.mk-pswp-thumb.is-active::after {
+  background: rgb(var(--c-ink));
+  transform: scale(1.15);
+}
+.mk-pswp-thumb img {
+  display: none;
+}
 @media (min-width: 1024px) {
-  .pswp.mk-pswp .pswp__top-bar { height: 76px; padding: 0 24px 0 32px; }
-  .mk-pswp-name { font-size: 20px; }
-  .mk-pswp-thumbs { bottom: 20px; gap: 10px; }
-  .mk-pswp-thumb {
-    width: 52px; height: 64px; border-radius: 10px; overflow: hidden;
-    background: rgb(var(--c-warm));
-    opacity: 0.55; transition: opacity 150ms, box-shadow 150ms;
+  .pswp.mk-pswp .pswp__top-bar {
+    height: 76px;
+    padding: 0 24px 0 32px;
   }
-  .mk-pswp-thumb:hover { opacity: 1; }
-  .mk-pswp-thumb.is-active { opacity: 1; box-shadow: 0 0 0 2px rgb(var(--c-paper)), 0 0 0 3px rgb(var(--c-ink)); }
-  .mk-pswp-thumb::after { display: none; }
-  .mk-pswp-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .mk-pswp-name {
+    font-size: 20px;
+  }
+  .mk-pswp-thumbs {
+    bottom: 20px;
+    gap: 10px;
+  }
+  .mk-pswp-thumb {
+    width: 52px;
+    height: 64px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgb(var(--c-warm));
+    opacity: 0.55;
+    transition:
+      opacity 150ms,
+      box-shadow 150ms;
+  }
+  .mk-pswp-thumb:hover {
+    opacity: 1;
+  }
+  .mk-pswp-thumb.is-active {
+    opacity: 1;
+    box-shadow:
+      0 0 0 2px rgb(var(--c-paper)),
+      0 0 0 3px rgb(var(--c-ink));
+  }
+  .mk-pswp-thumb::after {
+    display: none;
+  }
+  .mk-pswp-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
 /* ── Tela obrigatória da passkey (StaffMfaGate) ─────────────────────────
    Animações só com "movimento liberado". Todas usam fill "both" com estado
    inicial no "from": sem movimento, cada peça já aparece no estado final. */
-@property --mfa-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --mfa-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
 
-@keyframes mfa-rise    { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes mfa-float   { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@keyframes mfa-twinkle { 0%, 100% { opacity: .25; transform: scale(.55) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
-@keyframes mfa-orbit   { to { transform: rotate(360deg); } }
-@keyframes mfa-ripple  { from { transform: scale(.7); opacity: .55; } to { transform: scale(1.6); opacity: 0; } }
-@keyframes mfa-drift   { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(60px, 40px) scale(1.12); } }
-@keyframes mfa-shine   { 0%, 70% { transform: translateX(-160%) skewX(-20deg); } 100% { transform: translateX(260%) skewX(-20deg); } }
-@keyframes mfa-shake   { 0%, 100% { transform: none; } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
-@keyframes mfa-draw    { from { stroke-dashoffset: var(--len, 60); } to { stroke-dashoffset: 0; } }
-@keyframes mfa-pop     { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
-@keyframes mfa-fill    { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes mfa-glow    { 0%, 100% { box-shadow: 0 8px 18px -6px rgb(var(--c-clay) / .75); } 50% { box-shadow: 0 10px 34px -4px rgb(var(--c-clay) / .95); } }
-@keyframes mfa-spin    { to { --mfa-angle: 360deg; } }
-@keyframes mfa-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes mfa-leave   { to { opacity: 0; transform: scale(1.03); filter: blur(4px); } }
-@keyframes mfa-active  { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--c-clay) / .45); } 50% { box-shadow: 0 0 0 7px rgb(var(--c-clay) / 0); } }
+@keyframes mfa-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mfa-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes mfa-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.55) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+@keyframes mfa-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes mfa-ripple {
+  from {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes mfa-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(60px, 40px) scale(1.12);
+  }
+}
+@keyframes mfa-shine {
+  0%,
+  70% {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+@keyframes mfa-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@keyframes mfa-draw {
+  from {
+    stroke-dashoffset: var(--len, 60);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes mfa-pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes mfa-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes mfa-glow {
+  0%,
+  100% {
+    box-shadow: 0 8px 18px -6px rgb(var(--c-clay) / 0.75);
+  }
+  50% {
+    box-shadow: 0 10px 34px -4px rgb(var(--c-clay) / 0.95);
+  }
+}
+@keyframes mfa-spin {
+  to {
+    --mfa-angle: 360deg;
+  }
+}
+@keyframes mfa-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes mfa-leave {
+  to {
+    opacity: 0;
+    transform: scale(1.03);
+    filter: blur(4px);
+  }
+}
+@keyframes mfa-active {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(var(--c-clay) / 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgb(var(--c-clay) / 0);
+  }
+}
 
 /* Borda com um brilho que corre em volta do cartão */
 .mfa-border {
   background:
-    conic-gradient(from var(--mfa-angle), transparent 0deg, rgb(var(--c-clay) / .85) 50deg, rgb(var(--c-clay-l) / .4) 80deg, transparent 120deg),
+    conic-gradient(
+      from var(--mfa-angle),
+      transparent 0deg,
+      rgb(var(--c-clay) / 0.85) 50deg,
+      rgb(var(--c-clay-l) / 0.4) 80deg,
+      transparent 120deg
+    ),
     linear-gradient(rgb(var(--c-mist)), rgb(var(--c-mist)));
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .mfa-border   { animation: mfa-spin 6s linear infinite; }
-  .mfa-rise     { animation: mfa-rise .6s cubic-bezier(.22, 1, .36, 1) both; }
-  .mfa-float    { animation: mfa-float 5s ease-in-out infinite; }
-  .mfa-twinkle  { animation: mfa-twinkle 2.6s ease-in-out infinite both; }
-  .mfa-orbit    { animation: mfa-orbit 14s linear infinite; }
-  .mfa-orbit-r  { animation: mfa-orbit 20s linear infinite reverse; }
-  .mfa-ripple   { animation: mfa-ripple 3.2s cubic-bezier(.2, .6, .3, 1) infinite both; }
-  .mfa-ripple-fast { animation-duration: 1.4s; }
-  .mfa-drift    { animation: mfa-drift 18s ease-in-out infinite; }
-  .mfa-shine    { animation: mfa-shine 3.6s ease-in-out infinite; }
-  .mfa-shake    { animation: mfa-shake .45s ease-in-out; }
-  .mfa-draw     { stroke-dasharray: var(--len, 60); animation: mfa-draw .55s cubic-bezier(.65, 0, .35, 1) both; }
-  .mfa-pop      { animation: mfa-pop .55s cubic-bezier(.34, 1.56, .64, 1) both; }
-  .mfa-fill     { animation: mfa-fill 1.9s cubic-bezier(.4, 0, .2, 1) both; }
-  .mfa-glow     { animation: mfa-glow 2.4s ease-in-out infinite; }
-  .mfa-fade-in  { animation: mfa-fade-in .35s ease both; }
-  .mfa-leave    { animation: mfa-leave .45s cubic-bezier(.4, 0, 1, 1) both; }
-  .mfa-active   { animation: mfa-active 1.4s ease-out infinite; }
+  .mfa-border {
+    animation: mfa-spin 6s linear infinite;
+  }
+  .mfa-rise {
+    animation: mfa-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .mfa-float {
+    animation: mfa-float 5s ease-in-out infinite;
+  }
+  .mfa-twinkle {
+    animation: mfa-twinkle 2.6s ease-in-out infinite both;
+  }
+  .mfa-orbit {
+    animation: mfa-orbit 14s linear infinite;
+  }
+  .mfa-orbit-r {
+    animation: mfa-orbit 20s linear infinite reverse;
+  }
+  .mfa-ripple {
+    animation: mfa-ripple 3.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite both;
+  }
+  .mfa-ripple-fast {
+    animation-duration: 1.4s;
+  }
+  .mfa-drift {
+    animation: mfa-drift 18s ease-in-out infinite;
+  }
+  .mfa-shine {
+    animation: mfa-shine 3.6s ease-in-out infinite;
+  }
+  .mfa-shake {
+    animation: mfa-shake 0.45s ease-in-out;
+  }
+  .mfa-draw {
+    stroke-dasharray: var(--len, 60);
+    animation: mfa-draw 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  .mfa-pop {
+    animation: mfa-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .mfa-fill {
+    animation: mfa-fill 1.9s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .mfa-glow {
+    animation: mfa-glow 2.4s ease-in-out infinite;
+  }
+  .mfa-fade-in {
+    animation: mfa-fade-in 0.35s ease both;
+  }
+  .mfa-leave {
+    animation: mfa-leave 0.45s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  .mfa-active {
+    animation: mfa-active 1.4s ease-out infinite;
+  }
 }
 
 /* ── Raio-x do preço (só a equipe, StaffPriceInsight) ── */
-.staff-insight-trigger { transition: background-color 160ms ease; }
-.staff-insight-trigger:hover, .staff-insight-trigger[aria-expanded="true"] { background-color: color-mix(in srgb, rgb(var(--c-clay)) 9%, transparent); }
+.staff-insight-trigger {
+  transition: background-color 160ms ease;
+}
+.staff-insight-trigger:hover,
+.staff-insight-trigger[aria-expanded='true'] {
+  background-color: color-mix(in srgb, rgb(var(--c-clay)) 9%, transparent);
+}
 .staff-insight-dot {
-  position: relative; width: 6px; height: 6px; border-radius: 999px; flex: none;
-  background: rgb(var(--c-clay)); align-self: flex-start; margin-top: 0.2em;
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex: none;
+  background: rgb(var(--c-clay));
+  align-self: flex-start;
+  margin-top: 0.2em;
 }
 .staff-insight-dot::after {
-  content: ''; position: absolute; inset: -3px; border-radius: inherit;
-  border: 1.5px solid rgb(var(--c-clay)); opacity: 0; animation: staff-dot-ping 2.4s ease-out infinite;
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 1.5px solid rgb(var(--c-clay));
+  opacity: 0;
+  animation: staff-dot-ping 2.4s ease-out infinite;
 }
-@keyframes staff-dot-ping { 0% { transform: scale(0.6); opacity: 0.7; } 70%, 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes staff-dot-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
 
-.staff-insight-panel { animation: staff-pop-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both; transform-origin: var(--arrow) top; }
-.staff-insight-panel.staff-insight-above { transform-origin: var(--arrow) bottom; animation-name: staff-pop-in-up; }
+.staff-insight-panel {
+  animation: staff-pop-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  transform-origin: var(--arrow) top;
+}
+.staff-insight-panel.staff-insight-above {
+  transform-origin: var(--arrow) bottom;
+  animation-name: staff-pop-in-up;
+}
 .staff-insight-panel::before {
-  content: ''; position: absolute; left: calc(var(--arrow) - 6px); top: -6px; width: 12px; height: 12px;
-  background: inherit; border-left: 1px solid rgb(var(--c-mist)); border-top: 1px solid rgb(var(--c-mist));
-  transform: rotate(45deg); border-top-left-radius: 3px;
+  content: '';
+  position: absolute;
+  left: calc(var(--arrow) - 6px);
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-left: 1px solid rgb(var(--c-mist));
+  border-top: 1px solid rgb(var(--c-mist));
+  transform: rotate(45deg);
+  border-top-left-radius: 3px;
 }
-.staff-insight-panel.staff-insight-above::before { top: auto; bottom: -6px; transform: rotate(225deg); }
-@keyframes staff-pop-in { from { opacity: 0; transform: translateY(6px) scale(0.94); filter: blur(2px); } }
-@keyframes staff-pop-in-up { from { opacity: 0; transform: translateY(-6px) scale(0.94); filter: blur(2px); } }
+.staff-insight-panel.staff-insight-above::before {
+  top: auto;
+  bottom: -6px;
+  transform: rotate(225deg);
+}
+@keyframes staff-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+    filter: blur(2px);
+  }
+}
+@keyframes staff-pop-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+    filter: blur(2px);
+  }
+}
 
-.staff-insight-seg { display: block; transform-origin: left center; animation: staff-seg-grow 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes staff-seg-grow { from { transform: scaleX(0); } }
-.staff-insight-row { animation: staff-row-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes staff-row-in { from { opacity: 0; transform: translateX(-6px); } }
-.staff-insight-chip { animation: staff-chip-in 520ms 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-@keyframes staff-chip-in { from { opacity: 0; transform: scale(0.6); } }
-.staff-insight-stripes { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,0.45) 0 3px, transparent 3px 6px); }
+.staff-insight-seg {
+  display: block;
+  transform-origin: left center;
+  animation: staff-seg-grow 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes staff-seg-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.staff-insight-row {
+  animation: staff-row-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes staff-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+.staff-insight-chip {
+  animation: staff-chip-in 520ms 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes staff-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.staff-insight-stripes {
+  background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.45) 0 3px, transparent 3px 6px);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .staff-insight-panel, .staff-insight-seg, .staff-insight-row, .staff-insight-chip, .staff-insight-dot::after { animation: none; }
+  .staff-insight-panel,
+  .staff-insight-seg,
+  .staff-insight-row,
+  .staff-insight-chip,
+  .staff-insight-dot::after {
+    animation: none;
+  }
 }
 
 /* Painel: arrastar de lado abre e fecha o menu. Sem isto o Chrome do
    celular usa o mesmo gesto para voltar a página e o menu não abria. O
    "voltar" do sistema (puxar da beirada da tela) continua funcionando. */
-html:has(.painel-scope), html:has(.painel-scope) body { overscroll-behavior-x: none; }
+html:has(.painel-scope),
+html:has(.painel-scope) body {
+  overscroll-behavior-x: none;
+}
 
 /* Barra de carregamento da navegação (components/ui/NavigationProgress). */
 .nav-progress {
-  position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 120;
-  pointer-events: none; opacity: 0; transition: opacity 200ms ease 120ms;
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 120;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease 120ms;
 }
 .nav-progress > span {
-  display: block; height: 100%; width: 100%;
+  display: block;
+  height: 100%;
+  width: 100%;
   background: rgb(var(--c-clay));
   box-shadow: 0 0 8px rgb(var(--c-clay) / 0.5);
-  transform-origin: left; transform: scaleX(0);
+  transform-origin: left;
+  transform: scaleX(0);
 }
-.nav-progress.is-on { opacity: 1; transition-delay: 0ms; }
-.nav-progress.is-on > span { animation: nav-progress-grow 8s cubic-bezier(0.1, 0.6, 0.2, 1) forwards; }
+.nav-progress.is-on {
+  opacity: 1;
+  transition-delay: 0ms;
+}
+.nav-progress.is-on > span {
+  animation: nav-progress-grow 8s cubic-bezier(0.1, 0.6, 0.2, 1) forwards;
+}
 @keyframes nav-progress-grow {
-  0% { transform: scaleX(0); }
-  10% { transform: scaleX(0.35); }
-  100% { transform: scaleX(0.92); }
+  0% {
+    transform: scaleX(0);
+  }
+  10% {
+    transform: scaleX(0.35);
+  }
+  100% {
+    transform: scaleX(0.92);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav-progress.is-on > span { animation: none; transform: scaleX(0.6); }
+  .nav-progress.is-on > span {
+    animation: none;
+    transform: scaleX(0.6);
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1358,24 +2104,28 @@ html:has(.painel-scope), html:has(.painel-scope) body { overscroll-behavior-x: n
 
 /* Destaque da loja vira vermelho de Natal (botões, links, preços em destaque). */
 [data-natal] {
-  --c-clay:   172 32 50;   /* #AC2032, contraste 6,4:1 sobre o papel */
+  --c-clay: 172 32 50; /* #AC2032, contraste 6,4:1 sobre o papel */
   --c-clay-d: 138 22 38;
   --c-clay-l: 214 74 86;
 }
 html.dark [data-natal] {
-  --c-clay:   240 112 120;
+  --c-clay: 240 112 120;
   --c-clay-d: 220 88 98;
   --c-clay-l: 246 146 152;
 }
 /* Faixas de tema fixo continuam com a paleta delas. */
-[data-natal] .theme-locked { --c-clay: 172 32 50; }
+[data-natal] .theme-locked {
+  --c-clay: 172 32 50;
+}
 
 /* Linha de luzes embaixo do cabeçalho (components/christmas/NatalDecor).
    Uma linha de costura frouxa com poucas luzinhas brancas quentes. Acendem
    uma vez, uma depois da outra, e ficam acesas: nada de piscar. Só opacity
    anima (placa de vídeo, sem repintar). */
 /* Cor de linha crua de algodão: aparece no papel, no banner vinho e no escuro. */
-.natal-linha { color: rgb(205 178 138 / 0.6); }
+.natal-linha {
+  color: rgb(205 178 138 / 0.6);
+}
 .natal-luz {
   position: absolute;
   width: 5px;
@@ -1394,7 +2144,7 @@ html.dark [data-natal] {
 /* Acesa: branco quente, com um aro dourado fino que aparece no fundo claro. */
 .natal-luz::after {
   inset: 0;
-  background: #FBE7BE;
+  background: #fbe7be;
   box-shadow: 0 0 0 1px rgb(190 136 58 / 0.5);
 }
 /* Mouse no cabeçalho: as luzes esquentam um pouco. */
@@ -1404,9 +2154,13 @@ html.dark [data-natal] {
   opacity: 0;
   transition: opacity 500ms ease-out;
 }
-header:hover .natal-luz::before { opacity: 1; }
+header:hover .natal-luz::before {
+  opacity: 1;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .natal-luz::after { animation: natal-acende 900ms ease-out calc(var(--i) * 130ms + 350ms) both; }
+  .natal-luz::after {
+    animation: natal-acende 900ms ease-out calc(var(--i) * 130ms + 350ms) both;
+  }
   /* Versão 'respira' (constante LUZES): depois de acesa, cada luz baixa e
      volta devagar no seu tempo. Não apaga. */
   [data-luzes='respira'] .natal-luz::after {
@@ -1416,12 +2170,21 @@ header:hover .natal-luz::before { opacity: 1; }
   }
 }
 @keyframes natal-acende {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes natal-respira {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 
 /* Neve do banner (components/christmas/NeveDoBanner): fiapos de algodão
@@ -1429,40 +2192,83 @@ header:hover .natal-luz::before { opacity: 1; }
    floco, só transform e opacity, com valores fixos nos quadros (var() ali
    tira a animação da placa de vídeo). A opacidade de cada floco vem do
    elemento de dentro. Quem pede menos movimento não vê nada. */
-.natal-neve { display: none; color: rgb(255 244 230); }
-.natal-neve i { display: block; border-radius: 9999px; background: currentColor; }
+.natal-neve {
+  display: none;
+  color: rgb(255 244 230);
+}
+.natal-neve i {
+  display: block;
+  border-radius: 9999px;
+  background: currentColor;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .natal-neve { display: block; }
+  .natal-neve {
+    display: block;
+  }
   .natal-neve > span {
     position: absolute;
     opacity: 0;
     animation: natal-cai var(--dur) linear var(--atraso) both;
   }
-  .natal-neve > span:nth-child(even) { animation-name: natal-cai-2; }
+  .natal-neve > span:nth-child(even) {
+    animation-name: natal-cai-2;
+  }
 }
 @keyframes natal-cai {
-  0% { opacity: 0; transform: translate(0, 0); }
-  15% { opacity: 1; }
-  35% { transform: translate(5px, 38px); }
-  65% { opacity: 1; transform: translate(-4px, 72px); }
-  100% { opacity: 0; transform: translate(2px, 110px); }
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate(5px, 38px);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(-4px, 72px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(2px, 110px);
+  }
 }
 @keyframes natal-cai-2 {
-  0% { opacity: 0; transform: translate(0, 0); }
-  15% { opacity: 1; }
-  40% { transform: translate(-6px, 44px); }
-  65% { opacity: 1; transform: translate(3px, 72px); }
-  100% { opacity: 0; transform: translate(-3px, 110px); }
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  40% {
+    transform: translate(-6px, 44px);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(3px, 72px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-3px, 110px);
+  }
 }
 
 /* Partes que só existem com o modo Natal ligado (ou desligado). */
-.natal-only { display: none; }
-[data-natal] .natal-only { display: block; }
-[data-natal] .natal-off { display: none; }
+.natal-only {
+  display: none;
+}
+[data-natal] .natal-only {
+  display: block;
+}
+[data-natal] .natal-off {
+  display: none;
+}
 
 /* Banner da home: vinho escuro, com a arte apagada por baixo do texto. */
 .natal-hero {
-  background: linear-gradient(180deg, #7A2A36 0%, #5E1A27 60%, #4A1420 100%);
+  background: linear-gradient(180deg, #7a2a36 0%, #5e1a27 60%, #4a1420 100%);
 }
 /* Escurece o miolo (onde fica o texto) e as bordas, sem esconder a arte. */
 .natal-hero-veil {
@@ -1474,8 +2280,7 @@ header:hover .natal-luz::before { opacity: 1; }
 /* Dias fechados no calendário do horário de fim de ano (painel, HolidayHoursEditor). */
 .fda-pausa {
   background:
-    repeating-linear-gradient(-45deg, rgb(var(--c-clay) / 0.07) 0 8px, transparent 8px 16px),
-    rgb(var(--c-clay) / 0.04);
+    repeating-linear-gradient(-45deg, rgb(var(--c-clay) / 0.07) 0 8px, transparent 8px 16px), rgb(var(--c-clay) / 0.04);
 }
 
 /* Campos do cartão no modo de teste da AbacatePay: ela desenha inputs
@@ -1500,51 +2305,111 @@ header:hover .natal-luz::before { opacity: 1; }
   border-radius: 12px !important;
   background: #fff !important;
   color: rgb(var(--c-ink)) !important;
-  font: 400 16px/1.4 var(--font-inter), Inter, system-ui, sans-serif !important;
+  font:
+    400 16px/1.4 var(--font-inter),
+    Inter,
+    system-ui,
+    sans-serif !important;
   outline: none;
-  transition: border-color 150ms, box-shadow 150ms;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
 }
-html.dark [data-card-fields] input { background: rgb(var(--c-paper)) !important; }
-[data-card-fields] input:hover { border-color: rgb(var(--c-ink) / 0.2) !important; }
+html.dark [data-card-fields] input {
+  background: rgb(var(--c-paper)) !important;
+}
+[data-card-fields] input:hover {
+  border-color: rgb(var(--c-ink) / 0.2) !important;
+}
 [data-card-fields] input:focus {
   border-color: rgb(var(--c-clay) / 0.6) !important;
   box-shadow: 0 0 0 3px rgb(var(--c-clay) / 0.12);
 }
-[data-card-fields] > div > div { gap: 12px !important; }
-[data-card-fields] p { font-size: 11px !important; color: rgb(var(--c-faint)) !important; }
+[data-card-fields] > div > div {
+  gap: 12px !important;
+}
+[data-card-fields] p {
+  font-size: 11px !important;
+  color: rgb(var(--c-faint)) !important;
+}
 
 /* Etiquetas das peças pela impressão do celular (quando a B1 não conecta
    pelo Bluetooth): só as etiquetas, uma por página de 50 x 30 mm. */
-@page etiqueta-peca { size: 50mm 30mm; margin: 0; }
-.etiquetas-impressao { display: none; }
+@page etiqueta-peca {
+  size: 50mm 30mm;
+  margin: 0;
+}
+.etiquetas-impressao {
+  display: none;
+}
 @media print {
-  body.imprimindo-etiquetas > :not(.etiquetas-impressao) { display: none !important; }
-  body.imprimindo-etiquetas > .etiquetas-impressao { display: block; }
-  .etiquetas-impressao img { display: block; width: 50mm; height: 30mm; page: etiqueta-peca; break-after: page; }
+  body.imprimindo-etiquetas > :not(.etiquetas-impressao) {
+    display: none !important;
+  }
+  body.imprimindo-etiquetas > .etiquetas-impressao {
+    display: block;
+  }
+  .etiquetas-impressao img {
+    display: block;
+    width: 50mm;
+    height: 30mm;
+    page: etiqueta-peca;
+    break-after: page;
+  }
 }
 
 /* ── Telas de etiqueta (painel): número e cartões que entram com um "pop".
    O desenho da câmera fica num canvas (components/painel/leitor/cena.ts). */
-@keyframes leitor-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes leitor-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .leitor-pop { animation: leitor-pop .35s cubic-bezier(.22, 1, .36, 1) both; }
+  .leitor-pop {
+    animation: leitor-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 /* Estoque por tamanho: as peças caem na pilha ao trocar de aba, e a
    prateleira é uma tábua com luz em cima e sombra embaixo. */
 @keyframes mapa-cai {
-  from { opacity: 0; transform: translateY(-16px) scale(0.96); }
-  70%  { opacity: 1; transform: translateY(1px); }
-  to   { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.96);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(1px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
-.mapa-dobra { animation: mapa-cai 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.mapa-dobra {
+  animation: mapa-cai 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
 .mapa-tabua {
   border-radius: 2px;
   background: linear-gradient(to bottom, rgb(var(--c-warm-d)) 0 45%, rgb(var(--c-mist-d)) 45% 100%);
-  box-shadow: 0 6px 10px -6px rgb(30 18 8 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.5);
+  box-shadow:
+    0 6px 10px -6px rgb(30 18 8 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.5);
 }
 @media (prefers-reduced-motion: reduce) {
-  .mapa-dobra { animation: none; }
+  .mapa-dobra {
+    animation: none;
+  }
 }
 
 /* Lista que rola dentro de um painel (ex.: menu do celular com as
@@ -1555,8 +2420,16 @@ html.dark [data-card-fields] input { background: rgb(var(--c-paper)) !important;
    barra de rolagem continua). Não é movimento: vale também com "menos
    movimento", por isso devolve a linha do tempo que a regra global tira
    (!important em camada vence o !important da regra sem camada). */
-@property --scroll-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --scroll-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 @utility scroll-fade-y {
   --scroll-fade-size: 2.5rem;
   scroll-padding-block: var(--scroll-fade-size);
@@ -1572,14 +2445,26 @@ html.dark [data-card-fields] input { background: rgb(var(--c-paper)) !important;
     animation-timing-function: linear;
     animation-fill-mode: both;
     animation-timeline: scroll(self block);
-    animation-range: 0 var(--scroll-fade-size), calc(100% - var(--scroll-fade-size)) 100%;
+    animation-range:
+      0 var(--scroll-fade-size),
+      calc(100% - var(--scroll-fade-size)) 100%;
     @media (prefers-reduced-motion: reduce) {
       --animation-reduced: scroll-fade-start linear both, scroll-fade-end linear both;
       animation-duration: auto !important;
       animation-timeline: scroll(self block) !important;
-      animation-range: 0 var(--scroll-fade-size), calc(100% - var(--scroll-fade-size)) 100% !important;
+      animation-range:
+        0 var(--scroll-fade-size),
+        calc(100% - var(--scroll-fade-size)) 100% !important;
     }
   }
 }
-@keyframes scroll-fade-start { to { --scroll-fade-start: var(--scroll-fade-size); } }
-@keyframes scroll-fade-end { from { --scroll-fade-end: var(--scroll-fade-size); } }
+@keyframes scroll-fade-start {
+  to {
+    --scroll-fade-start: var(--scroll-fade-size);
+  }
+}
+@keyframes scroll-fade-end {
+  from {
+    --scroll-fade-end: var(--scroll-fade-size);
+  }
+}

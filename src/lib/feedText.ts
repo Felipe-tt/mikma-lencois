@@ -25,12 +25,7 @@ export function feedTitle({ name, category, size, color, material, composition }
   if (norm(category) === 'jogos de cama' && /^jogo\b/i.test(title) && !has(title, 'de cama')) {
     title = title.replace(/^jogo\b/i, 'Jogo de Cama');
   }
-  const extras = [
-    size && !/^unico$/.test(norm(size)) ? size : '',
-    material ?? '',
-    composition ?? '',
-    color ?? '',
-  ];
+  const extras = [size && !/^unico$/.test(norm(size)) ? size : '', material ?? '', composition ?? '', color ?? ''];
   // Palavra a palavra: "Malha 100% algodão" num título que já diz "Malha"
   // acrescenta só "100% algodão".
   for (const part of extras) {
@@ -50,7 +45,13 @@ interface FeedDescriptionInput {
   contents?: string;
 }
 
-export function feedDescription({ title, description, composition, yarnCount, contents }: FeedDescriptionInput): string {
+export function feedDescription({
+  title,
+  description,
+  composition,
+  yarnCount,
+  contents,
+}: FeedDescriptionInput): string {
   const own = (description ?? '').trim();
   const fabric = [composition, yarnCount ? `fio ${yarnCount}` : ''].filter(Boolean).join(', ');
   const parts = [

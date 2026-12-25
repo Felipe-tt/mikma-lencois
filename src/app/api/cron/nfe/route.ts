@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
-import { getSettings } from '@/lib/settings';
-import { nfeConfigFrom, type NfeEnvironment } from '@/lib/nfe/config';
-import { issueNfe, nfeField, retryNfePassageira, syncNfe, warnStaleNfeErrors } from '@/lib/nfe/service';
-import { retentativaNfe } from '@/lib/nfe/retentativa';
-import type { NfeRecord } from '@/lib/nfe/types';
-import { certificateInfo } from '@/lib/nfe/certificate';
-import { cronUnauthorized } from '@/lib/cronAuth';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { cronUnauthorized } from '@/lib/cronAuth';
+import { adminDb } from '@/lib/firebase/admin';
+import { certificateInfo } from '@/lib/nfe/certificate';
+import { nfeConfigFrom, type NfeEnvironment } from '@/lib/nfe/config';
+import { retentativaNfe } from '@/lib/nfe/retentativa';
+import { issueNfe, nfeField, retryNfePassageira, syncNfe, warnStaleNfeErrors } from '@/lib/nfe/service';
+import type { NfeRecord } from '@/lib/nfe/types';
+import { getSettings } from '@/lib/settings';
 
 const PAID = new Set(['paid', 'preparing', 'shipped', 'delivered']);
 const BACKLOG_MS = 3 * 24 * 60 * 60 * 1000;
@@ -16,7 +18,8 @@ const PAGE = 100;
 const MAX_ISSUE_PER_RUN = 40;
 
 function paidAtMs(order: FirebaseFirestore.DocumentData): number {
-  const v = (order.payment as { paidAt?: unknown } | undefined)?.paidAt as { toMillis?: () => number } | Date | number | undefined;
+  const v = (order.payment as { paidAt?: unknown } | undefined)?.paidAt as
+    { toMillis?: () => number } | Date | number | undefined;
   if (v instanceof Date) return v.getTime();
   if (typeof v === 'number') return v;
   return typeof v?.toMillis === 'function' ? v.toMillis() : NaN;
@@ -55,17 +58,33 @@ export async function GET(req: NextRequest) {
 
   const results = { synced: 0, issued: 0, retried: 0, errors: 0 };
   const run = async (fn: () => Promise<unknown>) => {
-    try { await fn(); } catch (err) { results.errors++; console.error('[cron nfe]', err); }
+    try {
+      await fn();
+    } catch (err) {
+      results.errors++;
+      console.error('[cron nfe]', err);
+    }
   };
 
   for (const env of ['producao', 'homologacao'] as NfeEnvironment[]) {
-    const pending = await adminDb.collection('orders').where(`${nfeField(env)}.status`, '==', 'processando').limit(50).get();
-    for (const doc of pending.docs) await run(async () => { await syncNfe(doc.id, env); results.synced++; });
+    const pending = await adminDb
+      .collection('orders')
+      .where(`${nfeField(env)}.status`, '==', 'processando')
+      .limit(50)
+      .get();
+    for (const doc of pending.docs) {
+      await run(async () => {
+        await syncNfe(doc.id, env);
+        results.synced++;
+      });
+    }
   }
 
-  await run(async () => { await warnStaleNfeErrors(); });
+  await run(async () => {
+    await warnStaleNfeErrors();
+  });
 
-  const settings = await getSettings() as unknown as Record<string, unknown>;
+  const settings = (await getSettings()) as unknown as Record<string, unknown>;
   const config = nfeConfigFrom(settings);
   if (config.autoEmit) {
     // Só pedidos pagos depois de ligar a emissão automática (e no máximo 3
@@ -93,12 +112,23 @@ export async function GET(req: NextRequest) {
           // Falha passageira (SEFAZ ou consulta do CEP), ainda abaixo do teto: fica na fila.
           const retentar = retentativaNfe(order[field] as NfeRecord | undefined);
           // Cancelado, troca ou já com nota de produção: sai da fila de vez.
-          if (pendingMarker && (fora || (order.nfe && !retentar))) await run(() => doc.ref.update({ nfePendente: FieldValue.delete() }));
+          if (pendingMarker && (fora || (order.nfe && !retentar))) {
+            await run(() => doc.ref.update({ nfePendente: FieldValue.delete() }));
+          }
           if (fora || order.risk?.hold) continue;
           if (order[field] && retentar !== 'agora') continue;
           if (attempts++ >= MAX_ISSUE_PER_RUN) break;
-          if (retentar) await run(async () => { await retryNfePassageira(doc.id, config.environment); results.retried++; });
-          else await run(async () => { await issueNfe(doc.id, config.environment, { by: 'cron' }); results.issued++; });
+          if (retentar) {
+            await run(async () => {
+              await retryNfePassageira(doc.id, config.environment);
+              results.retried++;
+            });
+          } else {
+            await run(async () => {
+              await issueNfe(doc.id, config.environment, { by: 'cron' });
+              results.issued++;
+            });
+          }
         }
         if (page.size < PAGE) break;
         last = page.docs[page.docs.length - 1];
@@ -107,7 +137,10 @@ export async function GET(req: NextRequest) {
     // Fila: pedidos marcados no pagamento (nfePendente) e ainda sem nota de
     // produção. Antes eram lidos todos os pagos dos 3 dias a cada 10 min.
     // Segurados (risk.hold) e falhas passageiras continuam na fila.
-    await scan(orders.where('nfePendente', '==', true).where('payment.paidAt', '>=', new Date(since)).orderBy('payment.paidAt'), true);
+    await scan(
+      orders.where('nfePendente', '==', true).where('payment.paidAt', '>=', new Date(since)).orderBy('payment.paidAt'),
+      true,
+    );
     // Segurado (risk.hold) liberado depois dos 3 dias: a consulta acima já
     // não o alcança pela data do pagamento. Lê pela data da liberação.
     await scan(orders.where('risk.releasedAt', '>=', new Date(Date.now() - BACKLOG_MS).toISOString()), true, true);
@@ -115,8 +148,14 @@ export async function GET(req: NextRequest) {
     // essa data, com os campos necessários. Some sozinho depois de 3 dias.
     const desde = await marcadorDesde();
     if (since < desde) {
-      await scan(orders.where('payment.paidAt', '>=', new Date(since)).where('payment.paidAt', '<', new Date(desde))
-        .orderBy('payment.paidAt').select(...new Set(['status', 'troca', 'risk.hold', 'nfe', field])), false);
+      await scan(
+        orders
+          .where('payment.paidAt', '>=', new Date(since))
+          .where('payment.paidAt', '<', new Date(desde))
+          .orderBy('payment.paidAt')
+          .select(...new Set(['status', 'troca', 'risk.hold', 'nfe', field])),
+        false,
+      );
     }
   }
 

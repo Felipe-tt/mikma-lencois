@@ -19,7 +19,10 @@ const UPSTASH_TIMEOUT_MS = 1500;
 
 // ── Fallback em memória (idêntico ao rate limiter original) ──────────────────
 
-interface Entry { count: number; resetAt: number }
+interface Entry {
+  count: number;
+  resetAt: number;
+}
 const store = new Map<string, Entry>();
 
 function memoryRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
@@ -49,12 +52,15 @@ function trackResetEstimate(key: string, windowMs: number) {
 }
 
 // Limpa entradas expiradas a cada 5 min
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, entry] of store) {
-    if (now > entry.resetAt) store.delete(key);
-  }
-}, 5 * 60 * 1000);
+setInterval(
+  () => {
+    const now = Date.now();
+    for (const [key, entry] of store) {
+      if (now > entry.resetAt) store.delete(key);
+    }
+  },
+  5 * 60 * 1000,
+);
 
 // ── Upstash (janela fixa via INCR + EXPIRE) ───────────────────────────────────
 

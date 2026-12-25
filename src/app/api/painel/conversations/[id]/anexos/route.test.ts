@@ -1,5 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { POST } from './route';
 
 let staff = true;
 let msg: Record<string, unknown> | undefined;
@@ -16,19 +18,27 @@ vi.mock('@/lib/email', () => ({ getResend: () => ({ emails: { receiving: { get: 
 vi.mock('@/lib/email/inboundAttachments', () => ({ saveInboundAttachments: (...a: unknown[]) => saveInbound(...a) }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
-    collection: () => ({ doc: () => ({ collection: () => ({ doc: () => ({
-      get: async () => ({ exists: !!msg, data: () => msg }),
-      update,
-    }) }) }) }),
+    collection: () => ({
+      doc: () => ({
+        collection: () => ({
+          doc: () => ({
+            get: async () => ({ exists: !!msg, data: () => msg }),
+            update,
+          }),
+        }),
+      }),
+    }),
   },
 }));
 
-import { POST } from './route';
-
-const call = (body: unknown) => POST(
-  new NextRequest('https://mikma.com.br/api/painel/conversations/andrei@terra.com.br/anexos', { method: 'POST', body: JSON.stringify(body) }),
-  { params: Promise.resolve({ id: 'andrei@terra.com.br' }) },
-);
+const call = (body: unknown) =>
+  POST(
+    new NextRequest('https://mikma.com.br/api/painel/conversations/andrei@terra.com.br/anexos', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ id: 'andrei@terra.com.br' }) },
+  );
 
 describe('POST /api/painel/conversations/[id]/anexos', () => {
   beforeEach(() => {
@@ -38,7 +48,12 @@ describe('POST /api/painel/conversations/[id]/anexos', () => {
   });
 
   it('busca e grava os anexos de um e-mail recebido sem eles', async () => {
-    const att = { filename: 'nota.xml', contentType: 'application/xml', path: 'email-attachments/em_1/1_nota.xml', isImage: false };
+    const att = {
+      filename: 'nota.xml',
+      contentType: 'application/xml',
+      path: 'email-attachments/em_1/1_nota.xml',
+      isImage: false,
+    };
     saveInbound.mockResolvedValue({ ok: true, attachments: [att] });
     const res = await call({ messageId: 'em_1' });
     expect(await res.json()).toEqual({ count: 1 });

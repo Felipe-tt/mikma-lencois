@@ -1,22 +1,29 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { requireAdmin, getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { orderStockLines } from '@/lib/orderStockLines';
-import { orderCode } from '@/lib/stockHistory';
-import { releaseCouponUse } from '@/lib/orders/couponUsage';
-import { uberCancelDelivery } from '@/lib/uber-direct';
-import { recomputeShippingLedger } from '@/lib/shipping-ledger';
-import { liberarPecasDoPedido } from '@/lib/pecasServer';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { custosRef } from '@/lib/orders/custosInternos';
-import { custosTrocaRef } from '@/lib/returns/custosTroca';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { adminDb } from '@/lib/firebase/admin';
+import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { custosRef } from '@/lib/orders/custosInternos';
+import { orderStockLines } from '@/lib/orderStockLines';
+import { liberarPecasDoPedido } from '@/lib/pecasServer';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { custosTrocaRef } from '@/lib/returns/custosTroca';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { requireAdmin, getClientIp, tooManyRequests } from '@/lib/security';
+import { recomputeShippingLedger } from '@/lib/shipping-ledger';
+import { orderCode } from '@/lib/stockHistory';
+import { uberCancelDelivery } from '@/lib/uber-direct';
 
 const PAID_ACTIVE = new Set(['paid', 'preparing', 'shipped']);
 
-type StockEntry = { order?: string; source?: string; type?: 'in' | 'out'; quantity?: number };
+interface StockEntry {
+  order?: string;
+  source?: string;
+  type?: 'in' | 'out';
+  quantity?: number;
+}
 
 /**
  * POST /api/orders/[orderId]/admin-delete
@@ -40,7 +47,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (who instanceof NextResponse) return who;
   const uid = who.uid;
 
-  if (!await rateLimit(`admin-delete:${uid}`, 30, 60_000) || !await rateLimit(`admin-delete-ip:${getClientIp(req)}`, 60, 60_000)) {
+  if (
+    !(await rateLimit(`admin-delete:${uid}`, 30, 60_000)) ||
+    !(await rateLimit(`admin-delete-ip:${getClientIp(req)}`, 60, 60_000))
+  ) {
     return tooManyRequests(rateLimitRetryAfter(`admin-delete:${uid}`), 'Muitas tentativas. Aguarde um pouco.');
   }
 
@@ -53,7 +63,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   let items: unknown;
 
   try {
-    await adminDb.runTransaction(async (tx) => {
+    await adminDb.runTransaction(async tx => {
       const snap = await tx.get(ref);
       if (!snap.exists) throw new Error('NOT_FOUND');
       const order = snap.data()!;
@@ -65,7 +75,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       pecasDeVolta = !delivered;
       const code = orderCode(orderId);
       const uberId = order.delivery?.uberDirectDeliveryId as string | undefined;
-      uberToCancel = order.status === 'shipped' && uberId ? { id: uberId, sandbox: !!order.delivery?.uberSandbox } : null;
+      uberToCancel =
+        order.status === 'shipped' && uberId ? { id: uberId, sandbox: !!order.delivery?.uberSandbox } : null;
       // O uso do cupom já foi devolvido quando um pedido não pago foi
       // cancelado; nos outros casos, devolve agora.
       const couponReleased = order.status === 'cancelled' && !order.payment?.paidAt;
@@ -95,7 +106,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
           // registrada: devolve pelo status.
           const net = history.some(mine)
             ? history.filter(mine).reduce((n, e) => n + (e.type === 'out' ? 1 : -1) * (e.quantity ?? 0), 0)
-            : debited ? (qtyBySku.get(skus[i]) ?? 0) : 0;
+            : debited
+              ? (qtyBySku.get(skus[i]) ?? 0)
+              : 0;
           if (history.some(mine)) update.history = history.filter(e => !mine(e));
           if (net) update.quantity = FieldValue.increment(net);
         }
@@ -110,7 +123,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado.' }, { status: 404 });
-    if (message === 'DISPATCHING') return NextResponse.json({ error: 'O pedido está sendo despachado pela Uber agora. Aguarde alguns segundos e tente de novo.' }, { status: 409 });
+    if (message === 'DISPATCHING') {
+      return NextResponse.json(
+        { error: 'O pedido está sendo despachado pela Uber agora. Aguarde alguns segundos e tente de novo.' },
+        { status: 409 },
+      );
+    }
     console.error('[admin-delete]', err);
     return NextResponse.json({ error: 'Não foi possível apagar o pedido. Tente de novo.' }, { status: 500 });
   }
@@ -123,23 +141,34 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   await Promise.all([
     adminDb.collection('notifications').doc('seller').collection('items').where('orderId', '==', orderId).get(),
     adminDb.collection('returns').where('orderId', '==', orderId).get(),
-  ]).then(async ([notifs, returns]) => {
-    const batch = adminDb.batch();
-    notifs.docs.slice(0, 400).forEach(d => batch.delete(d.ref));
-    // Cada troca leva junto os custos internos dela (coleta pela Uber).
-    returns.docs.slice(0, 40).forEach(d => { batch.delete(d.ref); batch.delete(custosTrocaRef(d.ref)); });
-    await batch.commit();
-  }).catch(err => console.error('[admin-delete] falha ao limpar notificações/trocas (ignorado):', err));
+  ])
+    .then(async ([notifs, returns]) => {
+      const batch = adminDb.batch();
+      notifs.docs.slice(0, 400).forEach(d => batch.delete(d.ref));
+      // Cada troca leva junto os custos internos dela (coleta pela Uber).
+      returns.docs.slice(0, 40).forEach(d => {
+        batch.delete(d.ref);
+        batch.delete(custosTrocaRef(d.ref));
+      });
+      await batch.commit();
+    })
+    .catch(err => console.error('[admin-delete] falha ao limpar notificações/trocas (ignorado):', err));
 
   // O frete do pedido apagado sai do caixa de frete (melhor esforço).
-  await recomputeShippingLedger().catch(err => console.error('[admin-delete] falha ao refazer o caixa de frete (ignorado):', err));
+  await recomputeShippingLedger().catch(err =>
+    console.error('[admin-delete] falha ao refazer o caixa de frete (ignorado):', err),
+  );
 
   // Melhor esforço: o pedido já foi apagado; se a Uber recusar, avisa o admin.
   let uberCancelFailed = false;
   const uber = uberToCancel as { id: string; sandbox: boolean } | null;
   if (uber) {
-    try { await uberCancelDelivery(uber.id, 'other', 'Pedido removido pela loja', uber.sandbox); }
-    catch (err) { uberCancelFailed = true; console.error('[admin-delete] uberCancelDelivery falhou:', err); }
+    try {
+      await uberCancelDelivery(uber.id, 'other', 'Pedido removido pela loja', uber.sandbox);
+    } catch (err) {
+      uberCancelFailed = true;
+      console.error('[admin-delete] uberCancelDelivery falhou:', err);
+    }
   }
 
   return NextResponse.json({ ok: true, ...(uberCancelFailed ? { uberCancelFailed: true } : {}) });

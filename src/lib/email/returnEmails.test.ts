@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
+
 import { buildTrocaEmail } from './returnEmails';
 
 const base = { type: 'troca' as const, orderId: 'ord_abc12345xyz98765', name: 'Ana' };
 
 describe('buildTrocaEmail', () => {
   it('aprovada com código: mostra o código e o prazo para postar', () => {
-    const m = buildTrocaEmail({ ...base, kind: 'aprovada', reversa: { codigoObjeto: 'LR123456789BR', validade: '2026-11-26' } });
+    const m = buildTrocaEmail({
+      ...base,
+      kind: 'aprovada',
+      reversa: { codigoObjeto: 'LR123456789BR', validade: '2026-11-26' },
+    });
     expect(m.subject).toMatch(/^Troca aprovada, pedido #XYZ98765/);
     expect(m.html).toContain('LR123456789BR');
     expect(m.html).toContain('26/11');
@@ -54,13 +59,22 @@ describe('buildTrocaEmail', () => {
   });
 
   it('loja: aprovada traz o endereço da loja', () => {
-    const m = buildTrocaEmail({ ...base, kind: 'aprovada', devolverPor: 'loja', enderecoLoja: 'Rua Johann Ohf, 1, Blumenau' });
+    const m = buildTrocaEmail({
+      ...base,
+      kind: 'aprovada',
+      devolverPor: 'loja',
+      enderecoLoja: 'Rua Johann Ohf, 1, Blumenau',
+    });
     expect(m.html).toContain('Rua Johann Ohf, 1, Blumenau');
     expect(m.html).not.toContain('Correios');
   });
 
   it('recusada leva o motivo da loja', () => {
-    const m = buildTrocaEmail({ ...base, kind: 'recusada', motivoRecusa: 'Fora do prazo de 7 dias. Entregue em 02/11.' });
+    const m = buildTrocaEmail({
+      ...base,
+      kind: 'recusada',
+      motivoRecusa: 'Fora do prazo de 7 dias. Entregue em 02/11.',
+    });
     expect(m.html).toContain('Fora do prazo de 7 dias');
     expect(m.text).toContain('Motivo: Fora do prazo de 7 dias');
   });

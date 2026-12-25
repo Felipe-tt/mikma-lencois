@@ -1,9 +1,19 @@
 import { createHash } from 'crypto';
+
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
+
 import { sendEmail, emailEnabled } from '@/lib/email';
-import { emailLayout, emailSection, emailParagraph, emailCta, emailSignature, BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
+import {
+  emailLayout,
+  emailSection,
+  emailParagraph,
+  emailCta,
+  emailSignature,
+  BASE_URL,
+  CONTACT_EMAIL,
+} from '@/lib/email/layout';
 import { optedOutAt, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
+import { adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/html';
 import { SIZE_LABEL } from '@/lib/productOptions';
 
@@ -22,12 +32,27 @@ const RECIPIENT_ERRORS = new Set(['validation_error', 'missing_required_field', 
 
 /** Um pedido por variação e e-mail: pedir de novo só atualiza a data. */
 export function restockRequestId(productId: string, variantId: string, email: string): string {
-  return createHash('sha256').update(`${productId}|${variantId}|${email.trim().toLowerCase()}`).digest('hex').slice(0, 40);
+  return createHash('sha256')
+    .update(`${productId}|${variantId}|${email.trim().toLowerCase()}`)
+    .digest('hex')
+    .slice(0, 40);
 }
 
-interface RequestDoc { productId: string; variantId: string; email: string; createdAt: string; attempts?: number; claimedAt?: string }
+interface RequestDoc {
+  productId: string;
+  variantId: string;
+  email: string;
+  createdAt: string;
+  attempts?: number;
+  claimedAt?: string;
+}
 
-export function restockEmail(productName: string, variantLabel: string, productUrl: string, optOutUrl = ''): { subject: string; html: string; text: string } {
+export function restockEmail(
+  productName: string,
+  variantLabel: string,
+  productUrl: string,
+  optOutUrl = '',
+): { subject: string; html: string; text: string } {
   const full = variantLabel ? `${productName} (${variantLabel})` : productName;
   const name = escapeHtml(full);
   return {
@@ -36,14 +61,22 @@ export function restockEmail(productName: string, variantLabel: string, productU
       emailSection({
         eyebrow: 'Avise-me quando chegar',
         title: 'Voltou ao estoque',
-        html: emailParagraph(`Boa notícia: <strong>${name}</strong> está disponível de novo.`)
-          + emailParagraph('As unidades são limitadas e vendem por ordem de compra, então vale garantir logo.', { muted: true })
-          + emailCta('Ver o produto', productUrl),
+        html:
+          emailParagraph(`Boa notícia: <strong>${name}</strong> está disponível de novo.`) +
+          emailParagraph('As unidades são limitadas e vendem por ordem de compra, então vale garantir logo.', {
+            muted: true,
+          }) +
+          emailCta('Ver o produto', productUrl),
       }) + emailSignature(),
-      { preheader: `${full} voltou ao estoque`, footerNote: 'Você pediu este aviso na página do produto. Ele é enviado uma vez só.', unsubscribeUrl: optOutUrl || undefined },
+      {
+        preheader: `${full} voltou ao estoque`,
+        footerNote: 'Você pediu este aviso na página do produto. Ele é enviado uma vez só.',
+        unsubscribeUrl: optOutUrl || undefined,
+      },
     ),
-    text: `${full} voltou ao estoque.\n\nVer o produto: ${productUrl}\n\nVocê pediu este aviso na página do produto. Ele é enviado uma vez só.`
-      + (optOutUrl ? `\n\nNão quero mais receber estes e-mails: ${optOutUrl}` : ''),
+    text:
+      `${full} voltou ao estoque.\n\nVer o produto: ${productUrl}\n\nVocê pediu este aviso na página do produto. Ele é enviado uma vez só.` +
+      (optOutUrl ? `\n\nNão quero mais receber estes e-mails: ${optOutUrl}` : ''),
   };
 }
 
@@ -74,7 +107,12 @@ async function claim(ref: FirebaseFirestore.DocumentReference): Promise<RequestD
  * encerra a rodada sem gastar tentativa; e-mail recusado conta tentativa
  * (até 5).
  */
-export async function notifyRestockRequests(): Promise<{ checked: number; notified: number; expired: number; errors: number }> {
+export async function notifyRestockRequests(): Promise<{
+  checked: number;
+  notified: number;
+  expired: number;
+  errors: number;
+}> {
   const result = { checked: 0, notified: 0, expired: 0, errors: 0 };
   if (!emailEnabled()) return result;
 
@@ -89,7 +127,11 @@ export async function notifyRestockRequests(): Promise<{ checked: number; notifi
 
   // SKUs com ao menos uma unidade livre. Meio par de fronha (sobra da troca
   // no solteiro) não dá para comprar: não avisa.
-  const inv = await adminDb.collection('inventory').where('quantity', '>', 0).select('productId', 'quantity', 'reserved').get();
+  const inv = await adminDb
+    .collection('inventory')
+    .where('quantity', '>', 0)
+    .select('productId', 'quantity', 'reserved')
+    .get();
   const inStock = new Set<string>();
   const productIds = new Set<string>();
   for (const d of inv.docs) {
@@ -137,8 +179,12 @@ async function notifySku(
     const p = product.data();
     // Mesmo critério da página do produto: só produto ativo aparece.
     if (!p || p.active !== true) return false;
-    const v = (p.variants as Array<{ id: string; size?: string; colorName?: string }> | undefined)?.find(x => x.id === variantId);
-    const label = v ? [v.size ? (SIZE_LABEL[v.size] ?? v.size) : '', v.colorName ?? ''].filter(Boolean).join(' · ') : '';
+    const v = (p.variants as Array<{ id: string; size?: string; colorName?: string }> | undefined)?.find(
+      x => x.id === variantId,
+    );
+    const label = v
+      ? [v.size ? (SIZE_LABEL[v.size] ?? v.size) : '', v.colorName ?? ''].filter(Boolean).join(' · ')
+      : '';
     const productName = String(p.name ?? 'Produto');
     const productUrl = `${BASE_URL}/produtos/${productId}`;
 
@@ -162,7 +208,12 @@ async function notifySku(
       const r = await claim(d.ref);
       if (!r) continue;
       try {
-        await sendEmail({ to: r.email, ...restockEmail(productName, label, productUrl, unsubscribeUrl(r.email)), replyTo: CONTACT_EMAIL, headers: unsubscribeHeaders(r.email) });
+        await sendEmail({
+          to: r.email,
+          ...restockEmail(productName, label, productUrl, unsubscribeUrl(r.email)),
+          replyTo: CONTACT_EMAIL,
+          headers: unsubscribeHeaders(r.email),
+        });
       } catch (err) {
         result.errors++;
         const code = (err as { code?: string }).code ?? '';
@@ -173,7 +224,9 @@ async function notifySku(
           console.error('[restock] envio interrompido', code, err);
           return true;
         }
-        await (attempts >= 5 ? d.ref.delete() : d.ref.update({ attempts, claimedAt: FieldValue.delete() })).catch(() => {});
+        await (attempts >= 5 ? d.ref.delete() : d.ref.update({ attempts, claimedAt: FieldValue.delete() })).catch(
+          () => {},
+        );
         continue;
       }
       result.notified++;

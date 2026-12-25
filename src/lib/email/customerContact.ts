@@ -10,11 +10,17 @@ function firstNameOf(name: unknown): string {
  * o da conta. null quando não há nenhum (conta removida). userData vai junto
  * para quem precisa de mais campos do perfil (link de convidado, etc.).
  */
-export async function customerContact(userId: string): Promise<{ email: string; firstName: string; userData: Record<string, unknown> } | null> {
+export async function customerContact(
+  userId: string,
+): Promise<{ email: string; firstName: string; userData: Record<string, unknown> } | null> {
   const userData = (await adminDb.collection('users').doc(userId).get()).data() ?? {};
   let email = userData.email as string | undefined;
   if (!email) {
-    try { email = (await adminAuth.getUser(userId)).email ?? undefined; } catch { /* conta removida */ }
+    try {
+      email = (await adminAuth.getUser(userId)).email ?? undefined;
+    } catch {
+      /* conta removida */
+    }
   }
   if (!email) return null;
   return { email, firstName: firstNameOf(userData.name ?? userData.displayName), userData };

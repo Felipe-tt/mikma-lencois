@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
 import http from 'node:http';
+
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { describe, it, expect } from 'vitest';
+
 import { authErrorCode } from './authErrors';
 
 describe('authErrorCode', () => {
@@ -29,12 +31,17 @@ describe('authErrorCode', () => {
     const app = initializeApp({ projectId: 'demo-auth-errors' }, `auth-errors-${port}`);
     try {
       let caught: unknown;
-      try { await getAuth(app).getUserByEmail('novo@exemplo.com'); } catch (e) { caught = e; }
+      try {
+        await getAuth(app).getUserByEmail('novo@exemplo.com');
+      } catch (e) {
+        caught = e;
+      }
       expect(caught).toBeDefined();
       expect(authErrorCode(caught)).toBe('auth/user-not-found');
     } finally {
       await deleteApp(app);
-      if (prev === undefined) delete process.env.FIREBASE_AUTH_EMULATOR_HOST; else process.env.FIREBASE_AUTH_EMULATOR_HOST = prev;
+      if (prev === undefined) delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
+      else process.env.FIREBASE_AUTH_EMULATOR_HOST = prev;
       await new Promise(r => server.close(r));
     }
   });

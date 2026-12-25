@@ -1,8 +1,12 @@
 // Sem node:crypto (lib/reviews.ts): este roda também no navegador.
 /** Total, média e quantas de cada nota (índice 0 = 1 estrela). */
-export interface ReviewSummary { count: number; average: number; distribution: [number, number, number, number, number] }
+export interface ReviewSummary {
+  count: number;
+  average: number;
+  distribution: [number, number, number, number, number];
+}
 
-export function summarizeReviews(reviews: { rating: number }[]): ReviewSummary {
+export function summarizeReviews(reviews: Array<{ rating: number }>): ReviewSummary {
   const distribution: ReviewSummary['distribution'] = [0, 0, 0, 0, 0];
   let sum = 0;
   for (const r of reviews) {

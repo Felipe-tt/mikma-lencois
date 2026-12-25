@@ -1,30 +1,33 @@
-import { adminDb } from '@/lib/firebase/admin';
-import { isDocId } from '@/lib/docId';
-import { publicCardFees } from '@/lib/gatewayFees';
-import { notFound } from 'next/navigation';
+import { AggregateField } from 'firebase-admin/firestore';
+import type { Metadata } from 'next';
 import { cacheLife, cacheTag } from 'next/cache';
 import Link from 'next/link';
-import type { Product, InventoryItem, Review } from '@/types';
+import { notFound } from 'next/navigation';
+
 import { BuyBox } from '@/components/product/BuyBox';
 import { JogoDeCamaBuyBox } from '@/components/product/JogoDeCamaBuyBox';
-import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductCarousel } from '@/components/product/ProductCarousel';
+import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductReviews } from '@/components/product/ProductReviews';
-import { linesForProduct, packageContents, parseTable } from '@/lib/packageContents';
-import { getStoreSettings } from '@/lib/settings';
-import type { Metadata } from 'next';
-import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
-import { pauseNotice } from '@/lib/salesPause';
-import { serialize, publicProduct } from '@/lib/utils/serialize';
 import { TrackViewItem } from '@/components/product/TrackViewItem';
+import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { isDocId } from '@/lib/docId';
+import { adminDb } from '@/lib/firebase/admin';
+import { publicCardFees } from '@/lib/gatewayFees';
+import { linesForProduct, packageContents, parseTable } from '@/lib/packageContents';
+import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/productOptions';
 import { toPublicReview, type PublicReview } from '@/lib/reviews';
 import { summarizeReviews, type ReviewSummary } from '@/lib/reviewSummary';
-import { AggregateField } from 'firebase-admin/firestore';
-import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/productOptions';
-import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
+import { pauseNotice } from '@/lib/salesPause';
+import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
+import { getStoreSettings } from '@/lib/settings';
+import { serialize, publicProduct } from '@/lib/utils/serialize';
+import type { Product, InventoryItem, Review } from '@/types';
 
-interface Props { params: Promise<{ slug: string }> }
+interface Props {
+  params: Promise<{ slug: string }>;
+}
 
 async function getProduct(id: string): Promise<Product | null> {
   const snap = await adminDb.collection('products').doc(id).get();
@@ -33,19 +36,22 @@ async function getProduct(id: string): Promise<Product | null> {
 }
 async function getInventory(id: string): Promise<InventoryItem[]> {
   // select() reduz o payload: só campos necessários para exibir disponibilidade
-  const snap = await adminDb.collection('inventory')
-    .where('productId','==',id)
-    .select('variant','quantity','reserved','lowStockThreshold')
+  const snap = await adminDb
+    .collection('inventory')
+    .where('productId', '==', id)
+    .select('variant', 'quantity', 'reserved', 'lowStockThreshold')
     .get();
   return snap.docs.map(d => serialize<InventoryItem>({ sku: d.id, ...d.data() }));
 }
 async function getRelated(product: Product): Promise<Product[]> {
   try {
     // limit(13) em vez de 12 já que filtramos o próprio produto
-    const snap = await adminDb.collection('products')
-      .where('active','==',true)
-      .where('category','==',product.category)
-      .limit(13).get();
+    const snap = await adminDb
+      .collection('products')
+      .where('active', '==', true)
+      .where('category', '==', product.category)
+      .limit(13)
+      .get();
     const same = snap.docs
       .map(d => publicProduct<Product>({ id: d.id, ...d.data() }))
       .filter(p => p.id !== product.id)
@@ -53,13 +59,13 @@ async function getRelated(product: Product): Promise<Product[]> {
     if (same.length >= 4) return same;
     // Categoria com poucos produtos: completa com outros da loja pra não
     // sobrar meia linha vazia.
-    const more = await adminDb.collection('products').where('active','==',true).limit(12).get();
+    const more = await adminDb.collection('products').where('active', '==', true).limit(12).get();
     const seen = new Set([product.id, ...same.map(p => p.id)]);
-    const extra = more.docs
-      .map(d => publicProduct<Product>({ id: d.id, ...d.data() }))
-      .filter(p => !seen.has(p.id));
+    const extra = more.docs.map(d => publicProduct<Product>({ id: d.id, ...d.data() })).filter(p => !seen.has(p.id));
     return [...same, ...extra].slice(0, 8);
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 const REVIEWS_LIMIT = 100;
@@ -80,12 +86,23 @@ async function getReviews(productId: string): Promise<{ reviews: PublicReview[];
         ]);
         const { n, media } = geral.data();
         if (n > 0 && typeof media === 'number') {
-          return { reviews, summary: { count: n, average: media, distribution: porNota.map(q => q.data().count) as ReviewSummary['distribution'] } };
+          return {
+            reviews,
+            summary: {
+              count: n,
+              average: media,
+              distribution: porNota.map(q => q.data().count) as ReviewSummary['distribution'],
+            },
+          };
         }
-      } catch (err) { console.error('[produto] resumo das avaliações:', err); }
+      } catch (err) {
+        console.error('[produto] resumo das avaliações:', err);
+      }
     }
     return { reviews, summary };
-  } catch { return { reviews: [], summary: summarizeReviews([]) }; }
+  } catch {
+    return { reviews: [], summary: summarizeReviews([]) };
+  }
 }
 
 // Só pra produtos "Jogos de cama" (já vêm com fronha inclusa): lista as
@@ -94,13 +111,16 @@ async function getReviews(productId: string): Promise<{ reviews: PublicReview[];
 async function getFronhaOptions(product: Product): Promise<Product[]> {
   if (product.category !== 'Jogos de cama') return [];
   try {
-    const snap = await adminDb.collection('products')
+    const snap = await adminDb
+      .collection('products')
       .where('active', '==', true)
       .where('category', '==', 'Fronhas')
       .limit(30)
       .get();
     return snap.docs.map(d => publicProduct<Product>({ id: d.id, ...d.data() }));
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 // Estoque de cada Fronha candidata à troca, pra não deixar escolher uma
@@ -108,12 +128,15 @@ async function getFronhaOptions(product: Product): Promise<Product[]> {
 async function getFronhaInventory(fronhaIds: string[]): Promise<InventoryItem[]> {
   if (fronhaIds.length === 0) return [];
   try {
-    const snap = await adminDb.collection('inventory')
+    const snap = await adminDb
+      .collection('inventory')
       .where('productId', 'in', fronhaIds.slice(0, 30))
       .select('variant', 'quantity', 'reserved', 'lowStockThreshold', 'productId')
       .get();
     return snap.docs.map(d => serialize<InventoryItem>({ sku: d.id, ...d.data() }));
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -130,7 +153,11 @@ async function getProductPage(id: string) {
   if (!isDocId(id)) return null;
   const [product, inventory] = await Promise.all([getProduct(id), getInventory(id)]);
   if (!product) return null;
-  const [related, { reviews, summary: reviewSummary }, fronhaOptions] = await Promise.all([getRelated(product), getReviews(product.id), getFronhaOptions(product)]);
+  const [related, { reviews, summary: reviewSummary }, fronhaOptions] = await Promise.all([
+    getRelated(product),
+    getReviews(product.id),
+    getFronhaOptions(product),
+  ]);
   // A página do Jogo de Cama mostra o estoque das fronhas para troca: a
   // venda de uma fronha também limpa esta entrada (lib/revalidarEstoque.ts).
   if (fronhaOptions.length) cacheTag(...fronhaOptions.map(f => `produto-${f.id}`));
@@ -173,10 +200,12 @@ export default async function ProductPage({ params }: Props) {
   });
   const sizeGuideNote = s.sizeGuideNote || '';
   // Especificações: o tecido é sempre malha; o resto, quando cadastrado.
-  const specRows: { k: string; v: string; clay?: boolean }[] = [
+  const specRows: Array<{ k: string; v: string; clay?: boolean }> = [
     { k: 'Tecido', v: FABRIC_LABEL },
     // Só título de malha (ex.: 30/1); "200" de cadastro de percal antigo não.
-    ...(product.yarnCount && /^\d+\/\d+$/.test(product.yarnCount) ? [{ k: 'Título do fio', v: `Fio ${product.yarnCount}` }] : []),
+    ...(product.yarnCount && /^\d+\/\d+$/.test(product.yarnCount)
+      ? [{ k: 'Título do fio', v: `Fio ${product.yarnCount}` }]
+      : []),
     ...(product.weightGsm ? [{ k: 'Gramatura', v: `${product.weightGsm} g/m²` }] : []),
     ...(product.certifications ?? []).map(cert => ({ k: 'Certificação', v: cert, clay: true })),
     // Origem do produto (CDC, art. 31), das Configurações.
@@ -197,7 +226,12 @@ export default async function ProductPage({ params }: Props) {
   // do Merchant Center (disponibilidade diferente entre os dois é reprovada).
   // Taxa do cartão: a mesma no preço da BuyBox e no do JSON-LD.
   const cardFees = publicCardFees(s);
-  const sellable = sellableStock(product.id, product.variants.map(v => v.id), inventory) > 0 && !pauseNotice(s);
+  const sellable =
+    sellableStock(
+      product.id,
+      product.variants.map(v => v.id),
+      inventory,
+    ) > 0 && !pauseNotice(s);
 
   const productJsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -222,7 +256,14 @@ export default async function ProductPage({ params }: Props) {
       { '@type': 'ListItem', position: 1, name: 'Início', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: 'Produtos', item: `${siteUrl}/produtos` },
       ...(product.category
-        ? [{ '@type': 'ListItem', position: 3, name: product.category, item: `${siteUrl}/produtos?categoria=${encodeURIComponent(product.category)}` }]
+        ? [
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: product.category,
+              item: `${siteUrl}/produtos?categoria=${encodeURIComponent(product.category)}`,
+            },
+          ]
         : []),
       { '@type': 'ListItem', position: product.category ? 4 : 3, name: product.name, item: productUrl },
     ],
@@ -238,23 +279,47 @@ export default async function ProductPage({ params }: Props) {
           {/* Breadcrumb. Links com py-1.5: alvo de toque maior sem mudar a altura da faixa. */}
           <nav aria-label="Trilha">
             <ol className="scrollbar-none flex items-center gap-1.5 overflow-x-auto text-[11.5px] font-medium whitespace-nowrap text-faint">
-              <li className="shrink-0"><Link href="/" className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay">Início</Link></li>
-              <li aria-hidden="true" className="mx-1 text-faint-l">/</li>
-              <li className="shrink-0"><Link href="/produtos" className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay">Produtos</Link></li>
+              <li className="shrink-0">
+                <Link
+                  href="/"
+                  className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay"
+                >
+                  Início
+                </Link>
+              </li>
+              <li aria-hidden="true" className="mx-1 text-faint-l">
+                /
+              </li>
+              <li className="shrink-0">
+                <Link
+                  href="/produtos"
+                  className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay"
+                >
+                  Produtos
+                </Link>
+              </li>
               {product.category && (
                 <>
-                  <li aria-hidden="true" className="mx-1 text-faint-l">/</li>
+                  <li aria-hidden="true" className="mx-1 text-faint-l">
+                    /
+                  </li>
                   <li className="shrink-0">
-                    <Link href={`/produtos?categoria=${encodeURIComponent(product.category)}`}
-                      className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay">
+                    <Link
+                      href={`/produtos?categoria=${encodeURIComponent(product.category)}`}
+                      className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay"
+                    >
                       {/* Só a primeira letra: "capitalize" virava "Jogos De Cama". */}
                       {product.category.charAt(0).toUpperCase() + product.category.slice(1)}
                     </Link>
                   </li>
                 </>
               )}
-              <li aria-hidden="true" className="mx-1 text-faint-l">/</li>
-              <li aria-current="page" className="max-w-[200px] truncate text-mid">{product.name}</li>
+              <li aria-hidden="true" className="mx-1 text-faint-l">
+                /
+              </li>
+              <li aria-current="page" className="max-w-[200px] truncate text-mid">
+                {product.name}
+              </li>
             </ol>
           </nav>
         </div>
@@ -262,13 +327,18 @@ export default async function ProductPage({ params }: Props) {
 
       <div className="container-shop py-8 pb-28 sm:pb-16">
         <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_420px]">
-
           {/* Ordem: no celular foto → nome/compra → detalhes; no desktop foto
               e detalhes à esquerda, nome + compra fixos à direita. Antes o
               nome ficava embaixo da foto e a coluna de compra começava direto
               pelo preço, sem dizer o que estava à venda. */}
           <div className="min-w-0 md:col-start-1 md:row-start-1">
-            <ProductGallery key={product.id} images={product.images} name={product.name} tag={product.tags?.[0]} productId={product.id} />
+            <ProductGallery
+              key={product.id}
+              images={product.images}
+              name={product.name}
+              tag={product.tags?.[0]}
+              productId={product.id}
+            />
           </div>
 
           <div className="flex flex-col gap-5 md:sticky md:top-24 md:col-start-2 md:row-span-2 md:row-start-1">
@@ -284,16 +354,26 @@ export default async function ProductPage({ params }: Props) {
               <h1 className="font-display text-[1.75rem] leading-[1.1] font-normal text-ink sm:text-[2rem]">
                 {product.name}
               </h1>
-              {reviewSummary.count > 0 && (() => {
-                const avg = reviewSummary.average;
-                return (
-                  <a href="#avaliacoes" className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-mid transition-colors hover:text-ink">
-                    <span className="text-clay" aria-hidden="true">★</span>
-                    <span className="tabular-nums font-medium text-ink">{avg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
-                    <span className="underline decoration-mist-d underline-offset-4">({reviewSummary.count} {reviewSummary.count === 1 ? 'avaliação' : 'avaliações'})</span>
-                  </a>
-                );
-              })()}
+              {reviewSummary.count > 0 &&
+                (() => {
+                  const avg = reviewSummary.average;
+                  return (
+                    <a
+                      href="#avaliacoes"
+                      className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-mid transition-colors hover:text-ink"
+                    >
+                      <span className="text-clay" aria-hidden="true">
+                        ★
+                      </span>
+                      <span className="tabular-nums font-medium text-ink">
+                        {avg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                      </span>
+                      <span className="underline decoration-mist-d underline-offset-4">
+                        ({reviewSummary.count} {reviewSummary.count === 1 ? 'avaliação' : 'avaliações'})
+                      </span>
+                    </a>
+                  );
+                })()}
             </div>
             {product.category === 'Jogos de cama' && fronhaOptions.length > 0 ? (
               <JogoDeCamaBuyBox
@@ -339,26 +419,32 @@ export default async function ProductPage({ params }: Props) {
               {/* Selos, especificações e a sanfona formam uma pilha só, com
                   uma linha entre cada bloco (sem linha dupla). */}
               <div>
-              {/* Três colunas só quando a própria coluna da página tem
+                {/* Três colunas só quando a própria coluna da página tem
                   espaço (container query): no tablet ela fica estreita ao
                   lado da compra e o texto quebrava uma palavra por linha. */}
-              {productTrusts.length > 0 && (
-                <div className="@container">
-                <ul className="border border-mist grid divide-y divide-mist rounded-2xl bg-warm/30 @xl:grid-cols-3 @xl:divide-x @xl:divide-y-0">
-                  {productTrusts.map((text, i) => (
-                    <li key={i} className="sd-rise flex min-w-0 items-center gap-3 px-4 py-4 text-[13px] leading-snug text-mid @xl:px-5">
-                      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-clay/10 text-clay">
-                        {i === 0 ? <TruckIcon /> : i === 1 ? <PackageIcon /> : <PixIcon />}
-                      </span>
-                      <span className="min-w-0 break-words">{text}</span>
-                    </li>
-                  ))}
-                </ul>
-                </div>
-              )}
+                {productTrusts.length > 0 && (
+                  <div className="@container">
+                    <ul className="border border-mist grid divide-y divide-mist rounded-2xl bg-warm/30 @xl:grid-cols-3 @xl:divide-x @xl:divide-y-0">
+                      {productTrusts.map((text, i) => (
+                        <li
+                          key={i}
+                          className="sd-rise flex min-w-0 items-center gap-3 px-4 py-4 text-[13px] leading-snug text-mid @xl:px-5"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-clay/10 text-clay"
+                          >
+                            {i === 0 ? <TruckIcon /> : i === 1 ? <PackageIcon /> : <PixIcon />}
+                          </span>
+                          <span className="min-w-0 break-words">{text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-              {/* ── Especificações ── */}
-              {/* Tecido fixo: a loja só vende malha 100% algodão. Composição e
+                {/* ── Especificações ── */}
+                {/* Tecido fixo: a loja só vende malha 100% algodão. Composição e
                   "tipo" vindos de cadastros antigos (percal, cetim…) não
                   aparecem mais. */}
                 <div className="pt-8 first:pt-0">
@@ -367,18 +453,21 @@ export default async function ProductPage({ params }: Props) {
                       meia largura e a divisória ficava desencontrada. */}
                   <dl className={`border-mist grid gap-x-10 border-t ${specRows.length > 1 ? 'sm:grid-cols-2' : ''}`}>
                     {specRows.map((row, i) => (
-                      <div key={i} className="border-mist sd-rise flex items-baseline justify-between gap-4 border-b py-3">
+                      <div
+                        key={i}
+                        className="border-mist sd-rise flex items-baseline justify-between gap-4 border-b py-3"
+                      >
                         <dt className="text-[12px] text-mid">{row.k}</dt>
-                        <dd className={`text-right text-[13px] font-semibold ${row.clay ? 'text-clay' : 'text-ink'}`}>{row.v}</dd>
+                        <dd className={`text-right text-[13px] font-semibold ${row.clay ? 'text-clay' : 'text-ink'}`}>
+                          {row.v}
+                        </dd>
                       </div>
                     ))}
                   </dl>
                 </div>
-
               </div>
             </div>
           </div>
-
         </div>
       </div>
 
@@ -390,7 +479,9 @@ export default async function ProductPage({ params }: Props) {
           <div className="container-shop">
             <div className="mb-10">
               <span className="eyebrow mb-3 block">Você também pode gostar</span>
-              <h2 className="font-display text-3xl font-normal text-ink">{relatedSameCategory ? `Mais em ${product.category}` : 'Mais da Mikma'}</h2>
+              <h2 className="font-display text-3xl font-normal text-ink">
+                {relatedSameCategory ? `Mais em ${product.category}` : 'Mais da Mikma'}
+              </h2>
             </div>
             <ProductCarousel products={related} />
           </div>

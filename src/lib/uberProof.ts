@@ -8,6 +8,7 @@
  */
 
 import { FieldValue } from 'firebase-admin/firestore';
+
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { privateFileMetadata } from '@/lib/storageFiles';
 import { uberGetDelivery, type UberDropoffVerification } from '@/lib/uber-direct';
@@ -23,18 +24,29 @@ export function isUberImageUrl(raw: unknown): raw is string {
   if (typeof raw !== 'string') return false;
   try {
     const u = new URL(raw);
-    return u.protocol === 'https:' && !u.username && !u.password && !u.port
-      && (u.hostname === 'uber.com' || u.hostname.endsWith('.uber.com'));
-  } catch { return false; }
+    return (
+      u.protocol === 'https:' &&
+      !u.username &&
+      !u.password &&
+      !u.port &&
+      (u.hostname === 'uber.com' || u.hostname.endsWith('.uber.com'))
+    );
+  } catch {
+    return false;
+  }
 }
 
 const IMAGE_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
 /** Tipo da imagem pelos primeiros bytes (o cabeçalho de quem serve não basta). */
 export function sniffImage(buf: Buffer): string | null {
-  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return 'image/png';
+  }
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
-  if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    return 'image/webp';
+  }
   return null;
 }
 
@@ -48,7 +60,11 @@ async function download(url: string): Promise<{ buf: Buffer; type: string } | nu
   return type ? { buf, type } : null;
 }
 
-export interface ProofImages { picture?: string; signature?: string; signerName?: string }
+export interface ProofImages {
+  picture?: string;
+  signature?: string;
+  signerName?: string;
+}
 
 /** Imagens que a Uber registrou na entrega (só URLs válidas da Uber). */
 export function proofImages(v: UberDropoffVerification | null | undefined): ProofImages {
@@ -87,16 +103,22 @@ export async function saveUberProof(orderRef: DocRef): Promise<boolean> {
       const img = await download(url);
       if (!img) throw new Error(`imagem ${kind} indisponível`);
       const path = `entregas-uber/${orderRef.id}/${deliveryId.replace(/[^\w-]/g, '_')}-${kind}.${IMAGE_TYPES[img.type]}`;
-      await adminStorage.bucket().file(path).save(img.buf, {
-        metadata: { contentType: img.type, cacheControl: 'private, max-age=0', metadata: privateFileMetadata() },
-      });
+      await adminStorage
+        .bucket()
+        .file(path)
+        .save(img.buf, {
+          metadata: { contentType: img.type, cacheControl: 'private, max-age=0', metadata: privateFileMetadata() },
+        });
       saved[kind] = path;
     }
 
     await adminDb.runTransaction(async tx => {
       const cur = (await tx.get(orderRef)).data();
       if (cur?.delivery?.uberDirectDeliveryId !== deliveryId) return;
-      const update: Record<string, unknown> = { 'delivery.proofPending': FieldValue.delete(), 'delivery.proofTries': FieldValue.delete() };
+      const update: Record<string, unknown> = {
+        'delivery.proofPending': FieldValue.delete(),
+        'delivery.proofTries': FieldValue.delete(),
+      };
       if (saved.picture || saved.signature) {
         update['delivery.proof'] = {
           deliveryId,

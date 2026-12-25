@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+
 import type { CartItem } from '@/types';
+
 import { lineAvailable } from './cartLine';
 
 const item = (over: Partial<CartItem> = {}) => ({ sku: 'jogo_v1', quantity: 1, ...over }) as CartItem;

@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { callApi } from '@/lib/callApi';
+
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { callApi } from '@/lib/callApi';
 import { useFlash } from '@/lib/useFlash';
 
 export interface ReversaView {
@@ -11,14 +12,19 @@ export interface ReversaView {
   entregueEm?: string;
 }
 
-const dia = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const dia = (iso: string) =>
+  new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
 /**
  * Código de devolução dos Correios numa troca aprovada: o cliente leva o
  * pacote a qualquer agência com o código, sem pagar. Os Correios mandam o
  * código por e-mail; aqui dá para copiar e mandar pelo WhatsApp também.
  */
-export function ReversaCard({ returnId, reversa, saving = false }: {
+export function ReversaCard({
+  returnId,
+  reversa,
+  saving = false,
+}: {
   returnId: string;
   reversa?: ReversaView;
   /** A aprovação ainda está sendo gravada: a tela já mostra "Aprovada", mas o servidor ainda não sabe. */
@@ -35,8 +41,15 @@ export function ReversaCard({ returnId, reversa, saving = false }: {
   }
 
   async function generate() {
-    setBusy('gerar'); setError('');
-    try { await call('POST'); } catch (err) { setError(err instanceof Error ? err.message : 'Sem conexão.'); } finally { setBusy(''); }
+    setBusy('gerar');
+    setError('');
+    try {
+      await call('POST');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sem conexão.');
+    } finally {
+      setBusy('');
+    }
   }
 
   async function cancel() {
@@ -47,25 +60,50 @@ export function ReversaCard({ returnId, reversa, saving = false }: {
       variant: 'danger',
     });
     if (!confirmed) return;
-    setBusy('cancelar'); setError('');
-    try { await call('DELETE'); } catch (err) { setError(err instanceof Error ? err.message : 'Sem conexão.'); } finally { setBusy(''); }
+    setBusy('cancelar');
+    setError('');
+    try {
+      await call('DELETE');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sem conexão.');
+    } finally {
+      setBusy('');
+    }
   }
 
   async function copy() {
     if (!reversa) return;
     const texto = `Seu código de devolução dos Correios é ${reversa.codigoObjeto}. Leve o pacote a qualquer agência até ${dia(reversa.validade)} e informe esse código: o envio é por nossa conta.`;
-    try { await navigator.clipboard.writeText(texto); flashCopied(); } catch { /* sem permissão */ }
+    try {
+      await navigator.clipboard.writeText(texto);
+      flashCopied();
+    } catch {
+      /* sem permissão */
+    }
   }
 
   if (!reversa) {
     return (
       <div className="mt-3 flex flex-col gap-2">
-        <button type="button" onClick={generate} disabled={!!busy || saving}
-          className="border min-h-12 self-start rounded-full border-ink px-5 py-2 text-[15px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper disabled:opacity-50">
+        <button
+          type="button"
+          onClick={generate}
+          disabled={!!busy || saving}
+          className="border min-h-12 self-start rounded-full border-ink px-5 py-2 text-[15px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper disabled:opacity-50"
+        >
           {busy === 'gerar' ? 'Falando com os Correios…' : 'Gerar código de devolução (Correios)'}
         </button>
-        <p className="text-[15px] leading-snug text-mid sm:text-[13px]">O cliente posta de graça em qualquer agência; o frete sai do contrato da loja.</p>
-        {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]">{error}</p>}
+        <p className="text-[15px] leading-snug text-mid sm:text-[13px]">
+          O cliente posta de graça em qualquer agência; o frete sai do contrato da loja.
+        </p>
+        {error && (
+          <p
+            role="alert"
+            className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]"
+          >
+            {error}
+          </p>
+        )}
       </div>
     );
   }
@@ -83,19 +121,33 @@ export function ReversaCard({ returnId, reversa, saving = false }: {
           </p>
         </div>
         {!reversa.entregueEm && (
-          <button type="button" onClick={cancel} disabled={!!busy}
-            className="shrink-0 text-[15px] text-mid underline underline-offset-2 hover:text-red-600 disabled:opacity-50 sm:text-[12px]">
+          <button
+            type="button"
+            onClick={cancel}
+            disabled={!!busy}
+            className="shrink-0 text-[15px] text-mid underline underline-offset-2 hover:text-red-600 disabled:opacity-50 sm:text-[12px]"
+          >
             {busy === 'cancelar' ? 'Cancelando…' : 'Cancelar'}
           </button>
         )}
       </div>
       {!reversa.entregueEm && (
-        <button type="button" onClick={copy}
-          className="self-start text-[15px] font-semibold text-clay hover:text-clay-d sm:text-[12px]">
+        <button
+          type="button"
+          onClick={copy}
+          className="self-start text-[15px] font-semibold text-clay hover:text-clay-d sm:text-[12px]"
+        >
           {copied ? 'Mensagem copiada, é só colar no WhatsApp' : 'Copiar mensagem para o cliente'}
         </button>
       )}
-      {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]"
+        >
+          {error}
+        </p>
+      )}
     </div>
   );
 }

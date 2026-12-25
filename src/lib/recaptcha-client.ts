@@ -38,7 +38,10 @@ function loadScript(src: string, ready: () => boolean): Promise<void> {
     script.src = src;
     script.async = true;
     script.onload = () => resolve();
-    script.onerror = () => { scripts.delete(src); reject(new Error('Falha ao carregar a verificação')); };
+    script.onerror = () => {
+      scripts.delete(src);
+      reject(new Error('Falha ao carregar a verificação'));
+    };
     document.head.appendChild(script);
   });
   scripts.set(src, p);
@@ -65,13 +68,25 @@ async function turnstileToken(siteKey: string, action: string): Promise<string> 
         execution: 'execute',
         appearance: 'interaction-only',
         language: 'pt-br',
-        callback: (token: string) => { clearTimeout(timer); resolve(token); },
-        'error-callback': () => { clearTimeout(timer); reject(new Error('Verificação falhou')); },
+        callback: (token: string) => {
+          clearTimeout(timer);
+          resolve(token);
+        },
+        'error-callback': () => {
+          clearTimeout(timer);
+          reject(new Error('Verificação falhou'));
+        },
       });
       ts.execute(id);
     });
   } finally {
-    if (id) try { ts.remove(id); } catch { /* já removido */ }
+    if (id) {
+      try {
+        ts.remove(id);
+      } catch {
+        /* já removido */
+      }
+    }
     box.remove();
   }
 }

@@ -6,9 +6,7 @@ interface SkeletonProps {
 }
 
 export function Skeleton({ className, rounded }: SkeletonProps) {
-  return (
-    <div className={cn('skeleton', rounded && 'rounded-full', className)} />
-  );
+  return <div className={cn('skeleton', rounded && 'rounded-full', className)} />;
 }
 
 /* ─── Product Card Skeleton ────────────────────────────────────── */
@@ -46,7 +44,7 @@ export function CartSkeleton() {
       <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1fr_360px]">
         {/* Items */}
         <div className="flex flex-col divide-y divide-mist">
-          {[1,2,3].map(i => (
+          {[1, 2, 3].map(i => (
             <div key={i} className="flex gap-5 py-6">
               <Skeleton className="h-28 w-24 shrink-0 !rounded-xl" />
               <div className="flex flex-1 flex-col gap-2.5">
@@ -80,7 +78,7 @@ export function CartSkeleton() {
 export function OrdersListSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      {[1,2,3].map(i => (
+      {[1, 2, 3].map(i => (
         <div key={i} className="border border-mist bg-paper rounded-2xl p-6">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="flex flex-col gap-2">
@@ -111,7 +109,7 @@ export function DashboardSkeleton() {
       </div>
       {/* KPIs */}
       <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {[1,2,3,4,5].map(i => (
+        {[1, 2, 3, 4, 5].map(i => (
           <div key={i} className="border border-mist flex flex-col gap-3 rounded-xl bg-warm px-4 py-4">
             <Skeleton className="h-4 w-4" />
             <div className="flex flex-col gap-1.5">
@@ -131,7 +129,7 @@ export function DashboardSkeleton() {
         <div className="border-mist border-b bg-warm-d px-5 py-3">
           <Skeleton className="h-2.5 w-48" />
         </div>
-        {[1,2,3,4,5].map(i => (
+        {[1, 2, 3, 4, 5].map(i => (
           <div key={i} className="border-mist flex items-center gap-6 border-b px-5 py-3.5 last:border-0">
             <Skeleton className="h-3 w-24 font-mono" />
             <Skeleton className="h-5 w-20" />
@@ -154,17 +152,38 @@ export function CheckoutSkeleton() {
         <div className="flex flex-col gap-6">
           <Skeleton className="h-7 w-48" />
           <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5"><Skeleton className="h-2.5 w-8" /><Skeleton className="h-12 w-full !rounded-xl" /></div>
-            <div className="flex flex-col gap-1.5"><Skeleton className="h-2.5 w-12" /><Skeleton className="h-12 w-full !rounded-xl" /></div>
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-2.5 w-8" />
+              <Skeleton className="h-12 w-full !rounded-xl" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-2.5 w-12" />
+              <Skeleton className="h-12 w-full !rounded-xl" />
+            </div>
           </div>
-          <div className="flex flex-col gap-1.5"><Skeleton className="h-2.5 w-16" /><Skeleton className="h-12 w-full !rounded-xl" /></div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5"><Skeleton className="h-2.5 w-12" /><Skeleton className="h-12 w-full !rounded-xl" /></div>
-            <div className="flex flex-col gap-1.5"><Skeleton className="h-2.5 w-20" /><Skeleton className="h-12 w-full !rounded-xl" /></div>
+          <div className="flex flex-col gap-1.5">
+            <Skeleton className="h-2.5 w-16" />
+            <Skeleton className="h-12 w-full !rounded-xl" />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5"><Skeleton className="h-2.5 w-10" /><Skeleton className="h-12 w-full !rounded-xl" /></div>
-            <div className="flex flex-col gap-1.5"><Skeleton className="h-2.5 w-10" /><Skeleton className="h-12 w-full !rounded-xl" /></div>
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-2.5 w-12" />
+              <Skeleton className="h-12 w-full !rounded-xl" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-2.5 w-20" />
+              <Skeleton className="h-12 w-full !rounded-xl" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-2.5 w-10" />
+              <Skeleton className="h-12 w-full !rounded-xl" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-2.5 w-10" />
+              <Skeleton className="h-12 w-full !rounded-xl" />
+            </div>
           </div>
           <Skeleton className="mt-2 h-14 w-full !rounded-full" />
         </div>
@@ -198,7 +217,9 @@ export function PerfilSkeleton() {
         </div>
       </div>
       <div className="container-shop grid gap-4 py-8 sm:gap-5 sm:py-12 lg:grid-cols-2">
-        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-[260px] !rounded-3xl" />)}
+        {[1, 2, 3, 4].map(i => (
+          <Skeleton key={i} className="h-[260px] !rounded-3xl" />
+        ))}
       </div>
     </div>
   );

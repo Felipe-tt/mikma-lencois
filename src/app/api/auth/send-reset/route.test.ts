@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, paths, resetDb } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => {
   const fake = await import('@/app/api/__tests__/fakeFirestore');
@@ -17,21 +20,23 @@ const getUserByEmail = vi.fn(async (email: string) => {
   if (email !== 'maria@example.com') throw Object.assign(new Error('not found'), { code: 'auth/user-not-found' });
   return { uid: 'cliente1', email, displayName: 'Maria Silva', disabled: false };
 });
-
-import { apiReq, paths, resetDb } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { POST, SEND_RESET_MIN_MS } = await import('./route');
 
 /** Roda o POST com relógio falso, avançando até a resposta sair; devolve também quanto tempo ela levou. */
 async function timed(body: unknown) {
   const start = Date.now();
   let done = false;
-  const p = POST(apiReq('/api/auth/send-reset', { body })).finally(() => { done = true; });
+  const p = POST(apiReq('/api/auth/send-reset', { body })).finally(() => {
+    done = true;
+  });
   while (!done) await vi.advanceTimersByTimeAsync(50);
   return { res: await p, ms: Date.now() - start };
 }
 const reset = async (body: unknown) => (await timed(body)).res;
-const answer = async (body: unknown) => { const r = await reset(body); return { status: r.status, json: await r.json() }; };
+const answer = async (body: unknown) => {
+  const r = await reset(body);
+  return { status: r.status, json: await r.json() };
+};
 
 describe('POST /api/auth/send-reset', () => {
   beforeEach(() => {
@@ -43,7 +48,9 @@ describe('POST /api/auth/send-reset', () => {
     sendEmail.mockResolvedValue({});
   });
 
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('sem conta, a resposta espera o mesmo piso de tempo de quem tem conta (sem enumeração por tempo)', async () => {
     // O envio com conta demora (Resend): sem o piso, quem não tem conta respondia na hora.
@@ -74,7 +81,12 @@ describe('POST /api/auth/send-reset', () => {
 
   it('conta desativada ou e-mail trocado fora do site: mesma resposta, sem link', async () => {
     const without = await answer({ email: 'ninguem@example.com' });
-    getUserByEmail.mockResolvedValueOnce({ uid: 'cliente1', email: 'maria@example.com', displayName: '', disabled: true });
+    getUserByEmail.mockResolvedValueOnce({
+      uid: 'cliente1',
+      email: 'maria@example.com',
+      displayName: '',
+      disabled: true,
+    });
     expect(await answer({ email: 'maria@example.com' })).toEqual(without);
     checkAuthStamp.mockResolvedValueOnce({ status: 'emailChanged', email: 'antigo@example.com' });
     expect(await answer({ email: 'maria@example.com' })).toEqual(without);

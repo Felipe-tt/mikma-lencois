@@ -14,22 +14,42 @@ import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import type { StoreSettings } from '@/lib/store-settings';
 import type { OrderItem, ProductVariant } from '@/types';
 
-interface NovoEscolhido { productId: string; variantId: string; quantity: number }
+interface NovoEscolhido {
+  productId: string;
+  variantId: string;
+  quantity: number;
+}
 
 /** Saldo da troca: positivo, o cliente paga; negativo, a loja devolve. */
 export function saldoDaTroca(devolvidosCents: number, novosCents: number, freteCents: number): number {
   return novosCents - devolvidosCents + freteCents;
 }
 
-const somaItens = (items: { unitPrice: number; quantity: number }[]) => items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+const somaItens = (items: Array<{ unitPrice: number; quantity: number }>) =>
+  items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
 
 /** Confere as peças novas no catálogo (ativas, variante existe) e monta os itens do pedido. */
-async function resolverNovos(novos: NovoEscolhido[], defaultWeightKg?: number): Promise<{ ok: true; items: OrderItem[]; pesoKg: number } | { ok: false; error: string }> {
+async function resolverNovos(
+  novos: NovoEscolhido[],
+  defaultWeightKg?: number,
+): Promise<{ ok: true; items: OrderItem[]; pesoKg: number } | { ok: false; error: string }> {
   const ids = [...new Set(novos.map(n => n.productId))];
   const snaps = await Promise.all(ids.map(id => adminDb.collection('products').doc(id).get()));
-  const prods = new Map(snaps.filter(s => s.exists).map(s => [s.id, s.data() as {
-    name: string; price: number; active?: boolean; weightKg?: number; images?: string[]; variants?: ProductVariant[];
-  }]));
+  const prods = new Map(
+    snaps
+      .filter(s => s.exists)
+      .map(s => [
+        s.id,
+        s.data() as {
+          name: string;
+          price: number;
+          active?: boolean;
+          weightKg?: number;
+          images?: string[];
+          variants?: ProductVariant[];
+        },
+      ]),
+  );
   const items: OrderItem[] = [];
   let pesoKg = 0;
   for (const n of novos) {
@@ -38,8 +58,13 @@ async function resolverNovos(novos: NovoEscolhido[], defaultWeightKg?: number): 
     const variant = p.variants?.find(v => v.id === n.variantId);
     if (!variant) return { ok: false, error: 'Escolha o tamanho e a cor da peça nova.' };
     items.push({
-      productId: n.productId, productName: p.name, sku: `${n.productId}_${variant.id}`, variant,
-      quantity: n.quantity, unitPrice: p.price, ...(p.images?.[0] ? { image: p.images[0] } : {}),
+      productId: n.productId,
+      productName: p.name,
+      sku: `${n.productId}_${variant.id}`,
+      variant,
+      quantity: n.quantity,
+      unitPrice: p.price,
+      ...(p.images?.[0] ? { image: p.images[0] } : {}),
     });
     // Mesmo peso do checkout: o do cadastro, senão o padrão das Configurações.
     pesoKg += unitWeightKg(p.weightKg, defaultWeightKg) * n.quantity;
@@ -47,21 +72,39 @@ async function resolverNovos(novos: NovoEscolhido[], defaultWeightKg?: number): 
   return { ok: true, items, pesoKg };
 }
 
-export interface FreteReenvio { carrier: string; label: string; priceCents: number; realPriceCents: number; estimatedDays: number; uberSandbox: boolean }
+export interface FreteReenvio {
+  carrier: string;
+  label: string;
+  priceCents: number;
+  realPriceCents: number;
+  estimatedDays: number;
+  uberSandbox: boolean;
+}
 
 /**
  * Frete do novo envio até o endereço do pedido, pelo mesmo jeito que o
  * pedido chegou (se ainda estiver disponível), senão o mais barato. Sem
  * frete grátis: troca não conta para o mínimo do frete grátis.
  */
-async function cotarReenvio(cep: string, carrierOriginal: string | undefined, novosCents: number, pesoKg: number, settings: StoreSettings): Promise<FreteReenvio | null> {
+async function cotarReenvio(
+  cep: string,
+  carrierOriginal: string | undefined,
+  novosCents: number,
+  pesoKg: number,
+  settings: StoreSettings,
+): Promise<FreteReenvio | null> {
   const r = await computeShippingOptions(cep, settings, novosCents, pesoKg, undefined, 0);
   const ok = r.options.filter(o => o.available && o.carrier !== 'pickup');
-  const escolhida = ok.find(o => o.carrier === carrierOriginal) ?? [...ok].sort((a, b) => a.priceCents - b.priceCents)[0];
+  const escolhida =
+    ok.find(o => o.carrier === carrierOriginal) ?? [...ok].sort((a, b) => a.priceCents - b.priceCents)[0];
   if (!escolhida) return null;
   return {
-    carrier: escolhida.carrier, label: escolhida.label, priceCents: escolhida.priceCents,
-    realPriceCents: escolhida.realPriceCents ?? escolhida.priceCents, estimatedDays: escolhida.estimatedDays, uberSandbox: r.uberSandbox,
+    carrier: escolhida.carrier,
+    label: escolhida.label,
+    priceCents: escolhida.priceCents,
+    realPriceCents: escolhida.realPriceCents ?? escolhida.priceCents,
+    estimatedDays: escolhida.estimatedDays,
+    uberSandbox: r.uberSandbox,
   };
 }
 
@@ -77,7 +120,7 @@ interface CalculoTroca {
 interface PedidoDaTroca {
   address?: { cep?: string } | null;
   delivery?: { carrier?: string | null; priceCents?: number | null } | null;
-  items?: { unitPrice: number; quantity: number }[];
+  items?: Array<{ unitPrice: number; quantity: number }>;
   productsCents?: number;
   discountCents?: number;
   totalCents?: number;
@@ -101,9 +144,13 @@ export function pagoPelasPecas(order: PedidoDaTroca, devolvidosCents: number): n
   const subtotal = num(order.productsCents) ? order.productsCents : somaItens(order.items ?? []);
   if (subtotal <= 0 || devolvidosCents <= 0) return 0;
   const credito = num(order.troca?.creditoPagoCents) ? Math.max(0, order.troca.creditoPagoCents) : 0;
-  const pago = credito + (num(order.discountCents)
-    ? subtotal - order.discountCents
-    : (order.totalCents ?? 0) - (order.delivery?.priceCents ?? order.shippingCents ?? 0) - ((order.payment as { cardFeeCents?: number } | null | undefined)?.cardFeeCents ?? 0));
+  const pago =
+    credito +
+    (num(order.discountCents)
+      ? subtotal - order.discountCents
+      : (order.totalCents ?? 0) -
+        (order.delivery?.priceCents ?? order.shippingCents ?? 0) -
+        ((order.payment as { cardFeeCents?: number } | null | undefined)?.cardFeeCents ?? 0));
   const fator = Math.min(1, Math.max(0, pago) / subtotal);
   return Math.min(devolvidosCents, Math.round(devolvidosCents * fator));
 }
@@ -130,17 +177,20 @@ async function comCreditoDaTroca(order: PedidoDaTroca): Promise<PedidoDaTroca> {
     adminDb.collection('orders').doc(t.origemOrderId).get(),
   ]);
   const o = origem.data() as PedidoDaTroca | undefined;
-  const r = ret.data() as { items?: { sku: string; quantity: number }[]; saldoCents?: number } | undefined;
+  const r = ret.data() as { items?: Array<{ sku: string; quantity: number }>; saldoCents?: number } | undefined;
   if (!o || !r?.items) return order;
-  const precos = (o.items ?? []) as { sku?: string; unitPrice: number }[];
-  const devolvidosCents = r.items.reduce((s, i) => s + (precos.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity, 0);
+  const precos = (o.items ?? []) as Array<{ sku?: string; unitPrice: number }>;
+  const devolvidosCents = r.items.reduce(
+    (s, i) => s + (precos.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity,
+    0,
+  );
   return { ...order, troca: { ...t, creditoPagoCents: creditoPagoDaTroca(o, devolvidosCents, r.saldoCents ?? 0) } };
 }
 
 /** Tudo da peça nova de uma vez: itens, frete e saldo. */
 export async function calcularTroca(
   order: PedidoDaTroca,
-  devolvidos: { unitPrice: number; quantity: number }[],
+  devolvidos: Array<{ unitPrice: number; quantity: number }>,
   escolhidos: NovoEscolhido[],
   defeito: boolean,
   settings: StoreSettings,
@@ -148,8 +198,16 @@ export async function calcularTroca(
   const r = await resolverNovos(escolhidos, settings.defaultItemWeightKg);
   if (!r.ok) return r;
   const novosCents = somaItens(r.items);
-  const frete = await cotarReenvio(order.address?.cep ?? '', order.delivery?.carrier ?? undefined, novosCents, r.pesoKg, settings);
-  if (!frete) return { ok: false, error: 'Não conseguimos calcular o frete do novo envio agora. Tente de novo em instantes.' };
+  const frete = await cotarReenvio(
+    order.address?.cep ?? '',
+    order.delivery?.carrier ?? undefined,
+    novosCents,
+    r.pesoKg,
+    settings,
+  );
+  if (!frete) {
+    return { ok: false, error: 'Não conseguimos calcular o frete do novo envio agora. Tente de novo em instantes.' };
+  }
   const freteCents = defeito ? 0 : frete.priceCents;
   const devolvidosCents = somaItens(devolvidos);
   let saldoCents = saldoDaTroca(devolvidosCents, novosCents, freteCents);
@@ -157,7 +215,10 @@ export async function calcularTroca(
   // devolvidas. Pelo preço cheio, quem comprou com cupom de 50% e trocou
   // por uma peça barata recebia de volta mais do que pagou por elas.
   if (saldoCents < 0) {
-    const maxDevolver = Math.max(0, pagoPelasPecas(await comCreditoDaTroca(order), devolvidosCents) - novosCents - freteCents);
+    const maxDevolver = Math.max(
+      0,
+      pagoPelasPecas(await comCreditoDaTroca(order), devolvidosCents) - novosCents - freteCents,
+    );
     saldoCents = -Math.min(-saldoCents, maxDevolver);
   }
   // Diferença coerente com o saldo (diferença + frete = saldo).

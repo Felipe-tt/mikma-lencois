@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from 'next/cache';
+
 import { adminDb } from '@/lib/firebase/admin';
 import { publicProduct } from '@/lib/utils/serialize';
 import type { Product } from '@/types';
@@ -15,8 +16,12 @@ export async function getCatalog(): Promise<Product[]> {
   'use cache';
   cacheTag('products');
   try {
-    const snap = await adminDb.collection('products').where('active', '==', true)
-      .orderBy('createdAt', 'desc').limit(MAX_CATALOG).get();
+    const snap = await adminDb
+      .collection('products')
+      .where('active', '==', true)
+      .orderBy('createdAt', 'desc')
+      .limit(MAX_CATALOG)
+      .get();
     cacheLife({ stale: 300, revalidate: 600, expire: 86_400 });
     return snap.docs.map(d => publicProduct<Product>({ id: d.id, ...d.data() }));
   } catch (err) {

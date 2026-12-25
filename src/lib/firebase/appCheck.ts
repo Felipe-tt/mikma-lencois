@@ -1,6 +1,7 @@
-import { initializeAppCheck, CustomProvider } from 'firebase/app-check'
-import app from '@/lib/firebase/client'
-import { getRecaptchaToken } from '@/lib/recaptcha-client'
+import { initializeAppCheck, CustomProvider } from 'firebase/app-check';
+
+import app from '@/lib/firebase/client';
+import { getRecaptchaToken } from '@/lib/recaptcha-client';
 
 /**
  * App Check: cada pedido do navegador ao Firestore e ao Storage leva uma
@@ -17,28 +18,28 @@ import { getRecaptchaToken } from '@/lib/recaptcha-client'
  * workflow de infra com app_check: aplicar, o Firebase só mede: nada é
  * bloqueado.
  */
-let started = false
+let started = false;
 
 export function ensureAppCheck(): void {
-  if (started || typeof window === 'undefined') return
-  if (process.env.NEXT_PUBLIC_APP_CHECK !== '1') return
-  if (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1') return
-  started = true
+  if (started || typeof window === 'undefined') return;
+  if (process.env.NEXT_PUBLIC_APP_CHECK !== '1') return;
+  if (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1') return;
+  started = true;
   const provider = new CustomProvider({
     getToken: async () => {
-      const proof = await getRecaptchaToken('app_check')
+      const proof = await getRecaptchaToken('app_check');
       const res = await fetch('/api/app-check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: proof }),
-      })
-      if (!res.ok) throw new Error(`App Check: HTTP ${res.status}`)
-      const { token, ttlMillis } = (await res.json()) as { token: string; ttlMillis: number }
-      return { token, expireTimeMillis: Date.now() + ttlMillis }
+      });
+      if (!res.ok) throw new Error(`App Check: HTTP ${res.status}`);
+      const { token, ttlMillis } = (await res.json()) as { token: string; ttlMillis: number };
+      return { token, expireTimeMillis: Date.now() + ttlMillis };
     },
-  })
+  });
   try {
-    initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true })
+    initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
   } catch {
     // Já iniciado (hot-reload em dev).
   }

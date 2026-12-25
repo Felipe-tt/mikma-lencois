@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { couponValueToSave, formatCouponAmount, parseCouponAmount, tidyCouponAmount } from './couponAmount';
 
 describe('parseCouponAmount', () => {

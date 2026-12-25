@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
-import { NavigationProgress } from '@/components/ui/NavigationProgress';
-import './globals.css';
+
+import { Analytics } from '@/components/Analytics';
 import { Providers } from '@/components/Providers';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { ThemeScript } from '@/components/ThemeScript';
 import { TrustedTypesScript } from '@/components/TrustedTypesScript';
-import { Analytics } from '@/components/Analytics';
+import { NavigationProgress } from '@/components/ui/NavigationProgress';
 import { fontSans, fontDisplay } from '@/lib/fonts';
 import { baseOpenGraph, SITE_DESCRIPTION, STORE_JSON_LD, WEBSITE_JSON_LD } from '@/lib/seo';
-import { JsonLd } from '@/components/seo/JsonLd';
+
+import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL ?? 'https://mikma.com.br'),
@@ -41,7 +43,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" data-scroll-behavior="smooth" className={`${fontSans.variable} ${fontDisplay.variable}`} suppressHydrationWarning>
+    <html
+      lang="pt-BR"
+      data-scroll-behavior="smooth"
+      className={`${fontSans.variable} ${fontDisplay.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <TrustedTypesScript />
         <ThemeScript />

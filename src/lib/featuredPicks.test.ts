@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { pickFeatured, weekSeed } from './featuredPicks';
 
 const mk = (id: string, category: string, size: string) => ({ id, category, variants: [{ size }] });
@@ -6,7 +7,9 @@ const mk = (id: string, category: string, size: string) => ({ id, category, vari
 // Catálogo do mais novo para o mais antigo: as últimas entradas foram fronhas.
 const catalog = [
   ...Array.from({ length: 12 }, (_, i) => mk(`f${i}`, 'Fronhas', 'unico')),
-  ...['solteiro', 'casal', 'queen', 'king'].flatMap(sz => Array.from({ length: 6 }, (_, i) => mk(`j-${sz}-${i}`, 'Jogos de cama', sz))),
+  ...['solteiro', 'casal', 'queen', 'king'].flatMap(sz =>
+    Array.from({ length: 6 }, (_, i) => mk(`j-${sz}-${i}`, 'Jogos de cama', sz)),
+  ),
 ];
 
 describe('escolhas da semana', () => {
@@ -28,7 +31,9 @@ describe('escolhas da semana', () => {
   });
 
   it('igual durante a semana, muda na seguinte', () => {
-    const seg = new Date('2026-11-09T12:00:00Z'), dom = new Date('2026-11-15T12:00:00Z'), prox = new Date('2026-11-16T12:00:00Z');
+    const seg = new Date('2026-11-09T12:00:00Z'),
+      dom = new Date('2026-11-15T12:00:00Z'),
+      prox = new Date('2026-11-16T12:00:00Z');
     expect(weekSeed(seg)).toBe(weekSeed(dom));
     expect(weekSeed(prox)).toBe(weekSeed(seg) + 1);
     // Domingo 22h em Brasília ainda é a mesma semana; segunda 0h já é a outra.

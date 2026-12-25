@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { loadCatalog } from '@/lib/catalogClient';
+
 import { ProductCard } from '@/components/product/ProductCard';
 import { ProductCardSkeleton } from '@/components/ui/Skeleton';
+import { loadCatalog } from '@/lib/catalogClient';
 import { pickFeatured } from '@/lib/featuredPicks';
 import type { Product } from '@/types';
 
@@ -21,19 +22,24 @@ export function SugestoesVazio() {
       .then(catalogo => {
         if (!vivo) return;
         // Mais novos primeiro, como o catálogo da home (pickFeatured conta com isso).
-        const todos = [...catalogo]
-          .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
+        const todos = [...catalogo].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
         setProdutos(pickFeatured(todos, 4));
       })
-      .catch(() => { if (vivo) setProdutos([]); /* sem sugestões: o botão de ver produtos continua */ });
-    return () => { vivo = false; };
+      .catch(() => {
+        if (vivo) setProdutos([]); /* sem sugestões: o botão de ver produtos continua */
+      });
+    return () => {
+      vivo = false;
+    };
   }, []);
 
   if (produtos?.length === 0) return null;
 
   return (
     <section aria-labelledby="sugestoes-vazio" className="mt-12 w-full max-w-5xl text-left">
-      <h2 id="sugestoes-vazio" className="font-display mb-5 text-center text-2xl font-normal text-ink">Escolhas da semana</h2>
+      <h2 id="sugestoes-vazio" className="font-display mb-5 text-center text-2xl font-normal text-ink">
+        Escolhas da semana
+      </h2>
       <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 lg:grid-cols-4">
         {produtos
           ? produtos.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />)

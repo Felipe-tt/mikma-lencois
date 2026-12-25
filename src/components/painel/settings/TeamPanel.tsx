@@ -1,8 +1,9 @@
 'use client';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import React, { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth/AuthContext';
+
 import { Card, Info } from '@/components/painel/settings/fields';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
 
 /* ── Equipe (admin only) ──────────────────────────────────────────────────
@@ -10,8 +11,19 @@ import { callApi } from '@/lib/callApi';
  * login/cadastro no site pelo menos uma vez). A autorização de verdade é
  * sempre checada no servidor via custom claim, esta tela é só a interface.
  */
-type TeamMember = { uid: string; email: string; displayName: string | null; role: 'seller' | 'admin' };
-type SearchUser = { uid: string; email: string | null; displayName: string | null; photoURL: string | null; role: string };
+interface TeamMember {
+  uid: string;
+  email: string;
+  displayName: string | null;
+  role: 'seller' | 'admin';
+}
+interface SearchUser {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+  role: string;
+}
 
 export function TeamPanel() {
   const { user } = useAuth();
@@ -39,8 +51,10 @@ export function TeamPanel() {
   }
 
   // Lista da equipe ao abrir a aba.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, []);
 
   // Busca com debounce, só dispara 300ms depois que a pessoa para de digitar
   useEffect(() => {
@@ -49,7 +63,9 @@ export function TeamPanel() {
     const t = setTimeout(async () => {
       setSearching(true);
       try {
-        const { res, data } = await callApi<{ users: SearchUser[] }>(`/api/painel/team/users?q=${encodeURIComponent(query.trim())}`);
+        const { res, data } = await callApi<{ users: SearchUser[] }>(
+          `/api/painel/team/users?q=${encodeURIComponent(query.trim())}`,
+        );
         if (res.ok) setResults(data.users ?? []);
       } catch {
         /* sem conexão: a lista só não aparece */
@@ -62,12 +78,21 @@ export function TeamPanel() {
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-    if (!selected?.email) { setError('Escolha alguém da lista de busca.'); return; }
+    if (!selected?.email) {
+      setError('Escolha alguém da lista de busca.');
+      return;
+    }
     setError('');
     setBusy(true);
     try {
-      const { res, data } = await callApi('/api/painel/team', { method: 'POST', body: { email: selected.email, role } });
-      if (!res.ok) { setError(data.error ?? 'Erro ao adicionar'); return; }
+      const { res, data } = await callApi('/api/painel/team', {
+        method: 'POST',
+        body: { email: selected.email, role },
+      });
+      if (!res.ok) {
+        setError(data.error ?? 'Erro ao adicionar');
+        return;
+      }
       setQuery('');
       setSelected(null);
       setResults([]);
@@ -110,15 +135,27 @@ export function TeamPanel() {
 
   return (
     <>
-      <Card icon="shield" title="Adicionar à equipe" desc="Busque por nome ou e-mail entre as contas que já existem no site, não precisa digitar o e-mail inteiro certinho.">
-        <Info>Só admins conseguem gerenciar a equipe. Sellers têm acesso ao painel, mas não podem adicionar ou remover outras pessoas, assim uma conta de seller comprometida não vira uma porta pra criar acessos ilimitados.</Info>
+      <Card
+        icon="shield"
+        title="Adicionar à equipe"
+        desc="Busque por nome ou e-mail entre as contas que já existem no site, não precisa digitar o e-mail inteiro certinho."
+      >
+        <Info>
+          Só admins conseguem gerenciar a equipe. Sellers têm acesso ao painel, mas não podem adicionar ou remover
+          outras pessoas, assim uma conta de seller comprometida não vira uma porta pra criar acessos ilimitados.
+        </Info>
         <form onSubmit={handleAdd} className="flex flex-col gap-3">
           <div className="relative flex flex-col gap-1.5">
-            <label htmlFor="config-buscar-pessoa" className="text-[15px] font-bold text-mid sm:text-[13px]">Buscar pessoa</label>
+            <label htmlFor="config-buscar-pessoa" className="text-[15px] font-bold text-mid sm:text-[13px]">
+              Buscar pessoa
+            </label>
             <input
               id="config-buscar-pessoa"
-              value={selected ? (selected.displayName || selected.email || '') : query}
-              onChange={e => { setQuery(e.target.value); setSelected(null); }}
+              value={selected ? selected.displayName || selected.email || '' : query}
+              onChange={e => {
+                setQuery(e.target.value);
+                setSelected(null);
+              }}
               placeholder="Nome ou e-mail…"
               className="border border-mist bg-white rounded-xl px-3 py-2.5 text-[15px] outline-none focus:border-clay-l sm:text-[13px] dark:bg-warm"
             />
@@ -127,46 +164,78 @@ export function TeamPanel() {
                 {searching ? (
                   <p className="px-3 py-2.5 text-[13px] text-faint sm:text-[12px]">Buscando…</p>
                 ) : results.length === 0 ? (
-                  <p className="px-3 py-2.5 text-[13px] text-faint sm:text-[12px]">Ninguém encontrado com esse nome/e-mail.</p>
-                ) : results.map(u => (
-                  <button type="button" key={u.uid} onClick={() => setSelected(u)}
-                    className="flex w-full items-center justify-between gap-2 border-b border-warm px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-warm">
-                    <span>
-                      <span className="block text-[15px] font-semibold text-ink sm:text-[13px]">{u.displayName || u.email}</span>
-                      <span className="block text-[13px] text-faint sm:text-[12px]">{u.email}</span>
-                    </span>
-                    {memberUids.has(u.uid) ? (
-                      <span className="shrink-0 text-[13px] font-bold text-clay sm:text-[12px]">já é {u.role === 'admin' ? 'admin' : 'seller'}</span>
-                    ) : (
-                      <span className="shrink-0 text-[13px] text-faint sm:text-[12px]">{u.role === 'buyer' ? 'cliente' : u.role}</span>
-                    )}
-                  </button>
-                ))}
+                  <p className="px-3 py-2.5 text-[13px] text-faint sm:text-[12px]">
+                    Ninguém encontrado com esse nome/e-mail.
+                  </p>
+                ) : (
+                  results.map(u => (
+                    <button
+                      type="button"
+                      key={u.uid}
+                      onClick={() => setSelected(u)}
+                      className="flex w-full items-center justify-between gap-2 border-b border-warm px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-warm"
+                    >
+                      <span>
+                        <span className="block text-[15px] font-semibold text-ink sm:text-[13px]">
+                          {u.displayName || u.email}
+                        </span>
+                        <span className="block text-[13px] text-faint sm:text-[12px]">{u.email}</span>
+                      </span>
+                      {memberUids.has(u.uid) ? (
+                        <span className="shrink-0 text-[13px] font-bold text-clay sm:text-[12px]">
+                          já é {u.role === 'admin' ? 'admin' : 'seller'}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 text-[13px] text-faint sm:text-[12px]">
+                          {u.role === 'buyer' ? 'cliente' : u.role}
+                        </span>
+                      )}
+                    </button>
+                  ))
+                )}
               </div>
             )}
           </div>
           <div className="flex flex-col gap-1.5">
-            <label id="config-nivel-label" className="text-[15px] font-bold text-mid sm:text-[13px]">Nível de acesso</label>
+            <label id="config-nivel-label" className="text-[15px] font-bold text-mid sm:text-[13px]">
+              Nível de acesso
+            </label>
             <div role="group" aria-labelledby="config-nivel-label" className="flex gap-2">
               {(['seller', 'admin'] as const).map(r => (
-                <button type="button" key={r} aria-pressed={role === r} onClick={() => setRole(r)}
-                  className={`border flex-1 py-2.5 text-[15px] font-semibold transition-colors sm:text-[12px] ${ role === r ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm' } rounded-xl`}>
+                <button
+                  type="button"
+                  key={r}
+                  aria-pressed={role === r}
+                  onClick={() => setRole(r)}
+                  className={`border flex-1 py-2.5 text-[15px] font-semibold transition-colors sm:text-[12px] ${role === r ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'} rounded-xl`}
+                >
                   {r === 'seller' ? 'Seller (gerencia loja)' : 'Admin (gerencia loja + equipe)'}
                 </button>
               ))}
             </div>
           </div>
           {error && <p className="text-[15px] text-red-600 sm:text-[12px]">{error}</p>}
-          <button type="submit" disabled={busy || !selected}
-            className="bg-clay py-3 text-[15px] font-semibold text-paper transition-colors hover:bg-clay-d disabled:opacity-50 sm:text-[13px]">
-            {busy ? 'Adicionando…' : selected ? `Adicionar ${selected.displayName || selected.email}` : 'Escolha alguém acima'}
+          <button
+            type="submit"
+            disabled={busy || !selected}
+            className="bg-clay py-3 text-[15px] font-semibold text-paper transition-colors hover:bg-clay-d disabled:opacity-50 sm:text-[13px]"
+          >
+            {busy
+              ? 'Adicionando…'
+              : selected
+                ? `Adicionar ${selected.displayName || selected.email}`
+                : 'Escolha alguém acima'}
           </button>
         </form>
       </Card>
 
       <Card icon="shield" title="Quem tem acesso hoje" desc="Sellers e admins ativos no painel">
         {loading ? (
-          <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton h-12 !rounded-lg" />)}</div>
+          <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="skeleton h-12 !rounded-lg" />
+            ))}
+          </div>
         ) : members.length === 0 ? (
           <p className="text-[15px] text-faint sm:text-[13px]">Ninguém além de você ainda.</p>
         ) : (
@@ -175,11 +244,16 @@ export function TeamPanel() {
               <div key={m.uid} className="border border-mist flex items-center justify-between rounded-xl px-3 py-2.5">
                 <div>
                   <p className="text-[15px] font-semibold text-ink sm:text-[13px]">{m.displayName || m.email}</p>
-                  <p className="text-[13px] text-faint sm:text-[12px]">{m.email} · {m.role === 'admin' ? 'Admin' : 'Seller'}</p>
+                  <p className="text-[13px] text-faint sm:text-[12px]">
+                    {m.email} · {m.role === 'admin' ? 'Admin' : 'Seller'}
+                  </p>
                 </div>
                 {m.uid !== user?.uid && (
-                  <button onClick={() => handleRemove(m.uid)} disabled={busy}
-                    className="text-[15px] text-faint transition-colors hover:text-red-500 disabled:opacity-50 sm:text-[12px]">
+                  <button
+                    onClick={() => handleRemove(m.uid)}
+                    disabled={busy}
+                    className="text-[15px] text-faint transition-colors hover:text-red-500 disabled:opacity-50 sm:text-[12px]"
+                  >
                     Remover
                   </button>
                 )}

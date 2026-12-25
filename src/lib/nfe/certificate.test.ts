@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCipheriv, hkdfSync, randomBytes } from 'crypto';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -21,7 +22,10 @@ function sealed(data: Buffer, tagBytes = 16): string {
 const info = { subject: 'Loja', cnpj: '00000000000000', validFrom: '', validTo: '' };
 
 describe('certificado A1 guardado', () => {
-  beforeEach(() => { resetDb(); process.env.STAFF_SESSION_SECRET = SECRET; });
+  beforeEach(() => {
+    resetDb();
+    process.env.STAFF_SESSION_SECRET = SECRET;
+  });
 
   it('abre o que foi guardado', async () => {
     seed('secureConfig/nfeCert', { pfx: sealed(Buffer.from('pfx')), password: sealed(Buffer.from('senha')), info });

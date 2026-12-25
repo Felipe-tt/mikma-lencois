@@ -26,15 +26,22 @@ const CUSTOS = 'orders/o1/interno/custos';
 const ref = () => adminDb.collection('orders').doc('o1') as unknown as FirebaseFirestore.DocumentReference;
 const delivery = () => read(ORDER)?.delivery as Record<string, unknown>;
 
-beforeEach(() => { resetDb(); vi.clearAllMocks(); });
+beforeEach(() => {
+  resetDb();
+  vi.clearAllMocks();
+});
 
 describe('custos da Uber fora do pedido', () => {
   it('reembolso da Uber vai para os custos, uma vez, mesmo com reembolso antigo no pedido', async () => {
-    seed(ORDER, { status: 'delivered', items: [], delivery: { uberRefunds: [{ id: 'r0', at: 'x', uberCents: 1, partnerCents: 0, reasons: [] }] } });
+    seed(ORDER, {
+      status: 'delivered',
+      items: [],
+      delivery: { uberRefunds: [{ id: 'r0', at: 'x', uberCents: 1, partnerCents: 0, reasons: [] }] },
+    });
     expect(await recordUberRefund(ref(), { id: 'r0' })).toBe(false);
     expect(await recordUberRefund(ref(), { id: 'r1', total_uber_refund: 500 })).toBe(true);
     expect(await recordUberRefund(ref(), { id: 'r1', total_uber_refund: 500 })).toBe(false);
-    expect((read(CUSTOS)?.uberRefunds as { id: string }[]).map(r => r.id)).toEqual(['r1']);
+    expect((read(CUSTOS)?.uberRefunds as Array<{ id: string }>).map(r => r.id)).toEqual(['r1']);
     expect((delivery().uberRefunds as unknown[]).length).toBe(1);
   });
 
@@ -53,30 +60,59 @@ describe('custos da Uber fora do pedido', () => {
   });
 
   it('corrida cancelada: o pedido volta com a transportadora escolhida, não sem nenhuma', async () => {
-    seed(ORDER, { status: 'shipped', items: [], selectedShipping: { carrier: 'uber_direct' }, delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_3' } });
+    seed(ORDER, {
+      status: 'shipped',
+      items: [],
+      selectedShipping: { carrier: 'uber_direct' },
+      delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_3' },
+    });
     expect(await applyUberStatus(ref(), 'del_3', 'canceled')).toBe(true);
     expect(read(ORDER)?.status).toBe('preparing');
     expect(delivery()).toMatchObject({ carrier: 'uber_direct', uberDirectDeliveryId: null });
   });
 
   it('custo final da corrida: conferido uma vez e gravado nos custos', async () => {
-    seed(ORDER, { status: 'delivered', items: [], delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1', uberLastStatus: 'delivered' } });
+    seed(ORDER, {
+      status: 'delivered',
+      items: [],
+      delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1', uberLastStatus: 'delivered' },
+    });
     seed(CUSTOS, { shippingCostCents: 1500 });
-    vi.mocked(uberGetDelivery).mockResolvedValue({ status: 'delivered', fee: 1700 } as Awaited<ReturnType<typeof uberGetDelivery>>);
+    vi.mocked(uberGetDelivery).mockResolvedValue({ status: 'delivered', fee: 1700 } as Awaited<
+      ReturnType<typeof uberGetDelivery>
+    >);
     await reconcileUberFees(ref());
     await reconcileUberFees(ref());
-    expect(read(CUSTOS)).toMatchObject({ shippingCostCents: 1500, uberFinalFeeCents: 1700, uberFeeCheckedFor: 'del_1' });
+    expect(read(CUSTOS)).toMatchObject({
+      shippingCostCents: 1500,
+      uberFinalFeeCents: 1700,
+      uberFeeCheckedFor: 'del_1',
+    });
     expect(delivery()).not.toHaveProperty('uberFinalFeeCents');
     expect(recordShippingSpent).toHaveBeenCalledTimes(1);
     expect(recordShippingSpent).toHaveBeenCalledWith(200);
   });
 
   it('pedido antigo (custo da ida no pedido): volta conferida usa esse custo', async () => {
-    seed(ORDER, { status: 'preparing', items: [], delivery: {
-      uberSandbox: false, shippingCostCents: 1500,
-      uberReturn: { id: 'ret_1', fromDeliveryId: 'del_1', status: 'delivered', startedAt: 'x', fromShippingCostCents: 1500 },
-    } });
-    vi.mocked(uberGetDelivery).mockImplementation(async (id: string) => ({ status: 'delivered', fee: id === 'ret_1' ? 900 : 1600 }) as Awaited<ReturnType<typeof uberGetDelivery>>);
+    seed(ORDER, {
+      status: 'preparing',
+      items: [],
+      delivery: {
+        uberSandbox: false,
+        shippingCostCents: 1500,
+        uberReturn: {
+          id: 'ret_1',
+          fromDeliveryId: 'del_1',
+          status: 'delivered',
+          startedAt: 'x',
+          fromShippingCostCents: 1500,
+        },
+      },
+    });
+    vi.mocked(uberGetDelivery).mockImplementation(
+      async (id: string) =>
+        ({ status: 'delivered', fee: id === 'ret_1' ? 900 : 1600 }) as Awaited<ReturnType<typeof uberGetDelivery>>,
+    );
     await reconcileUberFees(ref());
     await reconcileUberFees(ref());
     expect(read(CUSTOS)?.uberReturnFees).toEqual({ ret_1: { feeCents: 900, fromFeeCents: 1600 } });
@@ -95,7 +131,10 @@ describe('ligação da loja ao entregador', () => {
     expect(upd['delivery.courierCallPin']).toBeUndefined();
     seed(CUSTOS, { realPriceCents: 1500 });
     await gravarLigacaoEntregador(ref(), courier, 'del_1');
-    expect(read(CUSTOS)).toEqual({ realPriceCents: 1500, courierCall: { deliveryId: 'del_1', phone: '+5511999990000', pin: '1234' } });
+    expect(read(CUSTOS)).toEqual({
+      realPriceCents: 1500,
+      courierCall: { deliveryId: 'del_1', phone: '+5511999990000', pin: '1234' },
+    });
     // Outra corrida sem código: não herda o código da anterior.
     await gravarLigacaoEntregador(ref(), { public_phone_info: { phone_number: '+5511888880000' } }, 'del_2');
     expect(read(CUSTOS)?.courierCall).toEqual({ deliveryId: 'del_2', phone: '+5511888880000' });

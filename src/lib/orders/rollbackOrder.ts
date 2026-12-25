@@ -1,7 +1,7 @@
 import { adminDb } from '@/lib/firebase/admin';
+import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { custosRef } from '@/lib/orders/custosInternos';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
-import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 /**
@@ -16,17 +16,23 @@ import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
  */
 export async function rollbackUnpaidOrder(orderId: string): Promise<boolean> {
   const orderRef = adminDb.collection('orders').doc(orderId);
-  const result = await adminDb.runTransaction(async (tx): Promise<{ code: string | null; uid?: string; items: unknown } | false> => {
-    const snap = await tx.get(orderRef);
-    if (!snap.exists) return false;
-    const order = snap.data()!;
-    if (order.status !== 'pending_payment') return false;
-    const release = await prepareReservationRelease(tx, order.items);
-    tx.delete(orderRef);
-    tx.delete(custosRef(orderRef));
-    release();
-    return { code: (order.couponCode as string | undefined) ?? null, uid: order.userId as string | undefined, items: order.items };
-  });
+  const result = await adminDb.runTransaction(
+    async (tx): Promise<{ code: string | null; uid?: string; items: unknown } | false> => {
+      const snap = await tx.get(orderRef);
+      if (!snap.exists) return false;
+      const order = snap.data()!;
+      if (order.status !== 'pending_payment') return false;
+      const release = await prepareReservationRelease(tx, order.items);
+      tx.delete(orderRef);
+      tx.delete(custosRef(orderRef));
+      release();
+      return {
+        code: (order.couponCode as string | undefined) ?? null,
+        uid: order.userId as string | undefined,
+        items: order.items,
+      };
+    },
+  );
   if (result === false) return false;
   revalidarEstoqueDoPedido(result.items);
   await releaseCouponUse(result.code, result.uid);

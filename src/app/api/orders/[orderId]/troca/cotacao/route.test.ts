@@ -1,29 +1,50 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
 vi.mock('@/lib/settings', () => ({ getSettings: async () => ({}) }));
 vi.mock('@/lib/shipping-pricing', async importOriginal => ({
-  computeShippingOptions: vi.fn(async () => ({ options: [{ carrier: 'correios_pac', label: 'PAC', priceCents: 2000, realPriceCents: 2000, estimatedDays: 5, available: true }], uberSandbox: false })),
+  computeShippingOptions: vi.fn(async () => ({
+    options: [
+      {
+        carrier: 'correios_pac',
+        label: 'PAC',
+        priceCents: 2000,
+        realPriceCents: 2000,
+        estimatedDays: 5,
+        available: true,
+      },
+    ],
+    uberSandbox: false,
+  })),
   unitWeightKg: (await importOriginal<typeof import('@/lib/shipping-pricing')>()).unitWeightKg,
 }));
-
-import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const cotar = (body: unknown) =>
-  POST(apiReq('/api/orders/pedido1/troca/cotacao', { token: 'cliente', body }), { params: Promise.resolve({ orderId: 'pedido1' }) });
+  POST(apiReq('/api/orders/pedido1/troca/cotacao', { token: 'cliente', body }), {
+    params: Promise.resolve({ orderId: 'pedido1' }),
+  });
 
 const lencol = { sku: 'lencol_casal', productId: 'lencol', productName: 'Lençol', quantity: 1, unitPrice: 30000 };
 const outro = { sku: 'edredom_casal', productId: 'edredom', productName: 'Edredom', quantity: 1, unitPrice: 30000 };
 const pedidoBase = {
-  userId: 'cliente1', status: 'delivered', address: { cep: '89010000' },
+  userId: 'cliente1',
+  status: 'delivered',
+  address: { cep: '89010000' },
   delivery: { carrier: 'correios_pac', priceCents: 2000 },
-  items: [lencol, outro], productsCents: 60000, shippingCents: 2000,
+  items: [lencol, outro],
+  productsCents: 60000,
+  shippingCents: 2000,
 };
-const trocaPorFronha = { items: [{ sku: 'lencol_casal', quantity: 1 }], novos: [{ no: 'lencol_casal', productId: 'fronha', variantId: 'p', quantity: 1 }] };
+const trocaPorFronha = {
+  items: [{ sku: 'lencol_casal', quantity: 1 }],
+  novos: [{ no: 'lencol_casal', productId: 'fronha', variantId: 'p', quantity: 1 }],
+};
 
 describe('POST /api/orders/[orderId]/troca/cotacao', () => {
   beforeEach(() => {
@@ -52,7 +73,13 @@ describe('POST /api/orders/[orderId]/troca/cotacao', () => {
   });
 
   it('pedido de reenvio de troca (pago só o frete): nada volta em dinheiro', async () => {
-    seed('orders/pedido1', { ...pedidoBase, items: [lencol], productsCents: 30000, discountCents: 30000, totalCents: 2000 });
+    seed('orders/pedido1', {
+      ...pedidoBase,
+      items: [lencol],
+      productsCents: 30000,
+      discountCents: 30000,
+      totalCents: 2000,
+    });
     const res = await cotar(trocaPorFronha);
     expect((await res.json()).saldoCents).toBe(0);
   });
@@ -61,9 +88,14 @@ describe('POST /api/orders/[orderId]/troca/cotacao', () => {
     // Pedido da peça nova da primeira troca: o lençol veio no lugar de outra
     // peça de 30.000 paga cheia; o cliente só pagou o frete do reenvio.
     const reenvio = (troca: Record<string, unknown>) => ({
-      ...pedidoBase, items: [lencol], productsCents: 30000, shippingCents: 2000,
+      ...pedidoBase,
+      items: [lencol],
+      productsCents: 30000,
+      shippingCents: 2000,
       delivery: { carrier: 'correios_pac', priceCents: 2000 },
-      discountCents: 30000, totalCents: 2000, troca: { returnId: 'troca1', origemOrderId: 'origem', ...troca },
+      discountCents: 30000,
+      totalCents: 2000,
+      troca: { returnId: 'troca1', origemOrderId: 'origem', ...troca },
     });
 
     it('o crédito pago da primeira troca conta como pago: devolve a diferença', async () => {
@@ -81,7 +113,13 @@ describe('POST /api/orders/[orderId]/troca/cotacao', () => {
     });
 
     it('pedido de troca de antes do campo: calcula o crédito pela primeira troca', async () => {
-      seed('orders/origem', { ...pedidoBase, items: [outro], productsCents: 30000, discountCents: 0, totalCents: 32000 });
+      seed('orders/origem', {
+        ...pedidoBase,
+        items: [outro],
+        productsCents: 30000,
+        discountCents: 0,
+        totalCents: 32000,
+      });
       seed('returns/troca1', { orderId: 'origem', items: [{ sku: 'edredom_casal', quantity: 1 }], saldoCents: 2000 });
       seed('orders/pedido1', reenvio({}));
       expect((await (await cotar(trocaPorFronha)).json()).saldoCents).toBe(-26000);
@@ -89,9 +127,21 @@ describe('POST /api/orders/[orderId]/troca/cotacao', () => {
 
     it('primeira troca que já devolveu dinheiro: o que voltou sai do crédito', async () => {
       // Pagou 30.000 pelo edredom, trocou pelo lençol de 20.000 e recebeu 8.000.
-      seed('orders/origem', { ...pedidoBase, items: [outro], productsCents: 30000, discountCents: 0, totalCents: 32000 });
+      seed('orders/origem', {
+        ...pedidoBase,
+        items: [outro],
+        productsCents: 30000,
+        discountCents: 0,
+        totalCents: 32000,
+      });
       seed('returns/troca1', { orderId: 'origem', items: [{ sku: 'edredom_casal', quantity: 1 }], saldoCents: -8000 });
-      seed('orders/pedido1', { ...reenvio({}), items: [{ ...lencol, unitPrice: 20000 }], productsCents: 20000, discountCents: 22000, totalCents: 0 });
+      seed('orders/pedido1', {
+        ...reenvio({}),
+        items: [{ ...lencol, unitPrice: 20000 }],
+        productsCents: 20000,
+        discountCents: 22000,
+        totalCents: 0,
+      });
       // Crédito pago 22.000 (30.000 - 8.000), mas as peças valem 20.000: no máximo 20.000 - 2.000 - 2.000.
       expect((await (await cotar(trocaPorFronha)).json()).saldoCents).toBe(-16000);
     });
@@ -100,7 +150,10 @@ describe('POST /api/orders/[orderId]/troca/cotacao', () => {
   it('peça nova mais cara: o cliente paga a diferença cheia, como antes', async () => {
     seed('products/king', { name: 'Lençol King', price: 40000, active: true, variants: [{ id: 'k', size: 'King' }] });
     seed('orders/pedido1', { ...pedidoBase, discountCents: 30000, totalCents: 32000 });
-    const res = await cotar({ items: [{ sku: 'lencol_casal', quantity: 1 }], novos: [{ no: 'lencol_casal', productId: 'king', variantId: 'k', quantity: 1 }] });
+    const res = await cotar({
+      items: [{ sku: 'lencol_casal', quantity: 1 }],
+      novos: [{ no: 'lencol_casal', productId: 'king', variantId: 'k', quantity: 1 }],
+    });
     expect(await res.json()).toMatchObject({ saldoCents: 12000, diferencaCents: 10000 });
   });
 });

@@ -12,8 +12,8 @@
 import { correiosBearer, dropCorreiosToken } from '@/lib/correiosContrato';
 import { correiosFetch } from '@/lib/correiosFetch';
 import { packageFor } from '@/lib/shipping-pricing';
-import type { Address, Order } from '@/types';
 import type { StoreSettings } from '@/lib/store-settings';
+import type { Address, Order } from '@/types';
 
 const API = 'https://api.correios.com.br/prepostagem/v1/prepostagens';
 
@@ -35,11 +35,19 @@ export interface PrePostagemInfo {
 }
 
 export class CorreiosError extends Error {
-  constructor(message: string, public status = 502) { super(message); }
+  constructor(
+    message: string,
+    public status = 502,
+  ) {
+    super(message);
+  }
 }
 
 export const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '');
-export const cut = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
+export const cut = (v: unknown, n: number) =>
+  String(v ?? '')
+    .trim()
+    .slice(0, n);
 
 /** Celular (11 dígitos) ou telefone fixo (10) no formato da API: DDD separado. */
 export function phoneFields(raw: string | undefined) {
@@ -70,8 +78,13 @@ export function remetenteFrom(s: StoreSettings): Remetente {
     telefone: s.storePhone,
     email: s.storeEmail,
     endereco: {
-      cep: s.storeCep || s.originCep, street: s.storeAddress, number: s.storeNumber, complement: s.storeComplement,
-      neighborhood: s.storeNeighborhood, city: s.storeCity, state: s.storeState,
+      cep: s.storeCep || s.originCep,
+      street: s.storeAddress,
+      number: s.storeNumber,
+      complement: s.storeComplement,
+      neighborhood: s.storeNeighborhood,
+      city: s.storeCity,
+      state: s.storeState,
     },
   };
 }
@@ -82,16 +95,23 @@ export function remetenteProblems(remetente: Remetente): string[] {
   const r = remetente.endereco;
   if (cut(remetente.nome, 50).length < 3) problems.push('Falta o nome da loja (Configurações > Loja).');
   if (digits(remetente.cnpj).length !== 14) problems.push('Falta o CNPJ da loja (Configurações > Loja).');
-  if (digits(r.cep).length !== 8 || !r.street || !r.neighborhood || !r.city || !r.state) problems.push('Falta o endereço completo da loja (Configurações > Loja): é dele que os Correios coletam.');
+  if (digits(r.cep).length !== 8 || !r.street || !r.neighborhood || !r.city || !r.state) {
+    problems.push('Falta o endereço completo da loja (Configurações > Loja): é dele que os Correios coletam.');
+  }
   return problems;
 }
 
-export function prePostagemProblems(order: Pick<Order, 'delivery' | 'address' | 'customerName' | 'items'>, remetente: Remetente): string[] {
+export function prePostagemProblems(
+  order: Pick<Order, 'delivery' | 'address' | 'customerName' | 'items'>,
+  remetente: Remetente,
+): string[] {
   const problems: string[] = [];
   if (!SERVICO_CORREIOS[order.delivery?.carrier ?? '']) problems.push('Este pedido não é por PAC ou SEDEX.');
   problems.push(...remetenteProblems(remetente));
   const a = order.address;
-  if (!a || digits(a.cep).length !== 8 || !a.street || !a.neighborhood || !a.city || !a.state) problems.push('O endereço de entrega do pedido está incompleto.');
+  if (!a || digits(a.cep).length !== 8 || !a.street || !a.neighborhood || !a.city || !a.state) {
+    problems.push('O endereço de entrega do pedido está incompleto.');
+  }
   if (cut(order.customerName, 50).length < 3) problems.push('Falta o nome do cliente no pedido.');
   if (!order.items?.length) problems.push('O pedido não tem itens.');
   return problems;
@@ -102,12 +122,15 @@ export function prePostagemProblems(order: Pick<Order, 'delivery' | 'address' | 
  * valor unitário médio (total pago dividido pela quantidade). `minCents` é o
  * valor mínimo por unidade (a reversa não aceita item de valor 0).
  */
-export function declaracaoItens(items: { nome: string; quantidade: number; valor: number }[], minCents = 0) {
+export function declaracaoItens(items: Array<{ nome: string; quantidade: number; valor: number }>, minCents = 0) {
   const porNome = new Map<string, { quantidade: number; totalCents: number }>();
   for (const i of items) {
     const nome = cut(i.nome, 60).padEnd(2, '.');
     const prev = porNome.get(nome) ?? { quantidade: 0, totalCents: 0 };
-    porNome.set(nome, { quantidade: prev.quantidade + i.quantidade, totalCents: prev.totalCents + i.valor * i.quantidade });
+    porNome.set(nome, {
+      quantidade: prev.quantidade + i.quantidade,
+      totalCents: prev.totalCents + i.valor * i.quantidade,
+    });
   }
   return [...porNome].map(([conteudo, v]) => ({
     conteudo,
@@ -130,7 +153,9 @@ export function buildPrePostagem(
   // Itens iguais (mesmo nome) somam: a declaração aceita um por tipo. O
   // valor unitário é a média do que foi pago (antes ficava o preço do último
   // item, e o total declarado saía errado com preços diferentes).
-  const itens = declaracaoItens(order.items.map(i => ({ nome: i.productName, quantidade: i.quantity, valor: i.unitPrice })));
+  const itens = declaracaoItens(
+    order.items.map(i => ({ nome: i.productName, quantidade: i.quantity, valor: i.unitPrice })),
+  );
   return {
     remetente: {
       nome: cut(remetente.nome, 50),
@@ -168,7 +193,10 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
       signal: AbortSignal.timeout(20_000),
     });
-    if (res.status === 401 && attempt === 0) { dropCorreiosToken(); continue; }
+    if (res.status === 401 && attempt === 0) {
+      dropCorreiosToken();
+      continue;
+    }
     return res;
   }
   throw new CorreiosError('Os Correios recusaram a credencial.', 502);
@@ -177,15 +205,17 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
 /** Mensagem dos Correios (`msgs`) para mostrar no painel. */
 async function correiosMessage(res: Response): Promise<string> {
   // Os Correios mandam o motivo em `msgs`, `msg` ou `mensagem`, conforme a rota.
-  const body = await res.json().catch(() => ({})) as { msgs?: string[]; msg?: string; mensagem?: string };
+  const body = (await res.json().catch(() => ({}))) as { msgs?: string[]; msg?: string; mensagem?: string };
   const msg = (body.msgs ?? []).join(' ') || body.msg || body.mensagem || `HTTP ${res.status}`;
   return `Os Correios recusaram: ${msg}`.slice(0, 400);
 }
 
-export async function createPrePostagem(body: ReturnType<typeof buildPrePostagem> | Record<string, unknown>): Promise<{ id: string; codigoObjeto: string }> {
+export async function createPrePostagem(
+  body: ReturnType<typeof buildPrePostagem> | Record<string, unknown>,
+): Promise<{ id: string; codigoObjeto: string }> {
   const res = await call('', { method: 'POST', body: JSON.stringify(body) });
   if (!res.ok) throw new CorreiosError(await correiosMessage(res), res.status >= 500 ? 502 : 400);
-  const d = await res.json() as { id?: string; codigoObjeto?: string };
+  const d = (await res.json()) as { id?: string; codigoObjeto?: string };
   if (!d.id || !d.codigoObjeto) throw new CorreiosError('Os Correios não devolveram o código de rastreio.');
   return { id: String(d.id), codigoObjeto: String(d.codigoObjeto) };
 }
@@ -195,7 +225,10 @@ export async function createPrePostagem(body: ReturnType<typeof buildPrePostagem
  * enquanto não fica pronta, o download responde com aviso (PPN-291) e tenta
  * de novo. Pré-postagem ainda pendente (PPN-288) pede um recibo novo.
  */
-export async function labelPdf(ids: string | string[], opts: { tries?: number; waitMs?: number } = {}): Promise<Buffer> {
+export async function labelPdf(
+  ids: string | string[],
+  opts: { tries?: number; waitMs?: number } = {},
+): Promise<Buffer> {
   const idsPrePostagem = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
   if (!idsPrePostagem.length) throw new CorreiosError('Nenhuma etiqueta para imprimir.', 400);
   const tries = opts.tries ?? 10;
@@ -206,17 +239,23 @@ export async function labelPdf(ids: string | string[], opts: { tries?: number; w
     if (!recibo) {
       const req = await call('/rotulo/assincrono/pdf', {
         method: 'POST',
-        body: JSON.stringify({ idsPrePostagem, tipoRotulo: 'P', formatoRotulo: 'ET', imprimeRemetente: 'S', layoutImpressao: 'PADRAO' }),
+        body: JSON.stringify({
+          idsPrePostagem,
+          tipoRotulo: 'P',
+          formatoRotulo: 'ET',
+          imprimeRemetente: 'S',
+          layoutImpressao: 'PADRAO',
+        }),
       });
       if (!req.ok) throw new CorreiosError(await correiosMessage(req), req.status >= 500 ? 502 : 400);
-      recibo = String((await req.json() as { idRecibo?: string }).idRecibo ?? '');
+      recibo = String(((await req.json()) as { idRecibo?: string }).idRecibo ?? '');
       if (!recibo) throw new CorreiosError('Os Correios não devolveram o recibo da etiqueta.');
     }
     await sleep(i === 0 ? Math.min(waitMs, 1000) : waitMs);
     const res = await call(`/rotulo/download/assincrono/${encodeURIComponent(recibo)}`);
     if (!res.ok) throw new CorreiosError(await correiosMessage(res), res.status >= 500 ? 502 : 400);
     if ((res.headers.get('content-type') ?? '').includes('pdf')) return Buffer.from(await res.arrayBuffer());
-    const d = await res.json().catch(() => ({})) as { dados?: string; mensagem?: string };
+    const d = (await res.json().catch(() => ({}))) as { dados?: string; mensagem?: string };
     if (d.dados) return Buffer.from(d.dados, 'base64');
     if (d.mensagem?.includes('PPN-288')) recibo = '';
   }

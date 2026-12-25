@@ -14,7 +14,9 @@ export default function ProductLoading() {
         <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_420px]">
           <div className="flex min-w-0 gap-3 sm:gap-4">
             <div className="hidden w-[72px] shrink-0 flex-col gap-2.5 lg:flex">
-              {[1, 2, 3].map(i => <Skeleton key={i} className="aspect-[4/5] w-full !rounded-xl" />)}
+              {[1, 2, 3].map(i => (
+                <Skeleton key={i} className="aspect-[4/5] w-full !rounded-xl" />
+              ))}
             </div>
             <Skeleton className="aspect-[4/5] flex-1 !rounded-3xl" />
           </div>
@@ -31,7 +33,9 @@ export default function ProductLoading() {
               <div className="border-mist flex flex-col gap-3 border-t pt-5">
                 <Skeleton className="h-2.5 w-28" />
                 <div className="flex gap-2">
-                  {[1, 2, 3].map(i => <Skeleton key={i} className="h-11 w-28 !rounded-full" />)}
+                  {[1, 2, 3].map(i => (
+                    <Skeleton key={i} className="h-11 w-28 !rounded-full" />
+                  ))}
                 </div>
               </div>
               <div className="border-mist hidden flex-col gap-2 border-t pt-5 sm:flex">

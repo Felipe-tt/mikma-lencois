@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Firestore } from 'firebase-admin/firestore';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TOKENS, adminAuth, adminDb, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -8,9 +12,6 @@ vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail, emailEnabled: () => true }));
 
-import { TOKENS, adminAuth, adminDb, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
-import type { Firestore } from 'firebase-admin/firestore';
 const { issueLoginTicket } = await import('@/lib/auth/loginTicket');
 const { DEVICE_COOKIE } = await import('@/lib/staffDevices');
 const { POST } = await import('./route');
@@ -22,7 +23,13 @@ function trust(token: string | null, ticket?: string, cookie?: string) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.7' };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (cookie) headers.Cookie = `${DEVICE_COOKIE}=${cookie}`;
-  return POST(new NextRequest('https://mikma.com.br/api/auth/trust', { method: 'POST', headers, body: JSON.stringify(ticket ? { ticket } : {}) }));
+  return POST(
+    new NextRequest('https://mikma.com.br/api/auth/trust', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(ticket ? { ticket } : {}),
+    }),
+  );
 }
 
 let authTime = 0;
@@ -33,10 +40,22 @@ describe('POST /api/auth/trust', () => {
     vi.clearAllMocks();
     vi.mocked(rateLimit).mockResolvedValue(true);
     authTime = Math.floor(Date.now() / 1000);
-    TOKENS.senha = { uid: 'cliente1', email: 'maria@example.com', auth_time: authTime, firebase: { sign_in_provider: 'password' } };
-    vi.mocked(adminAuth.getUser).mockImplementation(async (uid: string) => ({ uid, email: `${uid}@example.com`, metadata: { creationTime: '2025-01-01T00:00:00Z' } }) as never);
+    TOKENS.senha = {
+      uid: 'cliente1',
+      email: 'maria@example.com',
+      auth_time: authTime,
+      firebase: { sign_in_provider: 'password' },
+    };
+    vi.mocked(adminAuth.getUser).mockImplementation(
+      async (uid: string) =>
+        ({ uid, email: `${uid}@example.com`, metadata: { creationTime: '2025-01-01T00:00:00Z' } }) as never,
+    );
     // A conta já entrou por outro aparelho: o deste login é novo.
-    seed('userDevices/cliente1', { devices: [{ id: 'outro', label: 'Outro', firstSeen: new Date().toISOString(), lastSeen: new Date().toISOString() }] });
+    seed('userDevices/cliente1', {
+      devices: [
+        { id: 'outro', label: 'Outro', firstSeen: new Date().toISOString(), lastSeen: new Date().toISOString() },
+      ],
+    });
   });
 
   it('sem login: 401', async () => {

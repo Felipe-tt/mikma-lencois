@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
+
 import { maskCnpj } from '@/lib/masks';
+
 import { formatKeepingCaret, isDigit } from './maskInput';
 
 /** Campo de mentira: valor e cursor, como o navegador deixa depois da tecla. */
 function campo(value: string, caret: number) {
-  const el = { value, selectionStart: caret, selectionEnd: caret, setSelectionRange(a: number) { this.selectionStart = a; this.selectionEnd = a; } };
+  const el = {
+    value,
+    selectionStart: caret,
+    selectionEnd: caret,
+    setSelectionRange(a: number) {
+      this.selectionStart = a;
+      this.selectionEnd = a;
+    },
+  };
   return el as unknown as HTMLInputElement & { selectionStart: number };
 }
 

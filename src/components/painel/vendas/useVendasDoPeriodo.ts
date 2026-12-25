@@ -1,7 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
+
 import { buscarMesDoPrimeiroPagamento, buscarPedidosPagos, buscarUltimosPagos } from '@/lib/orders/pedidosPagos';
-import { deslocarPeriodo, ehAno, intervaloDoPeriodo, mesmoPeriodoAnoPassado, type Periodo } from '@/lib/orders/vendasPeriodo';
+import {
+  deslocarPeriodo,
+  ehAno,
+  intervaloDoPeriodo,
+  mesmoPeriodoAnoPassado,
+  type Periodo,
+} from '@/lib/orders/vendasPeriodo';
 import type { Order } from '@/types';
 
 /**
@@ -23,7 +30,9 @@ function garantir(chave: string, buscar: () => Promise<unknown>): Promise<void> 
   let andamento = emAndamento.get(chave);
   if (!andamento) {
     andamento = buscar()
-      .then(valor => { guardados.set(chave, { em: Date.now(), valor }); })
+      .then(valor => {
+        guardados.set(chave, { em: Date.now(), valor });
+      })
       .finally(() => emAndamento.delete(chave));
     emAndamento.set(chave, andamento);
   }
@@ -38,7 +47,10 @@ function garantir(chave: string, buscar: () => Promise<unknown>): Promise<void> 
 type Lidos = Record<string, unknown>;
 const copiaDosGuardados = (): Lidos => Object.fromEntries([...guardados].map(([chave, g]) => [chave, g.valor]));
 
-type Intervalo = { inicio: string; fim: string };
+interface Intervalo {
+  inicio: string;
+  fim: string;
+}
 const chaveDo = ({ inicio, fim }: Intervalo) => `${inicio}|${fim}`;
 
 /**
@@ -64,13 +76,13 @@ function montar(p: Periodo, mesAtual: string, aoVivo: Order[], lidos: Lidos): Or
   return usaAoVivo ? [...aoVivo, ...doBanco] : doBanco;
 }
 
-export type VendasDoPeriodo = {
+export interface VendasDoPeriodo {
   periodo: Periodo;
   atual: Order[];
   anterior: Order[];
   /** Mesmo mês do ano passado; null na visão do ano (é o anterior). */
   anoPassado: Order[] | null;
-};
+}
 
 function montarTudo(p: Periodo, mesAtual: string, aoVivo: Order[], lidos: Lidos): VendasDoPeriodo | null {
   const [atual, anterior, anoPassado] = periodosDe(p).map(x => montar(x, mesAtual, aoVivo, lidos));
@@ -107,13 +119,17 @@ export function useVendasDoPeriodo(aoVivo: Order[], mesAtual: string) {
       .filter((i): i is Intervalo => !!i)
       .map(i => garantir(chaveDo(i), () => buscarPedidosPagos(i.inicio, i.fim)));
     Promise.all(leituras).then(
-      () => { if (vivo) setLidos(copiaDosGuardados()); },
+      () => {
+        if (vivo) setLidos(copiaDosGuardados());
+      },
       err => {
         console.error('[painel] vendas do período:', err);
         if (vivo) setErro(pedido);
       },
     );
-    return () => { vivo = false; };
+    return () => {
+      vivo = false;
+    };
   }, [pedido, mesAtual, tentativa]);
 
   // Uma vez por aba: a venda mais recente (para o mês sem venda) e o mês
@@ -124,10 +140,14 @@ export function useVendasDoPeriodo(aoVivo: Order[], mesAtual: string) {
       garantir('ultimos', () => buscarUltimosPagos()),
       garantir('primeiro', () => buscarMesDoPrimeiroPagamento()),
     ]).then(
-      () => { if (vivo) setLidos(copiaDosGuardados()); },
+      () => {
+        if (vivo) setLidos(copiaDosGuardados());
+      },
       err => console.error('[painel] primeira e última venda:', err),
     );
-    return () => { vivo = false; };
+    return () => {
+      vivo = false;
+    };
   }, []);
 
   return {
@@ -135,8 +155,14 @@ export function useVendasDoPeriodo(aoVivo: Order[], mesAtual: string) {
     carregando: pedido !== mostrado && erro !== pedido,
     erro: erro === pedido,
     pedido,
-    irPara: (p: Periodo) => { setErro(null); setPedido(p); },
-    tentarDeNovo: () => { setErro(null); setTentativa(n => n + 1); },
+    irPara: (p: Periodo) => {
+      setErro(null);
+      setPedido(p);
+    },
+    tentarDeNovo: () => {
+      setErro(null);
+      setTentativa(n => n + 1);
+    },
     ultimosPagos: (lidos.ultimos as Order[] | undefined) ?? [],
     mesDoPrimeiroPagamento: lidos.primeiro as string | null | undefined,
   };

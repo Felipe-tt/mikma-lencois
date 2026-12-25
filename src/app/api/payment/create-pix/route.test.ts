@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TOKENS, apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -8,7 +11,12 @@ const pausedNotice = vi.fn((): string | null => null);
 vi.mock('@/lib/settings', async () => {
   const { STORE_DEFAULTS } = await vi.importActual<typeof import('@/lib/store-settings')>('@/lib/store-settings');
   // Sem desconto PIX: o total é produtos + frete.
-  return { getSettingsNow: async () => ({ settings: { ...STORE_DEFAULTS, pixDiscountThresholdCents: 0 }, pausedNotice: pausedNotice() }) };
+  return {
+    getSettingsNow: async () => ({
+      settings: { ...STORE_DEFAULTS, pixDiscountThresholdCents: 0 },
+      pausedNotice: pausedNotice(),
+    }),
+  };
 });
 vi.mock('@/lib/shipping-pricing', async () => ({
   ...(await vi.importActual<object>('@/lib/shipping-pricing')),
@@ -24,20 +32,32 @@ vi.mock('@/lib/orders/gatewayFeeWatch', () => ({ watchPixFee: vi.fn(async () => 
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail, emailEnabled: () => true }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
-
-import { TOKENS, apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { POST } = await import('./route');
 
-const ADDRESS = { cep: '01310-100', street: 'Av. Paulista', number: '1000', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' };
+const ADDRESS = {
+  cep: '01310-100',
+  street: 'Av. Paulista',
+  number: '1000',
+  neighborhood: 'Bela Vista',
+  city: 'São Paulo',
+  state: 'SP',
+};
 const BODY = { address: ADDRESS, shipping: { carrier: 'correios_pac' } };
 
-const createPix = (token: string | null = 'cliente', body: unknown = BODY) => POST(apiReq('/api/payment/create-pix', { token, body }));
+const createPix = (token: string | null = 'cliente', body: unknown = BODY) =>
+  POST(apiReq('/api/payment/create-pix', { token, body }));
 
 let pixCount = 0;
 const fetchMock = vi.fn(async (..._a: unknown[]) => {
   pixCount++;
-  return Response.json({ data: { id: `pix_char_${pixCount}`, brCode: `000201-copia-${pixCount}`, brCodeBase64: 'data:image/png;base64,AAA', expiresAt: '2026-12-17T12:15:00Z' } });
+  return Response.json({
+    data: {
+      id: `pix_char_${pixCount}`,
+      brCode: `000201-copia-${pixCount}`,
+      brCodeBase64: 'data:image/png;base64,AAA',
+      expiresAt: '2026-12-17T12:15:00Z',
+    },
+  });
 });
 const orders = () => paths('orders/').filter(p => p.split('/').length === 2);
 
@@ -51,9 +71,20 @@ describe('POST /api/payment/create-pix', () => {
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('ABACATEPAY_API_KEY', 'chave-producao');
     vi.spyOn(console, 'log').mockImplementation(() => {});
-    seed('users/cliente1', { name: 'Maria Silva Souza', email: 'maria@example.com', cpf: '52998224725', phone: '11987654321' });
+    seed('users/cliente1', {
+      name: 'Maria Silva Souza',
+      email: 'maria@example.com',
+      cpf: '52998224725',
+      phone: '11987654321',
+    });
     seed('carts/cliente1', { items: [{ sku: 'prod1_casal', productId: 'prod1', quantity: 1 }] });
-    seed('products/prod1', { name: 'Jogo de Cama Casal', price: 25000, active: true, category: 'lencol', variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }] });
+    seed('products/prod1', {
+      name: 'Jogo de Cama Casal',
+      price: 25000,
+      active: true,
+      category: 'lencol',
+      variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }],
+    });
     seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
   });
   afterEach(() => {
@@ -68,7 +99,12 @@ describe('POST /api/payment/create-pix', () => {
   });
 
   it('login com senha que não passou pela checagem do site: 403 login_check', async () => {
-    TOKENS['sem-ticket'] = { uid: 'cliente1', email: 'maria@example.com', auth_time: Math.floor(Date.now() / 1000), firebase: { sign_in_provider: 'password' } };
+    TOKENS['sem-ticket'] = {
+      uid: 'cliente1',
+      email: 'maria@example.com',
+      auth_time: Math.floor(Date.now() / 1000),
+      firebase: { sign_in_provider: 'password' },
+    };
     const res = await createPix('sem-ticket');
     expect(res.status).toBe(403);
     expect((await res.json()).code).toBe('login_check');
@@ -88,7 +124,9 @@ describe('POST /api/payment/create-pix', () => {
   });
 
   it('frete que não está na cotação do servidor: 400', async () => {
-    expect((await createPix('cliente', { ...BODY, shipping: { carrier: 'gratis_inventado', priceCents: 0 } })).status).toBe(400);
+    expect(
+      (await createPix('cliente', { ...BODY, shipping: { carrier: 'gratis_inventado', priceCents: 0 } })).status,
+    ).toBe(400);
     expect(orders()).toEqual([]);
   });
 
@@ -109,7 +147,12 @@ describe('POST /api/payment/create-pix', () => {
     const json = await res.json();
     expect(json).toMatchObject({ txId: 'pix_char_1', copyPaste: '000201-copia-1', totalCents: 27000 });
     const order = read(`orders/${json.orderId}`)!;
-    expect(order).toMatchObject({ userId: 'cliente1', status: 'pending_payment', totalCents: 27000, payment: { method: 'pix', txId: 'pix_char_1' } });
+    expect(order).toMatchObject({
+      userId: 'cliente1',
+      status: 'pending_payment',
+      totalCents: 27000,
+      payment: { method: 'pix', txId: 'pix_char_1' },
+    });
     expect(read('inventory/prod1_casal')?.reserved).toBe(1);
     const payload = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string);
     expect(payload.data).toMatchObject({ amount: 27000, externalId: json.orderId, customer: { taxId: '52998224725' } });
@@ -127,7 +170,13 @@ describe('POST /api/payment/create-pix', () => {
 
   it('carrinho mudou entre os cliques: não reaproveita o PIX de valor antigo', async () => {
     const first = await (await createPix()).json();
-    seed('products/prod1', { name: 'Jogo de Cama Casal', price: 26000, active: true, category: 'lencol', variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }] });
+    seed('products/prod1', {
+      name: 'Jogo de Cama Casal',
+      price: 26000,
+      active: true,
+      category: 'lencol',
+      variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }],
+    });
     const second = await (await createPix()).json();
     expect(second.orderId).not.toBe(first.orderId);
     expect(second.totalCents).toBe(28000);
@@ -135,7 +184,9 @@ describe('POST /api/payment/create-pix', () => {
   });
 
   it('teto de pedidos aguardando pagamento: 409 sem cobrar', async () => {
-    for (const id of ['a', 'b', 'c']) seed(`orders/${id}`, { userId: 'cliente1', status: 'pending_payment', payment: { method: 'card' } });
+    for (const id of ['a', 'b', 'c']) {
+      seed(`orders/${id}`, { userId: 'cliente1', status: 'pending_payment', payment: { method: 'card' } });
+    }
     expect((await createPix()).status).toBe(409);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -166,9 +217,20 @@ describe('POST /api/payment/create-pix', () => {
     resetDb();
     seed('users/cliente1', { name: 'Maria Silva Souza', email: 'maria@example.com' });
     seed('carts/cliente1', { items: [{ sku: 'prod1_casal', productId: 'prod1', quantity: 1 }] });
-    seed('products/prod1', { name: 'Jogo de Cama Casal', price: 25000, active: true, category: 'lencol', variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }] });
+    seed('products/prod1', {
+      name: 'Jogo de Cama Casal',
+      price: 25000,
+      active: true,
+      category: 'lencol',
+      variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }],
+    });
     seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
-    TOKENS['confirmado'] = { uid: 'cliente1', email: 'maria@example.com', email_verified: true, firebase: { sign_in_provider: 'password' } };
+    TOKENS['confirmado'] = {
+      uid: 'cliente1',
+      email: 'maria@example.com',
+      email_verified: true,
+      firebase: { sign_in_provider: 'password' },
+    };
     await createPix('confirmado');
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0]).toMatchObject({ to: 'maria@example.com' });

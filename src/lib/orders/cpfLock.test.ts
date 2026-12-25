@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { reads, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
-
-import { reads, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { hasEverPaidOrder } = await import('./cpfLock');
 
 describe('hasEverPaidOrder', () => {
@@ -29,7 +29,9 @@ describe('hasEverPaidOrder', () => {
   });
 
   it('lê no máximo um pedido por consulta, mesmo com muitos cancelados', async () => {
-    for (let i = 0; i < 30; i++) seed(`orders/c${i}`, { userId: 'u1', status: i % 2 ? 'cancelled' : 'payment_expired', payment: {} });
+    for (let i = 0; i < 30; i++) {
+      seed(`orders/c${i}`, { userId: 'u1', status: i % 2 ? 'cancelled' : 'payment_expired', payment: {} });
+    }
     seed('orders/pago', { userId: 'u1', status: 'cancelled', payment: { paidAt: 'ts' } });
     expect(await hasEverPaidOrder('u1')).toBe(true);
     expect(reads.docs).toBeLessThanOrEqual(2);
@@ -48,7 +50,9 @@ describe('hasEverPaidOrder sem o índice novo ainda', () => {
     expect(await hasEverPaidOrder('u1')).toBe(false);
     seed('orders/p2', { userId: 'u1', status: 'payment_expired', payment: { lateCaptureTxId: 'tx' } });
     expect(await hasEverPaidOrder('u1')).toBe(true);
-    orderBy.mockImplementation(() => { throw Object.assign(new Error('outro'), { code: 14 }); });
+    orderBy.mockImplementation(() => {
+      throw Object.assign(new Error('outro'), { code: 14 });
+    });
     await expect(hasEverPaidOrder('u1')).rejects.toThrow('outro');
     orderBy.mockRestore();
   });

@@ -10,8 +10,12 @@ const url = (path: string, bucket = BUCKET) =>
   `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(path)}?alt=media&token=abc`;
 
 const before = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-beforeAll(() => { process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = BUCKET; });
-afterAll(() => { process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = before; });
+beforeAll(() => {
+  process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = BUCKET;
+});
+afterAll(() => {
+  process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = before;
+});
 
 describe('productImagePath (o que a exclusão do produto pode apagar)', () => {
   it('devolve o caminho de uma foto da pasta products/ do bucket da loja', () => {
@@ -46,7 +50,9 @@ describe('foto do rascunho do catálogo', () => {
     const outro = url('nfe/2026/nota.xml');
     expect(CatalogDraftSchema.partial().safeParse({ images: [{ url: outro, path }] }).success).toBe(false);
     expect(CatalogDraftSchema.partial().safeParse({ images: [{ url: url(path, 'outro'), path }] }).success).toBe(false);
-    expect(CatalogDraftSchema.partial().safeParse({ images: [{ url: 'https://exemplo.com/a.webp', path }] }).success).toBe(false);
+    expect(
+      CatalogDraftSchema.partial().safeParse({ images: [{ url: 'https://exemplo.com/a.webp', path }] }).success,
+    ).toBe(false);
   });
 });
 

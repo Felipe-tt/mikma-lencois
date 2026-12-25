@@ -11,9 +11,7 @@
  * conjunto permitido vira espaço, e espaços duplicados colapsam.
  */
 export function sanitizePixDescription(description: string): string {
-  const semAcento = description
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, ''); // remove os diacríticos (acentos, til, cedilha etc.)
+  const semAcento = description.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // remove os diacríticos (acentos, til, cedilha etc.)
 
   return semAcento
     .replace(/[^A-Za-z0-9 #\-/]/g, ' ')

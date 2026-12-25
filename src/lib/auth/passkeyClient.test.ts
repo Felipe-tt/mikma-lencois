@@ -14,15 +14,26 @@ vi.mock('@simplewebauthn/browser', () => ({
 const { PasskeyDeviceError, passkeyCancelled, passkeyErrorText, signInWithPasskey } = await import('./passkeyClient');
 
 function fetchOk(body: unknown, ok = true) {
-  vi.stubGlobal('fetch', vi.fn(async () => ({ ok, json: async () => body })));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok, json: async () => body })),
+  );
 }
 
-afterEach(() => { vi.unstubAllGlobals(); startAuthentication.mockReset(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  startAuthentication.mockReset();
+});
 
 describe('erros da passkey na tela', () => {
   it('erro técnico do navegador vira texto em português, sem o inglês', async () => {
     fetchOk({ options: {}, challengeId: 'c1' });
-    startAuthentication.mockRejectedValue(Object.assign(new Error("Resident credentials or empty 'allowCredentials' lists are not supported at this time."), { name: 'NotSupportedError' }));
+    startAuthentication.mockRejectedValue(
+      Object.assign(
+        new Error("Resident credentials or empty 'allowCredentials' lists are not supported at this time."),
+        { name: 'NotSupportedError' },
+      ),
+    );
     const err = await signInWithPasskey().catch(e => e);
     expect(err).toBeInstanceOf(PasskeyDeviceError);
     expect(passkeyErrorText(err)).toMatch(/^Este aparelho não conseguiu usar a passkey/);
@@ -31,7 +42,9 @@ describe('erros da passkey na tela', () => {
 
   it('cancelar no aparelho segue sendo cancelamento (nada na tela)', async () => {
     fetchOk({ options: {}, challengeId: 'c1' });
-    startAuthentication.mockRejectedValue(Object.assign(new Error('The operation either timed out or was not allowed.'), { name: 'NotAllowedError' }));
+    startAuthentication.mockRejectedValue(
+      Object.assign(new Error('The operation either timed out or was not allowed.'), { name: 'NotAllowedError' }),
+    );
     expect(passkeyCancelled(await signInWithPasskey().catch(e => e))).toBe(true);
   });
 
@@ -42,6 +55,8 @@ describe('erros da passkey na tela', () => {
   });
 
   it('outro erro qualquer usa o texto padrão', () => {
-    expect(passkeyErrorText(new Error('Firebase: Error (auth/network-request-failed).'), 'Tente de novo.')).toBe('Tente de novo.');
+    expect(passkeyErrorText(new Error('Firebase: Error (auth/network-request-failed).'), 'Tente de novo.')).toBe(
+      'Tente de novo.',
+    );
   });
 });

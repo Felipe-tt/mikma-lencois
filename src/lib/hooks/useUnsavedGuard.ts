@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useEffect, useRef } from 'react';
+
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 /**
@@ -14,7 +15,10 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
  */
 export function useUnsavedGuard(
   dirty: boolean,
-  { message = 'Sair sem salvar?', detail = 'As alterações que você fez nesta tela vão se perder.' }: { message?: string; detail?: string } = {},
+  {
+    message = 'Sair sem salvar?',
+    detail = 'As alterações que você fez nesta tela vão se perder.',
+  }: { message?: string; detail?: string } = {},
 ) {
   const router = useRouter();
   const leaving = useRef(false);
@@ -42,12 +46,17 @@ export function useUnsavedGuard(
       e.preventDefault();
       e.stopPropagation();
       const href = url.pathname + url.search + url.hash;
-      confirmDialog({ message, detail, confirmLabel: 'Sair sem salvar', cancelLabel: 'Continuar editando', variant: 'danger' })
-        .then(({ confirmed }) => {
-          if (!confirmed) return;
-          leaving.current = true;
-          router.push(href);
-        });
+      confirmDialog({
+        message,
+        detail,
+        confirmLabel: 'Sair sem salvar',
+        cancelLabel: 'Continuar editando',
+        variant: 'danger',
+      }).then(({ confirmed }) => {
+        if (!confirmed) return;
+        leaving.current = true;
+        router.push(href);
+      });
     }
 
     window.addEventListener('beforeunload', onBeforeUnload);

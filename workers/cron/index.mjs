@@ -17,7 +17,11 @@ async function call(env, path) {
   const started = Date.now();
   try {
     const res = await fetch(SITE + path, {
-      headers: { 'x-cron-secret': env.CRON_SECRET, 'x-mikma-edge': env.EDGE_SHARED_SECRET ?? '', 'user-agent': 'MikmaCron/1.0 (+cloudflare-worker)' },
+      headers: {
+        'x-cron-secret': env.CRON_SECRET,
+        'x-mikma-edge': env.EDGE_SHARED_SECRET ?? '',
+        'user-agent': 'MikmaCron/1.0 (+cloudflare-worker)',
+      },
       signal: AbortSignal.timeout(25_000),
     });
     const body = (await res.text()).slice(0, 300);
@@ -45,7 +49,11 @@ async function dispatch(env, workflow, inputs) {
 async function health(env) {
   const r = await call(env, '/api/cron/health');
   let data = {};
-  try { data = JSON.parse(r.body); } catch { /* corpo cortado ou não-JSON */ }
+  try {
+    data = JSON.parse(r.body);
+  } catch {
+    /* corpo cortado ou não-JSON */
+  }
   const ok = r.status === 200 && (data.ok ?? /"ok":true/.test(r.body));
   // 403/429: bloqueio da Cloudflare, não site fora.
   const blocked = r.status === 403 || r.status === 429;
@@ -61,7 +69,14 @@ const worker = {
     const tasks = dueJobs(when).map(path => call(env, path));
     if (healthDue(when)) tasks.push(health(env));
     if (backupDue(when)) {
-      tasks.push(dispatch(env, 'backup-firestore.yml').then(ok => ({ path: 'backup-firestore.yml', status: ok ? 200 : 0, ms: 0, body: ok ? 'disparado' : 'sem GH_DISPATCH_TOKEN ou erro no GitHub' })));
+      tasks.push(
+        dispatch(env, 'backup-firestore.yml').then(ok => ({
+          path: 'backup-firestore.yml',
+          status: ok ? 200 : 0,
+          ms: 0,
+          body: ok ? 'disparado' : 'sem GH_DISPATCH_TOKEN ou erro no GitHub',
+        })),
+      );
     }
     if (!tasks.length) return;
     const results = await Promise.all(tasks);

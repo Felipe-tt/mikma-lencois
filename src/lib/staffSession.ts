@@ -45,19 +45,19 @@ function toBase64Url(bytes: Uint8Array): string {
 }
 
 function fromBase64Url(b64url: string): Uint8Array {
-  const padded = b64url.replace(/-/g, '+').replace(/_/g, '/').padEnd(b64url.length + ((4 - (b64url.length % 4)) % 4), '=');
+  const padded = b64url
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .padEnd(b64url.length + ((4 - (b64url.length % 4)) % 4), '=');
   const binary = atob(padded);
-  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 
 async function getHmacKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify']
-  );
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+    'verify',
+  ]);
 }
 
 export async function signStaffSession(payload: StaffSessionPayload, secret: string): Promise<string> {
@@ -74,7 +74,12 @@ export async function verifyStaffSession(token: string, secret: string): Promise
 
   try {
     const key = await getHmacKey(secret);
-    const valid = await crypto.subtle.verify('HMAC', key, fromBase64Url(sig) as BufferSource, new TextEncoder().encode(body));
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      fromBase64Url(sig) as BufferSource,
+      new TextEncoder().encode(body),
+    );
     if (!valid) return null;
 
     const payload = JSON.parse(new TextDecoder().decode(fromBase64Url(body))) as StaffSessionPayload;

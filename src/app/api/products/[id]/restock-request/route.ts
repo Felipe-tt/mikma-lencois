@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
 import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import { RESTOCK_REQUESTS, restockRequestId } from '@/lib/restockRequests';
+import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 
 const emailSchema = z.string().trim().toLowerCase().email().max(200);
 // Letras com acento valem: os produtos antigos têm variação "casal_algodão",
@@ -17,7 +19,7 @@ const schema = z.object({ email: z.unknown(), variantId: z.unknown() });
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const ip = getClientIp(req);
   const ipKey = `restock:ip:${ip}`;
-  if (!await rateLimit(ipKey, 10, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(ipKey));
+  if (!(await rateLimit(ipKey, 10, 60 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(ipKey));
 
   const { id } = await params;
   if (!/^[\w-]{1,64}$/.test(id)) return NextResponse.json({ error: 'Produto inválido' }, { status: 400 });
@@ -32,7 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const variantId = parsedVariant.data;
 
   const emailKey = `restock:email:${email}`;
-  if (!await rateLimit(emailKey, 5, 24 * 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(emailKey));
+  if (!(await rateLimit(emailKey, 5, 24 * 60 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(emailKey));
 
   const product = await adminDb.collection('products').doc(id).get();
   const p = product.data();
@@ -42,11 +44,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   // createdAt novo a cada pedido: pedir de novo depois de se descadastrar
   // vale como consentimento para este aviso (o cron compara as datas).
-  await adminDb.collection(RESTOCK_REQUESTS).doc(restockRequestId(id, variantId, email)).set({
-    productId: id,
-    variantId,
-    email,
-    createdAt: new Date().toISOString(),
-  });
+  await adminDb
+    .collection(RESTOCK_REQUESTS)
+    .doc(restockRequestId(id, variantId, email))
+    .set({
+      productId: id,
+      variantId,
+      email,
+      createdAt: new Date().toISOString(),
+    });
   return NextResponse.json({ ok: true });
 }

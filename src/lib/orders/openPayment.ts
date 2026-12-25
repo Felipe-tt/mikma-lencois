@@ -1,23 +1,25 @@
-import { NextRequest, NextResponse } from 'next/server';
 import type { DecodedIdToken } from 'firebase-admin/auth';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { abacatePayKey } from '@/lib/abacatepayApi';
+import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { guardGuestPayment } from '@/lib/guestGuard';
 import { withPii } from '@/lib/piiCrypto';
-import { getSettingsNow } from '@/lib/settings';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { tooManyRequests } from '@/lib/security';
-import { guardGuestPayment } from '@/lib/guestGuard';
-import { requireTrustedLogin } from '@/lib/auth/loginTicket';
-import { abacatePayKey } from '@/lib/abacatepayApi';
+import { getSettingsNow } from '@/lib/settings';
 
 type Settings = Awaited<ReturnType<typeof getSettingsNow>>['settings'];
 
-export type PaymentCaller = {
+export interface PaymentCaller {
   decoded: DecodedIdToken;
   uid: string;
   settings: Settings;
   abacateSandbox: boolean;
   abacateKey: string;
-};
+}
 
 const sessionExpired = () => NextResponse.json({ error: 'Sua sessão expirou. Entre de novo.' }, { status: 401 });
 
@@ -33,7 +35,7 @@ export async function openPayment(
   limits: { name: 'pix' | 'checkout'; perIpPerHour: number; perUserPerHour: number },
 ): Promise<NextResponse | PaymentCaller> {
   const ipKey = `${limits.name}:ip:${ip}`;
-  if (!await rateLimit(ipKey, limits.perIpPerHour, 60 * 60 * 1000)) {
+  if (!(await rateLimit(ipKey, limits.perIpPerHour, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(ipKey));
   }
 
@@ -57,7 +59,7 @@ export async function openPayment(
   if (untrusted) return untrusted;
 
   const uidKey = `${limits.name}:uid:${uid}`;
-  if (!await rateLimit(uidKey, limits.perUserPerHour, 60 * 60 * 1000)) {
+  if (!(await rateLimit(uidKey, limits.perUserPerHour, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(uidKey));
   }
 

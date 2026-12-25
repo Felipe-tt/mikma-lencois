@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
+
 import { BodyTooLargeError, readBodyBytes, readBodyText, readJson } from './body';
 
 function streamed(parts: string[]): Request {
   const enc = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
-    start(c) { for (const p of parts) c.enqueue(enc.encode(p)); c.close(); },
+    start(c) {
+      for (const p of parts) c.enqueue(enc.encode(p));
+      c.close();
+    },
   });
   return new Request('https://x.test/', { method: 'POST', body, duplex: 'half' } as RequestInit);
 }
@@ -16,7 +20,11 @@ describe('readBodyText', () => {
   });
 
   it('recusa pelo Content-Length sem ler', async () => {
-    const req = new Request('https://x.test/', { method: 'POST', body: 'x'.repeat(50), headers: { 'content-length': '50' } });
+    const req = new Request('https://x.test/', {
+      method: 'POST',
+      body: 'x'.repeat(50),
+      headers: { 'content-length': '50' },
+    });
     await expect(readBodyText(req, 10)).rejects.toBeInstanceOf(BodyTooLargeError);
   });
 
@@ -42,8 +50,9 @@ describe('readJson', () => {
   });
 
   it('lança com corpo acima do teto', async () => {
-    await expect(readJson(new Request('https://x.test/', { method: 'POST', body: JSON.stringify({ a: 'x'.repeat(100) }) }), 50))
-      .rejects.toBeInstanceOf(BodyTooLargeError);
+    await expect(
+      readJson(new Request('https://x.test/', { method: 'POST', body: JSON.stringify({ a: 'x'.repeat(100) }) }), 50),
+    ).rejects.toBeInstanceOf(BodyTooLargeError);
   });
 });
 
@@ -53,6 +62,8 @@ describe('readBodyBytes', () => {
     expect(Array.from(bytes)).toEqual(Array.from(new TextEncoder().encode('{"a":"ç"}')));
   });
   it('sem Content-Length, para quando passa do teto', async () => {
-    await expect(readBodyBytes(streamed(['x'.repeat(40), 'x'.repeat(40)]), 64)).rejects.toBeInstanceOf(BodyTooLargeError);
+    await expect(readBodyBytes(streamed(['x'.repeat(40), 'x'.repeat(40)]), 64)).rejects.toBeInstanceOf(
+      BodyTooLargeError,
+    );
   });
 });

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Doc = Record<string, unknown>;
 const data: Record<string, Record<string, Doc>> = {};
 const authUsers: Record<string, { email?: string; displayName?: string; providerData: unknown[] }> = {};
-const sent: { to: string; subject: string; text: string; html?: string; headers?: Record<string, string> }[] = [];
+const sent: Array<{ to: string; subject: string; text: string; html?: string; headers?: Record<string, string> }> = [];
 let failNext: string | null = null;
 
 const DELETE = Symbol('delete');
@@ -20,7 +20,7 @@ function ref(col: string, id: string) {
     },
   };
 }
-function query(col: string, filters: [string, string, unknown][] = [], page: { after?: string; n?: number } = {}) {
+function query(col: string, filters: Array<[string, string, unknown]> = [], page: { after?: string; n?: number } = {}) {
   const get = (d: Doc, path: string) => path.split('.').reduce<unknown>((o, k) => (o as Doc | undefined)?.[k], d);
   return {
     where: (f: string, op: string, v: unknown) => query(col, [...filters, [f, op, v]], page),
@@ -29,12 +29,14 @@ function query(col: string, filters: [string, string, unknown][] = [], page: { a
     limit: (n: number) => query(col, filters, { ...page, n }),
     get: async () => {
       const all = Object.entries(data[col] ?? {})
-        .filter(([, d]) => filters.every(([f, op, v]) => {
-          const x = get(d, f);
-          if (op === '==') return x === v;
-          const t = (x as Date)?.getTime?.() ?? NaN;
-          return op === '>=' ? t >= (v as Date).getTime() : t <= (v as Date).getTime();
-        }))
+        .filter(([, d]) =>
+          filters.every(([f, op, v]) => {
+            const x = get(d, f);
+            if (op === '==') return x === v;
+            const t = (x as Date)?.getTime?.() ?? NaN;
+            return op === '>=' ? t >= (v as Date).getTime() : t <= (v as Date).getTime();
+          }),
+        )
         .map(([id, d]) => ({ id, ref: ref(col, id), data: () => d }));
       const start = page.after ? all.findIndex(d => d.id === page.after) + 1 : 0;
       const docs = all.slice(start, page.n ? start + page.n : undefined);
@@ -50,7 +52,9 @@ vi.mock('@/lib/firebase/admin', () => ({
       runs++;
       return fn({
         get: (r: { get: () => Promise<unknown> }) => r.get(),
-        update: (r: { update: (v: Doc) => Promise<void> }, v: Doc) => { void r.update(v); },
+        update: (r: { update: (v: Doc) => Promise<void> }, v: Doc) => {
+          void r.update(v);
+        },
       });
     },
   },
@@ -66,7 +70,11 @@ vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE 
 vi.mock('@/lib/email', () => ({
   emailEnabled: () => true,
   sendEmail: async (m: { to: string; subject: string; text: string }) => {
-    if (failNext) { const code = failNext; failNext = null; throw Object.assign(new Error(code), { code }); }
+    if (failNext) {
+      const code = failNext;
+      failNext = null;
+      throw Object.assign(new Error(code), { code });
+    }
     sent.push(m);
   },
 }));
@@ -79,9 +87,12 @@ const { optOutId } = await import('@/lib/email/unsubscribe');
 
 const NOW = new Date('2026-11-04T12:00:00Z');
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86400000);
-const order = (userId: string, deliveredDaysAgo: number, items: [string, string][], extra: Doc = {}) => ({
-  userId, status: 'delivered', delivery: { deliveredAt: daysAgo(deliveredDaysAgo) },
-  items: items.map(([productId, productName]) => ({ productId, productName })), ...extra,
+const order = (userId: string, deliveredDaysAgo: number, items: Array<[string, string]>, extra: Doc = {}) => ({
+  userId,
+  status: 'delivered',
+  delivery: { deliveredAt: daysAgo(deliveredDaysAgo) },
+  items: items.map(([productId, productName]) => ({ productId, productName })),
+  ...extra,
 });
 
 beforeEach(() => {
@@ -97,7 +108,12 @@ beforeEach(() => {
 
 describe('lembrete de avaliação', () => {
   it('manda um lembrete só dos produtos sem avaliação, uma vez por pedido', async () => {
-    data.orders = { p1: order('ana', 6, [['lencol', 'Lençol Floral'], ['fronha', 'Fronha Lisa']]) };
+    data.orders = {
+      p1: order('ana', 6, [
+        ['lencol', 'Lençol Floral'],
+        ['fronha', 'Fronha Lisa'],
+      ]),
+    };
     data.reviews = { r1: { orderId: 'p1', productId: 'fronha' } };
 
     const r = await sendReviewReminders(NOW);
@@ -183,7 +199,12 @@ describe('lembrete de avaliação', () => {
   it('convidado recebe o lembrete dos produtos com o link que abre o pedido', async () => {
     authUsers.hospede = { providerData: [] };
     data.users.hospede = { email: 'h@x.com', name: 'Helena Prado', guest: true };
-    data.orders = { h1: order('hospede', 6, [['a', 'A'], ['b', 'B']]) };
+    data.orders = {
+      h1: order('hospede', 6, [
+        ['a', 'A'],
+        ['b', 'B'],
+      ]),
+    };
     const r = await sendReviewReminders(NOW);
     expect(r.sent).toBe(1);
     expect(sent[0].to).toBe('h@x.com');
@@ -202,7 +223,9 @@ describe('lembrete de avaliação', () => {
 
   it('acha o pedido novo depois de mais de uma página de pedidos já lembrados', async () => {
     data.orders = {};
-    for (let i = 0; i < 250; i++) data.orders[`velho${i}`] = order('ana', 10, [['lencol', 'Lençol']], { reviewReminderAt: 'x' });
+    for (let i = 0; i < 250; i++) {
+      data.orders[`velho${i}`] = order('ana', 10, [['lencol', 'Lençol']], { reviewReminderAt: 'x' });
+    }
     data.orders.novo = order('ana', 6, [['lencol', 'Lençol Floral']]);
     const r = await sendReviewReminders(NOW);
     expect(r.sent).toBe(1);
@@ -229,14 +252,18 @@ describe('lembrete de avaliação', () => {
 });
 
 describe('lembrete de avaliação e devolução', () => {
-  const comSku = (userId: string, items: [string, string, number][]) => ({
-    userId, status: 'delivered', delivery: { deliveredAt: daysAgo(6) },
+  const comSku = (userId: string, items: Array<[string, string, number]>) => ({
+    userId,
+    status: 'delivered',
+    delivery: { deliveredAt: daysAgo(6) },
     items: items.map(([productId, sku, quantity]) => ({ productId, productName: productId, sku, quantity })),
   });
 
   it('pedido devolvido por inteiro não recebe lembrete', async () => {
     data.orders = { p1: comSku('ana', [['lencol', 'l1', 1]]) };
-    data.returns = { d1: { orderId: 'p1', type: 'devolucao', status: 'concluida', items: [{ sku: 'l1', quantity: 1 }] } };
+    data.returns = {
+      d1: { orderId: 'p1', type: 'devolucao', status: 'concluida', items: [{ sku: 'l1', quantity: 1 }] },
+    };
     const r = await sendReviewReminders(NOW);
     expect(sent).toHaveLength(0);
     expect(r.skipped).toBe(1);
@@ -245,12 +272,23 @@ describe('lembrete de avaliação e devolução', () => {
 
   it('devolução de parte, recusada ou troca: lembra do que ficou com o cliente', async () => {
     data.orders = {
-      parte: comSku('ana', [['lencol', 'l1', 1], ['fronha', 'f1', 2]]),
+      parte: comSku('ana', [
+        ['lencol', 'l1', 1],
+        ['fronha', 'f1', 2],
+      ]),
       recusada: comSku('ana', [['lencol', 'l1', 1]]),
       troca: comSku('ana', [['lencol', 'l1', 1]]),
     };
     data.returns = {
-      a: { orderId: 'parte', type: 'devolucao', status: 'aprovada', items: [{ sku: 'l1', quantity: 1 }, { sku: 'f1', quantity: 1 }] },
+      a: {
+        orderId: 'parte',
+        type: 'devolucao',
+        status: 'aprovada',
+        items: [
+          { sku: 'l1', quantity: 1 },
+          { sku: 'f1', quantity: 1 },
+        ],
+      },
       b: { orderId: 'recusada', type: 'devolucao', status: 'recusada', items: [{ sku: 'l1', quantity: 1 }] },
       c: { orderId: 'troca', type: 'troca', status: 'concluida', items: [{ sku: 'l1', quantity: 1 }] },
     };

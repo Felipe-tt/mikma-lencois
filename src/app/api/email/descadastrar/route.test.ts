@@ -1,9 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const saved = new Map<string, unknown>();
 vi.mock('@/lib/firebase/admin', () => ({
-  adminDb: { collection: (c: string) => ({ doc: (id: string) => ({ set: async (v: unknown) => { saved.set(`${c}/${id}`, v); } }) }) },
+  adminDb: {
+    collection: (c: string) => ({
+      doc: (id: string) => ({
+        set: async (v: unknown) => {
+          saved.set(`${c}/${id}`, v);
+        },
+      }),
+    }),
+  },
 }));
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true }));
 process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString('base64');
@@ -24,9 +32,13 @@ describe('/api/email/descadastrar', () => {
   });
 
   it('POST em um clique (Gmail) descadastra', async () => {
-    const res = await POST(new NextRequest(url(unsubscribeToken('ana@x.com')), {
-      method: 'POST', body: 'List-Unsubscribe=One-Click', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    }));
+    const res = await POST(
+      new NextRequest(url(unsubscribeToken('ana@x.com')), {
+        method: 'POST',
+        body: 'List-Unsubscribe=One-Click',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      }),
+    );
     expect(res.status).toBe(200);
     expect(saved.has(`emailOptOuts/${optOutId('ana@x.com')}`)).toBe(true);
   });

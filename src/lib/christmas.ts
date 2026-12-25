@@ -8,7 +8,12 @@ const TZ = 'America/Sao_Paulo';
 
 /** Dia, mês e ano de um instante no horário de Brasília. */
 function brDate(ms: number): { y: number; m: number; d: number } {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms));
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(ms));
   const get = (t: string) => Number(parts.find(p => p.type === t)?.value);
   return { y: get('year'), m: get('month'), d: get('day') };
 }

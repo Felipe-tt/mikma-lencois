@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
-import { rateLimit } from '@/lib/rateLimit';
 import { syncOrderPayment } from '@/lib/orders/syncPayment';
-import { invalidDocId, isDocId } from '@/lib/docId';
+import { rateLimit } from '@/lib/rateLimit';
 
 /**
  * POST /api/orders/[orderId]/check-payment
@@ -20,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const { uid, staff } = viewer;
 
   // Polling a cada ~6s por alguns minutos cabe com folga.
-  if (!await rateLimit(`check-payment:${uid}`, 30, 60_000)) {
+  if (!(await rateLimit(`check-payment:${uid}`, 30, 60_000))) {
     return NextResponse.json({ status: 'pending' });
   }
 

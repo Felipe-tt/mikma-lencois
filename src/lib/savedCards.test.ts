@@ -1,8 +1,21 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { encryptPii } from './piiCrypto';
-import { cardAddressKey, cardAddressTag, cardEnv, cleanLabel, isCardId, normalizeBrand, normalizeLastFour, openCardToken, sealCardToken } from './savedCards';
 
-beforeAll(() => { process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64'); });
+import { encryptPii } from './piiCrypto';
+import {
+  cardAddressKey,
+  cardAddressTag,
+  cardEnv,
+  cleanLabel,
+  isCardId,
+  normalizeBrand,
+  normalizeLastFour,
+  openCardToken,
+  sealCardToken,
+} from './savedCards';
+
+beforeAll(() => {
+  process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
+});
 
 describe('cartões salvos: dados que vêm da AbacatePay e do cliente', () => {
   it('bandeira normalizada, desconhecida vira OTHER', () => {
@@ -58,7 +71,8 @@ describe('cartões salvos: cardToken cifrado e amarrado ao documento', () => {
   it('adulterado, de outra chave ou no formato do CPF: não abre', () => {
     const sealed = sealCardToken('tok_real_123', ctx);
     const [iv, data, tag] = sealed.slice(6).split('.');
-    const flipped = Buffer.from(data, 'base64url'); flipped[0] ^= 1;
+    const flipped = Buffer.from(data, 'base64url');
+    flipped[0] ^= 1;
     expect(openCardToken(`card1:${iv}.${flipped.toString('base64url')}.${tag}`, ctx)).toBe('');
     // A chave do CPF não serve para o cartão (chaves derivadas separadas).
     expect(openCardToken(encryptPii('tok_real_123'), ctx)).toBe('');
@@ -77,8 +91,11 @@ describe('cartões salvos: cardToken cifrado e amarrado ao documento', () => {
   });
 
   it('endereço: CEP com ou sem traço e maiúsculas dão a mesma chave', () => {
-    expect(cardAddressKey({ cep: '01310-100', number: ' 9100 ', complement: 'Apto  12' }))
-      .toBe(cardAddressKey({ cep: '01310100', number: '9100', complement: 'apto 12' }));
-    expect(cardAddressKey({ cep: '01310100', number: '9100' })).not.toBe(cardAddressKey({ cep: '01310100', number: '9101' }));
+    expect(cardAddressKey({ cep: '01310-100', number: ' 9100 ', complement: 'Apto  12' })).toBe(
+      cardAddressKey({ cep: '01310100', number: '9100', complement: 'apto 12' }),
+    );
+    expect(cardAddressKey({ cep: '01310100', number: '9100' })).not.toBe(
+      cardAddressKey({ cep: '01310100', number: '9101' }),
+    );
   });
 });

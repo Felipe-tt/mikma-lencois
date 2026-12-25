@@ -1,11 +1,13 @@
-export const maxDuration = 30;
-
-import { NextRequest, NextResponse } from 'next/server';
-import { verifyAuth, limitPerMinute } from '@/lib/security';
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { adminDb } from '@/lib/firebase/admin';
 import { computeExpectedReserved as sumExpected, findReservedMismatches, type SkuMismatch } from '@/lib/inventoryAudit';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import { verifyAuth, limitPerMinute } from '@/lib/security';
+
+export const maxDuration = 30;
 
 interface SuspiciousCancellation {
   orderId: string;
@@ -41,10 +43,16 @@ async function computeExpectedReserved(): Promise<{
     .select('items')
     .get();
 
-  const ordersItems = pendingOrdersSnap.docs.map(doc => (doc.data().items ?? []) as Array<{
-    productId: string; sku: string; quantity: number;
-    swapSku?: string; swapQtyPerUnit?: number;
-  }>);
+  const ordersItems = pendingOrdersSnap.docs.map(
+    doc =>
+      (doc.data().items ?? []) as Array<{
+        productId: string;
+        sku: string;
+        quantity: number;
+        swapSku?: string;
+        swapQtyPerUnit?: number;
+      }>,
+  );
 
   return { expectedBySku: sumExpected(ordersItems), pendingOrdersChecked: pendingOrdersSnap.size };
 }
@@ -88,7 +96,13 @@ export async function GET(req: NextRequest) {
 
   // Rota cara (varre todos os pedidos pending_payment + todo o inventario,
   // ate 30s de execucao), limite mais apertado que o normal.
-  const limited = await limitPerMinute(req, 'inventory-audit', auth.decoded.uid, 6, 'Muitas tentativas. Aguarde um pouco antes de rodar a auditoria de novo.');
+  const limited = await limitPerMinute(
+    req,
+    'inventory-audit',
+    auth.decoded.uid,
+    6,
+    'Muitas tentativas. Aguarde um pouco antes de rodar a auditoria de novo.',
+  );
   if (limited) return limited;
 
   const { mismatches, inventoryItemsChecked, pendingOrdersChecked } = await audit();
@@ -154,7 +168,13 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
 
-  const limited = await limitPerMinute(req, 'inventory-audit-fix', auth.decoded.uid, 3, 'Muitas tentativas. Aguarde um pouco antes de corrigir de novo.');
+  const limited = await limitPerMinute(
+    req,
+    'inventory-audit-fix',
+    auth.decoded.uid,
+    3,
+    'Muitas tentativas. Aguarde um pouco antes de corrigir de novo.',
+  );
   if (limited) return limited;
 
   const { mismatches } = await audit();
@@ -174,7 +194,7 @@ export async function POST(req: NextRequest) {
   for (const m of mismatches) {
     const ref = adminDb.collection('inventory').doc(m.sku);
     try {
-      const applied = await adminDb.runTransaction(async (tx) => {
+      const applied = await adminDb.runTransaction(async tx => {
         const snap = await tx.get(ref);
         if (!snap.exists) return false;
 

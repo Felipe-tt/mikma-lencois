@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
-import { z } from 'zod';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/security';
-import { sanitizeDisplayName } from '@/lib/html';
 import { revalidateTag } from 'next/cache';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
+import { adminDb } from '@/lib/firebase/admin';
+import { sanitizeDisplayName } from '@/lib/html';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { publicReviewId, shortReviewerName } from '@/lib/reviews';
+import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/security';
 
 const schema = z.object({
   orderId: z.string().min(1).max(128),
@@ -22,7 +24,10 @@ export async function POST(req: NextRequest) {
   const uid = decoded.uid;
   let name = sanitizeDisplayName(decoded.name as string | undefined) || 'Cliente';
 
-  if (!await rateLimit(`reviews:ip:${ip}`, 20, 60 * 60 * 1000) || !await rateLimit(`reviews:uid:${uid}`, 10, 60 * 60 * 1000)) {
+  if (
+    !(await rateLimit(`reviews:ip:${ip}`, 20, 60 * 60 * 1000)) ||
+    !(await rateLimit(`reviews:uid:${uid}`, 10, 60 * 60 * 1000))
+  ) {
     return tooManyRequests(rateLimitRetryAfter(`reviews:uid:${uid}`));
   }
 
@@ -48,14 +53,15 @@ export async function POST(req: NextRequest) {
     if (order.status !== 'delivered') {
       return NextResponse.json({ error: 'Só é possível avaliar produtos de pedidos já entregues' }, { status: 400 });
     }
-    const items: { productId: string }[] = order.items ?? [];
+    const items: Array<{ productId: string }> = order.items ?? [];
     if (!items.some(it => it.productId === productId)) {
       return NextResponse.json({ error: 'Este produto não faz parte deste pedido' }, { status: 400 });
     }
 
     // Um review por (pedido, produto), evita duplicar se o comprador levou
     // mais de uma unidade/variante do mesmo produto no mesmo pedido.
-    const existing = await adminDb.collection('reviews')
+    const existing = await adminDb
+      .collection('reviews')
       .where('orderId', '==', orderId)
       .where('productId', '==', productId)
       .limit(1)
@@ -68,7 +74,8 @@ export async function POST(req: NextRequest) {
     if (name === 'Cliente') {
       const userSnap = await adminDb.collection('users').doc(uid).get();
       // Convidado: o nome que ele deu na compra.
-      const fromOrder = typeof order.customerName === 'string' && order.customerName.trim() ? order.customerName : 'Cliente';
+      const fromOrder =
+        typeof order.customerName === 'string' && order.customerName.trim() ? order.customerName : 'Cliente';
       name = (userSnap.data()?.name as string | undefined) ?? fromOrder;
     }
 
@@ -96,7 +103,11 @@ export async function POST(req: NextRequest) {
 
     // Sem isso a página do produto (cache de 5 min) não mostrava a avaliação
     // nova pra quem acabou de avaliar e recarregou.
-    try { revalidateTag(`avaliacoes-${productId}`, { expire: 0 }); } catch { /* best-effort */ }
+    try {
+      revalidateTag(`avaliacoes-${productId}`, { expire: 0 });
+    } catch {
+      /* best-effort */
+    }
 
     return NextResponse.json({ id: publicReviewId(ref.id), userName: shortReviewerName(name) }, { status: 201 });
   } catch (err) {
@@ -128,7 +139,11 @@ export async function DELETE(req: NextRequest) {
   const productId = snap.data()?.productId as string | undefined;
   await ref.delete();
   if (productId) {
-    try { revalidateTag(`avaliacoes-${productId}`, { expire: 0 }); } catch { /* best-effort */ }
+    try {
+      revalidateTag(`avaliacoes-${productId}`, { expire: 0 });
+    } catch {
+      /* best-effort */
+    }
   }
   return NextResponse.json({ ok: true });
 }

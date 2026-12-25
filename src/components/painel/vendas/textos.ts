@@ -1,10 +1,23 @@
+import { acumulado, deslocarPeriodo, ehAno, type Fatia, type Periodo } from '@/lib/orders/vendasPeriodo';
 import { plural } from '@/lib/plural';
 import { formatCurrency } from '@/lib/utils/format';
-import { acumulado, deslocarPeriodo, ehAno, type Fatia, type Periodo } from '@/lib/orders/vendasPeriodo';
 
 /** Frases do resumo de vendas do Início, em português do dia a dia. */
 
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 export const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -22,7 +35,9 @@ export function nomeDoPeriodo(p: Periodo, comAno = true): string {
 /** "sexta-feira, 12 de dezembro" (dia em AAAA-MM-DD). */
 export function diaPorExtenso(dia: string, comSemana = true): string {
   const d = new Date(`${dia}T12:00:00-03:00`);
-  const semana = comSemana ? `${d.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' })}, ` : '';
+  const semana = comSemana
+    ? `${d.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' })}, `
+    : '';
   return `${semana}${Number(dia.slice(8, 10))} de ${nomeDoMes(dia)}`;
 }
 
@@ -44,7 +59,7 @@ export function tituloDoPeriodo(p: Periodo, ehAtual: boolean): string {
   return ehAtual ? `${maiuscula(nomeDoPeriodo(p, false))} até agora` : `Em ${nomeDoPeriodo(p)}`;
 }
 
-type Comparacao = {
+interface Comparacao {
   periodo: Periodo;
   ehAtual: boolean;
   /** Dia de hoje em Brasília (AAAA-MM-DD). */
@@ -55,7 +70,7 @@ type Comparacao = {
   anterior: Fatia[];
   /** Mesmo mês do ano passado, na visão do mês. */
   anoPassado: { revenue: number; orders: number } | null;
-};
+}
 
 /**
  * Uma frase que dá referência ao número grande, sem julgar: o período
@@ -66,9 +81,10 @@ export function fraseDeComparacao({ periodo, ehAtual, hoje, total, anterior, ano
   const ano = ehAno(periodo);
   const nomeAnterior = nomeDoPeriodo(deslocarPeriodo(periodo, -1), false);
   const totalAnterior = anterior.reduce((s, f) => s + f.revenue, 0);
-  const doAnoPassado = !ano && anoPassado && anoPassado.revenue > 0
-    ? `Em ${nomeDoPeriodo(deslocarPeriodo(periodo, -12))} foram ${formatCurrency(anoPassado.revenue)} em ${plural(anoPassado.orders, 'pedido', 'pedidos')}.`
-    : null;
+  const doAnoPassado =
+    !ano && anoPassado && anoPassado.revenue > 0
+      ? `Em ${nomeDoPeriodo(deslocarPeriodo(periodo, -12))} foram ${formatCurrency(anoPassado.revenue)} em ${plural(anoPassado.orders, 'pedido', 'pedidos')}.`
+      : null;
   if (totalAnterior === 0) return doAnoPassado;
 
   if (!ehAtual) {
@@ -77,7 +93,9 @@ export function fraseDeComparacao({ periodo, ehAtual, hoje, total, anterior, ano
     return `${formatCurrency(Math.abs(diferenca))} a ${diferenca > 0 ? 'mais' : 'menos'} que ${nomeAnterior}.`;
   }
 
-  if (total >= totalAnterior && total > 0) return `Já passou ${nomeAnterior} inteiro, que fechou em ${formatCurrency(totalAnterior)}.`;
+  if (total >= totalAnterior && total > 0) {
+    return `Já passou ${nomeAnterior} inteiro, que fechou em ${formatCurrency(totalAnterior)}.`;
+  }
 
   // Até onde o período anterior tinha chegado nesta mesma altura.
   const posicao = ano ? Number(hoje.slice(5, 7)) : Number(hoje.slice(8, 10));

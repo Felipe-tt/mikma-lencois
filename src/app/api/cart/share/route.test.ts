@@ -1,17 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => ({
   ...(await import('@/app/api/__tests__/fakeFirestore')).firestoreModule,
   // Classe: o método fica no protótipo e o fake (structuredClone) guarda só { ms }.
-  Timestamp: class { constructor(public ms: number) {} static fromMillis(ms: number) { return new this(ms); } toMillis() { return this.ms; } },
+  Timestamp: class {
+    constructor(public ms: number) {}
+    static fromMillis(ms: number) {
+      return new this(ms);
+    }
+    toMillis() {
+      return this.ms;
+    }
+  },
 }));
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
-
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST, PATCH, DELETE } = await import('./route');
 
-const call = (fn: typeof POST, method: string, token: string | null = 'cliente') => fn(apiReq('/api/cart/share', { method, token }));
+const call = (fn: typeof POST, method: string, token: string | null = 'cliente') =>
+  fn(apiReq('/api/cart/share', { method, token }));
 const old = { ms: 1 };
 
 describe('/api/cart/share', () => {

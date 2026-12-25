@@ -1,11 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Ordem das chamadas: a marca de revogação precisa vir antes de encerrar as
 // sessões (o login seguinte, já com o papel novo, fica depois dela).
 const state = vi.hoisted(() => ({
   calls: [] as string[],
-  users: {} as Record<string, { uid: string; email: string; emailVerified: boolean; customClaims?: Record<string, unknown> }>,
+  users: {} as Record<
+    string,
+    { uid: string; email: string; emailVerified: boolean; customClaims?: Record<string, unknown> }
+  >,
 }));
 
 vi.mock('@/lib/security', () => ({
@@ -13,11 +16,21 @@ vi.mock('@/lib/security', () => ({
   limitPerMinute: async () => null,
   validateBody: async (req: Request, schema: import('zod').ZodType) => {
     const parsed = schema.safeParse(await req.json());
-    return parsed.success ? { ok: true, data: parsed.data } : { ok: false, response: new Response(null, { status: 400 }) };
+    return parsed.success
+      ? { ok: true, data: parsed.data }
+      : { ok: false, response: new Response(null, { status: 400 }) };
   },
 }));
-vi.mock('@/lib/auth/authStamp', () => ({ restampAccount: async () => { state.calls.push('restamp'); } }));
-vi.mock('@/lib/staffDevices', () => ({ forgetStaffDevices: async () => { state.calls.push('forgetDevices'); } }));
+vi.mock('@/lib/auth/authStamp', () => ({
+  restampAccount: async () => {
+    state.calls.push('restamp');
+  },
+}));
+vi.mock('@/lib/staffDevices', () => ({
+  forgetStaffDevices: async () => {
+    state.calls.push('forgetDevices');
+  },
+}));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'NOW' } }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminAuth: {
@@ -33,13 +46,19 @@ vi.mock('@/lib/firebase/admin', () => ({
     setCustomUserClaims: async (uid: string, claims: Record<string, unknown>) => {
       state.calls.push(`claims:${uid}:${claims.role}`);
     },
-    revokeRefreshTokens: async (uid: string) => { state.calls.push(`revoke:${uid}`); },
+    revokeRefreshTokens: async (uid: string) => {
+      state.calls.push(`revoke:${uid}`);
+    },
   },
   adminDb: {
     collection: (name: string) => ({
       doc: (id: string) => ({
-        set: async (data: Record<string, unknown>) => { state.calls.push(`set:${name}/${id}${'demotedTo' in data ? `:${data.demotedTo}` : ''}`); },
-        delete: async () => { state.calls.push(`delete:${name}/${id}`); },
+        set: async (data: Record<string, unknown>) => {
+          state.calls.push(`set:${name}/${id}${'demotedTo' in data ? `:${data.demotedTo}` : ''}`);
+        },
+        delete: async () => {
+          state.calls.push(`delete:${name}/${id}`);
+        },
       }),
     }),
   },
@@ -47,7 +66,11 @@ vi.mock('@/lib/firebase/admin', () => ({
 
 const { POST, DELETE } = await import('./route');
 const req = (method: string, body: unknown) =>
-  new NextRequest('https://x/api/painel/team', { method, body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+  new NextRequest('https://x/api/painel/team', {
+    method,
+    body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json' },
+  });
 
 describe('equipe: troca de papel', () => {
   beforeEach(() => {

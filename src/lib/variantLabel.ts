@@ -1,6 +1,6 @@
-import { SIZE_LABEL } from '@/lib/productOptions';
-import { hexToColorName } from '@/lib/colorNames';
 import { formatColorName } from '@/lib/colorNameMatch';
+import { hexToColorName } from '@/lib/colorNames';
+import { SIZE_LABEL } from '@/lib/productOptions';
 
 /**
  * "Casal · Malha · Terracota" em vez de "casal · Malha · #B8622F": o
@@ -8,6 +8,6 @@ import { formatColorName } from '@/lib/colorNameMatch';
  */
 export function variantLabel(variant: { size?: string; fabric?: string; color?: string; colorName?: string }): string {
   const { size, fabric, color, colorName } = variant;
-  const colorLabel = colorName ? formatColorName(colorName) : (color?.startsWith('#') ? hexToColorName(color) : color);
+  const colorLabel = colorName ? formatColorName(colorName) : color?.startsWith('#') ? hexToColorName(color) : color;
   return [size ? (SIZE_LABEL[size] ?? size) : undefined, fabric, colorLabel].filter(Boolean).join(' · ');
 }

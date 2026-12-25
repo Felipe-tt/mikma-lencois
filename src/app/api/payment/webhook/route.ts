@@ -1,27 +1,31 @@
-import { formatCurrency } from '@/lib/utils/format';
-import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
-import { verifyAbacateWebhook } from '@/lib/abacatepayWebhook';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { FieldValue } from 'firebase-admin/firestore';
-import { getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { verifyAbacateWebhook } from '@/lib/abacatepayWebhook';
+import { readBodyText } from '@/lib/body';
+import { notifyDuplicateRefunded, notifyOrderRefunded } from '@/lib/email/cancelledEmail';
+import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { expirePixOrder } from '@/lib/orders/expirePixOrder';
-import { notifyDuplicateRefunded, notifyOrderRefunded } from '@/lib/email/cancelledEmail';
-import { verifyChargePaid } from '@/lib/orders/verifyCharge';
-import { webhookSchema } from './schema';
-import { readBodyText } from '@/lib/body';
 import { isExtraCharge } from '@/lib/orders/extraCharge';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { verifyChargePaid } from '@/lib/orders/verifyCharge';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/security';
+import { formatCurrency } from '@/lib/utils/format';
 
+import { webhookSchema } from './schema';
 
 export async function POST(req: NextRequest) {
   // Defesa contra flood, a AbacatePay manda poucos eventos por transação
   // em operação normal; isso só protege contra abuso/DoS na URL pública.
   const ip = getClientIp(req);
-  if (!await rateLimit(`payment-webhook-ip:${ip}`, 60, 60_000)) return tooManyRequests(rateLimitRetryAfter(`payment-webhook-ip:${ip}`), 'Too many requests');
+  if (!(await rateLimit(`payment-webhook-ip:${ip}`, 60, 60_000))) {
+    return tooManyRequests(rateLimitRetryAfter(`payment-webhook-ip:${ip}`), 'Too many requests');
+  }
 
   // Limite antes da verificação (barato), já na leitura. 64 KB: eventos de
   // checkout trazem itens e cliente; os 8 KB de antes podiam recusar um
@@ -35,7 +39,12 @@ export async function POST(req: NextRequest) {
 
   // Aceita os esquemas de assinatura da API v2 (Standard Webhooks e o legado
   // com ?webhookSecret=) e o formato que a loja já usava. Ver o lib.
-  const verification = verifyAbacateWebhook(rawBody, req.headers, req.nextUrl.searchParams, process.env.ABACATEPAY_WEBHOOK_SECRET);
+  const verification = verifyAbacateWebhook(
+    rawBody,
+    req.headers,
+    req.nextUrl.searchParams,
+    process.env.ABACATEPAY_WEBHOOK_SECRET,
+  );
   if (!verification.ok) {
     console.warn('[webhook] assinatura recusada:', verification.reason);
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
@@ -65,7 +74,9 @@ export async function POST(req: NextRequest) {
   // chave para não processar duas vezes (alertas de estorno e disputa não
   // são idempotentes por si). Só é gravado depois do sucesso.
   const deliveryId = verification.deliveryId ?? (typeof parsed.id === 'string' ? parsed.id : null);
-  const deliveryRef = deliveryId ? adminDb.collection('webhook_deliveries').doc(deliveryId.replace(/[^\w-]/g, '_').slice(0, 120)) : null;
+  const deliveryRef = deliveryId
+    ? adminDb.collection('webhook_deliveries').doc(deliveryId.replace(/[^\w-]/g, '_').slice(0, 120))
+    : null;
   if (deliveryRef && (await deliveryRef.get()).exists) {
     return NextResponse.json({ ok: true, duplicate: true });
   }
@@ -112,7 +123,13 @@ export async function POST(req: NextRequest) {
     if (gate) return gate;
     try {
       const label = txId.startsWith('card_') ? 'Cartão aprovado' : 'PIX confirmado';
-      await confirmOrderPaid(orderId, txId, `${label} · txId: ${txId.slice(-8)}`, undefined, chargePaidCents(transparent));
+      await confirmOrderPaid(
+        orderId,
+        txId,
+        `${label} · txId: ${txId.slice(-8)}`,
+        undefined,
+        chargePaidCents(transparent),
+      );
     } catch {
       // Falha transitória (contenção, timeout): 500 faz a AbacatePay
       // reenviar o evento. confirmOrderPaid é idempotente.
@@ -134,7 +151,13 @@ export async function POST(req: NextRequest) {
     const gate = await gateCharge(orderId, txId, parsed.devMode);
     if (gate) return gate;
     try {
-      await confirmOrderPaid(orderId, txId, `Cartão confirmado · checkoutId: ${txId.slice(-8)}`, undefined, chargePaidCents(checkoutData));
+      await confirmOrderPaid(
+        orderId,
+        txId,
+        `Cartão confirmado · checkoutId: ${txId.slice(-8)}`,
+        undefined,
+        chargePaidCents(checkoutData),
+      );
     } catch {
       // Falha transitória (contenção, timeout): 500 faz a AbacatePay
       // reenviar o evento. confirmOrderPaid é idempotente.
@@ -145,9 +168,11 @@ export async function POST(req: NextRequest) {
   // Always 200 for other event types (transparent.refunded, subscription.*, etc.)
   // ── Estorno feito (pelo painel ou direto na AbacatePay) ────────────────
   if (eventType === 'transparent.refunded' || eventType === 'checkout.refunded') {
-    const charge = (eventType === 'transparent.refunded' ? data.transparent : (data as Record<string, unknown>).checkout) as Record<string, unknown> | undefined;
+    const charge = (
+      eventType === 'transparent.refunded' ? data.transparent : (data as Record<string, unknown>).checkout
+    ) as Record<string, unknown> | undefined;
     const orderId = chargeOrderId(charge);
-    if (orderId && !await otherEnvironment(orderId, parsed.devMode)) {
+    if (orderId && !(await otherEnvironment(orderId, parsed.devMode))) {
       try {
         await markOrderRefunded(orderId, (charge?.id as string) ?? '', data.reason);
       } catch (err) {
@@ -162,11 +187,18 @@ export async function POST(req: NextRequest) {
   // status da cobrança nele pode não ser REFUNDED: vale como perdida.
   const lost = eventType === 'transparent.lost' || eventType === 'checkout.lost';
   if (eventType === 'transparent.disputed' || eventType === 'checkout.disputed' || lost) {
-    const charge = (eventType.startsWith('transparent.') ? data.transparent : (data as Record<string, unknown>).checkout) as Record<string, unknown> | undefined;
+    const charge = (
+      eventType.startsWith('transparent.') ? data.transparent : (data as Record<string, unknown>).checkout
+    ) as Record<string, unknown> | undefined;
     const orderId = chargeOrderId(charge);
-    if (orderId && !await otherEnvironment(orderId, parsed.devMode)) {
+    if (orderId && !(await otherEnvironment(orderId, parsed.devMode))) {
       try {
-        await recordDispute(orderId, lost ? 'REFUNDED' : String(charge?.status ?? ''), data.reason, String(charge?.id ?? ''));
+        await recordDispute(
+          orderId,
+          lost ? 'REFUNDED' : String(charge?.status ?? ''),
+          data.reason,
+          String(charge?.id ?? ''),
+        );
       } catch (err) {
         Sentry.captureException(err, { tags: { route: 'payment-webhook', step: 'disputed' }, extra: { orderId } });
         return NextResponse.json({ error: 'Falha ao registrar contestação' }, { status: 500 });
@@ -176,7 +208,9 @@ export async function POST(req: NextRequest) {
 
   if (deliveryRef) {
     // expireAt: o TTL do Firestore apaga depois de 3 dias (reenvio vem em horas).
-    await deliveryRef.set({ event: eventType, at: FieldValue.serverTimestamp(), expireAt: new Date(Date.now() + 3 * 86_400_000) }).catch(() => {});
+    await deliveryRef
+      .set({ event: eventType, at: FieldValue.serverTimestamp(), expireAt: new Date(Date.now() + 3 * 86_400_000) })
+      .catch(() => {});
   }
   return NextResponse.json({ ok: true });
 }
@@ -198,7 +232,10 @@ async function gateCharge(orderId: string, chargeId: string, devMode: unknown): 
   if (!order) return NextResponse.json({ ok: true });
   const sandbox = !!(order.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
   if (typeof devMode === 'boolean' && devMode !== sandbox) {
-    await alertSuspicious(orderId, `aviso de ${devMode ? 'teste' : 'produção'} para pedido de ${sandbox ? 'teste' : 'produção'}`);
+    await alertSuspicious(
+      orderId,
+      `aviso de ${devMode ? 'teste' : 'produção'} para pedido de ${sandbox ? 'teste' : 'produção'}`,
+    );
     return NextResponse.json({ ok: true, ignored: true });
   }
   const verdict = await verifyChargePaid(chargeId, orderId, sandbox);
@@ -227,14 +264,23 @@ async function otherEnvironment(orderId: string, devMode: unknown): Promise<bool
 }
 
 async function alertSuspicious(orderId: string, reason: string) {
-  Sentry.captureMessage('payment-webhook: pagamento não confirmado na AbacatePay', { level: 'error', extra: { orderId, reason } });
-  await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
-    type: 'payment_check',
-    orderId,
-    message: `Aviso de pagamento do pedido #${orderId.slice(-8).toUpperCase()} não confere com a AbacatePay (${reason}). O pedido não foi marcado como pago.`,
-    read: false,
-    createdAt: FieldValue.serverTimestamp(),
-  }).catch(() => {});
+  Sentry.captureMessage('payment-webhook: pagamento não confirmado na AbacatePay', {
+    level: 'error',
+    extra: { orderId, reason },
+  });
+  await adminDb
+    .collection('notifications')
+    .doc('seller')
+    .collection('items')
+    .doc()
+    .set({
+      type: 'payment_check',
+      orderId,
+      message: `Aviso de pagamento do pedido #${orderId.slice(-8).toUpperCase()} não confere com a AbacatePay (${reason}). O pedido não foi marcado como pago.`,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    })
+    .catch(() => {});
 }
 
 // Valor recebido segundo o evento (centavos), quando ele traz.
@@ -259,12 +305,18 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
     // pedido segue pago. Antes virava "estornado", com e-mail de reembolso
     // ao cliente e alerta de pedido estornado ainda ativo.
     if (isExtraCharge(o.payment, chargeId)) {
-      const done = ((o.payment as { duplicateRefundedTxIds?: string[] } | undefined)?.duplicateRefundedTxIds ?? []).includes(chargeId);
+      const done = (
+        (o.payment as { duplicateRefundedTxIds?: string[] } | undefined)?.duplicateRefundedTxIds ?? []
+      ).includes(chargeId);
       if (!done) {
         tx.update(ref, {
           'payment.duplicateRefundedTxIds': FieldValue.arrayUnion(chargeId),
           updatedAt: FieldValue.serverTimestamp(),
-          ...timelineNoPedido(tx, ref, { status: o.status, at: new Date().toISOString(), note: `Cobrança em dobro estornada (id ${chargeId.slice(-8)}). O pedido continua pago.` }),
+          ...timelineNoPedido(tx, ref, {
+            status: o.status,
+            at: new Date().toISOString(),
+            note: `Cobrança em dobro estornada (id ${chargeId.slice(-8)}). O pedido continua pago.`,
+          }),
         });
         duplicateOrder = o;
       }
@@ -291,15 +343,23 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
   // painel o pedido já fica "done" antes, então não sai e-mail em dobro.
   await notifyOrderRefunded(orderId, order, true);
   // Cancelado, ou estorno de devolução pedido pelo painel: nada de estranho.
-  if (order.status === 'cancelled' || (order.payment as { refundForReturn?: string } | undefined)?.refundForReturn) return;
+  if (order.status === 'cancelled' || (order.payment as { refundForReturn?: string } | undefined)?.refundForReturn) {
+    return;
+  }
   const code = orderId.slice(-8).toUpperCase();
-  await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
-    type: 'refund',
-    orderId,
-    message: `O pagamento do pedido #${code} foi estornado na AbacatePay, mas o pedido continua ativo. Confira antes de enviar.`,
-    read: false,
-    createdAt: FieldValue.serverTimestamp(),
-  }).catch(() => {});
+  await adminDb
+    .collection('notifications')
+    .doc('seller')
+    .collection('items')
+    .doc()
+    .set({
+      type: 'refund',
+      orderId,
+      message: `O pagamento do pedido #${code} foi estornado na AbacatePay, mas o pedido continua ativo. Confira antes de enviar.`,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    })
+    .catch(() => {});
   await notifySeller({
     title: 'Pagamento estornado',
     body: `#${code} · ${formatCurrency(order.totalCents as number)} · pedido ainda ativo`,
@@ -312,8 +372,14 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
 // Status ausente ou desconhecido conta como aberta: antes virava "a favor da
 // loja", sem o aviso de não enviar, com o cliente contestando a compra.
 async function recordDispute(orderId: string, chargeStatus: string, reason: string | undefined, chargeId: string) {
-  const state = chargeStatus === 'REFUNDED' ? 'lost' : chargeStatus === 'PAID' || chargeStatus === 'APPROVED' ? 'won' : 'open';
-  const label = state === 'open' ? 'Contestação aberta pelo cliente' : state === 'lost' ? 'Contestação perdida: valor devolvido ao cliente' : 'Contestação encerrada a favor da loja';
+  const state =
+    chargeStatus === 'REFUNDED' ? 'lost' : chargeStatus === 'PAID' || chargeStatus === 'APPROVED' ? 'won' : 'open';
+  const label =
+    state === 'open'
+      ? 'Contestação aberta pelo cliente'
+      : state === 'lost'
+        ? 'Contestação perdida: valor devolvido ao cliente'
+        : 'Contestação encerrada a favor da loja';
   const ref = adminDb.collection('orders').doc(orderId);
   const order = await adminDb.runTransaction(async tx => {
     const snap = await tx.get(ref);
@@ -329,8 +395,19 @@ async function recordDispute(orderId: string, chargeStatus: string, reason: stri
     // (reenvio de uma entrega que falhou antes) não a troca por aberta ou ganha.
     if (dispute?.state === 'lost' && dispute.chargeId === (extra ? chargeId : undefined)) return null;
     tx.update(ref, {
-      'payment.dispute': { state, reason: (reason ?? '').slice(0, 300), at: new Date().toISOString(), ...(extra ? { chargeId } : {}) },
-      ...(state === 'lost' && !extra ? { 'payment.refundStatus': 'done', 'payment.refundedAt': FieldValue.serverTimestamp(), 'payment.refundedBy': 'contestacao' } : {}),
+      'payment.dispute': {
+        state,
+        reason: (reason ?? '').slice(0, 300),
+        at: new Date().toISOString(),
+        ...(extra ? { chargeId } : {}),
+      },
+      ...(state === 'lost' && !extra
+        ? {
+            'payment.refundStatus': 'done',
+            'payment.refundedAt': FieldValue.serverTimestamp(),
+            'payment.refundedBy': 'contestacao',
+          }
+        : {}),
       updatedAt: FieldValue.serverTimestamp(),
       ...timelineNoPedido(tx, ref, {
         status: o.status,
@@ -345,13 +422,19 @@ async function recordDispute(orderId: string, chargeStatus: string, reason: stri
   if (state === 'open') {
     Sentry.captureMessage('payment-webhook: contestação aberta', { level: 'warning', extra: { orderId } });
   }
-  await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
-    type: 'dispute',
-    orderId,
-    message: `${label} no pedido #${code}.${state === 'open' ? ' Não envie até resolver; responda pela AbacatePay.' : ''}`,
-    read: false,
-    createdAt: FieldValue.serverTimestamp(),
-  }).catch(() => {});
+  await adminDb
+    .collection('notifications')
+    .doc('seller')
+    .collection('items')
+    .doc()
+    .set({
+      type: 'dispute',
+      orderId,
+      message: `${label} no pedido #${code}.${state === 'open' ? ' Não envie até resolver; responda pela AbacatePay.' : ''}`,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    })
+    .catch(() => {});
   await notifySeller({
     title: label,
     body: `#${code} · ${formatCurrency(order.totalCents as number)}`,

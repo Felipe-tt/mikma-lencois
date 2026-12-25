@@ -25,27 +25,37 @@ export function newDeviceEmail(a: NewDeviceInfo): { subject: string; html: strin
   const when = `${a.when.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })} (horário de Brasília)`;
   const where = a.place ? `${a.place} (IP ${a.ip})` : `IP ${a.ip}`;
   const how = a.via === 'google' ? 'pelo Google' : 'com e-mail e senha';
-  const notYou = a.via === 'google'
-    ? 'Quem entrou tem acesso à sua conta Google. Troque a senha do Google e, aqui, use "Sair de todos os aparelhos" em Minha conta.'
-    : 'Quem entrou sabe a sua senha. Crie uma senha nova agora: com ela, todos os aparelhos saem da sua conta.';
+  const notYou =
+    a.via === 'google'
+      ? 'Quem entrou tem acesso à sua conta Google. Troque a senha do Google e, aqui, use "Sair de todos os aparelhos" em Minha conta.'
+      : 'Quem entrou sabe a sua senha. Crie uma senha nova agora: com ela, todos os aparelhos saem da sua conta.';
   const cta = a.via === 'google' ? 'Abrir minha conta' : 'Criar senha nova';
 
-  const html = emailLayout(`
+  const html = emailLayout(
+    `
     ${emailSection({
       eyebrow: 'Segurança da conta',
       title: 'Novo acesso à sua conta',
       html: [
-        emailParagraph(`A sua conta <strong>${escapeHtml(a.email)}</strong> na <strong>Mikma Lençóis</strong> foi aberta num aparelho que ainda não conhecíamos.`),
-        emailParagraph(`<strong>Quando:</strong> ${escapeHtml(when)}<br><strong>Aparelho:</strong> ${escapeHtml(a.device)}<br><strong>De onde:</strong> ${escapeHtml(where)}<br><strong>Como:</strong> ${how}`),
+        emailParagraph(
+          `A sua conta <strong>${escapeHtml(a.email)}</strong> na <strong>Mikma Lençóis</strong> foi aberta num aparelho que ainda não conhecíamos.`,
+        ),
+        emailParagraph(
+          `<strong>Quando:</strong> ${escapeHtml(when)}<br><strong>Aparelho:</strong> ${escapeHtml(a.device)}<br><strong>De onde:</strong> ${escapeHtml(where)}<br><strong>Como:</strong> ${how}`,
+        ),
         emailParagraph('Foi você? Não precisa fazer nada.'),
-        emailCallout(`<p style="margin:0 0 4px;font-size:14px;color:#2C1F14;line-height:1.6;"><strong>Não foi você?</strong> ${escapeHtml(notYou)}</p>${emailCta(cta, a.actionUrl, { secondary: true })}`),
+        emailCallout(
+          `<p style="margin:0 0 4px;font-size:14px;color:#2C1F14;line-height:1.6;"><strong>Não foi você?</strong> ${escapeHtml(notYou)}</p>${emailCta(cta, a.actionUrl, { secondary: true })}`,
+        ),
       ].join(''),
     })}
-    ${emailSignature()}`, {
-    replyHint: false,
-    footerNote: 'Este é um e-mail automático de segurança da sua conta.',
-    preheader: 'Sua conta foi aberta num aparelho novo. Se foi você, não precisa fazer nada.',
-  });
+    ${emailSignature()}`,
+    {
+      replyHint: false,
+      footerNote: 'Este é um e-mail automático de segurança da sua conta.',
+      preheader: 'Sua conta foi aberta num aparelho novo. Se foi você, não precisa fazer nada.',
+    },
+  );
 
   const text = [
     'Novo acesso à sua conta',

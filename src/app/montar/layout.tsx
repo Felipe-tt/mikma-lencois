@@ -8,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function MontarLayout({ children }: { children: React.ReactNode }) {
-  return <main id="conteudo" className="bg-paper min-h-screen">{children}</main>;
+  return (
+    <main id="conteudo" className="bg-paper min-h-screen">
+      {children}
+    </main>
+  );
 }

@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { runRetention } from '@/lib/retention';
-import { storageFiles } from '@/lib/storageFiles';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { cronUnauthorized } from '@/lib/cronAuth';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { archiveInventoryHistory } from '@/lib/inventoryHistoryArchive';
-import { retryPendingUberProofs } from '@/lib/uberProof';
+import { runRetention } from '@/lib/retention';
 import { recomputeShippingLedger } from '@/lib/shipping-ledger';
+import { storageFiles } from '@/lib/storageFiles';
+import { retryPendingUberProofs } from '@/lib/uberProof';
 
 // Prazos de retenção da LGPD (ver lib/retention.ts). Uma vez por dia, pelo
 // Worker de rotinas (workers/cron/schedule.mjs).

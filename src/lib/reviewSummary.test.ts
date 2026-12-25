@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { addToSummary, summarizeReviews } from './reviewSummary';
 
 describe('resumo das avaliações', () => {

@@ -1,8 +1,9 @@
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
+
+import { adminDb } from '@/lib/firebase/admin';
 import type { CouponCustomerUsage } from '@/lib/orderPricing';
-import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
 import { donasDosCpfs } from '@/lib/orders/cpfDono';
+import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
 
 /** Status de pedido que contam como compra paga (para "só na primeira compra"). */
 const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
@@ -21,7 +22,8 @@ const couponCustomerRef = (code: string, uid: string) =>
 export const ORDER_CPF_FIELD = 'cpfHash';
 
 async function hasPaidOrder(uid: string): Promise<boolean> {
-  const snap = await adminDb.collection('orders')
+  const snap = await adminDb
+    .collection('orders')
     .where('userId', '==', uid)
     .where('status', 'in', PAID_STATUSES)
     .limit(1)
@@ -50,7 +52,14 @@ export async function customerHasPaidOrder(uid: string): Promise<boolean> {
     // comprou com este CPF e foi juntado a uma conta com outro CPF. Só os
     // pagos: com o filtro de status depois do limite, 20 pedidos cancelados
     // com o mesmo CPF escondiam a compra paga e o cupom valia de novo.
-    hash ? adminDb.collection('orders').where(ORDER_CPF_FIELD, '==', hash).where('status', 'in', PAID_STATUSES).limit(1).get() : { docs: [] },
+    hash
+      ? adminDb
+          .collection('orders')
+          .where(ORDER_CPF_FIELD, '==', hash)
+          .where('status', 'in', PAID_STATUSES)
+          .limit(1)
+          .get()
+      : { docs: [] },
   ]);
   if (ordersByHash.docs.length > 0) return true;
   const others = new Set([...byHash.docs, ...byPlain.docs].map(d => d.id).filter(id => id !== uid));
@@ -64,7 +73,8 @@ export async function customerHasPaidOrder(uid: string): Promise<boolean> {
 export const CPF_KEY_PREFIX = 'cpf_';
 
 /** Só o CPF soma entre contas. Chaves email_ antigas são ignoradas. */
-const isCpfKey = (k: unknown): k is string => typeof k === 'string' && k.startsWith(CPF_KEY_PREFIX) && k.length > CPF_KEY_PREFIX.length;
+const isCpfKey = (k: unknown): k is string =>
+  typeof k === 'string' && k.startsWith(CPF_KEY_PREFIX) && k.length > CPF_KEY_PREFIX.length;
 
 /**
  * Outra chave do mesmo cliente para o limite do cupom, além do uid: o CPF
@@ -95,14 +105,23 @@ export async function customerCouponKeys(uid: string): Promise<string[]> {
  * outra conta que gravou o CPF dela e usou o cupom não gasta o limite da
  * dona. As outras contas continuam somando os usos do CPF.
  */
-export async function couponCustomerUsage(code: string, uid: string, tx?: Transaction, hasPaidOrder?: boolean, keys?: string[]): Promise<CouponCustomerUsage> {
-  const cpfKeys = (keys ?? await customerCouponKeys(uid)).filter(isCpfKey);
+export async function couponCustomerUsage(
+  code: string,
+  uid: string,
+  tx?: Transaction,
+  hasPaidOrder?: boolean,
+  keys?: string[],
+): Promise<CouponCustomerUsage> {
+  const cpfKeys = (keys ?? (await customerCouponKeys(uid))).filter(isCpfKey);
   const ids = [uid, ...cpfKeys];
   const refs = ids.map(id => couponCustomerRef(code, id));
   const [snaps, paid, donas] = await Promise.all([
     Promise.all(refs.map(ref => (tx ? tx.get(ref) : ref.get()))),
     hasPaidOrder ?? customerHasPaidOrder(uid),
-    donasDosCpfs(tx ?? null, cpfKeys.map(k => k.slice(CPF_KEY_PREFIX.length))),
+    donasDosCpfs(
+      tx ?? null,
+      cpfKeys.map(k => k.slice(CPF_KEY_PREFIX.length)),
+    ),
   ]);
   const usosDe = (i: number) => (snaps[i].get('usos') as number | undefined) ?? 0;
   const own = usosDe(0);
@@ -118,13 +137,21 @@ export async function couponCustomerUsage(code: string, uid: string, tx?: Transa
 export function consumeCouponUse(tx: Transaction, code: string, uid: string, allKeys: string[] = []): void {
   const keys = allKeys.filter(isCpfKey);
   tx.update(adminDb.collection('coupons').doc(code), { usedCount: FieldValue.increment(1) });
-  tx.set(couponCustomerRef(code, uid), {
-    usos: FieldValue.increment(1),
-    ...(keys.length ? { chaves: FieldValue.arrayUnion(...keys) } : {}),
-    updatedAt: FieldValue.serverTimestamp(),
-  }, { merge: true });
+  tx.set(
+    couponCustomerRef(code, uid),
+    {
+      usos: FieldValue.increment(1),
+      ...(keys.length ? { chaves: FieldValue.arrayUnion(...keys) } : {}),
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
   for (const key of keys) {
-    tx.set(couponCustomerRef(code, key), { usos: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(
+      couponCustomerRef(code, key),
+      { usos: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
   }
 }
 
@@ -145,7 +172,7 @@ export async function releaseCouponUse(couponCode: string | null | undefined, ui
   const ref = adminDb.collection('coupons').doc(couponCode);
   const customerRef = uid ? couponCustomerRef(couponCode, uid) : null;
   try {
-    await adminDb.runTransaction(async (tx) => {
+    await adminDb.runTransaction(async tx => {
       const [snap, customerSnap] = await Promise.all([tx.get(ref), customerRef ? tx.get(customerRef) : null]);
       if (!snap.exists) return;
       // CPF que esta conta somou ao usar o cupom. Uma chave email_ de pedido
@@ -153,7 +180,9 @@ export async function releaseCouponUse(couponCode: string | null | undefined, ui
       const keys = ((customerSnap?.get('chaves') as unknown[] | undefined) ?? []).filter(isCpfKey);
       const keyRefs = keys.map(k => couponCustomerRef(couponCode, k));
       const keySnaps = await Promise.all(keyRefs.map(r => tx.get(r)));
-      if (((snap.data()!.usedCount as number | undefined) ?? 0) > 0) tx.update(ref, { usedCount: FieldValue.increment(-1) });
+      if (((snap.data()!.usedCount as number | undefined) ?? 0) > 0) {
+        tx.update(ref, { usedCount: FieldValue.increment(-1) });
+      }
       if (customerRef && ((customerSnap?.get('usos') as number | undefined) ?? 0) > 0) {
         tx.update(customerRef, { usos: FieldValue.increment(-1), updatedAt: FieldValue.serverTimestamp() });
       }
@@ -183,7 +212,17 @@ export async function moveCouponUsage(code: string, fromUid: string, toUid: stri
       if (!snap.exists) return;
       const chaves = ((snap.get('chaves') as unknown[] | undefined) ?? []).filter(isCpfKey);
       // A chave do CPF já conta esses usos: só a conta muda de dono.
-      if (usos > 0) tx.set(to, { usos: FieldValue.increment(usos), ...(chaves.length ? { chaves: FieldValue.arrayUnion(...chaves) } : {}), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      if (usos > 0) {
+        tx.set(
+          to,
+          {
+            usos: FieldValue.increment(usos),
+            ...(chaves.length ? { chaves: FieldValue.arrayUnion(...chaves) } : {}),
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true },
+        );
+      }
       tx.delete(from);
     });
   } catch (err) {

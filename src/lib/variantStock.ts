@@ -20,7 +20,10 @@ export function variantStock(productId: string, variantId: string, inventory: St
  * aparecia e saía inscrito na variação que tinha estoque).
  */
 export function restockVariants<V extends Pick<ProductVariant, 'id'>>(
-  productId: string, variants: V[], inventory: StockRow[], selectedId: string | null | undefined,
+  productId: string,
+  variants: V[],
+  inventory: StockRow[],
+  selectedId: string | null | undefined,
 ): V[] {
   const selected = variants.find(v => v.id === selectedId);
   if (!selected || variantStock(productId, selected.id, inventory) > 0) return [];
@@ -33,7 +36,9 @@ export function restockVariants<V extends Pick<ProductVariant, 'id'>>(
  * Tudo esgotado: a primeira, para o "avise-me" aparecer.
  */
 export function defaultVariantId<V extends Pick<ProductVariant, 'id'>>(
-  productId: string, variants: V[], inventory: StockRow[],
+  productId: string,
+  variants: V[],
+  inventory: StockRow[],
 ): string | null {
   const inStock = variants.find(v => variantStock(productId, v.id, inventory) > 0);
   return (inStock ?? variants[0])?.id ?? null;

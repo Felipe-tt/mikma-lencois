@@ -1,2 +1,5 @@
 import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
-export default function Loading() { return <PainelSkeleton />; }
+
+export default function Loading() {
+  return <PainelSkeleton />;
+}

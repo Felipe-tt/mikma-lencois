@@ -83,7 +83,8 @@ export const NFE_DEFAULTS = {
   devCfopInterestadual: '2201',
   devCsosn: '900',
   devNaturezaOperacao: 'Devolução de venda',
-  infoAdicional: 'Documento emitido por ME ou EPP optante pelo Simples Nacional. Não gera direito a crédito fiscal de IPI.',
+  infoAdicional:
+    'Documento emitido por ME ou EPP optante pelo Simples Nacional. Não gera direito a crédito fiscal de IPI.',
   // Obrigação do IBS/CBS na NF-e do Simples: 01/03/2027 (Ato Conjunto
   // RFB/CGIBS nº 7/2026). Confirme com a contabilidade.
   rtcInicio: '2027-03-01',

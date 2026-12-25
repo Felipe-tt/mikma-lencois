@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { watchDoc } from '@/lib/firebase/lazyDb';
+
 import { useAuth } from '@/lib/auth/AuthContext';
+import { watchDoc } from '@/lib/firebase/lazyDb';
 import type { Cart } from '@/types';
 
 const EMPTY_TOTAL = { total: 0, hasCoupon: false };

@@ -1,7 +1,7 @@
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { sendEmail, emailEnabled } from '@/lib/email';
-import { deliveryStatusEmailHtml } from '@/lib/email-templates';
 import { BASE_URL, CONTACT_EMAIL, STORE_NAME } from '@/lib/email/layout';
+import { deliveryStatusEmailHtml } from '@/lib/email-templates';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
 interface OrderLike {
@@ -21,7 +21,7 @@ interface OrderLike {
 export async function notifyCustomerDeliveryStatus(
   orderId: string,
   order: OrderLike,
-  uberStatus: 'pickup_complete' | 'delivered' | 'canceled' | 'returned'
+  uberStatus: 'pickup_complete' | 'delivered' | 'canceled' | 'returned',
 ): Promise<void> {
   if (!emailEnabled()) return;
 
@@ -44,10 +44,16 @@ export async function notifyCustomerDeliveryStatus(
     // Convidado não tem senha: sem o link de acesso, "Acompanhar entrega"
     // caía no login e ele não via o mapa nem o código de entrega.
     const profile = order.userId
-      ? await adminDb.collection('users').doc(order.userId).get().then(s => s.data()).catch(() => undefined)
+      ? await adminDb
+          .collection('users')
+          .doc(order.userId)
+          .get()
+          .then(s => s.data())
+          .catch(() => undefined)
       : undefined;
-    const orderUrl = (order.userId && guestOrderLink(orderId, order.userId, profile, GUEST_EMAIL_LINK_TTL_MS))
-      || `${BASE_URL}/pedidos/${orderId}`;
+    const orderUrl =
+      (order.userId && guestOrderLink(orderId, order.userId, profile, GUEST_EMAIL_LINK_TTL_MS)) ||
+      `${BASE_URL}/pedidos/${orderId}`;
 
     const COPY: Record<typeof uberStatus, { subject: string; headline: string; body: string; button: string }> = {
       pickup_complete: {
@@ -78,7 +84,8 @@ export async function notifyCustomerDeliveryStatus(
 
     const copy = { ...COPY[uberStatus] };
     // Corrida com código: sem ele o motoboy não conclui a entrega.
-    const pin = typeof order.delivery?.pin === 'string' && /^\d{4,8}$/.test(order.delivery.pin) ? order.delivery.pin : null;
+    const pin =
+      typeof order.delivery?.pin === 'string' && /^\d{4,8}$/.test(order.delivery.pin) ? order.delivery.pin : null;
     if (uberStatus === 'pickup_complete' && pin) {
       copy.body += ` Seu código de entrega é ${pin}: fale este código para o motoboy na hora de receber.`;
     }

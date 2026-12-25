@@ -20,11 +20,36 @@ const INLINE_IMAGE = /^data:image\/(png|jpe?g|gif|webp|avif|bmp);/i;
 export function sanitizeInboundHtml(html: string): string {
   return sanitizeHtmlLib(html, {
     allowedTags: [
-      'p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'span', 'div',
-      'ul', 'ol', 'li', 'blockquote', 'pre', 'code',
-      'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'table', 'thead', 'tbody', 'tr', 'td', 'th',
-      'a', 'img',
+      'p',
+      'br',
+      'b',
+      'strong',
+      'i',
+      'em',
+      'u',
+      's',
+      'span',
+      'div',
+      'ul',
+      'ol',
+      'li',
+      'blockquote',
+      'pre',
+      'code',
+      'h1',
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+      'table',
+      'thead',
+      'tbody',
+      'tr',
+      'td',
+      'th',
+      'a',
+      'img',
     ],
     allowedAttributes: {
       // rel precisa estar aqui: sem ele, o rel do transformTags abaixo era
@@ -43,7 +68,7 @@ export function sanitizeInboundHtml(html: string): string {
     // CSS só de cor e ênfase: nada de url(), posição ou tamanho.
     allowedStyles: {
       '*': {
-        'color': [/^#[0-9a-f]{3,6}$/i, /^rgb/],
+        color: [/^#[0-9a-f]{3,6}$/i, /^rgb/],
         'background-color': [/^#[0-9a-f]{3,6}$/i, /^rgb/],
         'font-weight': [/^(bold|normal|[0-9]+)$/],
         'font-style': [/^italic$/],

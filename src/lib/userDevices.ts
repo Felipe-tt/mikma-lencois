@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
+
 import type { DecodedIdToken, UserRecord } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
-import { deviceLabel } from '@/lib/passkeys';
+
 import { newDeviceEmail } from '@/lib/email/newDeviceEmail';
+import { deviceLabel } from '@/lib/passkeys';
 import { DAY_MS, RETENTION } from '@/lib/retention';
 
 /**
@@ -51,7 +53,12 @@ export function customerLoginVia(decoded: DecodedIdToken): 'password' | 'google'
   return provider === 'password' ? 'password' : provider === 'google.com' ? 'google' : null;
 }
 
-interface Device { id: string; label: string; firstSeen: string; lastSeen?: string }
+interface Device {
+  id: string;
+  label: string;
+  firstSeen: string;
+  lastSeen?: string;
+}
 
 /**
  * Guarda o aparelho na lista da conta. 'first': a lista estava vazia (o
@@ -59,13 +66,21 @@ interface Device { id: string; label: string; firstSeen: string; lastSeen?: stri
  * auth_time do login que pode gerar aviso; volta `alert: true` só uma vez
  * por login, mesmo com várias abas pedindo ao mesmo tempo.
  */
-async function rememberDevice(db: Firestore, uid: string, deviceId: string, label: string, country: string | null, now: number, alertFor: number | null) {
+async function rememberDevice(
+  db: Firestore,
+  uid: string,
+  deviceId: string,
+  label: string,
+  country: string | null,
+  now: number,
+  alertFor: number | null,
+) {
   const ref = db.collection(COLLECTION).doc(uid);
   const hash = hashId(deviceId);
   return db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     const iso = new Date(now).toISOString();
-    const all: Device[] = snap.exists ? (snap.get('devices') as Device[] | undefined) ?? [] : [];
+    const all: Device[] = snap.exists ? ((snap.get('devices') as Device[] | undefined) ?? []) : [];
     const recent = all.filter(d => now - Date.parse(d.lastSeen ?? d.firstSeen) < DEVICE_FORGET_MS);
     const known = recent.some(d => d.id === hash);
     const devices = known
@@ -75,7 +90,8 @@ async function rememberDevice(db: Firestore, uid: string, deviceId: string, labe
     const alert = seen !== 'known' && alertFor !== null && snap.get('alertedLogin') !== alertFor;
     // Países de onde a conta entrou com login que valeu, o mais recente por último.
     const before = (snap.get('countries') as string[] | undefined) ?? [];
-    const countries = country && country !== TOR ? [...before.filter(c => c !== country), country].slice(-MAX_COUNTRIES) : before;
+    const countries =
+      country && country !== TOR ? [...before.filter(c => c !== country), country].slice(-MAX_COUNTRIES) : before;
     tx.set(ref, { devices, countries, updatedAt: iso, ...(alert ? { alertedLogin: alertFor } : {}) }, { merge: true });
     return { seen, alert };
   });
@@ -111,13 +127,25 @@ type DeviceOutcome = 'skipped' | 'known' | 'remembered' | 'limited' | 'alerted';
 
 /** Registra o aparelho deste login de cliente e avisa a dona da conta se for novo. */
 export async function noteCustomerLogin(
-  db: Firestore, decoded: DecodedIdToken, access: LoginAccess, deps: DeviceAlertDeps, now = Date.now(),
+  db: Firestore,
+  decoded: DecodedIdToken,
+  access: LoginAccess,
+  deps: DeviceAlertDeps,
+  now = Date.now(),
 ): Promise<DeviceOutcome> {
   const via = customerLoginVia(decoded);
   if (!via || !decoded.email || !isDeviceId(access.deviceId)) return 'skipped';
   const fresh = now - decoded.auth_time * 1000 <= FRESH_LOGIN_MS;
   const label = deviceLabel(access.userAgent);
-  const { seen, alert } = await rememberDevice(db, decoded.uid, access.deviceId, label, access.country, now, fresh ? decoded.auth_time : null);
+  const { seen, alert } = await rememberDevice(
+    db,
+    decoded.uid,
+    access.deviceId,
+    label,
+    access.country,
+    now,
+    fresh ? decoded.auth_time : null,
+  );
   if (seen === 'known') return 'known';
   if (!alert) return 'remembered';
   if (seen === 'first') {
@@ -126,9 +154,12 @@ export async function noteCustomerLogin(
     if (now - created < SIGNUP_GRACE_MS) return 'remembered';
   }
   if (await deps.confirmedByEmail?.().catch(() => false)) return 'remembered';
-  if (!await deps.allowAlert(decoded.uid)) return 'limited';
+  if (!(await deps.allowAlert(decoded.uid))) return 'limited';
 
-  await db.collection(COLLECTION).doc(decoded.uid).set({ lastAlertAt: new Date(now).toISOString() }, { merge: true });
+  await db
+    .collection(COLLECTION)
+    .doc(decoded.uid)
+    .set({ lastAlertAt: new Date(now).toISOString() }, { merge: true });
   const mail = newDeviceEmail({
     email: decoded.email,
     when: new Date(now),
@@ -150,15 +181,21 @@ export async function noteCustomerLogin(
  * (conta nova, ou de antes disto) só a rede Tor pede.
  */
 export async function unusualLoginPlace(
-  db: Firestore, uid: string, deviceId: string | undefined, country: string | null, now = Date.now(),
+  db: Firestore,
+  uid: string,
+  deviceId: string | undefined,
+  country: string | null,
+  now = Date.now(),
 ): Promise<boolean> {
   if (!country) return false;
   const snap = await db.collection(COLLECTION).doc(uid).get();
-  const devices: Device[] = snap.exists ? (snap.get('devices') as Device[] | undefined) ?? [] : [];
+  const devices: Device[] = snap.exists ? ((snap.get('devices') as Device[] | undefined) ?? []) : [];
   const hash = isDeviceId(deviceId) ? hashId(deviceId) : null;
-  if (hash && devices.some(d => d.id === hash && now - Date.parse(d.lastSeen ?? d.firstSeen) < DEVICE_FORGET_MS)) return false;
+  if (hash && devices.some(d => d.id === hash && now - Date.parse(d.lastSeen ?? d.firstSeen) < DEVICE_FORGET_MS)) {
+    return false;
+  }
   if (country === TOR) return true;
-  const countries: string[] = snap.exists ? (snap.get('countries') as string[] | undefined) ?? [] : [];
+  const countries: string[] = snap.exists ? ((snap.get('countries') as string[] | undefined) ?? []) : [];
   return countries.length > 0 && !countries.includes(country);
 }
 

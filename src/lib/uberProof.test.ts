@@ -26,14 +26,24 @@ describe('sniffImage', () => {
 
 describe('proofImages', () => {
   it('pega foto, assinatura e nome de quem assinou', () => {
-    expect(proofImages({
-      picture: { image_url: 'https://tb-static.uber.com/a' },
-      signature: { image_url: 'https://tb-static.uber.com/b', signer_name: ' Sam ' },
-    })).toEqual({ picture: 'https://tb-static.uber.com/a', signature: 'https://tb-static.uber.com/b', signerName: 'Sam' });
+    expect(
+      proofImages({
+        picture: { image_url: 'https://tb-static.uber.com/a' },
+        signature: { image_url: 'https://tb-static.uber.com/b', signer_name: ' Sam ' },
+      }),
+    ).toEqual({
+      picture: 'https://tb-static.uber.com/a',
+      signature: 'https://tb-static.uber.com/b',
+      signerName: 'Sam',
+    });
   });
   it('aceita o nome do guia (signature_proof) e ignora URL de fora', () => {
-    expect(proofImages({ picture: { image_url: 'https://evil.io/a' }, signature_proof: { image_url: 'https://tb-static.uber.com/b' } }))
-      .toEqual({ signature: 'https://tb-static.uber.com/b' });
+    expect(
+      proofImages({
+        picture: { image_url: 'https://evil.io/a' },
+        signature_proof: { image_url: 'https://tb-static.uber.com/b' },
+      }),
+    ).toEqual({ signature: 'https://tb-static.uber.com/b' });
   });
   it('sem verificação, nada', () => {
     expect(proofImages(undefined)).toEqual({});

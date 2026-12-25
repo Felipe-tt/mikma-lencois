@@ -1,5 +1,5 @@
-import type { Janela } from './janelas';
 import { MAPA_FS, MAPA_H, MAPA_W } from './atencao';
+import type { Janela } from './janelas';
 
 /**
  * Tira de um quadro do vídeo a imagem de uma janela (recorte + escala) e,
@@ -15,14 +15,19 @@ import { MAPA_FS, MAPA_H, MAPA_W } from './atencao';
  * de contraste do canvas 2D no lugar do realce.
  */
 /** Um quadro da câmera: o <video> (na página) ou um VideoFrame (no worker). `n` muda a cada quadro novo. */
-export type Quadro = { img: HTMLVideoElement | VideoFrame; w: number; h: number; n: number };
+export interface Quadro {
+  img: HTMLVideoElement | VideoFrame;
+  w: number;
+  h: number;
+  n: number;
+}
 
 export interface Recorte {
   /** A textura só sobe quando `q.n` muda; várias janelas do mesmo quadro saem dela. */
-  tirar(q: Quadro, j: Janela): Promise<ImageBitmap>
+  tirar(q: Quadro, j: Janela): Promise<ImageBitmap>;
   /** Mapa de atenção do quadro (ver atencao.ts), MAPA_W x MAPA_H em RGBA; null sem GPU. */
-  mapa(q: Quadro): Uint8Array | null
-  fechar(): void
+  mapa(q: Quadro): Uint8Array | null;
+  fechar(): void;
 }
 
 const VS = `#version 300 es
@@ -81,7 +86,14 @@ function bitmapDe(tela: Tela): Promise<ImageBitmap> {
 
 function recorteGl(): Recorte | null {
   const tela = novaTela();
-  const gl = tela.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext | null;
+  const gl = tela.getContext('webgl2', {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: false,
+    powerPreference: 'high-performance',
+  }) as WebGL2RenderingContext | null;
   if (!gl) return null;
   const sh = (tipo: number, src: string) => {
     const s = gl.createShader(tipo)!;
@@ -111,12 +123,15 @@ function recorteGl(): Recorte | null {
   const uPx = gl.getUniformLocation(prog, 'px');
   const uRealce = gl.getUniformLocation(prog, 'realce');
   const uReduz = gl.getUniformLocation(prog, 'reduz');
-  let subiu = -1, tw = 0, th = 0;
+  let subiu = -1,
+    tw = 0,
+    th = 0;
   const subir = (q: Quadro) => {
     if (subiu === q.n && tw === q.w && th === q.h) return;
     if (tw !== q.w || th !== q.h) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, q.img);
-      tw = q.w; th = q.h;
+      tw = q.w;
+      th = q.h;
     } else {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, q.img);
     }
@@ -160,7 +175,8 @@ function recorteGl(): Recorte | null {
     },
     async tirar(q, j) {
       if (gl.isContextLost()) throw new Error('gl perdido');
-      const vw = q.w, vh = q.h;
+      const vw = q.w,
+        vh = q.h;
       subir(q);
       if (tela.width !== j.ow) tela.width = j.ow;
       if (tela.height !== j.oh) tela.height = j.oh;
@@ -190,7 +206,11 @@ export function recorte2d(): Recorte {
   return {
     async tirar(q, j) {
       if (!j.realce || !ctx) {
-        return createImageBitmap(q.img, j.x, j.y, j.w, j.h, { resizeWidth: j.ow, resizeHeight: j.oh, resizeQuality: 'medium' });
+        return createImageBitmap(q.img, j.x, j.y, j.w, j.h, {
+          resizeWidth: j.ow,
+          resizeHeight: j.oh,
+          resizeQuality: 'medium',
+        });
       }
       if (tela.width !== j.ow) tela.width = j.ow;
       if (tela.height !== j.oh) tela.height = j.oh;
@@ -199,10 +219,16 @@ export function recorte2d(): Recorte {
       return bitmapDe(tela);
     },
     mapa: () => null,
-    fechar() { /* nada */ },
+    fechar() {
+      /* nada */
+    },
   };
 }
 
 export function criarRecorte(): Recorte {
-  try { return recorteGl() ?? recorte2d(); } catch { return recorte2d(); }
+  try {
+    return recorteGl() ?? recorte2d();
+  } catch {
+    return recorte2d();
+  }
 }

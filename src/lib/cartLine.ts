@@ -7,9 +7,10 @@ type StockUse = Pick<CartItem, 'sku' | 'quantity' | 'swapSku' | 'swapQtyPerUnit'
  * (mesma conta de expandStockLines, que o checkout usa para reservar).
  */
 export function unitsOfSku(items: StockUse[], sku: string): number {
-  return items.reduce((n, i) => n
-    + (i.sku === sku ? i.quantity : 0)
-    + (i.swapSku === sku ? i.quantity * (i.swapQtyPerUnit ?? 1) : 0), 0);
+  return items.reduce(
+    (n, i) => n + (i.sku === sku ? i.quantity : 0) + (i.swapSku === sku ? i.quantity * (i.swapQtyPerUnit ?? 1) : 0),
+    0,
+  );
 }
 
 /**
@@ -20,7 +21,11 @@ export function unitsOfSku(items: StockUse[], sku: string): number {
  * com e sem fronha trocada (ou a fronha avulsa e a da troca) passava linha
  * a linha e só travava no checkout, que soma tudo.
  */
-export function lineAvailable(item: CartItem, stockMap: Record<string, number>, items: StockUse[] = []): number | undefined {
+export function lineAvailable(
+  item: CartItem,
+  stockMap: Record<string, number>,
+  items: StockUse[] = [],
+): number | undefined {
   const others = items.filter(i => i !== item);
   const free = (sku: string) => Math.max(0, stockMap[sku] - unitsOfSku(others, sku));
   const own = stockMap[item.sku] !== undefined ? Math.floor(free(item.sku)) : undefined;

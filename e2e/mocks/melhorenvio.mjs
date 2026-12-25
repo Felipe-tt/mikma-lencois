@@ -13,14 +13,19 @@ export const MELHOR_ENVIO_E2E = {
   ],
 };
 
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 export async function melhorEnvioMock(url, init = {}) {
   const u = new URL(url);
   if (u.pathname !== '/api/v2/me/shipment/calculate') return json({ message: 'Rota não simulada' }, 404);
-  if (new Headers(init.headers).get('authorization') !== `Bearer ${MELHOR_ENVIO_E2E.token}`) return json({ message: 'Unauthenticated.' }, 401);
+  if (new Headers(init.headers).get('authorization') !== `Bearer ${MELHOR_ENVIO_E2E.token}`) {
+    return json({ message: 'Unauthenticated.' }, 401);
+  }
   const body = JSON.parse(init.body ?? '{}');
   const cep = v => /^\d{8}$/.test(String(v ?? ''));
-  if (!cep(body.from?.postal_code) || !cep(body.to?.postal_code) || !(body.package?.weight > 0)) return json({ message: 'Dados inválidos' }, 422);
+  if (!cep(body.from?.postal_code) || !cep(body.to?.postal_code) || !(body.package?.weight > 0)) {
+    return json({ message: 'Dados inválidos' }, 422);
+  }
   return json(MELHOR_ENVIO_E2E.servicos);
 }

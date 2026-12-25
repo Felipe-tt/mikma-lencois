@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Order = { id: string; items: Array<{ productId: string; sku: string; quantity: number }> };
+interface Order {
+  id: string;
+  items: Array<{ productId: string; sku: string; quantity: number }>;
+}
 const state = vi.hoisted(() => ({
   reserved: 0,
   pending: [] as Order[],
@@ -19,7 +22,7 @@ vi.mock('firebase-admin/firestore', () => ({
 }));
 vi.mock('@/lib/firebase/admin', () => {
   const invDoc = () => ({ productId: 'p1', reserved: state.reserved });
-  const afterRead = <T,>(result: T): T => {
+  const afterRead = <T>(result: T): T => {
     if (++state.reads === 1) state.betweenReads?.();
     return result;
   };
@@ -50,10 +53,13 @@ vi.mock('@/lib/firebase/admin', () => {
   return {
     adminDb: {
       collection,
-      runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({
-        get: async () => ({ exists: true, data: invDoc }),
-        update: (_ref: unknown, data: { reserved: number }) => { state.reserved = data.reserved; },
-      }),
+      runTransaction: async (fn: (tx: unknown) => Promise<unknown>) =>
+        fn({
+          get: async () => ({ exists: true, data: invDoc }),
+          update: (_ref: unknown, data: { reserved: number }) => {
+            state.reserved = data.reserved;
+          },
+        }),
     },
   };
 });

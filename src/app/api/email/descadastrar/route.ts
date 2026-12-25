@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getClientIp } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
-import { escapeHtml } from '@/lib/html';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { BASE_URL, STORE_NAME } from '@/lib/email/layout';
 import { optOut, readUnsubscribeToken, UNSUBSCRIBE_PATH } from '@/lib/email/unsubscribe';
+import { escapeHtml } from '@/lib/html';
+import { rateLimit } from '@/lib/rateLimit';
+import { getClientIp } from '@/lib/security';
 
 /**
  * Descadastro dos e-mails não essenciais (lib/email/unsubscribe.ts).
@@ -25,27 +27,39 @@ function page(title: string, body: string, status = 200): NextResponse {
 ${body}
 <p style="margin:24px 0 0;font-size:14px;"><a href="${BASE_URL}" style="color:#9A4A28;">Voltar para a loja</a></p>
 </main></body></html>`;
-  return new NextResponse(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
+  return new NextResponse(html, {
+    status,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' },
+  });
 }
 
 const P = (text: string) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">${text}</p>`;
 
-const invalid = () => page('Link inválido', P('Este link de descadastro não é válido. Se quiser parar de receber nossos e-mails, responda qualquer um deles pedindo.'), 400);
+const invalid = () =>
+  page(
+    'Link inválido',
+    P(
+      'Este link de descadastro não é válido. Se quiser parar de receber nossos e-mails, responda qualquer um deles pedindo.',
+    ),
+    400,
+  );
 
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('t') ?? '';
   if (!readUnsubscribeToken(token)) return invalid();
-  return page('Parar de receber e-mails',
-    P('Você não vai mais receber lembretes de avaliação nem avisos de produto que voltou ao estoque.')
-    + P('E-mails sobre os seus pedidos, pagamentos e a segurança da sua conta continuam chegando.')
-    + `<form method="post" action="${UNSUBSCRIBE_PATH}?t=${encodeURIComponent(token)}" style="margin:20px 0 0;">
+  return page(
+    'Parar de receber e-mails',
+    P('Você não vai mais receber lembretes de avaliação nem avisos de produto que voltou ao estoque.') +
+      P('E-mails sobre os seus pedidos, pagamentos e a segurança da sua conta continuam chegando.') +
+      `<form method="post" action="${UNSUBSCRIBE_PATH}?t=${encodeURIComponent(token)}" style="margin:20px 0 0;">
 <button type="submit" style="padding:14px 28px;border:0;border-radius:999px;background:#1E1208;color:#fff;font-size:15px;font-weight:bold;cursor:pointer;">Não quero mais receber</button>
-</form>`);
+</form>`,
+  );
 }
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!await rateLimit(`email-optout:${ip}`, 20, 60_000)) {
+  if (!(await rateLimit(`email-optout:${ip}`, 20, 60_000))) {
     return page('Muitas tentativas', P('Tente de novo em alguns minutos.'), 429);
   }
   const id = readUnsubscribeToken(req.nextUrl.searchParams.get('t') ?? '');
@@ -56,7 +70,9 @@ export async function POST(req: NextRequest) {
     console.error('[descadastrar] falha ao gravar', err);
     return page('Não deu certo', P('Não conseguimos registrar agora. Tente de novo em alguns minutos.'), 503);
   }
-  return page('Pronto, descadastrado',
-    P('Você não vai mais receber lembretes de avaliação nem avisos de produto que voltou ao estoque.')
-    + P('E-mails sobre os seus pedidos, pagamentos e a segurança da sua conta continuam chegando.'));
+  return page(
+    'Pronto, descadastrado',
+    P('Você não vai mais receber lembretes de avaliação nem avisos de produto que voltou ao estoque.') +
+      P('E-mails sobre os seus pedidos, pagamentos e a segurança da sua conta continuam chegando.'),
+  );
 }

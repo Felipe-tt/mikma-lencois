@@ -1,14 +1,16 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { callApi } from '@/lib/callApi';
-import { plural } from '@/lib/plural';
-import { bipe } from '@/lib/bipe';
-import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/pecas';
+
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
-import { IconCheck } from '@/components/ui/Icon';
-import { Rolling } from '@/components/ui/Rolling';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconCheck } from '@/components/ui/Icon';
+import { Rolling } from '@/components/ui/Rolling';
+import { bipe } from '@/lib/bipe';
+import { callApi } from '@/lib/callApi';
+import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/pecas';
+import { plural } from '@/lib/plural';
+
 import { botaoPrincipal, tituloPasso } from './estilos';
 import { Aviso, LinhaPeca, Pilulas } from './ui';
 
@@ -34,7 +36,9 @@ export function Bipar() {
   const [enviando, setEnviando] = useState(false);
   const [feita, setFeita] = useState<{ codigos: string[]; texto: string; motivo: string } | null>(null);
   const lidasRef = useRef(lidas);
-  useEffect(() => { lidasRef.current = lidas; }, [lidas]);
+  useEffect(() => {
+    lidasRef.current = lidas;
+  }, [lidas]);
 
   /** `curto`: o que aparece em cima do código, na câmera; `codigo`: de qual etiqueta é. */
   const sinal = useCallback((tipo: 'ok' | 'erro' | 'aviso', texto: string, curto = texto, codigo?: string) => {
@@ -43,33 +47,47 @@ export function Bipar() {
     setAviso({ tipo: tipo === 'ok' ? 'ok' : 'erro', texto });
   }, []);
 
-  const aoLer = useCallback(async (codigo: string) => {
-    if (lidasRef.current.some(p => p.codigo === codigo)) {
-      sinal('aviso', 'Essa peça já está na lista.', 'Já está na lista', codigo);
-      return;
-    }
-    try {
-      const { res, data } = await callApi<{ peca: Peca }>(`/api/painel/pecas?codigo=${codigo}`);
-      if (!res.ok || !data.peca) { sinal('erro', data.error ?? 'Não foi possível ler a etiqueta.', data.error ?? 'Não deu para ler', codigo); return; }
-      const peca = data.peca;
-      if (peca.status !== 'estoque') {
-        const st = STATUS_LABEL[peca.status];
-        sinal('erro', `${peca.produto} (${codigoLegivel(peca.codigo)}) ${st}.`, st.charAt(0).toUpperCase() + st.slice(1), codigo);
+  const aoLer = useCallback(
+    async (codigo: string) => {
+      if (lidasRef.current.some(p => p.codigo === codigo)) {
+        sinal('aviso', 'Essa peça já está na lista.', 'Já está na lista', codigo);
         return;
       }
-      setFeita(null);
-      setLidas(l => l.some(p => p.codigo === peca.codigo) ? l : [peca, ...l]);
-      sinal('ok', `${peca.produto}, ${peca.variacao}`, `${peca.produto} · ${peca.variacao}`, codigo);
-    } catch {
-      sinal('erro', 'Sem conexão. Tente bipar de novo.', 'Sem conexão', codigo);
-    }
-  }, [sinal]);
+      try {
+        const { res, data } = await callApi<{ peca: Peca }>(`/api/painel/pecas?codigo=${codigo}`);
+        if (!res.ok || !data.peca) {
+          sinal('erro', data.error ?? 'Não foi possível ler a etiqueta.', data.error ?? 'Não deu para ler', codigo);
+          return;
+        }
+        const peca = data.peca;
+        if (peca.status !== 'estoque') {
+          const st = STATUS_LABEL[peca.status];
+          sinal(
+            'erro',
+            `${peca.produto} (${codigoLegivel(peca.codigo)}) ${st}.`,
+            st.charAt(0).toUpperCase() + st.slice(1),
+            codigo,
+          );
+          return;
+        }
+        setFeita(null);
+        setLidas(l => (l.some(p => p.codigo === peca.codigo) ? l : [peca, ...l]));
+        sinal('ok', `${peca.produto}, ${peca.variacao}`, `${peca.produto} · ${peca.variacao}`, codigo);
+      } catch {
+        sinal('erro', 'Sem conexão. Tente bipar de novo.', 'Sem conexão', codigo);
+      }
+    },
+    [sinal],
+  );
 
   async function darBaixa(confirmado = false) {
     setEnviando(true);
     try {
       const codigos = lidas.map(p => p.codigo);
-      const { res, data } = await callApi('/api/painel/pecas/saida', { method: 'POST', body: { codigos, motivo, confirmado } });
+      const { res, data } = await callApi('/api/painel/pecas/saida', {
+        method: 'POST',
+        body: { codigos, motivo, confirmado },
+      });
       if (!res.ok && data.code === 'reservada' && !confirmado) {
         // A peça pode ser de um pedido do site: só sai se a pessoa confirmar.
         setEnviando(false);
@@ -82,8 +100,15 @@ export function Bipar() {
         if (confirmed) await darBaixa(true);
         return;
       }
-      if (!res.ok) { sinal('erro', data.error ?? 'Não foi possível dar baixa.'); return; }
-      setFeita({ codigos, texto: `${plural(codigos.length, 'peça saiu', 'peças saíram')} do estoque.`, motivo: MOTIVO_SAIDA_LABEL[motivo] });
+      if (!res.ok) {
+        sinal('erro', data.error ?? 'Não foi possível dar baixa.');
+        return;
+      }
+      setFeita({
+        codigos,
+        texto: `${plural(codigos.length, 'peça saiu', 'peças saíram')} do estoque.`,
+        motivo: MOTIVO_SAIDA_LABEL[motivo],
+      });
       setLidas([]);
       setAviso(null);
     } catch {
@@ -97,8 +122,14 @@ export function Bipar() {
     if (!feita) return;
     setEnviando(true);
     try {
-      const { res, data } = await callApi('/api/painel/pecas/desfazer', { method: 'POST', body: { codigos: feita.codigos } });
-      if (!res.ok) { setAviso({ tipo: 'erro', texto: data.error ?? 'Não foi possível desfazer.' }); return; }
+      const { res, data } = await callApi('/api/painel/pecas/desfazer', {
+        method: 'POST',
+        body: { codigos: feita.codigos },
+      });
+      if (!res.ok) {
+        setAviso({ tipo: 'erro', texto: data.error ?? 'Não foi possível desfazer.' });
+        return;
+      }
       setFeita(null);
       setAviso({ tipo: 'ok', texto: 'Desfeito. As peças voltaram ao estoque.' });
     } catch {
@@ -122,14 +153,24 @@ export function Bipar() {
       {feita && (
         <div className="leitor-pop flex flex-col gap-4 rounded-2xl bg-emerald-50 p-5 dark:bg-emerald-950/40">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"><IconCheck size={22} /></span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+              <IconCheck size={22} />
+            </span>
             <div>
-              <p className="text-[18px] leading-tight font-semibold text-emerald-950 dark:text-emerald-100">Pronto! {feita.texto}</p>
-              <p className="mt-0.5 text-[15px] text-emerald-900/80 sm:text-[14px] dark:text-emerald-200/80">{feita.motivo}</p>
+              <p className="text-[18px] leading-tight font-semibold text-emerald-950 dark:text-emerald-100">
+                Pronto! {feita.texto}
+              </p>
+              <p className="mt-0.5 text-[15px] text-emerald-900/80 sm:text-[14px] dark:text-emerald-200/80">
+                {feita.motivo}
+              </p>
             </div>
           </div>
-          <button type="button" onClick={desfazer} disabled={enviando}
-            className="border bg-paper h-12 rounded-full border-emerald-900/20 text-[15px] font-semibold text-ink transition-colors hover:bg-warm">
+          <button
+            type="button"
+            onClick={desfazer}
+            disabled={enviando}
+            className="border bg-paper h-12 rounded-full border-emerald-900/20 text-[15px] font-semibold text-ink transition-colors hover:bg-warm"
+          >
             Desfazer
           </button>
         </div>
@@ -140,12 +181,20 @@ export function Bipar() {
           <h2 className="border-mist border-b px-4 py-3.5 text-[16px] font-semibold text-ink">
             {/* Cada bipe soma rolando o número, e a peça entra no topo da
                 lista com um fade curto: dá para ver que entrou sem olhar duas vezes. */}
-            <Rolling value={lidas.length} className="tabular-nums" /> {lidas.length === 1 ? 'peça bipada' : 'peças bipadas'}
+            <Rolling value={lidas.length} className="tabular-nums" />{' '}
+            {lidas.length === 1 ? 'peça bipada' : 'peças bipadas'}
           </h2>
           <ul className="divide-y divide-mist px-4">
             {lidas.map(p => (
-              <LinhaPeca key={p.codigo} peca={p} className="animate-fade-up"
-                acao={{ rotulo: `Tirar ${codigoLegivel(p.codigo)} da lista`, onClick: () => setLidas(l => l.filter(x => x.codigo !== p.codigo)) }} />
+              <LinhaPeca
+                key={p.codigo}
+                peca={p}
+                className="animate-fade-up"
+                acao={{
+                  rotulo: `Tirar ${codigoLegivel(p.codigo)} da lista`,
+                  onClick: () => setLidas(l => l.filter(x => x.codigo !== p.codigo)),
+                }}
+              />
             ))}
           </ul>
         </section>
@@ -153,8 +202,19 @@ export function Bipar() {
 
       {lidas.length > 0 && (
         <div className="above-panel-tabbar border-mist fixed inset-x-0 z-30 border-t bg-paper/95 px-4 py-3 backdrop-blur-sm lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-          <button type="button" onClick={() => darBaixa()} disabled={enviando} aria-busy={enviando || undefined} className={`${botaoPrincipal} w-full`}>
-            <BusyLabel busy={enviando} spinner="light" busyText="Salvando…" idle={`Dar baixa em ${plural(lidas.length, 'peça', 'peças')}`} />
+          <button
+            type="button"
+            onClick={() => darBaixa()}
+            disabled={enviando}
+            aria-busy={enviando || undefined}
+            className={`${botaoPrincipal} w-full`}
+          >
+            <BusyLabel
+              busy={enviando}
+              spinner="light"
+              busyText="Salvando…"
+              idle={`Dar baixa em ${plural(lidas.length, 'peça', 'peças')}`}
+            />
           </button>
         </div>
       )}

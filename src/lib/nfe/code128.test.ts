@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { code128c, _padroes } from './code128';
 
 /** Lê de volta os módulos: confere padrões, dígito verificador e parada. */

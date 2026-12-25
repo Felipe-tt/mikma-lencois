@@ -2,7 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 
 const doc = vi.hoisted(() => ({ data: {} as Record<string, unknown>, reads: 0 }));
 vi.mock('@/lib/firebase/admin', () => ({
-  adminDb: { collection: () => ({ doc: () => ({ get: async () => { doc.reads++; return { exists: true, data: () => ({ ...doc.data }) }; } }) }) },
+  adminDb: {
+    collection: () => ({
+      doc: () => ({
+        get: async () => {
+          doc.reads++;
+          return { exists: true, data: () => ({ ...doc.data }) };
+        },
+      }),
+    }),
+  },
 }));
 vi.mock('next/cache', () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 
@@ -10,7 +19,12 @@ const { withPublicOffer, getSettings, getSettingsNow, clearSettingsCache } = awa
 const { STORE_DEFAULTS } = await import('./store-settings');
 
 describe('withPublicOffer', () => {
-  const base = { ...STORE_DEFAULTS, freeShippingThresholdCents: 19900, freeShippingMaxLossCents: 50000, topbarText: 'Frete grátis acima de R$ 199' };
+  const base = {
+    ...STORE_DEFAULTS,
+    freeShippingThresholdCents: 19900,
+    freeShippingMaxLossCents: 50000,
+    topbarText: 'Frete grátis acima de R$ 199',
+  };
 
   it('com o caixa dentro do teto, o site anuncia o frete grátis normalmente', () => {
     expect(withPublicOffer(base, -1000)).toBe(base);
@@ -23,7 +37,9 @@ describe('withPublicOffer', () => {
   });
 
   it('a faixa de aviso que não fala de frete grátis continua', () => {
-    expect(withPublicOffer({ ...base, topbarText: 'Entrega em 1h em Blumenau' }, -60000).topbarText).toBe('Entrega em 1h em Blumenau');
+    expect(withPublicOffer({ ...base, topbarText: 'Entrega em 1h em Blumenau' }, -60000).topbarText).toBe(
+      'Entrega em 1h em Blumenau',
+    );
   });
 
   it('sem frete grátis configurado, nada muda', () => {

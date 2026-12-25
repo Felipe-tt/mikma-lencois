@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import type { Order } from '@/types';
 
 /**
@@ -30,8 +31,13 @@ it.each([
     uberSandbox: false,
   });
   const order = {
-    id: 'abcdefgh12345678', userId: 'u', status: 'shipped', totalCents: 1000, items: [],
-    payment: { method: 'pix' }, delivery: { ...delivery, trackingCode: code },
+    id: 'abcdefgh12345678',
+    userId: 'u',
+    status: 'shipped',
+    totalCents: 1000,
+    items: [],
+    payment: { method: 'pix' },
+    delivery: { ...delivery, trackingCode: code },
   } as unknown as Order;
   const { html, text } = buildShipped(order, 'Ana', new Date('2026-10-16T12:00:00'));
   expect(html).toContain(`Código de rastreio · ${nome}`);
@@ -42,8 +48,13 @@ it.each([
 describe('sem transportadora conhecida', () => {
   it('pedido sem carrier: texto genérico, sem link', () => {
     const order = {
-      id: 'abcdefgh12345678', userId: 'u', status: 'shipped', totalCents: 1000, items: [],
-      payment: { method: 'pix' }, delivery: { trackingCode: 'AB123456789BR' },
+      id: 'abcdefgh12345678',
+      userId: 'u',
+      status: 'shipped',
+      totalCents: 1000,
+      items: [],
+      payment: { method: 'pix' },
+      delivery: { trackingCode: 'AB123456789BR' },
     } as unknown as Order;
     const { html } = buildShipped(order, 'Ana');
     expect(html).toContain('Código de rastreio · transportadora');

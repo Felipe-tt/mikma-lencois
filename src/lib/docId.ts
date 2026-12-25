@@ -10,12 +10,15 @@ import { NextResponse } from 'next/server';
  * subcoleção), fora do que a rota confere.
  */
 export function isDocId(id: unknown): id is string {
-  return typeof id === 'string'
-    && id.length > 0
-    && !id.includes('/')
-    && id !== '.' && id !== '..'
-    && !/^__.*__$/.test(id)
-    && Buffer.byteLength(id, 'utf8') <= 1500;
+  return (
+    typeof id === 'string' &&
+    id.length > 0 &&
+    !id.includes('/') &&
+    id !== '.' &&
+    id !== '..' &&
+    !/^__.*__$/.test(id) &&
+    Buffer.byteLength(id, 'utf8') <= 1500
+  );
 }
 
 /** Resposta 400 para id de documento inválido vindo da URL. */

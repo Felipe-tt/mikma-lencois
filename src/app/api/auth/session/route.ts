@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getClientIp, verifyAuth } from '@/lib/security';
-import { signStaffSession, STAFF_SESSION_COOKIE, STAFF_SESSION_MAX_AGE_SECONDS } from '@/lib/staffSession';
-import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceId, noteStaffDevice } from '@/lib/staffDevices';
-import { isDeviceId } from '@/lib/userDevices';
-import type { MfaClaims } from '@/lib/staffMfa';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { requestPlace } from '@/lib/requestPlace';
+import { getClientIp, verifyAuth } from '@/lib/security';
+import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceId, noteStaffDevice } from '@/lib/staffDevices';
+import type { MfaClaims } from '@/lib/staffMfa';
+import { signStaffSession, STAFF_SESSION_COOKIE, STAFF_SESSION_MAX_AGE_SECONDS } from '@/lib/staffSession';
+import { isDeviceId } from '@/lib/userDevices';
 
 /**
  * Chamada pelo AuthContext no cliente sempre que o estado de auth do
@@ -33,7 +35,10 @@ export async function POST(req: NextRequest) {
   }
 
   const iat = Math.floor(Date.now() / 1000);
-  const token = await signStaffSession({ uid: auth.decoded.uid, role, exp: iat + STAFF_SESSION_MAX_AGE_SECONDS, iat }, secret);
+  const token = await signStaffSession(
+    { uid: auth.decoded.uid, role, exp: iat + STAFF_SESSION_MAX_AGE_SECONDS, iat },
+    secret,
+  );
 
   // Aparelho novo da equipe: avisa por e-mail (ver lib/staffDevices.ts).
   // Falha aqui não pode impedir a pessoa de usar o painel.

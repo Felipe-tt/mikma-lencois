@@ -48,14 +48,22 @@ export function NeveDoBanner() {
         <span
           key={i}
           className={i >= QUANTOS.celular ? 'max-sm:hidden' : undefined}
-          style={{
-            left: `${f.x}%`, top: `${f.y}%`,
-            '--dur': `${f.dur}s`, '--atraso': `${f.atraso}s`,
-          } as React.CSSProperties}
+          style={
+            {
+              left: `${f.x}%`,
+              top: `${f.y}%`,
+              '--dur': `${f.dur}s`,
+              '--atraso': `${f.atraso}s`,
+            } as React.CSSProperties
+          }
         >
           {f.ponto ? (
-            <svg viewBox="0 0 4 4" width={f.tam} height={f.tam} opacity={f.a}><path d="M.6.6l2.8 2.8M3.4.6.6 3.4" stroke="currentColor" strokeWidth=".9" strokeLinecap="round" /></svg>
-          ) : <i style={{ width: f.tam, height: f.tam, opacity: f.a }} />}
+            <svg viewBox="0 0 4 4" width={f.tam} height={f.tam} opacity={f.a}>
+              <path d="M.6.6l2.8 2.8M3.4.6.6 3.4" stroke="currentColor" strokeWidth=".9" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <i style={{ width: f.tam, height: f.tam, opacity: f.a }} />
+          )}
         </span>
       ))}
     </div>

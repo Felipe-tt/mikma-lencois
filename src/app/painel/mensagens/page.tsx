@@ -1,20 +1,20 @@
 'use client';
-import { IconMail, IconMessages, IconAlert, IconTrash } from '@/components/ui/Icon';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, limit } from 'firebase/firestore';
-import { callApi } from '@/lib/callApi';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { EmailHtmlFrame } from '@/components/painel/EmailHtmlFrame';
+import { MensagensSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { BusyLabel } from '@/components/ui/BusyLabel';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconMail, IconMessages, IconAlert, IconTrash } from '@/components/ui/Icon';
+import { callApi } from '@/lib/callApi';
+import { attachmentLabel, attachmentPath } from '@/lib/email/attachments';
 import { db } from '@/lib/firebase/db';
+import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
+import { escapeHtml, htmlToText } from '@/lib/html';
 import { formatTsDateTime } from '@/lib/utils/format';
 import type { EmailMessage, EmailAttachment, Conversation } from '@/types';
-import { MensagensSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { escapeHtml, htmlToText } from '@/lib/html';
-import { attachmentLabel, attachmentPath } from '@/lib/email/attachments';
-import { EmailHtmlFrame } from '@/components/painel/EmailHtmlFrame';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
 
 const PAGE = 30;
 
@@ -33,20 +33,22 @@ export default function PainelMensagens() {
     return onSnapshot(
       query(collection(db, 'conversations'), orderBy('lastMessageAt', 'desc'), limit(pageSize)),
       snap => {
-        setConversations(snap.docs.map(d => ({ id: d.id, ...d.data() } as Conversation)));
+        setConversations(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Conversation));
         setHasMore(snap.size >= pageSize);
         setLoading(false);
         setLoadingMore(false);
         setLoadError(false);
       },
-      err => { console.error('[mensagens] onSnapshot:', err); setLoading(false); setLoadingMore(false); setLoadError(true); }
+      err => {
+        console.error('[mensagens] onSnapshot:', err);
+        setLoading(false);
+        setLoadingMore(false);
+        setLoadError(true);
+      },
     );
   }, [pageSize]);
 
-  const selected = useMemo(
-    () => conversations.find(c => c.id === selectedId) ?? null,
-    [conversations, selectedId]
-  );
+  const selected = useMemo(() => conversations.find(c => c.id === selectedId) ?? null, [conversations, selectedId]);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [readError, setReadError] = useState('');
@@ -96,7 +98,8 @@ export default function PainelMensagens() {
       await confirmDialog({
         message: 'Não foi possível excluir a conversa',
         // Erro da API vem em português; falha de rede ("Failed to fetch") não.
-        detail: err instanceof Error && !(err instanceof TypeError) ? err.message : 'Confira a internet e tente de novo.',
+        detail:
+          err instanceof Error && !(err instanceof TypeError) ? err.message : 'Confira a internet e tente de novo.',
         alertOnly: true,
       });
     } finally {
@@ -119,7 +122,10 @@ export default function PainelMensagens() {
   }, []);
 
   function closeConversation() {
-    if (pushedRef.current) { window.history.back(); return; }
+    if (pushedRef.current) {
+      window.history.back();
+      return;
+    }
     const url = new URL(window.location.href);
     url.searchParams.delete('c');
     window.history.replaceState(window.history.state, '', url);
@@ -131,12 +137,19 @@ export default function PainelMensagens() {
     url.searchParams.set('c', conv.id);
     // Trocar de conversa substitui a entrada; abrir a primeira cria uma.
     if (selectedId) window.history.replaceState(window.history.state, '', url);
-    else { window.history.pushState(window.history.state, '', url); pushedRef.current = true; }
+    else {
+      window.history.pushState(window.history.state, '', url);
+      pushedRef.current = true;
+    }
     setSelectedId(conv.id);
     setReadError('');
   }
 
-  if (loadError) return <PanelErrorState message="Não foi possível carregar as mensagens." onRetry={() => window.location.reload()} />;
+  if (loadError) {
+    return (
+      <PanelErrorState message="Não foi possível carregar as mensagens." onRetry={() => window.location.reload()} />
+    );
+  }
   if (loading) return <MensagensSkeleton />;
 
   return (
@@ -149,18 +162,26 @@ export default function PainelMensagens() {
       </div>
 
       {readError && (
-        <p role="alert" className="border mb-3 flex items-center gap-1.5 rounded-lg border-red-200 bg-red-50 px-4 py-2.5 text-[15px] font-semibold text-red-700 sm:text-[12px]">
-          <IconAlert size={11} />{readError}
+        <p
+          role="alert"
+          className="border mb-3 flex items-center gap-1.5 rounded-lg border-red-200 bg-red-50 px-4 py-2.5 text-[15px] font-semibold text-red-700 sm:text-[12px]"
+        >
+          <IconAlert size={11} />
+          {readError}
         </p>
       )}
 
       {/* No celular desconta a barra de baixo (antes a caixa passava por trás dela). */}
       <div className="bg-paper border border-mist flex h-[calc(100dvh-var(--panel-tabbar-h)-env(safe-area-inset-bottom)-200px)] min-h-[380px] overflow-hidden rounded-xl lg:h-[calc(100vh-220px)] lg:min-h-[500px]">
         {/* ── Lista de conversas ── */}
-        <div className={`border-mist flex w-full shrink-0 flex-col overflow-hidden border-r sm:w-[300px] ${selected ? 'hidden sm:flex' : ''}`}>
+        <div
+          className={`border-mist flex w-full shrink-0 flex-col overflow-hidden border-r sm:w-[300px] ${selected ? 'hidden sm:flex' : ''}`}
+        >
           <div className="border-mist shrink-0 border-b bg-warm px-4 py-3">
             <p className="text-[15px] font-semibold text-mid sm:text-[13px]">
-              {hasMore ? 'Conversas mais recentes' : `${conversations.length} conversa${conversations.length !== 1 ? 's' : ''}`}
+              {hasMore
+                ? 'Conversas mais recentes'
+                : `${conversations.length} conversa${conversations.length !== 1 ? 's' : ''}`}
             </p>
           </div>
 
@@ -173,69 +194,90 @@ export default function PainelMensagens() {
                   Quando alguém escrever para contato@mikma.com.br, a conversa aparece aqui.
                 </p>
               </div>
-            ) : conversations.map(conv => (
-              <div key={conv.id} className="group relative">
-                <button
-                  onClick={() => openConversation(conv)}
-                  aria-current={selectedId === conv.id ? 'true' : undefined}
-                  className={`border-mist w-full border-b px-4 py-3.5 text-left transition-colors sm:pr-12 ${
-                    selectedId === conv.id
-                      ? 'bg-ink text-paper'
-                      : 'hover:bg-warm active:bg-warm'
-                  }`}
-                >
-                  <div className="mb-1 flex items-center gap-2">
-                    {/* Avatar inicial */}
-                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold sm:text-[12px] ${
-                      selectedId === conv.id ? 'bg-paper/20 text-paper' : 'bg-mist text-mid'
-                    }`}>
-                      {(conv.customerName || conv.customerEmail)[0].toUpperCase()}
+            ) : (
+              conversations.map(conv => (
+                <div key={conv.id} className="group relative">
+                  <button
+                    onClick={() => openConversation(conv)}
+                    aria-current={selectedId === conv.id ? 'true' : undefined}
+                    className={`border-mist w-full border-b px-4 py-3.5 text-left transition-colors sm:pr-12 ${
+                      selectedId === conv.id ? 'bg-ink text-paper' : 'hover:bg-warm active:bg-warm'
+                    }`}
+                  >
+                    <div className="mb-1 flex items-center gap-2">
+                      {/* Avatar inicial */}
+                      <div
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold sm:text-[12px] ${
+                          selectedId === conv.id ? 'bg-paper/20 text-paper' : 'bg-mist text-mid'
+                        }`}
+                      >
+                        {(conv.customerName || conv.customerEmail)[0].toUpperCase()}
+                      </div>
+                      <span
+                        className={`flex-1 truncate text-[15px] ${conv.unread ? 'font-bold' : 'font-semibold'} ${
+                          selectedId === conv.id ? 'text-paper' : 'text-ink'
+                        }`}
+                      >
+                        {conv.customerName || conv.customerEmail}
+                      </span>
+                      {conv.unread && (
+                        <span className="shrink-0 rounded-full bg-clay px-2 py-0.5 text-[13px] font-semibold text-paper sm:text-[12px]">
+                          Nova
+                        </span>
+                      )}
                     </div>
-                    <span className={`flex-1 truncate text-[15px] ${conv.unread ? 'font-bold' : 'font-semibold'} ${
-                      selectedId === conv.id ? 'text-paper' : 'text-ink'
-                    }`}>
-                      {conv.customerName || conv.customerEmail}
-                    </span>
-                    {conv.unread && (
-                      <span className="shrink-0 rounded-full bg-clay px-2 py-0.5 text-[13px] font-semibold text-paper sm:text-[12px]">Nova</span>
-                    )}
-                  </div>
-                  <p className={`truncate pl-9 text-[15px] sm:text-[14px] ${
-                    selectedId === conv.id ? 'text-paper/75' : 'text-mid'
-                  }`}>
-                    {conv.lastMessagePreview || '-'}
-                  </p>
-                  <p className={`mt-1 pl-9 text-[13px] sm:text-[12px] ${
-                    selectedId === conv.id ? 'text-paper/60' : 'text-faint'
-                  }`}>
-                    {formatTsDateTime(conv.lastMessageAt)}
-                  </p>
-                </button>
+                    <p
+                      className={`truncate pl-9 text-[15px] sm:text-[14px] ${
+                        selectedId === conv.id ? 'text-paper/75' : 'text-mid'
+                      }`}
+                    >
+                      {conv.lastMessagePreview || '-'}
+                    </p>
+                    <p
+                      className={`mt-1 pl-9 text-[13px] sm:text-[12px] ${
+                        selectedId === conv.id ? 'text-paper/60' : 'text-faint'
+                      }`}
+                    >
+                      {formatTsDateTime(conv.lastMessageAt)}
+                    </p>
+                  </button>
 
-                <button
-                  onClick={e => deleteConversation(conv, e)}
-                  disabled={deletingId === conv.id}
-                  aria-label={`Excluir conversa com ${conv.customerName || conv.customerEmail}`}
-                  title="Excluir conversa"
-                  className={`absolute top-1.5 right-1 hidden h-11 w-11 items-center justify-center rounded-full opacity-100 transition-opacity focus-visible:opacity-100 disabled:opacity-60 sm:flex sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
-                    selectedId === conv.id
-                      ? 'text-paper/50 hover:text-paper'
-                      : 'text-faint hover:text-red-500'
-                  }`}
-                >
-                  {deletingId === conv.id ? (
-                    <span className="border h-3.5 w-3.5 animate-spin rounded-full border-current border-t-transparent" />
-                  ) : (
-                    <IconTrash size={14} />
-                  )}
-                </button>
-              </div>
-            ))}
+                  <button
+                    onClick={e => deleteConversation(conv, e)}
+                    disabled={deletingId === conv.id}
+                    aria-label={`Excluir conversa com ${conv.customerName || conv.customerEmail}`}
+                    title="Excluir conversa"
+                    className={`absolute top-1.5 right-1 hidden h-11 w-11 items-center justify-center rounded-full opacity-100 transition-opacity focus-visible:opacity-100 disabled:opacity-60 sm:flex sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
+                      selectedId === conv.id ? 'text-paper/50 hover:text-paper' : 'text-faint hover:text-red-500'
+                    }`}
+                  >
+                    {deletingId === conv.id ? (
+                      <span className="border h-3.5 w-3.5 animate-spin rounded-full border-current border-t-transparent" />
+                    ) : (
+                      <IconTrash size={14} />
+                    )}
+                  </button>
+                </div>
+              ))
+            )}
             {hasMore && (
               <div className="p-3">
-                <button onClick={() => { setLoadingMore(true); setPageSize(n => n + PAGE); }} disabled={loadingMore}
-                  className="border border-mist inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-60 sm:text-[12px]">
-                  {loadingMore ? <><span className="spinner-dark" />Carregando…</> : 'Carregar conversas mais antigas'}
+                <button
+                  onClick={() => {
+                    setLoadingMore(true);
+                    setPageSize(n => n + PAGE);
+                  }}
+                  disabled={loadingMore}
+                  className="border border-mist inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-60 sm:text-[12px]"
+                >
+                  {loadingMore ? (
+                    <>
+                      <span className="spinner-dark" />
+                      Carregando…
+                    </>
+                  ) : (
+                    'Carregar conversas mais antigas'
+                  )}
                 </button>
               </div>
             )}
@@ -308,12 +350,9 @@ function ConversationThread({
   // rolagem já começam do zero.
   useEffect(() => {
     return onSnapshot(
-      query(
-        collection(db, 'conversations', conversation.id, 'messages'),
-        orderBy('createdAt', 'asc')
-      ),
+      query(collection(db, 'conversations', conversation.id, 'messages'), orderBy('createdAt', 'asc')),
       snap => {
-        const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() } as EmailMessage));
+        const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }) as EmailMessage);
         setMessages(msgs);
         setLoading(false);
         setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 80);
@@ -322,7 +361,7 @@ function ConversationThread({
         console.error('[mensagens] conversa:', err);
         setLoading(false);
         setError('Não foi possível carregar esta conversa. Verifique sua conexão.');
-      }
+      },
     );
   }, [conversation.id]);
 
@@ -410,7 +449,15 @@ function ConversationThread({
           aria-label="Voltar para a lista de conversas"
           className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-mid transition-colors hover:bg-warm hover:text-ink sm:hidden"
         >
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
         </button>
@@ -438,7 +485,8 @@ function ConversationThread({
             href={`mailto:${conversation.customerEmail}`}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink sm:text-[13px]"
           >
-            <IconMail size={15} />Abrir no e-mail
+            <IconMail size={15} />
+            Abrir no e-mail
           </a>
           <button
             type="button"
@@ -467,19 +515,32 @@ function ConversationThread({
           }`}
         >
           Mais opções
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`transition-transform duration-200 motion-reduce:transition-none ${showOptions ? 'rotate-180' : ''}`}>
+          <svg
+            aria-hidden="true"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className={`transition-transform duration-200 motion-reduce:transition-none ${showOptions ? 'rotate-180' : ''}`}
+          >
             <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
           </svg>
         </button>
       </div>
 
       {showOptions && (
-        <div id="conversa-opcoes" className="border-mist flex shrink-0 animate-fade-in flex-col gap-2 border-b bg-warm/60 px-4 py-2.5 lg:hidden">
+        <div
+          id="conversa-opcoes"
+          className="border-mist flex shrink-0 animate-fade-in flex-col gap-2 border-b bg-warm/60 px-4 py-2.5 lg:hidden"
+        >
           <a
             href={`mailto:${conversation.customerEmail}`}
             className="border border-mist bg-paper flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-[15px] font-semibold text-ink transition-colors active:bg-warm sm:text-[14px]"
           >
-            <IconMail size={16} />Abrir no e-mail
+            <IconMail size={16} />
+            Abrir no e-mail
           </a>
           <button
             type="button"
@@ -525,34 +586,39 @@ function ConversationThread({
 
       {/* Área de resposta */}
       <div className="border-mist bg-paper shrink-0 border-t">
-
         {/* Preview do e-mail */}
         {showPreview && reply.trim() && (
           <div className="border-mist max-h-[280px] overflow-y-auto border-b">
             <div className="flex items-center justify-between bg-warm px-4 py-2">
-              <p className="text-[15px] font-semibold text-mid sm:text-[13px]">
-                Assim o cliente vai receber
-              </p>
-              <button onClick={() => setShowPreview(false)} className="-my-2 min-h-11 px-2 text-[15px] font-semibold text-mid hover:text-ink sm:text-[14px]">
+              <p className="text-[15px] font-semibold text-mid sm:text-[13px]">Assim o cliente vai receber</p>
+              <button
+                onClick={() => setShowPreview(false)}
+                className="-my-2 min-h-11 px-2 text-[15px] font-semibold text-mid hover:text-ink sm:text-[14px]"
+              >
                 Fechar
               </button>
             </div>
-            <div
-              className="pointer-events-none"
-              dangerouslySetInnerHTML={{ __html: previewHtml(reply) }}
-            />
+            <div className="pointer-events-none" dangerouslySetInnerHTML={{ __html: previewHtml(reply) }} />
           </div>
         )}
 
         <div className="flex flex-col gap-2 p-3">
           {error && (
-            <p role="alert" className="flex items-center gap-1.5 text-[15px] leading-snug font-medium text-red-700 sm:text-[14px]"><IconAlert size={14} className="shrink-0" />{error}</p>
+            <p
+              role="alert"
+              className="flex items-center gap-1.5 text-[15px] leading-snug font-medium text-red-700 sm:text-[14px]"
+            >
+              <IconAlert size={14} className="shrink-0" />
+              {error}
+            </p>
           )}
 
           {/* Assunto (opcional, expansível) */}
           {showSubject ? (
             <div className="flex items-center gap-2">
-              <label htmlFor="msg-assunto" className="shrink-0 text-[15px] font-semibold text-mid sm:text-[14px]">Assunto</label>
+              <label htmlFor="msg-assunto" className="shrink-0 text-[15px] font-semibold text-mid sm:text-[14px]">
+                Assunto
+              </label>
               <input
                 id="msg-assunto"
                 value={subject}
@@ -560,7 +626,13 @@ function ConversationThread({
                 placeholder="Re: contato Mikma Lençóis"
                 className="border border-mist bg-white min-w-0 flex-1 rounded-xl px-3 py-2 text-[16px] text-ink focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
               />
-              <button onClick={() => { setShowSubject(false); setSubject(''); }} className="min-h-11 shrink-0 px-1 text-[15px] text-mid hover:text-ink sm:text-[14px]">
+              <button
+                onClick={() => {
+                  setShowSubject(false);
+                  setSubject('');
+                }}
+                className="min-h-11 shrink-0 px-1 text-[15px] text-mid hover:text-ink sm:text-[14px]"
+              >
                 Remover
               </button>
             </div>
@@ -574,7 +646,11 @@ function ConversationThread({
             value={reply}
             onChange={e => setReply(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={finePointer ? `Escreva aqui sua resposta… (${mac ? '⌘' : 'Ctrl'}+Enter para enviar)` : 'Escreva aqui sua resposta…'}
+            placeholder={
+              finePointer
+                ? `Escreva aqui sua resposta… (${mac ? '⌘' : 'Ctrl'}+Enter para enviar)`
+                : 'Escreva aqui sua resposta…'
+            }
             aria-label="Sua resposta"
             rows={3}
             className="border border-mist bg-white [field-sizing:content] max-h-64 min-h-[5.25rem] w-full resize-none rounded-xl px-3 py-2.5 text-[16px] leading-snug text-ink placeholder:text-faint focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-[14px] dark:bg-warm"
@@ -625,22 +701,29 @@ function ConversationThread({
  * logada consegue o endereço (storage.rules). Anexo antigo, ainda sem o
  * endereço privado, usa a URL pública de antes até a limpeza diária fechar.
  */
-function useAttachmentUrls(attachments: EmailAttachment[]): (string | null)[] {
-  const [urls, setUrls] = useState<(string | null)[]>([]);
+function useAttachmentUrls(attachments: EmailAttachment[]): Array<string | null> {
+  const [urls, setUrls] = useState<Array<string | null>>([]);
   const key = attachments.map(a => a.path ?? a.url ?? '').join('|');
   useEffect(() => {
     if (!key) return;
     let alive = true;
     (async () => {
-      const [{ storage }, { ref, getDownloadURL }] = await Promise.all([import('@/lib/firebase/storage'), import('firebase/storage')]);
-      const out = await Promise.all(attachments.map(async a => {
-        const path = attachmentPath(a);
-        const url = path ? await getDownloadURL(ref(storage, path)).catch(() => null) : null;
-        return url ?? a.url ?? null;
-      }));
+      const [{ storage }, { ref, getDownloadURL }] = await Promise.all([
+        import('@/lib/firebase/storage'),
+        import('firebase/storage'),
+      ]);
+      const out = await Promise.all(
+        attachments.map(async a => {
+          const path = attachmentPath(a);
+          const url = path ? await getDownloadURL(ref(storage, path)).catch(() => null) : null;
+          return url ?? a.url ?? null;
+        }),
+      );
       if (alive) setUrls(out);
     })().catch(() => {});
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return urls;
 }
@@ -655,22 +738,44 @@ function FetchAttachments({ convId, msgId }: { convId: string; msgId: string }) 
   async function run() {
     setState('busy');
     try {
-      const { res, data } = await callApi<{ count: number }>(`/api/painel/conversations/${encodeURIComponent(convId)}/anexos`, { method: 'POST', body: { messageId: msgId } });
-      if (!res.ok) { setError(data.error ?? 'Não deu para buscar os anexos.'); setState('error'); return; }
+      const { res, data } = await callApi<{ count: number }>(
+        `/api/painel/conversations/${encodeURIComponent(convId)}/anexos`,
+        { method: 'POST', body: { messageId: msgId } },
+      );
+      if (!res.ok) {
+        setError(data.error ?? 'Não deu para buscar os anexos.');
+        setState('error');
+        return;
+      }
       // Com anexo, a mensagem se atualiza sozinha (onSnapshot) e este botão some.
       if (!data.count) setState('none');
     } catch (err) {
-      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'Não deu para buscar os anexos. Confira a internet e tente de novo.');
+      setError(
+        err instanceof Error && !(err instanceof TypeError)
+          ? err.message
+          : 'Não deu para buscar os anexos. Confira a internet e tente de novo.',
+      );
       setState('error');
     }
   }
-  if (state === 'none') return <span className="text-[13px] text-faint sm:text-[12px]">Este e-mail não tem anexos.</span>;
+  if (state === 'none') {
+    return <span className="text-[13px] text-faint sm:text-[12px]">Este e-mail não tem anexos.</span>;
+  }
   return (
     <span className="flex flex-wrap items-center gap-x-2 text-[13px] sm:text-[12px]">
-      <button type="button" onClick={run} disabled={state === 'busy'} className="-my-2 min-h-11 text-faint underline underline-offset-2 hover:text-mid disabled:opacity-60">
+      <button
+        type="button"
+        onClick={run}
+        disabled={state === 'busy'}
+        className="-my-2 min-h-11 text-faint underline underline-offset-2 hover:text-mid disabled:opacity-60"
+      >
         {state === 'busy' ? 'Buscando…' : 'Ver anexos deste e-mail'}
       </button>
-      {state === 'error' && <span role="alert" className="text-red-600">{error}</span>}
+      {state === 'error' && (
+        <span role="alert" className="text-red-600">
+          {error}
+        </span>
+      )}
     </span>
   );
 }
@@ -691,27 +796,37 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
   const showHtml = !isOut && !htmlIsEmpty && !!htmlContent;
 
   return (
-    <div className={`flex max-w-[88%] flex-col gap-1.5 ${isOut ? 'items-end self-end' : 'items-start self-start'} ${showHtml ? 'w-full' : ''}`}>
-
+    <div
+      className={`flex max-w-[88%] flex-col gap-1.5 ${isOut ? 'items-end self-end' : 'items-start self-start'} ${showHtml ? 'w-full' : ''}`}
+    >
       {/* Quem escreveu, em palavras: só a cor do balão não dizia isso. */}
-      <p className="px-1 text-[13px] font-semibold text-mid sm:text-[12px]">{isOut ? 'Você respondeu' : 'Cliente escreveu'}</p>
+      <p className="px-1 text-[13px] font-semibold text-mid sm:text-[12px]">
+        {isOut ? 'Você respondeu' : 'Cliente escreveu'}
+      </p>
 
       {/* Assunto (só inbound) */}
       {!isOut && (msg as { subject?: string }).subject && (
-        <p className="px-1 text-[13px] text-faint sm:text-[12px]">
-          Assunto: {(msg as { subject?: string }).subject}
-        </p>
+        <p className="px-1 text-[13px] text-faint sm:text-[12px]">Assunto: {(msg as { subject?: string }).subject}</p>
       )}
 
       {/* Remetente sem SPF/DKIM/DMARC: o From pode ser falso. A frase diz o
           que fazer; a sigla fica só no detalhe, para quem cuida do site. */}
       {!isOut && msg.senderAuth === 'fail' && (
-        <div role="alert" className="border rounded-lg border-red-300 bg-red-50 px-3 py-2.5 text-[15px] leading-snug text-red-800 sm:text-[14px] dark:bg-red-950 dark:text-red-200">
+        <div
+          role="alert"
+          className="border rounded-lg border-red-300 bg-red-50 px-3 py-2.5 text-[15px] leading-snug text-red-800 sm:text-[14px] dark:bg-red-950 dark:text-red-200"
+        >
           <p className="font-semibold">Cuidado: pode não ter sido o cliente que mandou este e-mail.</p>
-          <p className="mt-1">Não mude pedido, endereço, dados nem pagamento por causa dele. Na dúvida, fale com o cliente pelo telefone do pedido.</p>
+          <p className="mt-1">
+            Não mude pedido, endereço, dados nem pagamento por causa dele. Na dúvida, fale com o cliente pelo telefone
+            do pedido.
+          </p>
           <details className="mt-1.5 text-[15px] sm:text-[13px]">
             <summary className="cursor-pointer underline underline-offset-2">Detalhes para quem cuida do site</summary>
-            <p className="mt-1">O e-mail não passou na checagem de remetente (SPF, DKIM ou DMARC). O endereço de quem enviou pode ser falso.</p>
+            <p className="mt-1">
+              O e-mail não passou na checagem de remetente (SPF, DKIM ou DMARC). O endereço de quem enviou pode ser
+              falso.
+            </p>
           </details>
         </div>
       )}
@@ -724,11 +839,13 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
       {showHtml ? (
         <EmailHtmlFrame html={htmlContent!} onResize={onLayout} />
       ) : (
-        <div className={`rounded-2xl text-[15px] leading-relaxed ${
-          isOut
-            ? 'rounded-tl-2xl rounded-bl-md bg-ink px-4 py-3 text-paper'
-            : 'bg-white border border-mist rounded-tr-2xl rounded-br-md px-4 py-3 text-ink dark:bg-warm'
-        }`}>
+        <div
+          className={`rounded-2xl text-[15px] leading-relaxed ${
+            isOut
+              ? 'rounded-tl-2xl rounded-bl-md bg-ink px-4 py-3 text-paper'
+              : 'bg-white border border-mist rounded-tr-2xl rounded-br-md px-4 py-3 text-ink dark:bg-warm'
+          }`}
+        >
           <p className="whitespace-pre-wrap">{textContent || '(mensagem vazia)'}</p>
         </div>
       )}
@@ -736,17 +853,23 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
       {/* Imagens */}
       {images.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {images.map(({ att, url }, i) => url ? (
-            <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-              <img
-                src={url}
-                alt={attachmentLabel(att.filename)}
-                className="border border-mist max-h-[160px] max-w-[200px] rounded-xl object-cover transition-opacity hover:opacity-90"
+          {images.map(({ att, url }, i) =>
+            url ? (
+              <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+                <img
+                  src={url}
+                  alt={attachmentLabel(att.filename)}
+                  className="border border-mist max-h-[160px] max-w-[200px] rounded-xl object-cover transition-opacity hover:opacity-90"
+                />
+              </a>
+            ) : (
+              <span
+                key={i}
+                aria-label={`Carregando ${attachmentLabel(att.filename)}`}
+                className="border border-mist block h-[90px] w-[120px] rounded-xl bg-warm"
               />
-            </a>
-          ) : (
-            <span key={i} aria-label={`Carregando ${attachmentLabel(att.filename)}`} className="border border-mist block h-[90px] w-[120px] rounded-xl bg-warm" />
-          ))}
+            ),
+          )}
         </div>
       )}
 
@@ -762,8 +885,18 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
               rel="noopener noreferrer"
               className="border border-mist bg-white flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-mid transition-colors hover:bg-warm sm:text-[12px] dark:bg-warm"
             >
-              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
+              <svg
+                aria-hidden="true"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
               </svg>
               <span className="truncate">{attachmentLabel(att.filename)}</span>
             </a>

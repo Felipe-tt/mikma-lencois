@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+
 import { adminStorage } from '@/lib/firebase/admin';
 
 /** Arquivos do Storage que as limpezas apagam (o real aqui; um falso nos testes). */
@@ -22,8 +23,12 @@ export interface StoredFiles {
 
 export function storageFiles(): StoredFiles {
   return {
-    deletePrefix: async prefix => { await adminStorage.bucket().deleteFiles({ prefix }); },
-    deletePath: async path => { await adminStorage.bucket().file(path).delete({ ignoreNotFound: true }); },
+    deletePrefix: async prefix => {
+      await adminStorage.bucket().deleteFiles({ prefix });
+    },
+    deletePath: async path => {
+      await adminStorage.bucket().file(path).delete({ ignoreNotFound: true });
+    },
     listOlderThan: async (prefix, beforeMs, matchGlob) => {
       const [found] = await adminStorage.bucket().getFiles(matchGlob ? { prefix, matchGlob } : { prefix });
       return found.filter(f => Date.parse(String(f.metadata.timeCreated ?? '')) < beforeMs).map(f => f.name);

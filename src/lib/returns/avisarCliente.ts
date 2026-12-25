@@ -1,10 +1,11 @@
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
+
 import { sendEmail } from '@/lib/email';
-import { buildTrocaEmail, type AvisoTroca } from '@/lib/email/returnEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { getSettings } from '@/lib/settings';
+import { buildTrocaEmail, type AvisoTroca } from '@/lib/email/returnEmails';
+import { adminDb } from '@/lib/firebase/admin';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { getSettings } from '@/lib/settings';
 import type { ReturnRequest } from '@/types';
 
 type Devolucao = ReturnRequest & {
@@ -30,7 +31,10 @@ export function avisoDoStatus(d: Pick<Devolucao, 'status'> & { recebidaEm?: stri
  * transação antes de enviar, então clique duplo ou duas abas não mandam
  * dois e-mails. Nunca lança; devolve o que aconteceu.
  */
-export async function avisarCliente(returnId: string, kind: AvisoTroca): Promise<'enviado' | 'ja-avisado' | 'sem-email' | 'erro'> {
+export async function avisarCliente(
+  returnId: string,
+  kind: AvisoTroca,
+): Promise<'enviado' | 'ja-avisado' | 'sem-email' | 'erro'> {
   const ref = adminDb.collection('returns').doc(returnId);
   let marcado = false;
   try {
@@ -44,19 +48,32 @@ export async function avisarCliente(returnId: string, kind: AvisoTroca): Promise
     });
     if (!d) return 'ja-avisado';
     marcado = true;
-    const user = (await adminDb.collection('users').doc(d.userId).get()).data() as { email?: string; name?: string; guest?: boolean } | undefined;
-    const order = (await adminDb.collection('orders').doc(d.orderId).get()).data() as { customerEmail?: string; customerName?: string } | undefined;
+    const user = (await adminDb.collection('users').doc(d.userId).get()).data() as
+      { email?: string; name?: string; guest?: boolean } | undefined;
+    const order = (await adminDb.collection('orders').doc(d.orderId).get()).data() as
+      { customerEmail?: string; customerName?: string } | undefined;
     const to = user?.email || order?.customerEmail;
     if (!to) return 'sem-email';
     const name = (user?.name || order?.customerName || d.customerName || '').split(' ')[0] || 'cliente';
     let enderecoLoja: string | undefined;
     if (d.devolverPor === 'loja') {
       const s = await getSettings().catch(() => null);
-      enderecoLoja = s ? [`${s.storeAddress ?? ''}${s.storeNumber ? `, ${s.storeNumber}` : ''}`, s.storeNeighborhood, s.storeCity].filter(Boolean).join(', ') : undefined;
+      enderecoLoja = s
+        ? [`${s.storeAddress ?? ''}${s.storeNumber ? `, ${s.storeNumber}` : ''}`, s.storeNeighborhood, s.storeCity]
+            .filter(Boolean)
+            .join(', ')
+        : undefined;
     }
     const mail = buildTrocaEmail({
-      kind, type: d.type, orderId: d.orderId, name, reversa: d.reversa,
-      devolverPor: d.devolverPor, enderecoLoja, coletaUrl: d.coletaUber?.trackingUrl, motivoRecusa: d.motivoRecusa,
+      kind,
+      type: d.type,
+      orderId: d.orderId,
+      name,
+      reversa: d.reversa,
+      devolverPor: d.devolverPor,
+      enderecoLoja,
+      coletaUrl: d.coletaUber?.trackingUrl,
+      motivoRecusa: d.motivoRecusa,
       // Convidado não tem senha: o botão já abre a troca com o acesso dele.
       link: guestOrderLink(d.orderId, d.userId, user, GUEST_EMAIL_LINK_TTL_MS, '/troca'),
     });
@@ -94,7 +111,9 @@ export function trocasSemConfirmacao(
 /** Manda a confirmação que faltou (Decreto 7.962/2013, art. 5º, § 4º). Roda de hora em hora. */
 export async function confirmarTrocasPendentes(): Promise<{ enviados: number; erros: number }> {
   const snap = await adminDb.collection('returns').where('status', '==', 'solicitada').limit(100).get();
-  const ids = trocasSemConfirmacao(snap.docs.map(d => ({ id: d.id, ...(d.data() as Pick<Devolucao, 'createdAt' | 'avisos'>) })));
+  const ids = trocasSemConfirmacao(
+    snap.docs.map(d => ({ id: d.id, ...(d.data() as Pick<Devolucao, 'createdAt' | 'avisos'>) })),
+  );
   let enviados = 0;
   let erros = 0;
   for (const id of ids) {

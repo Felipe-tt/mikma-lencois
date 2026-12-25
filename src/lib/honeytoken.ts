@@ -1,9 +1,11 @@
 import { createHash, createHmac, timingSafeEqual } from 'crypto';
+
 import * as Sentry from '@sentry/nextjs';
-import { adminDb } from '@/lib/firebase/admin';
+
 import { adminEmails } from '@/lib/adminEmails';
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/html';
 
 /**
@@ -87,24 +89,35 @@ export async function triggerHoneytoken(hit: HoneyHit): Promise<void> {
     });
     if (!fresh) return;
 
-    const what = hit.kind === 'login-isca'
-      ? 'Alguém tentou entrar com um e-mail de administrador que não existe (isca).'
-      : 'Alguém usou a chave de API falsa que só existe dentro do banco de dados. Isso indica que o banco (ou um backup) pode ter sido lido por alguém de fora.';
-    const html = emailLayout(emailSection({
-      eyebrow: 'Segurança',
-      title: 'Armadilha acionada',
-      html: [
-        emailParagraph(what),
-        emailParagraph(`<strong>IP:</strong> ${escapeHtml(hit.ip)}${hit.country ? ` (${escapeHtml(hit.country)})` : ''}<br><strong>Detalhe:</strong> ${escapeHtml(hit.detail ?? '-')}<br><strong>Navegador:</strong> ${escapeHtml(hit.userAgent ?? '-')}`),
-        emailParagraph(hit.kind === 'chave-api'
-          ? '<strong>O que fazer:</strong> troque as senhas da equipe, confira no Painel, em Segurança, os aparelhos e passkeys, e revise quem tem acesso ao Google Cloud.'
-          : 'Na maioria das vezes é um robô chutando senhas. Se repetir muito, vale olhar o IP no Sentry.', { muted: true }),
-      ].join(''),
-    }), { replyHint: false, footerNote: 'E-mail automático de segurança.', preheader: 'Armadilha de segurança acionada' });
+    const what =
+      hit.kind === 'login-isca'
+        ? 'Alguém tentou entrar com um e-mail de administrador que não existe (isca).'
+        : 'Alguém usou a chave de API falsa que só existe dentro do banco de dados. Isso indica que o banco (ou um backup) pode ter sido lido por alguém de fora.';
+    const html = emailLayout(
+      emailSection({
+        eyebrow: 'Segurança',
+        title: 'Armadilha acionada',
+        html: [
+          emailParagraph(what),
+          emailParagraph(
+            `<strong>IP:</strong> ${escapeHtml(hit.ip)}${hit.country ? ` (${escapeHtml(hit.country)})` : ''}<br><strong>Detalhe:</strong> ${escapeHtml(hit.detail ?? '-')}<br><strong>Navegador:</strong> ${escapeHtml(hit.userAgent ?? '-')}`,
+          ),
+          emailParagraph(
+            hit.kind === 'chave-api'
+              ? '<strong>O que fazer:</strong> troque as senhas da equipe, confira no Painel, em Segurança, os aparelhos e passkeys, e revise quem tem acesso ao Google Cloud.'
+              : 'Na maioria das vezes é um robô chutando senhas. Se repetir muito, vale olhar o IP no Sentry.',
+            { muted: true },
+          ),
+        ].join(''),
+      }),
+      { replyHint: false, footerNote: 'E-mail automático de segurança.', preheader: 'Armadilha de segurança acionada' },
+    );
     const text = `Armadilha acionada (${hit.kind}): ${what} IP ${hit.ip}. Detalhe: ${hit.detail ?? '-'}.`;
 
     const to = await adminEmails();
-    await Promise.allSettled(to.map(addr => sendEmail({ to: addr, subject: 'Alerta de segurança: armadilha acionada', text, html })));
+    await Promise.allSettled(
+      to.map(addr => sendEmail({ to: addr, subject: 'Alerta de segurança: armadilha acionada', text, html })),
+    );
   } catch (err) {
     console.error('[armadilha] falha ao avisar:', err);
   }

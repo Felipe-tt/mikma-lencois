@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
+
 import { linesForProduct, packageContents, packageLineText, parseTable } from './packageContents';
 
 // As medidas do cartão que vai dentro da embalagem.
 const columns = ['Tamanho', 'Lençol', 'Fronha'];
 const rows = [
-  { Tamanho: 'Solteiro', 'Lençol': '88×188×40', Fronha: '50×70' },
-  { Tamanho: 'Casal', 'Lençol': '138 x 188 x 40 cm', Fronha: '50x70cm' },
-  { Tamanho: 'Queen', 'Lençol': '158×198×40', Fronha: '50×70' },
-  { Tamanho: 'King', 'Lençol': '193×198×40', Fronha: '50×70' },
-  { Tamanho: 'Par de fronhas', 'Lençol': '', Fronha: '50×70' },
+  { Tamanho: 'Solteiro', Lençol: '88×188×40', Fronha: '50×70' },
+  { Tamanho: 'Casal', Lençol: '138 x 188 x 40 cm', Fronha: '50x70cm' },
+  { Tamanho: 'Queen', Lençol: '158×198×40', Fronha: '50×70' },
+  { Tamanho: 'King', Lençol: '193×198×40', Fronha: '50×70' },
+  { Tamanho: 'Par de fronhas', Lençol: '', Fronha: '50×70' },
 ];
 
 describe('esta embalagem contém', () => {
@@ -27,11 +28,20 @@ describe('esta embalagem contém', () => {
   });
 
   it('jogo mostra só os tamanhos que ele tem; fronha avulsa só a linha das fronhas', () => {
-    expect(linesForProduct(lines, { category: 'Jogos de cama', sizes: ['Casal', 'Queen'] }).map(l => [l.size, l.title])).toEqual([['Casal', 'Jogo Box Casal'], ['Queen', 'Jogo Box Queen']]);
-    expect(linesForProduct(lines, { category: 'Fronhas', sizes: ['Único'] }).map(l => l.size)).toEqual(['Par de fronhas']);
+    expect(
+      linesForProduct(lines, { category: 'Jogos de cama', sizes: ['Casal', 'Queen'] }).map(l => [l.size, l.title]),
+    ).toEqual([
+      ['Casal', 'Jogo Box Casal'],
+      ['Queen', 'Jogo Box Queen'],
+    ]);
+    expect(linesForProduct(lines, { category: 'Fronhas', sizes: ['Único'] }).map(l => l.size)).toEqual([
+      'Par de fronhas',
+    ]);
     // Sem a linha "Par de fronhas": só a medida da fronha, sem quantidade.
     const semPar = packageContents(columns, rows.slice(0, 4));
-    expect(linesForProduct(semPar, { category: 'Fronhas', sizes: ['Único'] }).map(packageLineText)).toEqual(['Fronha (50 × 70 cm)']);
+    expect(linesForProduct(semPar, { category: 'Fronhas', sizes: ['Único'] }).map(packageLineText)).toEqual([
+      'Fronha (50 × 70 cm)',
+    ]);
     // Tamanho que não está na tabela: mostra todos os jogos em vez de nada.
     expect(linesForProduct(lines, { category: 'Jogos de cama', sizes: ['Berço'] })).toHaveLength(4);
   });

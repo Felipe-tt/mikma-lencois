@@ -1,21 +1,24 @@
 'use client';
-import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+
+import { callApi } from '@/lib/callApi';
+import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
+import { estimatedDate } from '@/lib/deliveryDate';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
-import { maskCep, onlyDigits } from '@/lib/masks';
 import { maskInput } from '@/lib/maskInput';
-import { formatCurrency } from '@/lib/utils/format';
-import { estimatedDate } from '@/lib/deliveryDate';
+import { maskCep, onlyDigits } from '@/lib/masks';
 import type { ShippingOption } from '@/lib/shipping-pricing';
-import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
-import { callApi } from '@/lib/callApi';
+import { formatCurrency } from '@/lib/utils/format';
 
+interface Quote {
+  option: ShippingOption | null;
+  pickup: boolean;
+}
 
-type Quote = { option: ShippingOption | null; pickup: boolean };
-
-const when = (o: ShippingOption) => o.whenLabel
-  ?? (o.estimatedDays === 0 ? 'Chega hoje' : `Chega até ${estimatedDate(o.estimatedDays)}`);
+const when = (o: ShippingOption) =>
+  o.whenLabel ?? (o.estimatedDays === 0 ? 'Chega hoje' : `Chega até ${estimatedDate(o.estimatedDays)}`);
 
 /**
  * Frete no resumo do carrinho, antes do checkout. Com o CEP da conta (ou o
@@ -26,8 +29,14 @@ const when = (o: ShippingOption) => o.whenLabel
  * `signature` muda quando muda o que pesa no frete (itens, quantidades,
  * cupom): aí cota de novo, com uma pausa para não cotar a cada toque no +.
  */
-export function CartShipping({ uid, signature, freeShip, onPrice }: {
-  uid: string; signature: string;
+export function CartShipping({
+  uid,
+  signature,
+  freeShip,
+  onPrice,
+}: {
+  uid: string;
+  signature: string;
   /** O carrinho já passou do valor do frete grátis (regra da loja). */
   freeShip: boolean;
   onPrice: (cents: number | null) => void;
@@ -51,7 +60,9 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
         setCep(saved.length === 8 ? saved : typed);
         setReady(true);
       });
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [uid]);
 
   const key = cep.length === 8 ? `${cep}|${signature}` : null;
@@ -61,7 +72,9 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
   const quote = entry && entry !== 'erro' ? entry : null;
   const price = quote?.option?.priceCents ?? null;
 
-  useEffect(() => { onPrice(price); }, [price, onPrice]);
+  useEffect(() => {
+    onPrice(price);
+  }, [price, onPrice]);
 
   useEffect(() => {
     if (!key || quotes[key] !== undefined) return;
@@ -69,10 +82,12 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
       let result: Quote | 'erro' = 'erro';
       try {
         // ?from=carrinho: limite de cotações próprio, o do checkout fica livre.
-        const quote = auth.currentUser ? await callApi<{ options: ShippingOption[] }>('/api/shipping/quote?from=carrinho', {
-          method: 'POST',
-          body: { destCep: key.slice(0, 8) },
-        }) : null;
+        const quote = auth.currentUser
+          ? await callApi<{ options: ShippingOption[] }>('/api/shipping/quote?from=carrinho', {
+              method: 'POST',
+              body: { destCep: key.slice(0, 8) },
+            })
+          : null;
         if (quote?.res.ok) {
           const options = quote.data.options ?? [];
           result = {
@@ -80,7 +95,9 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
             pickup: options.some(o => o.carrier === 'pickup'),
           };
         }
-      } catch { /* fica 'erro': o checkout calcula */ }
+      } catch {
+        /* fica 'erro': o checkout calcula */
+      }
       setQuotes(q => ({ ...q, [key]: result }));
     }, 900);
     return () => clearTimeout(t);
@@ -96,10 +113,18 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
   }
 
   const label = <span className="text-faint">Frete</span>;
-  const openForm = (value: string) => { setDraft(value); setEditing(true); };
+  const openForm = (value: string) => {
+    setDraft(value);
+    setEditing(true);
+  };
 
   if (!ready) {
-    return <div className="flex items-baseline justify-between text-sm">{label}<span className="text-xs text-faint">…</span></div>;
+    return (
+      <div className="flex items-baseline justify-between text-sm">
+        {label}
+        <span className="text-xs text-faint">…</span>
+      </div>
+    );
   }
 
   if (editing) {
@@ -107,12 +132,25 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
       <div className="flex flex-col gap-2 text-sm">
         {label}
         <form onSubmit={submit} className="flex items-center gap-2">
-          <label htmlFor="cart-cep" className="sr-only">CEP para calcular o frete</label>
-          <input id="cart-cep" value={maskCep(draft)} onChange={e => setDraft(maskInput(e, maskCep(draft), maskCep))} inputMode="numeric" autoComplete="postal-code"
-            placeholder="00000-000" enterKeyHint="go" autoFocus
-            className="border border-mist bg-white h-11 min-w-0 flex-1 rounded-full px-4 text-[13px] text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none dark:bg-warm" />
-          <button type="submit" disabled={onlyDigits(draft).length !== 8}
-            className="border h-11 shrink-0 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-40">
+          <label htmlFor="cart-cep" className="sr-only">
+            CEP para calcular o frete
+          </label>
+          <input
+            id="cart-cep"
+            value={maskCep(draft)}
+            onChange={e => setDraft(maskInput(e, maskCep(draft), maskCep))}
+            inputMode="numeric"
+            autoComplete="postal-code"
+            placeholder="00000-000"
+            enterKeyHint="go"
+            autoFocus
+            className="border border-mist bg-white h-11 min-w-0 flex-1 rounded-full px-4 text-[13px] text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none dark:bg-warm"
+          />
+          <button
+            type="submit"
+            disabled={onlyDigits(draft).length !== 8}
+            className="border h-11 shrink-0 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-40"
+          >
             Calcular
           </button>
         </form>
@@ -128,13 +166,21 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
           {freeShip ? (
             <span className="text-xs font-semibold text-emerald-700">Grátis</span>
           ) : (
-            <button type="button" onClick={() => openForm('')} className="relative text-xs font-semibold text-clay underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-ink">
+            <button
+              type="button"
+              onClick={() => openForm('')}
+              className="relative text-xs font-semibold text-clay underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-ink"
+            >
               Calcular pelo CEP
             </button>
           )}
         </div>
         {freeShip && (
-          <button type="button" onClick={() => openForm('')} className="self-end text-[11.5px] text-faint underline decoration-mist-d underline-offset-4 hover:text-ink">
+          <button
+            type="button"
+            onClick={() => openForm('')}
+            className="self-end text-[11.5px] text-faint underline decoration-mist-d underline-offset-4 hover:text-ink"
+          >
             Ver o prazo pelo CEP
           </button>
         )}
@@ -155,20 +201,29 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
           </span>
         ) : (
           <span className="text-xs text-faint">
-            {failed ? 'Calculado no checkout' : quote?.pickup ? 'Só retirada na loja, grátis' : 'Sem entrega para esse CEP'}
+            {failed
+              ? 'Calculado no checkout'
+              : quote?.pickup
+                ? 'Só retirada na loja, grátis'
+                : 'Sem entrega para esse CEP'}
           </span>
         )}
       </div>
       {!loading && option && (
-        <p className="text-right text-[11.5px] text-faint">{option.label} · {when(option)}</p>
+        <p className="text-right text-[11.5px] text-faint">
+          {option.label} · {when(option)}
+        </p>
       )}
       {!loading && option && quote?.pickup && (
         <p className="text-right text-[11.5px] text-faint">ou grátis, retirando na loja</p>
       )}
       <p className="text-right text-[11.5px] text-faint">
         CEP {maskCep(cep)} ·{' '}
-        <button type="button" onClick={() => openForm(cep)}
-          className="relative underline decoration-mist-d underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink">
+        <button
+          type="button"
+          onClick={() => openForm(cep)}
+          className="relative underline decoration-mist-d underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink"
+        >
           trocar
         </button>
       </p>

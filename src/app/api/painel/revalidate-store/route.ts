@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { verifyAuth, limitPerMinute } from '@/lib/security';
-import { revalidateProduct } from '@/lib/revalidateProduct';
-import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { readJson } from '@/lib/body';
+import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import { revalidateProduct } from '@/lib/revalidateProduct';
+import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { clearSettingsCache } from '@/lib/settings';
 
 /**
@@ -21,7 +23,7 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
 
-  const body = await readJson(req).catch(() => null) as { productId?: unknown; estoque?: unknown } | null;
+  const body = (await readJson(req).catch(() => null)) as { productId?: unknown; estoque?: unknown } | null;
 
   // Com { estoque: [ids] }: o painel mexeu no estoque direto no Firestore
   // (venda no balcão, contagem, troca). Só limpa a página desses produtos,

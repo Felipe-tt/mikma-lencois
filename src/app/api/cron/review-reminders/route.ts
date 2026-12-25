@@ -1,6 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { sendReviewReminders } from '@/lib/reviewReminders';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { cronUnauthorized } from '@/lib/cronAuth';
+import { sendReviewReminders } from '@/lib/reviewReminders';
 
 // Lembrete de avaliação alguns dias depois da entrega (um por pedido).
 // Workflow próprio, uma vez por dia (review-reminders.yml).
@@ -16,6 +18,9 @@ export async function GET(req: NextRequest) {
     // sendo criado) no corpo, para o log do workflow dizer o motivo.
     const e = err as { code?: unknown; message?: string };
     console.error('[review-reminders] falhou', err);
-    return NextResponse.json({ ok: false, code: String(e.code ?? ''), error: String(e.message ?? '').slice(0, 200) }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, code: String(e.code ?? ''), error: String(e.message ?? '').slice(0, 200) },
+      { status: 500 },
+    );
   }
 }

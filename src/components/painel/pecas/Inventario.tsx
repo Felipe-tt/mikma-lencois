@@ -1,28 +1,42 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { callApi } from '@/lib/callApi';
-import { plural } from '@/lib/plural';
-import { bipe } from '@/lib/bipe';
-import { variantLabel } from '@/lib/variantLabel';
-import { codigoLegivel, type Peca } from '@/lib/pecas';
-import { avisoFalhas, enviarEmLotes } from '@/lib/lotesPecas';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
+
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
 import { useInventoryItems } from '@/components/painel/useInventoryItems';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
-import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';
+import { bipe } from '@/lib/bipe';
+import { callApi } from '@/lib/callApi';
+import { avisoFalhas, enviarEmLotes } from '@/lib/lotesPecas';
+import { codigoLegivel, type Peca } from '@/lib/pecas';
+import { plural } from '@/lib/plural';
+import { variantLabel } from '@/lib/variantLabel';
+
 import { STATUS_LABEL } from './Bipar';
-import { Aviso, CartaoVariacao, EscolherVariacao, FotoProduto, LinhaPeca, partesVariacao, SeloTamanho, type ItemVariacao } from './ui';
+import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';
+import {
+  Aviso,
+  CartaoVariacao,
+  EscolherVariacao,
+  FotoProduto,
+  LinhaPeca,
+  partesVariacao,
+  SeloTamanho,
+  type ItemVariacao,
+} from './ui';
 
 type Item = ItemVariacao & { quantity: number };
 interface Resumo {
-  faltando: Peca[]
-  foraDoLugar: Peca[]
-  desconhecidos: string[]
-  semEtiqueta: Array<{ sku: string; produto: string; variacao: string; quantidade: number }>
-  lidas: number
+  faltando: Peca[];
+  foraDoLugar: Peca[];
+  desconhecidos: string[];
+  semEtiqueta: Array<{ sku: string; produto: string; variacao: string; quantidade: number }>;
+  lidas: number;
 }
-interface Rascunho { escopo: string; codigos: string[] }
+interface Rascunho {
+  escopo: string;
+  codigos: string[];
+}
 
 /** O bipado fica no aparelho: recarregar a página no meio não perde a contagem. */
 const CHAVE = 'inventario-pecas';
@@ -31,11 +45,17 @@ function lerRascunho(): Rascunho {
   try {
     const r = JSON.parse(localStorage.getItem(CHAVE) ?? '') as Rascunho;
     if (Array.isArray(r.codigos) && typeof r.escopo === 'string') return r;
-  } catch { /* sem rascunho */ }
+  } catch {
+    /* sem rascunho */
+  }
   return { escopo: '', codigos: [] };
 }
 function salvarRascunho(r: Rascunho) {
-  try { localStorage.setItem(CHAVE, JSON.stringify(r)); } catch { /* só conveniência */ }
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(r));
+  } catch {
+    /* só conveniência */
+  }
 }
 
 function emLotes(url: string, codigos: string[]) {
@@ -61,15 +81,26 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const [retorno, setRetorno] = useState<RetornoLeitura | null>(null);
   const escopoRef = useRef(escopo);
-  useEffect(() => { escopoRef.current = escopo; }, [escopo]);
+  useEffect(() => {
+    escopoRef.current = escopo;
+  }, [escopo]);
 
   const [escolhendo, setEscolhendo] = useState(false);
-  const ordenados = useMemo(() => [...items].sort((a, b) =>
-    `${a.productName ?? ''} ${variantLabel(a.variant)}`.localeCompare(`${b.productName ?? ''} ${variantLabel(b.variant)}`)), [items]);
+  const ordenados = useMemo(
+    () =>
+      [...items].sort((a, b) =>
+        `${a.productName ?? ''} ${variantLabel(a.variant)}`.localeCompare(
+          `${b.productName ?? ''} ${variantLabel(b.variant)}`,
+        ),
+      ),
+    [items],
+  );
   const escolhido = items.find(i => i.id === escopo);
 
   const codigosRef = useRef(codigos);
-  useEffect(() => { codigosRef.current = codigos; }, [codigos]);
+  useEffect(() => {
+    codigosRef.current = codigos;
+  }, [codigos]);
 
   const aoLer = useCallback((codigo: string) => {
     const lista = codigosRef.current;
@@ -112,12 +143,17 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
     setOcupado(true);
     setAviso(null);
     // A ação já mudou o estoque: se a conferência falhar, não some o que aconteceu.
-    const antes = (erro: string) => depois ? `${depois.texto} ${erro} A lista abaixo pode estar desatualizada.` : erro;
+    const antes = (erro: string) =>
+      depois ? `${depois.texto} ${erro} A lista abaixo pode estar desatualizada.` : erro;
     try {
       const { res, data } = await callApi<Resumo>('/api/painel/pecas/inventario', {
-        method: 'POST', body: { codigos, skus: escopo ? [escopo] : [] },
+        method: 'POST',
+        body: { codigos, skus: escopo ? [escopo] : [] },
       });
-      if (!res.ok) { setAviso({ tipo: 'erro', texto: antes(data.error ?? 'Não foi possível conferir.') }); return; }
+      if (!res.ok) {
+        setAviso({ tipo: 'erro', texto: antes(data.error ?? 'Não foi possível conferir.') });
+        return;
+      }
       setResumo(data as Resumo);
       setAviso(depois);
     } catch {
@@ -138,12 +174,20 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
     if (!confirmed) return;
     setOcupado(true);
     try {
-      const r = await emLotes('/api/painel/pecas/perdidas', resumo.faltando.map(p => p.codigo));
-      if (!r.feitos.length) { setAviso({ tipo: 'erro', texto: r.erros.join(' ') || 'Não foi possível dar baixa.' }); return; }
+      const r = await emLotes(
+        '/api/painel/pecas/perdidas',
+        resumo.faltando.map(p => p.codigo),
+      );
+      if (!r.feitos.length) {
+        setAviso({ tipo: 'erro', texto: r.erros.join(' ') || 'Não foi possível dar baixa.' });
+        return;
+      }
       const feitas = r.feitos.length;
       const ok = `${plural(feitas, 'peça saiu', 'peças saíram')} como ${feitas === 1 ? 'perdida' : 'perdidas'}.`;
       // Confere de novo: as que falharam continuam em "Não apareceram".
-      await conferir(r.falharam.length ? { tipo: 'erro', texto: `${ok} ${avisoFalhas(r)}` } : { tipo: 'ok', texto: ok });
+      await conferir(
+        r.falharam.length ? { tipo: 'erro', texto: `${ok} ${avisoFalhas(r)}` } : { tipo: 'ok', texto: ok },
+      );
     } catch {
       setAviso({ tipo: 'erro', texto: 'Sem conexão. Confira de novo antes de repetir.' });
     } finally {
@@ -154,10 +198,18 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
   async function voltarAoEstoque(pecas: Peca[]) {
     setOcupado(true);
     try {
-      const r = await emLotes('/api/painel/pecas/desfazer', pecas.map(p => p.codigo));
-      if (!r.feitos.length) { setAviso({ tipo: 'erro', texto: r.erros.join(' ') || 'Não foi possível devolver ao estoque.' }); return; }
+      const r = await emLotes(
+        '/api/painel/pecas/desfazer',
+        pecas.map(p => p.codigo),
+      );
+      if (!r.feitos.length) {
+        setAviso({ tipo: 'erro', texto: r.erros.join(' ') || 'Não foi possível devolver ao estoque.' });
+        return;
+      }
       const ok = `${plural(r.feitos.length, 'peça voltou', 'peças voltaram')} ao estoque.`;
-      await conferir(r.falharam.length ? { tipo: 'erro', texto: `${ok} ${avisoFalhas(r)}` } : { tipo: 'ok', texto: ok });
+      await conferir(
+        r.falharam.length ? { tipo: 'erro', texto: `${ok} ${avisoFalhas(r)}` } : { tipo: 'ok', texto: ok },
+      );
     } catch {
       setAviso({ tipo: 'erro', texto: 'Sem conexão. Tente de novo.' });
     } finally {
@@ -167,7 +219,12 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
 
   const achadas = resumo?.foraDoLugar.filter(p => p.status === 'saida' && p.saida?.motivo === 'perdida') ?? [];
   const outrasFora = resumo?.foraDoLugar.filter(p => !achadas.includes(p)) ?? [];
-  const tudoCerto = resumo && !resumo.faltando.length && !resumo.foraDoLugar.length && !resumo.desconhecidos.length && !resumo.semEtiqueta.length;
+  const tudoCerto =
+    resumo &&
+    !resumo.faltando.length &&
+    !resumo.foraDoLugar.length &&
+    !resumo.desconhecidos.length &&
+    !resumo.semEtiqueta.length;
 
   if (resumo) {
     return (
@@ -175,44 +232,73 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
         {aviso && <Aviso {...aviso} />}
         {tudoCerto && (
           <div className="leitor-pop flex flex-col items-center gap-3 rounded-2xl bg-emerald-50 px-5 py-8 text-center dark:bg-emerald-950/40">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white"><IconCheck size={28} /></span>
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white">
+              <IconCheck size={28} />
+            </span>
             <p className="font-display text-[20px] leading-tight text-emerald-900 dark:text-emerald-100">Tudo certo</p>
-            <p className="text-[15.5px] text-emerald-800 dark:text-emerald-200">{plural(resumo.lidas, 'peça conferida', 'peças conferidas')}, nada faltando.</p>
+            <p className="text-[15.5px] text-emerald-800 dark:text-emerald-200">
+              {plural(resumo.lidas, 'peça conferida', 'peças conferidas')}, nada faltando.
+            </p>
           </div>
         )}
 
         {resumo.faltando.length > 0 && (
-          <Bloco tom="erro" titulo={`Não ${resumo.faltando.length === 1 ? 'apareceu' : 'apareceram'}: ${plural(resumo.faltando.length, 'peça', 'peças')}`}
-            texto="Não foram bipadas. Procure mais uma vez antes de dar baixa.">
+          <Bloco
+            tom="erro"
+            titulo={`Não ${resumo.faltando.length === 1 ? 'apareceu' : 'apareceram'}: ${plural(resumo.faltando.length, 'peça', 'peças')}`}
+            texto="Não foram bipadas. Procure mais uma vez antes de dar baixa."
+          >
             <ListaPecas pecas={resumo.faltando} />
-            <button type="button" onClick={marcarPerdidas} disabled={ocupado} className={`${botaoPrincipal} mt-3 w-full`}>
+            <button
+              type="button"
+              onClick={marcarPerdidas}
+              disabled={ocupado}
+              className={`${botaoPrincipal} mt-3 w-full`}
+            >
               Dar baixa {resumo.faltando.length === 1 ? 'na peça perdida' : `nas ${resumo.faltando.length} perdidas`}
             </button>
           </Bloco>
         )}
 
         {achadas.length > 0 && (
-          <Bloco tom="ok" titulo={`${achadas.length === 1 ? 'Apareceu' : 'Apareceram'}: ${plural(achadas.length, 'peça', 'peças')}`}
-            texto="Estavam marcadas como perdidas.">
+          <Bloco
+            tom="ok"
+            titulo={`${achadas.length === 1 ? 'Apareceu' : 'Apareceram'}: ${plural(achadas.length, 'peça', 'peças')}`}
+            texto="Estavam marcadas como perdidas."
+          >
             <ListaPecas pecas={achadas} />
-            <button type="button" onClick={() => voltarAoEstoque(achadas)} disabled={ocupado} className={`${botaoPrincipal} mt-3 w-full`}>
+            <button
+              type="button"
+              onClick={() => voltarAoEstoque(achadas)}
+              disabled={ocupado}
+              className={`${botaoPrincipal} mt-3 w-full`}
+            >
               Voltar ao estoque
             </button>
           </Bloco>
         )}
 
         {outrasFora.length > 0 && (
-          <Bloco tom="atencao" titulo={`Fora do lugar: ${plural(outrasFora.length, 'peça', 'peças')}`}
-            texto="O sistema diz que já saíram. Confira cada uma.">
+          <Bloco
+            tom="atencao"
+            titulo={`Fora do lugar: ${plural(outrasFora.length, 'peça', 'peças')}`}
+            texto="O sistema diz que já saíram. Confira cada uma."
+          >
             <ListaPecas pecas={outrasFora} detalhe={p => STATUS_LABEL[p.status]} />
           </Bloco>
         )}
 
         {resumo.desconhecidos.length > 0 && (
-          <Bloco tom="atencao" titulo={`Etiquetas desconhecidas: ${resumo.desconhecidos.length}`} texto="Troque a etiqueta destas peças.">
+          <Bloco
+            tom="atencao"
+            titulo={`Etiquetas desconhecidas: ${resumo.desconhecidos.length}`}
+            texto="Troque a etiqueta destas peças."
+          >
             <div className="flex flex-wrap gap-1.5">
               {resumo.desconhecidos.map(c => (
-                <span key={c} className="rounded-md bg-warm px-2 py-1 font-mono text-[15px] tracking-wide text-ink">{codigoLegivel(c)}</span>
+                <span key={c} className="rounded-md bg-warm px-2 py-1 font-mono text-[15px] tracking-wide text-ink">
+                  {codigoLegivel(c)}
+                </span>
               ))}
             </div>
           </Bloco>
@@ -225,14 +311,28 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
                 const { tamanho, resto } = partesVariacao(s.variacao);
                 return (
                   <li key={s.sku} className="flex items-center gap-3 py-3">
-                    <FotoProduto productId={s.sku.slice(0, s.sku.lastIndexOf('_'))} nome={s.produto} detalhe={s.variacao} />
+                    <FotoProduto
+                      productId={s.sku.slice(0, s.sku.lastIndexOf('_'))}
+                      nome={s.produto}
+                      detalhe={s.variacao}
+                    />
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 block text-[15.5px] leading-tight font-semibold text-ink">{s.produto}</span>
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[15px] text-mid sm:text-[13.5px]"><SeloTamanho tamanho={tamanho} />{resto}</span>
-                      <span className="mt-0.5 block text-[15px] font-semibold text-ink sm:text-[13.5px]">{plural(s.quantidade, 'sem etiqueta', 'sem etiqueta')}</span>
+                      <span className="line-clamp-2 block text-[15.5px] leading-tight font-semibold text-ink">
+                        {s.produto}
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[15px] text-mid sm:text-[13.5px]">
+                        <SeloTamanho tamanho={tamanho} />
+                        {resto}
+                      </span>
+                      <span className="mt-0.5 block text-[15px] font-semibold text-ink sm:text-[13.5px]">
+                        {plural(s.quantidade, 'sem etiqueta', 'sem etiqueta')}
+                      </span>
                     </span>
-                    <button type="button" onClick={() => onEtiquetar(s.sku, s.quantidade)}
-                      className="inline-flex h-12 shrink-0 items-center rounded-full bg-ink px-4 text-[15px] font-semibold text-paper active:scale-[.97]">
+                    <button
+                      type="button"
+                      onClick={() => onEtiquetar(s.sku, s.quantidade)}
+                      className="inline-flex h-12 shrink-0 items-center rounded-full bg-ink px-4 text-[15px] font-semibold text-paper active:scale-[.97]"
+                    >
                       Etiquetar
                     </button>
                   </li>
@@ -243,8 +343,17 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
         )}
 
         <div className="flex flex-col gap-2 sm:flex-row">
-          <button type="button" onClick={() => setResumo(null)} disabled={ocupado} className={`${botaoSecundario} flex-1`}>Continuar bipando</button>
-          <button type="button" onClick={recomecar} disabled={ocupado} className={botaoSecundario}>Começar de novo</button>
+          <button
+            type="button"
+            onClick={() => setResumo(null)}
+            disabled={ocupado}
+            className={`${botaoSecundario} flex-1`}
+          >
+            Continuar bipando
+          </button>
+          <button type="button" onClick={recomecar} disabled={ocupado} className={botaoSecundario}>
+            Começar de novo
+          </button>
         </div>
       </div>
     );
@@ -257,10 +366,21 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
         <div role="radiogroup" aria-label="O que vai conferir" className="mt-3 grid grid-cols-2 gap-2">
           {[
             { ativo: !escopo, icone: <IconStore size={22} />, titulo: 'A loja toda', onClick: () => mudarEscopo('') },
-            { ativo: !!escopo, icone: <IconSearch size={22} />, titulo: 'Uma peça só', onClick: () => setEscolhendo(true) },
+            {
+              ativo: !!escopo,
+              icone: <IconSearch size={22} />,
+              titulo: 'Uma peça só',
+              onClick: () => setEscolhendo(true),
+            },
           ].map(o => (
-            <button key={o.titulo} type="button" role="radio" aria-checked={o.ativo} onClick={o.onClick}
-              className={`flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border-2 text-[15.5px] font-semibold transition-[background-color,border-color,color,scale] active:scale-[.98] ${o.ativo ? 'border-ink bg-ink text-paper' : 'border-mist bg-paper text-ink'}`}>
+            <button
+              key={o.titulo}
+              type="button"
+              role="radio"
+              aria-checked={o.ativo}
+              onClick={o.onClick}
+              className={`flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border-2 text-[15.5px] font-semibold transition-[background-color,border-color,color,scale] active:scale-[.98] ${o.ativo ? 'border-ink bg-ink text-paper' : 'border-mist bg-paper text-ink'}`}
+            >
               {o.icone}
               {o.titulo}
             </button>
@@ -269,25 +389,41 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
         {escolhido && (
           <div className="leitor-pop mt-3 flex flex-col gap-2">
             <CartaoVariacao item={escolhido} ativo />
-            <button type="button" onClick={() => setEscolhendo(true)}
-              className="border border-mist h-12 rounded-full text-[15px] font-semibold text-ink transition-colors hover:bg-warm">
+            <button
+              type="button"
+              onClick={() => setEscolhendo(true)}
+              className="border border-mist h-12 rounded-full text-[15px] font-semibold text-ink transition-colors hover:bg-warm"
+            >
               Trocar de peça
             </button>
           </div>
         )}
       </section>
       {escolhendo && (
-        <EscolherVariacao itens={ordenados} titulo="Qual peça vai conferir?" onEscolher={mudarEscopo} onFechar={() => setEscolhendo(false)} />
+        <EscolherVariacao
+          itens={ordenados}
+          titulo="Qual peça vai conferir?"
+          onEscolher={mudarEscopo}
+          onFechar={() => setEscolhendo(false)}
+        />
       )}
 
       <LeitorEtiqueta onCodigo={aoLer} pausado={ocupado} retorno={retorno} />
 
       <div className={`${caixa} flex items-center gap-4`}>
         <div className="flex h-20 min-w-20 items-center justify-center rounded-2xl bg-ink px-3">
-          <p key={codigos.length} className="font-display tabular-nums leitor-pop text-4xl text-paper" aria-live="polite">{codigos.length}</p>
+          <p
+            key={codigos.length}
+            className="font-display tabular-nums leitor-pop text-4xl text-paper"
+            aria-live="polite"
+          >
+            {codigos.length}
+          </p>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-semibold text-ink">{codigos.length === 1 ? 'etiqueta bipada' : 'etiquetas bipadas'}</p>
+          <p className="text-[16px] font-semibold text-ink">
+            {codigos.length === 1 ? 'etiqueta bipada' : 'etiquetas bipadas'}
+          </p>
           <p className="mt-0.5 text-[15px] text-mid sm:text-[14.5px]">Bipe as peças uma por uma.</p>
         </div>
       </div>
@@ -295,7 +431,12 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
       {aviso && <Aviso {...aviso} />}
 
       {codigos.length > 0 && (
-        <button type="button" onClick={recomecar} disabled={ocupado} className="self-center px-3 py-2 text-[15px] font-semibold text-mid underline underline-offset-4 sm:text-[14.5px]">
+        <button
+          type="button"
+          onClick={recomecar}
+          disabled={ocupado}
+          className="self-center px-3 py-2 text-[15px] font-semibold text-mid underline underline-offset-4 sm:text-[14.5px]"
+        >
           Começar de novo
         </button>
       )}
@@ -317,12 +458,24 @@ const TONS_BLOCO = {
   info: { icone: IconInfo, cor: 'bg-ink' },
 } as const;
 
-function Bloco({ tom, titulo, texto, children }: { tom: keyof typeof TONS_BLOCO; titulo: string; texto: string; children: React.ReactNode }) {
+function Bloco({
+  tom,
+  titulo,
+  texto,
+  children,
+}: {
+  tom: keyof typeof TONS_BLOCO;
+  titulo: string;
+  texto: string;
+  children: React.ReactNode;
+}) {
   const { icone: Icone, cor } = TONS_BLOCO[tom];
   return (
     <section className={caixa}>
       <div className="flex items-start gap-3">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white ${cor}`}><Icone size={20} /></span>
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white ${cor}`}>
+          <Icone size={20} />
+        </span>
         <div className="min-w-0">
           <h2 className="font-display text-[20px] leading-tight text-ink">{titulo}</h2>
           <p className="mt-1 text-[15px] leading-snug text-mid">{texto}</p>
@@ -336,7 +489,9 @@ function Bloco({ tom, titulo, texto, children }: { tom: keyof typeof TONS_BLOCO;
 function ListaPecas({ pecas, detalhe }: { pecas: Peca[]; detalhe?: (p: Peca) => string }) {
   return (
     <ul className="max-h-80 divide-y divide-mist overflow-y-auto">
-      {pecas.map(p => <LinhaPeca key={p.codigo} peca={p} detalhe={detalhe?.(p)} />)}
+      {pecas.map(p => (
+        <LinhaPeca key={p.codigo} peca={p} detalhe={detalhe?.(p)} />
+      ))}
     </ul>
   );
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { isDocId } from './docId';
 
 describe('isDocId', () => {

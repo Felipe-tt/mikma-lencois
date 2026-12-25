@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, limitPerMinute } from '@/lib/security';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { invalidDocId, isDocId } from '@/lib/docId';
 import { logErroPagamento } from '@/lib/erroPagamento';
+import { adminDb } from '@/lib/firebase/admin';
+import { requireStaff, limitPerMinute } from '@/lib/security';
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 
@@ -32,7 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const limited = await limitPerMinute(req, 'simulate-payment', uid, 20);
   if (limited) return limited;
 
-  const ref  = adminDb.collection('orders').doc(orderId);
+  const ref = adminDb.collection('orders').doc(orderId);
   const snap = await ref.get();
   if (!snap.exists) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   const order = snap.data()!;
@@ -45,7 +47,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!payment.abacateSandbox) {
     return NextResponse.json(
       { error: 'Este pedido não foi criado em modo de teste, então não dá para simular o pagamento.' },
-      { status: 400 }
+      { status: 400 },
     );
   }
   if (order.status !== 'pending_payment') {
@@ -58,17 +60,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const sandboxKey = process.env.ABACATEPAY_SANDBOX_API_KEY;
   if (!sandboxKey) {
     console.error('[simulate-payment] ABACATEPAY_SANDBOX_API_KEY não configurada');
-    return NextResponse.json({ error: 'O pagamento de teste não está ligado nesta loja. Peça para quem cuida do site ativar.' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'O pagamento de teste não está ligado nesta loja. Peça para quem cuida do site ativar.' },
+      { status: 500 },
+    );
   }
 
-  const falhou = NextResponse.json({ error: 'Não deu para simular o pagamento agora. Tente de novo daqui a pouco.' }, { status: 502 });
+  const falhou = NextResponse.json(
+    { error: 'Não deu para simular o pagamento agora. Tente de novo daqui a pouco.' },
+    { status: 502 },
+  );
   let res: Response;
   try {
     res = await fetch(`${ABACATEPAY_BASE}/transparents/simulate-payment?id=${encodeURIComponent(payment.txId)}`, {
-      method:  'POST',
+      method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sandboxKey}` },
-      body:    JSON.stringify({ metadata: {} }),
-      signal:  AbortSignal.timeout(10000),
+      body: JSON.stringify({ metadata: {} }),
+      signal: AbortSignal.timeout(10000),
     });
   } catch (err) {
     logErroPagamento('simulate-payment', 0, err instanceof Error ? err.message : String(err));
@@ -83,5 +91,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // Não atualiza o pedido aqui de propósito: o webhook real da AbacatePay
   // chega em seguida e confirma via o mesmo caminho de um pagamento de
   // verdade — é isso que valida o fluxo completo, não só o disparo.
-  return NextResponse.json({ ok: true, note: 'Pagamento simulado, aguardando confirmação via webhook (poucos segundos).' });
+  return NextResponse.json({
+    ok: true,
+    note: 'Pagamento simulado, aguardando confirmação via webhook (poucos segundos).',
+  });
 }

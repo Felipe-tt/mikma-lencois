@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, limitPerMinute } from '@/lib/security';
-import { avisarCliente, avisoDoStatus } from '@/lib/returns/avisarCliente';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { adminDb } from '@/lib/firebase/admin';
+import { avisarCliente, avisoDoStatus } from '@/lib/returns/avisarCliente';
+import { requireStaff, limitPerMinute } from '@/lib/security';
 
 /**
  * POST /api/painel/trocas/[returnId]/avisar (equipe): depois de aprovar,

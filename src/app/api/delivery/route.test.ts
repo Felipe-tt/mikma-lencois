@@ -1,5 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { adminAuth } from '@/lib/firebase/admin';
+import { uberDirectConfigured, uberQuote, uberCreateDelivery, uberCancelDelivery } from '@/lib/uber-direct';
+
+import { POST, DELETE } from './route';
 
 // ── Firestore em memória (mesmo padrão do teste de update-status) ──────────
 const orders: Record<string, Record<string, unknown>> = {};
@@ -12,7 +17,7 @@ function flattenPatch(current: Record<string, unknown> | undefined, patch: Recor
     if (key.includes('.')) {
       const [top, ...rest] = key.split('.');
       const sub = rest.join('.');
-      result[top] = { ...(result[top] as Record<string, unknown> ?? {}), [sub]: value };
+      result[top] = { ...((result[top] as Record<string, unknown>) ?? {}), [sub]: value };
     } else if (key === 'timeline') {
       const existing = (result.timeline as unknown[]) ?? [];
       result.timeline = [...existing, value];
@@ -26,7 +31,10 @@ function flattenPatch(current: Record<string, unknown> | undefined, patch: Recor
 // Custos internos do pedido (orders/{id}/interno/custos), por id do pedido.
 const custos: Record<string, Record<string, unknown>> = {};
 
-function makeDocRef(store: Record<string, Record<string, unknown>>, id: string): {
+function makeDocRef(
+  store: Record<string, Record<string, unknown>>,
+  id: string,
+): {
   get: () => Promise<{ exists: boolean; id: string; data: () => Record<string, unknown> | undefined }>;
   update: (patch: Record<string, unknown>) => Promise<void>;
   set: (data: Record<string, unknown>) => Promise<void>;
@@ -37,7 +45,9 @@ function makeDocRef(store: Record<string, Record<string, unknown>>, id: string):
     update: vi.fn(async (patch: Record<string, unknown>) => {
       store[id] = flattenPatch(store[id], patch);
     }),
-    set: async (data: Record<string, unknown>) => { store[id] = { ...store[id], ...data }; },
+    set: async (data: Record<string, unknown>) => {
+      store[id] = { ...store[id], ...data };
+    },
     collection: () => ({ doc: () => makeDocRef(custos, id) }),
   };
 }
@@ -58,30 +68,42 @@ vi.mock('@/lib/firebase/admin', () => ({
   },
   adminDb: {
     collection: (name: string) => ({
-      doc: (id: string) => makeDocRef(
-        name === 'orders' ? orders : name === 'users' ? users : settingsDocs,
-        id
-      ),
+      doc: (id: string) => makeDocRef(name === 'orders' ? orders : name === 'users' ? users : settingsDocs, id),
     }),
     batch: () => {
       const pending: Array<() => Promise<void>> = [];
       return {
-        set: (ref: ReturnType<typeof makeDocRef>, data: Record<string, unknown>) => { pending.push(() => ref.set(data)); },
-        update: (ref: ReturnType<typeof makeDocRef>, patch: Record<string, unknown>) => { pending.push(() => ref.update(patch)); },
-        commit: async () => { for (const apply of pending) await apply(); },
+        set: (ref: ReturnType<typeof makeDocRef>, data: Record<string, unknown>) => {
+          pending.push(() => ref.set(data));
+        },
+        update: (ref: ReturnType<typeof makeDocRef>, patch: Record<string, unknown>) => {
+          pending.push(() => ref.update(patch));
+        },
+        commit: async () => {
+          for (const apply of pending) await apply();
+        },
       };
     },
     // Transação simplificada: lê e aplica na hora (o teste é sequencial).
-    runTransaction: async <T,>(fn: (tx: {
-      get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
-      update: (ref: { update: (p: Record<string, unknown>) => Promise<void> }, patch: Record<string, unknown>) => void;
-      set: (ref: { set: (d: Record<string, unknown>) => Promise<void> }, data: Record<string, unknown>) => void;
-    }) => Promise<T>) => {
+    runTransaction: async <T>(
+      fn: (tx: {
+        get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
+        update: (
+          ref: { update: (p: Record<string, unknown>) => Promise<void> },
+          patch: Record<string, unknown>,
+        ) => void;
+        set: (ref: { set: (d: Record<string, unknown>) => Promise<void> }, data: Record<string, unknown>) => void;
+      }) => Promise<T>,
+    ) => {
       const pending: Array<() => Promise<void>> = [];
       const result = await fn({
         get: ref => ref.get(),
-        update: (ref, patch) => { pending.push(() => ref.update(patch)); },
-        set: (ref, data) => { pending.push(() => ref.set(data)); },
+        update: (ref, patch) => {
+          pending.push(() => ref.update(patch));
+        },
+        set: (ref, data) => {
+          pending.push(() => ref.set(data));
+        },
       });
       for (const apply of pending) await apply();
       return result;
@@ -111,10 +133,6 @@ vi.mock('@/lib/uber-direct', () => ({
   uberErrorMessage: (e: unknown) => String(e),
 }));
 
-import { adminAuth } from '@/lib/firebase/admin';
-import { uberDirectConfigured, uberQuote, uberCreateDelivery, uberCancelDelivery } from '@/lib/uber-direct';
-import { POST, DELETE } from './route';
-
 function req(method: 'POST' | 'DELETE', body: unknown, token = 'valid-token') {
   return new NextRequest('https://mikma.com.br/api/delivery', {
     method,
@@ -124,8 +142,12 @@ function req(method: 'POST' | 'DELETE', body: unknown, token = 'valid-token') {
 }
 
 const validAddress = {
-  cep: '89010-000', street: 'Rua Teste', number: '123',
-  neighborhood: 'Centro', city: 'Blumenau', state: 'SC',
+  cep: '89010-000',
+  street: 'Rua Teste',
+  number: '123',
+  neighborhood: 'Centro',
+  city: 'Blumenau',
+  state: 'SC',
 };
 
 describe('POST /api/delivery (despacho)', () => {
@@ -134,7 +156,12 @@ describe('POST /api/delivery (despacho)', () => {
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(users)) delete users[k];
     for (const k of Object.keys(settingsDocs)) delete settingsDocs[k];
-    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } });
+    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({
+      uid: 'seller-1',
+      role: 'seller',
+      mfaOk: ['f1'],
+      firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' },
+    });
   });
 
   it('rejeita sem token', async () => {
@@ -173,8 +200,12 @@ describe('POST /api/delivery (despacho)', () => {
     // Primeira leitura sem a desistência; a releitura (na transação) já com ela.
     let leituras = 0;
     orders['order-1'] = {
-      status: 'paid', items: [], delivery: { carrier: 'pickup' },
-      get cancelRequest() { return leituras++ === 0 ? undefined : { at: '2026-12-17T10:00:00Z' }; },
+      status: 'paid',
+      items: [],
+      delivery: { carrier: 'pickup' },
+      get cancelRequest() {
+        return leituras++ === 0 ? undefined : { at: '2026-12-17T10:00:00Z' };
+      },
     };
     const res = await POST(req('POST', { orderId: 'order-1' }));
     expect(res.status).toBe(409);
@@ -204,13 +235,25 @@ describe('POST /api/delivery (Uber Direct, custo recotado)', () => {
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(users)) delete users[k];
     for (const k of Object.keys(custos)) delete custos[k];
-    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } });
+    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({
+      uid: 'seller-1',
+      role: 'seller',
+      mfaOk: ['f1'],
+      firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' },
+    });
     vi.mocked(uberDirectConfigured).mockReturnValue(true);
-    vi.mocked(uberCreateDelivery).mockResolvedValue({ deliveryId: 'del_1', status: 'pending', trackingUrl: 'https://uber/t', feeCents: 1500 } as Awaited<ReturnType<typeof uberCreateDelivery>>);
+    vi.mocked(uberCreateDelivery).mockResolvedValue({
+      deliveryId: 'del_1',
+      status: 'pending',
+      trackingUrl: 'https://uber/t',
+      feeCents: 1500,
+    } as Awaited<ReturnType<typeof uberCreateDelivery>>);
   });
 
   const uberOrder = (delivery: Record<string, unknown>) => ({
-    status: 'paid', userId: 'user-1', address: validAddress,
+    status: 'paid',
+    userId: 'user-1',
+    address: validAddress,
     items: [{ productId: 'p1', productName: 'Lençol', quantity: 1, unitPrice: 30000 }],
     delivery: { carrier: 'uber_direct', ...delivery },
   });
@@ -235,7 +278,9 @@ describe('POST /api/delivery (Uber Direct, custo recotado)', () => {
     expect((orders['order-1'].delivery as Record<string, unknown>).shippingCostCents).toBeUndefined();
     // Nem a nota do despacho com o status da Uber: essa fica com a equipe.
     expect(orders['order-1'].timeline).toEqual([{ status: 'shipped', at: expect.any(String) }]);
-    expect(custos['order-1'].timeline).toEqual(expect.objectContaining({ note: expect.stringContaining('Despachado via Uber Direct') }));
+    expect(custos['order-1'].timeline).toEqual(
+      expect.objectContaining({ note: expect.stringContaining('Despachado via Uber Direct') }),
+    );
   });
 
   it('pedido novo: custo subiu desde o checkout pede confirmação', async () => {
@@ -267,7 +312,13 @@ describe('DELETE /api/delivery (cancelamento)', () => {
     vi.clearAllMocks();
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(custos)) delete custos[k];
-    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', email: 'seller@mikma.com.br', mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } });
+    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({
+      uid: 'seller-1',
+      role: 'seller',
+      email: 'seller@mikma.com.br',
+      mfaOk: ['f1'],
+      firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' },
+    });
   });
 
   it('rejeita cancelar pedido que não está "shipped"', async () => {
@@ -290,21 +341,48 @@ describe('DELETE /api/delivery (cancelamento)', () => {
     expect(delivery.trackingCode).toBeNull();
     // Quem cancelou e o motivo não vão para o pedido, que o cliente lê.
     expect(orders['order-1'].timeline).toEqual([{ status: 'delivery_cancelled', at: expect.any(String) }]);
-    expect(custos['order-1'].timeline).toEqual(expect.objectContaining({ note: expect.stringContaining('endereço errado') }));
+    expect(custos['order-1'].timeline).toEqual(
+      expect.objectContaining({ note: expect.stringContaining('endereço errado') }),
+    );
   });
 
   it('Uber: limpa entregador, mapa e último status da corrida cancelada', async () => {
-    orders['order-1'] = { status: 'shipped', selectedShipping: { carrier: 'uber_direct' }, delivery: {
-      carrier: 'uber_direct', uberDirectDeliveryId: 'del_1', uberAttempts: 1, uberLastStatus: 'pickup',
-      courierName: 'João', courierLat: -26.9, courierLng: -49.0, routePoints: [{ lat: 1, lng: 1 }, { lat: 2, lng: 2 }],
-      routeExact: true, pin: '1234', pickupImminentAt: 'x',
-    } };
+    orders['order-1'] = {
+      status: 'shipped',
+      selectedShipping: { carrier: 'uber_direct' },
+      delivery: {
+        carrier: 'uber_direct',
+        uberDirectDeliveryId: 'del_1',
+        uberAttempts: 1,
+        uberLastStatus: 'pickup',
+        courierName: 'João',
+        courierLat: -26.9,
+        courierLng: -49.0,
+        routePoints: [
+          { lat: 1, lng: 1 },
+          { lat: 2, lng: 2 },
+        ],
+        routeExact: true,
+        pin: '1234',
+        pickupImminentAt: 'x',
+      },
+    };
     const res = await DELETE(req('DELETE', { orderId: 'order-1', reason: 'cliente pediu' }));
     expect(res.status).toBe(200);
     expect(uberCancelDelivery).toHaveBeenCalled();
     const d = orders['order-1'].delivery as Record<string, unknown>;
     expect(orders['order-1'].status).toBe('preparing');
-    for (const f of ['uberDirectDeliveryId', 'uberLastStatus', 'courierName', 'courierLat', 'courierLng', 'routePoints', 'routeExact', 'pin', 'pickupImminentAt']) {
+    for (const f of [
+      'uberDirectDeliveryId',
+      'uberLastStatus',
+      'courierName',
+      'courierLat',
+      'courierLng',
+      'routePoints',
+      'routeExact',
+      'pin',
+      'pickupImminentAt',
+    ]) {
       expect(d[f], f).toBeNull();
     }
   });
@@ -323,7 +401,10 @@ describe('DELETE /api/delivery (cancelamento)', () => {
   it('aviso de cancelamento da Uber chegou antes: só registra quem cancelou', async () => {
     orders['order-1'] = { status: 'shipped', delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1' } };
     vi.mocked(uberCancelDelivery).mockImplementationOnce(async () => {
-      orders['order-1'] = { status: 'preparing', delivery: { carrier: null, uberDirectDeliveryId: null, uberAttempts: 2 } };
+      orders['order-1'] = {
+        status: 'preparing',
+        delivery: { carrier: null, uberDirectDeliveryId: null, uberAttempts: 2 },
+      };
       return undefined as never;
     });
     const res = await DELETE(req('DELETE', { orderId: 'order-1', reason: 'teste' }));

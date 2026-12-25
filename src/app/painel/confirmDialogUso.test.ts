@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 // confirmDialog devolve { confirmed, value }, um objeto: `if (!ok)` nunca
@@ -17,9 +18,12 @@ describe('uso do confirmDialog no painel', () => {
   it('sempre lê o confirmed do resultado', () => {
     const errados = ['src/app/painel', 'src/components/seller']
       .flatMap(arquivos)
-      .flatMap(f => readFileSync(f, 'utf8').split('\n')
-        .map((linha, i) => ({ f, i: i + 1, linha }))
-        .filter(({ linha }) => /\b(const|let)\s+\w+\s*=\s*await\s+confirmDialog\(/.test(linha)))
+      .flatMap(f =>
+        readFileSync(f, 'utf8')
+          .split('\n')
+          .map((linha, i) => ({ f, i: i + 1, linha }))
+          .filter(({ linha }) => /\b(const|let)\s+\w+\s*=\s*await\s+confirmDialog\(/.test(linha)),
+      )
       .map(({ f, i }) => `${f}:${i}`);
     expect(errados).toEqual([]);
   });

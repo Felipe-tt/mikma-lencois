@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { DEGRAUS, degrauAbaixo, nivelDoAparelho, Orcamento, perfilDo } from './aparelho';
 
 describe('leitor se ajusta ao celular', () => {
@@ -18,7 +19,8 @@ describe('leitor se ajusta ao celular', () => {
       expect(Math.max(p.camera.w, p.camera.h)).toBeLessThanOrEqual(1920);
       expect(p.camera.w / p.camera.h).toBeCloseTo(4 / 3);
     }
-    const fraco = perfilDo('fraco'), forte = perfilDo('forte');
+    const fraco = perfilDo('fraco'),
+      forte = perfilDo('forte');
     expect(fraco.camera.w).toBeLessThan(forte.camera.w);
     expect(fraco.leitores).toBe(1);
     expect(fraco.maxPorS).toBeLessThan(forte.maxPorS);

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { courierCarColor, courierVehicleLabel } from './carriers';
 
 describe('courierCarColor', () => {

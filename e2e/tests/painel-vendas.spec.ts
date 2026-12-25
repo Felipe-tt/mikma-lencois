@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
+
 import { test, expect } from '@playwright/test';
-import { prepare, staffLogin } from './helpers';
+
 import { forgetPasskeys } from './db';
+import { prepare, staffLogin } from './helpers';
 import { apagarVendas, semearVendas } from './vendas';
 
 /**
@@ -11,9 +13,23 @@ import { apagarVendas, semearVendas } from './vendas';
  * tela cheia passa no axe nos dois temas.
  */
 const AXE = readFileSync(`${process.cwd()}/node_modules/axe-core/axe.min.js`, 'utf8');
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
 const hojeBr = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-const reais = (c: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(c / 100).replace(/\s/g, ' ');
+const reais = (c: number) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(c / 100).replace(/\s/g, ' ');
 
 let totalDoMes = 0;
 let pedidosDoMes = 0;
@@ -22,12 +38,17 @@ test.beforeAll(async () => {
   await apagarVendas();
   ({ totalDoMes, pedidosDoMes } = await semearVendas('muitas'));
 });
-test.afterAll(async () => { await apagarVendas(); });
+test.afterAll(async () => {
+  await apagarVendas();
+});
 
 test.beforeEach(async ({ context }) => {
   await prepare(context);
   // O tema escuro entra pelo sessionStorage, depois do claro fixo do prepare.
-  await context.addInitScript(() => { const t = sessionStorage.getItem('e2e-tema'); if (t) localStorage.setItem('mikma-theme', t); });
+  await context.addInitScript(() => {
+    const t = sessionStorage.getItem('e2e-tema');
+    if (t) localStorage.setItem('mikma-theme', t);
+  });
 });
 
 test('Início mostra as vendas do mês, anda pelos meses e pelo ano', async ({ page }) => {
@@ -43,7 +64,9 @@ test('Início mostra as vendas do mês, anda pelos meses e pelo ano', async ({ p
   await expect(vendas.getByText(new RegExp(`^${nomeMes} até agora$`, 'i'))).toBeVisible();
   await expect.poll(async () => (await vendas.textContent())?.replace(/\s/g, ' ')).toContain(reais(totalDoMes));
   await expect(vendas).toContainText(`${pedidosDoMes} pedidos pagos.`);
-  await expect(vendas.getByRole('complementary', { name: new RegExp(`Destaques de ${nomeMes}`, 'i') })).toContainText('A peça que mais saiu');
+  await expect(vendas.getByRole('complementary', { name: new RegExp(`Destaques de ${nomeMes}`, 'i') })).toContainText(
+    'A peça que mais saiu',
+  );
 
   // Gráfico: as setas do teclado andam pelos dias.
   const grafico = vendas.getByRole('slider', { name: `Vendas de ${nomeMes}, dia a dia` });
@@ -68,8 +91,16 @@ test('Início mostra as vendas do mês, anda pelos meses e pelo ano', async ({ p
     await page.evaluate(AXE);
     const violations = await page.evaluate(async () => {
       // @ts-expect-error axe vem do script acima
-      const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] } });
-      return r.violations.map((v: { id: string; help: string; nodes: { target: string[] }[] }) => `${v.id}: ${v.help} (${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | ')})`);
+      const r = await window.axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+      });
+      return r.violations.map(
+        (v: { id: string; help: string; nodes: Array<{ target: string[] }> }) =>
+          `${v.id}: ${v.help} (${v.nodes
+            .slice(0, 2)
+            .map(n => n.target.join(' '))
+            .join(' | ')})`,
+      );
     });
     expect(violations, `${tema}\n${violations.join('\n')}`).toEqual([]);
   }

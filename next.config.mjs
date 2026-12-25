@@ -1,5 +1,6 @@
-import { withSentryConfig } from '@sentry/nextjs/config';
 import { fileURLToPath } from 'node:url';
+
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 // Identifica este build no navegador e no servidor (ver /api/version e
 // lib/chunkErrorReload.ts): uma aba aberta antes de um deploy que quebra ao
@@ -76,8 +77,16 @@ const nextConfig = {
     // qualquer imagem do Google) podia ser otimizada aqui, queimando CPU e
     // banda do servidor com imagens de terceiros.
     remotePatterns: [
-      { protocol: 'https', hostname: 'firebasestorage.googleapis.com', pathname: '/v0/b/mikma-lencois.firebasestorage.app/o/**' },
-      { protocol: 'https', hostname: 'firebasestorage.googleapis.com', pathname: '/v0/b/mikma-lencois.appspot.com/o/**' },
+      {
+        protocol: 'https',
+        hostname: 'firebasestorage.googleapis.com',
+        pathname: '/v0/b/mikma-lencois.firebasestorage.app/o/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'firebasestorage.googleapis.com',
+        pathname: '/v0/b/mikma-lencois.appspot.com/o/**',
+      },
     ],
     // Só WebP: AVIF custa 5-10x mais CPU pra codificar no Cloud Run (1 vCPU)
     // e o ganho de tamanho sobre WebP é pequeno nas fotos de produto.
@@ -132,11 +141,15 @@ const nextConfig = {
         // Leitor de etiquetas do estoque (câmera do celular), ver
         // permissionsPolicy no proxy.ts. Vem depois para valer sobre a regra geral.
         source: '/painel/:path*',
-        headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' }],
+        headers: [
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' },
+        ],
       },
       {
         source: '/painel',
-        headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' }],
+        headers: [
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' },
+        ],
       },
     ];
   },

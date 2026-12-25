@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { reaisCurto, topoDaEscala } from './grafico';
 
 describe('escala do gráfico', () => {

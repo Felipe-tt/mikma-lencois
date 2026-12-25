@@ -1,10 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { saidaPecas } from '@/lib/pecasServer';
 import { requireStaff, limitPerMinute, validateBody } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
-import { saidaPecas } from '@/lib/pecasServer';
-import { codigosSchema } from '../schema';
+
 import { respostaErro } from '../erro';
+import { codigosSchema } from '../schema';
 
 const schema = z.object({
   codigos: codigosSchema,
@@ -22,7 +25,12 @@ export async function POST(req: NextRequest) {
   const parsed = await validateBody(req, schema);
   if (!parsed.ok) return parsed.response;
   try {
-    const { saleId } = await saidaPecas(parsed.data.codigos, parsed.data.motivo, await staffName(decoded), parsed.data.confirmado === true);
+    const { saleId } = await saidaPecas(
+      parsed.data.codigos,
+      parsed.data.motivo,
+      await staffName(decoded),
+      parsed.data.confirmado === true,
+    );
     return NextResponse.json({ ok: true, saleId });
   } catch (err) {
     return respostaErro(err);

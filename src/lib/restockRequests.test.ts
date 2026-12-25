@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
+
 import { restockRequestId, restockEmail } from './restockRequests';
+
+vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
 
 describe('restockRequestId', () => {
   it('é o mesmo para a mesma variação e e-mail, sem diferença de caixa ou espaço', () => {

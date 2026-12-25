@@ -1,13 +1,16 @@
-
+import { LegalPage, A, B, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
+import { storeIdentity } from '@/lib/legal';
 import { shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
-import { storeIdentity } from '@/lib/legal';
-import { LegalPage, A, B, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
 
 export const metadata = {
   title: 'Trocas e Devoluções',
   description: 'Troca e devolução em até 7 dias, defeito em até 90 e como receber o seu dinheiro de volta.',
-  ...shareMeta({ title: 'Trocas e Devoluções', description: 'Troca e devolução em até 7 dias, defeito em até 90 e como receber o seu dinheiro de volta.', path: '/trocas-e-devolucoes' }),
+  ...shareMeta({
+    title: 'Trocas e Devoluções',
+    description: 'Troca e devolução em até 7 dias, defeito em até 90 e como receber o seu dinheiro de volta.',
+    path: '/trocas-e-devolucoes',
+  }),
   alternates: { canonical: '/trocas-e-devolucoes' },
 };
 
@@ -22,31 +25,28 @@ export default async function TrocasEDevolucoesPage() {
       clauses: [
         clause(
           <>
-            Você tem <B>7 dias corridos</B> depois do dia em que recebeu o pedido para trocar
-            (outro tamanho ou cor) ou devolver; se o 7º dia cair em fim de semana ou feriado, vale
-            até o dia útil seguinte. Para devolver, não precisa explicar o motivo: é o direito de
-            arrependimento das compras pela internet (art. 49 do Código de Defesa do Consumidor).
+            Você tem <B>7 dias corridos</B> depois do dia em que recebeu o pedido para trocar (outro tamanho ou cor) ou
+            devolver; se o 7º dia cair em fim de semana ou feriado, vale até o dia útil seguinte. Para devolver, não
+            precisa explicar o motivo: é o direito de arrependimento das compras pela internet (art. 49 do Código de
+            Defesa do Consumidor).
           </>,
         ),
         clause(
           <>
-            Mudou de ideia antes de receber? No próprio pedido, toque em <B>Desistir da compra</B>:
-            confirmamos na hora por e-mail, cancelamos e devolvemos todo o valor, frete incluso. Se o
-            pedido já tiver saído, você também pode recusar o recebimento.
+            Mudou de ideia antes de receber? No próprio pedido, toque em <B>Desistir da compra</B>: confirmamos na hora
+            por e-mail, cancelamos e devolvemos todo o valor, frete incluso. Se o pedido já tiver saído, você também
+            pode recusar o recebimento.
           </>,
         ),
         clause(
           <>
-            As peças precisam voltar <B>sem lavar e sem usar</B>, de preferência com a etiqueta e a
-            embalagem.
+            As peças precisam voltar <B>sem lavar e sem usar</B>, de preferência com a etiqueta e a embalagem.
           </>,
         ),
         clause(
           'Na devolução, devolvemos todo o valor pago, inclusive o frete. Nos dois casos, você não paga nada para nos mandar o produto de volta.',
         ),
-        clause(
-          'Passados os 7 dias, a troca e a devolução não valem mais. Se o produto tiver defeito, veja abaixo.',
-        ),
+        clause('Passados os 7 dias, a troca e a devolução não valem mais. Se o produto tiver defeito, veja abaixo.'),
       ],
     },
     {
@@ -55,9 +55,8 @@ export default async function TrocasEDevolucoesPage() {
       clauses: [
         clause(
           <>
-            Avise a gente em até <B>90 dias</B>. O prazo conta do dia em que você recebeu o pedido
-            ou, se o defeito só aparecer com o uso, do dia em que você o percebeu (art. 26 do Código
-            de Defesa do Consumidor).
+            Avise a gente em até <B>90 dias</B>. O prazo conta do dia em que você recebeu o pedido ou, se o defeito só
+            aparecer com o uso, do dia em que você o percebeu (art. 26 do Código de Defesa do Consumidor).
           </>,
         ),
         clause(
@@ -97,9 +96,7 @@ export default async function TrocasEDevolucoesPage() {
         clause(
           'Assim que o produto chega e é conferido, o dinheiro volta na hora: devolvendo o pedido inteiro, pelo mesmo meio do pagamento (no PIX, para a sua conta); devolvendo só parte, ou na diferença de uma troca, por PIX na chave CPF de quem fez a compra.',
         ),
-        clause(
-          'No cartão, o estorno segue o calendário do seu cartão e pode aparecer só na fatura seguinte.',
-        ),
+        clause('No cartão, o estorno segue o calendário do seu cartão e pode aparecer só na fatura seguinte.'),
       ],
     },
     {
@@ -108,8 +105,8 @@ export default async function TrocasEDevolucoesPage() {
       clauses: [
         clause(
           <>
-            Esta política faz parte dos nossos <A href="/termos">Termos de Uso</A> e não diminui
-            nenhum dos seus direitos de consumidor.
+            Esta política faz parte dos nossos <A href="/termos">Termos de Uso</A> e não diminui nenhum dos seus
+            direitos de consumidor.
           </>,
         ),
       ],
@@ -120,11 +117,7 @@ export default async function TrocasEDevolucoesPage() {
     <LegalPage
       title="Trocas e Devoluções"
       current="/trocas-e-devolucoes"
-      intro={
-        <>
-          Queremos que você fique feliz com a sua compra. Se não ficou, aqui está como resolver.
-        </>
-      }
+      intro={<>Queremos que você fique feliz com a sua compra. Se não ficou, aqui está como resolver.</>}
       summary={[
         <>
           <B>7 dias</B> para trocar ou devolver, com as peças sem lavar e sem usar.

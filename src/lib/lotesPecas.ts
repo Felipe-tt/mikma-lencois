@@ -6,12 +6,12 @@ export const LOTE_PECAS = 200;
 
 export interface ResultadoLotes {
   /** Códigos que o servidor aceitou. */
-  feitos: string[]
+  feitos: string[];
   /** Códigos de lotes que falharam (nada deles mudou: cada lote é uma transação). */
-  falharam: string[]
+  falharam: string[];
   /** Mensagens de erro, sem repetir. */
-  erros: string[]
-  baixa: number
+  erros: string[];
+  baixa: number;
 }
 
 type Enviar = (codigos: string[]) => Promise<{ ok: boolean; erro?: string; baixa?: number }>;

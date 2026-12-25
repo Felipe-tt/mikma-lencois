@@ -33,7 +33,11 @@ function orgDomain(d: string): string {
   return parts.slice(-n).join('.');
 }
 
-interface Result { method: string; value: string; props: Record<string, string> }
+interface Result {
+  method: string;
+  value: string;
+  props: Record<string, string>;
+}
 
 function parseResults(header: string): Result[] {
   const out: Result[] = [];
@@ -62,8 +66,12 @@ export function senderAuthFrom(headers: Record<string, unknown> | null | undefin
   if (results.some(r => r.method === 'dmarc' && FAIL.has(r.value))) return 'fail';
   if (results.some(r => r.method === 'dmarc' && r.value === 'pass')) return 'pass';
 
-  const alignedDkim = results.some(r =>
-    r.method === 'dkim' && r.value === 'pass' && !!r.props['header.d'] && orgDomain(r.props['header.d']) === orgDomain(fromDomain),
+  const alignedDkim = results.some(
+    r =>
+      r.method === 'dkim' &&
+      r.value === 'pass' &&
+      !!r.props['header.d'] &&
+      orgDomain(r.props['header.d']) === orgDomain(fromDomain),
   );
   if (alignedDkim) return 'pass';
   if (results.some(r => FAIL.has(r.value))) return 'fail';

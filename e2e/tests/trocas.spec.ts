@@ -1,28 +1,59 @@
 import { test, expect } from '@playwright/test';
-import { login, prepare, staffLogin } from './helpers';
+
 import { db, forgetPasskeys, stockOf } from './db';
+import { login, prepare, staffLogin } from './helpers';
 
 /**
  * Concluir a troca repõe o estoque (e, com peça nova, libera o envio dela):
  * só depois que a equipe aprova. Troca só pedida ou recusada não se conclui.
  */
 const STAFF = 'equipe7@e2e.mikma';
-const item = { productId: 'p2', productName: 'Lençol Queen Malha Areia', sku: 'p2_v1', variant: { id: 'v1', size: 'queen', fabric: 'Malha', colorName: 'Areia' }, quantity: 1, unitPrice: 25990 };
+const item = {
+  productId: 'p2',
+  productName: 'Lençol Queen Malha Areia',
+  sku: 'p2_v1',
+  variant: { id: 'v1', size: 'queen', fabric: 'Malha', colorName: 'Areia' },
+  quantity: 1,
+  unitPrice: 25990,
+};
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 async function trocaPedida() {
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
   const agora = new Date().toISOString();
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'delivered', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
-    items: [item], address: user.get('address'), totalCents: 28180, delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: agora },
-    payment: { method: 'pix', txId: 'pix_char_troca', paidAt: agora }, createdAt: agora, timeline: [],
-  });
-  const retRef = await db().collection('returns').add({
-    orderId: orderRef.id, userId: user.id, customerName: 'Gabriela Torres', type: 'troca', reason: 'Ficou folgado', items: [item],
-    devolverPor: 'loja', status: 'solicitada', restocked: false, createdAt: agora, createdBy: 'cliente',
-  });
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'delivered',
+      customerName: 'Gabriela Torres',
+      customerEmail: 'devolve@e2e.mikma',
+      items: [item],
+      address: user.get('address'),
+      totalCents: 28180,
+      delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: agora },
+      payment: { method: 'pix', txId: 'pix_char_troca', paidAt: agora },
+      createdAt: agora,
+      timeline: [],
+    });
+  const retRef = await db()
+    .collection('returns')
+    .add({
+      orderId: orderRef.id,
+      userId: user.id,
+      customerName: 'Gabriela Torres',
+      type: 'troca',
+      reason: 'Ficou folgado',
+      items: [item],
+      devolverPor: 'loja',
+      status: 'solicitada',
+      restocked: false,
+      createdAt: agora,
+      createdBy: 'cliente',
+    });
   return { orderRef, retRef };
 }
 
@@ -36,7 +67,8 @@ test('equipe conclui a troca só depois de aprovar, e o estoque volta uma vez', 
   await forgetPasskeys(STAFF);
   await staffLogin(page, STAFF, 'senha-e2e-123');
   await page.goto('/painel/trocas');
-  const cartao = (id: string) => page.locator('div.border', { hasText: `Pedido #${id.slice(-8).toUpperCase()}` }).first();
+  const cartao = (id: string) =>
+    page.locator('div.border', { hasText: `Pedido #${id.slice(-8).toUpperCase()}` }).first();
   const concluir = /Concluir e repor estoque|Concluir sem repor/;
 
   // Recusada: nada para concluir.
@@ -67,11 +99,21 @@ test('pedido sem troca: a página da troca diz que não há, mesmo com o vazio j
   test.setTimeout(120_000);
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
   const agora = new Date().toISOString();
-  const orderRef = await db().collection('orders').add({
-    userId: user.id, status: 'delivered', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
-    items: [item], address: user.get('address'), totalCents: 28180, delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: agora },
-    payment: { method: 'pix', txId: 'pix_sem_troca', paidAt: agora }, createdAt: agora, timeline: [],
-  });
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status: 'delivered',
+      customerName: 'Gabriela Torres',
+      customerEmail: 'devolve@e2e.mikma',
+      items: [item],
+      address: user.get('address'),
+      totalCents: 28180,
+      delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: agora },
+      payment: { method: 'pix', txId: 'pix_sem_troca', paidAt: agora },
+      createdAt: agora,
+      timeline: [],
+    });
   await login(page, 'devolve@e2e.mikma', 'senha-e2e-123');
   // A página do pedido deixa a consulta das trocas (vazia) no cache do aparelho.
   await page.goto(`/pedidos/${orderRef.id}`);

@@ -13,13 +13,18 @@ import { generateKeyPairSync } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { startAbacatePayMock } from './mocks/abacatepay-server.mjs';
 import { CORREIOS_E2E } from './mocks/correios.mjs';
 import { MELHOR_ENVIO_E2E } from './mocks/melhorenvio.mjs';
 import { seed } from './seed.mjs';
 
 const PORT = process.env.E2E_PORT || '3200';
-const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+const { privateKey } = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+});
 
 const env = {
   ...process.env,
@@ -73,11 +78,20 @@ function run(cmd, args, extra = {}) {
 const rules = readFileSync('firestore.rules', 'utf8');
 // Todas as datas de corte (senha e Google).
 const cutoff = /request\.auth\.token\.auth_time < \d+/g;
-if (!rules.match(cutoff)?.length) throw new Error('firestore.rules: data de corte do login (trustedLogin) não encontrada');
-const rulesRes = await fetch(`http://${env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${env.GCLOUD_PROJECT}:securityRules`, {
-  method: 'PUT',
-  body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content: rules.replace(cutoff, 'request.auth.token.auth_time < 0') }] } }),
-});
+if (!rules.match(cutoff)?.length) {
+  throw new Error('firestore.rules: data de corte do login (trustedLogin) não encontrada');
+}
+const rulesRes = await fetch(
+  `http://${env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${env.GCLOUD_PROJECT}:securityRules`,
+  {
+    method: 'PUT',
+    body: JSON.stringify({
+      rules: {
+        files: [{ name: 'firestore.rules', content: rules.replace(cutoff, 'request.auth.token.auth_time < 0') }],
+      },
+    }),
+  },
+);
 if (!rulesRes.ok) throw new Error(`Emulador recusou as regras: ${rulesRes.status} ${await rulesRes.text()}`);
 
 // Dados antes do build, como em produção: as páginas e as configurações
@@ -86,7 +100,12 @@ await seed();
 if (process.env.E2E_SKIP_BUILD !== '1') run('npx', ['next', 'build']);
 
 // Porta ocupada = sobrou um servidor de outra rodada: testaria código velho.
-if (await fetch(`http://localhost:${PORT}/`).then(() => true, () => false)) {
+if (
+  await fetch(`http://localhost:${PORT}/`).then(
+    () => true,
+    () => false,
+  )
+) {
   console.error(`A porta ${PORT} já está em uso. Feche o servidor antigo e rode de novo.`);
   process.exit(1);
 }
@@ -100,13 +119,22 @@ const server = spawn('npx', ['next', 'start', '-p', PORT], {
   env: { ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import ./e2e/mocks/preload.mjs`.trim() },
 });
 let serverLog = '';
-server.stdout.on('data', d => { serverLog += d; process.env.E2E_SERVER_LOG && appendFileSync(process.env.E2E_SERVER_LOG, d); });
-server.stderr.on('data', d => { serverLog += d; process.env.E2E_SERVER_LOG && appendFileSync(process.env.E2E_SERVER_LOG, d); });
+server.stdout.on('data', d => {
+  serverLog += d;
+  process.env.E2E_SERVER_LOG && appendFileSync(process.env.E2E_SERVER_LOG, d);
+});
+server.stderr.on('data', d => {
+  serverLog += d;
+  process.env.E2E_SERVER_LOG && appendFileSync(process.env.E2E_SERVER_LOG, d);
+});
 
 let up = false;
 for (let i = 0; i < 60 && !up; i++) {
   await new Promise(r => setTimeout(r, 1000));
-  up = await fetch(`http://localhost:${PORT}/`, { headers: { 'x-mikma-edge': 'e2e-edge' } }).then(r => r.status === 200, () => false);
+  up = await fetch(`http://localhost:${PORT}/`, { headers: { 'x-mikma-edge': 'e2e-edge' } }).then(
+    r => r.status === 200,
+    () => false,
+  );
 }
 let code = 1;
 if (!up) {
@@ -115,14 +143,19 @@ if (!up) {
   // E2E_ARGS: argumentos extras para o Playwright (ex.: "compra" roda só esse arquivo).
   const extraArgs = (process.env.E2E_ARGS ?? '').split(' ').filter(Boolean);
   // Assíncrono: o simulador da AbacatePay roda neste processo e precisa responder.
-  const pw = spawn('npx', ['playwright', 'test', '-c', 'e2e/playwright.config.ts', ...extraArgs], { stdio: 'inherit', env });
+  const pw = spawn('npx', ['playwright', 'test', '-c', 'e2e/playwright.config.ts', ...extraArgs], {
+    stdio: 'inherit',
+    env,
+  });
   code = await new Promise(resolve => pw.on('close', c => resolve(c ?? 1)));
   // Prerender parcial: se a página retomada não bate com o HTML estático, o
   // React desiste e renderiza no navegador. O site segue de pé, então nenhum
   // teste de tela pega; só o log do servidor mostra.
   const resumeErrors = serverLog.match(/Couldn't find all resumable slots[^\n]*/g) ?? [];
   if (resumeErrors.length) {
-    console.error(`\n✘ ${resumeErrors.length} erro(s) de retomada do prerender parcial no servidor:\n${resumeErrors[0]}`);
+    console.error(
+      `\n✘ ${resumeErrors.length} erro(s) de retomada do prerender parcial no servidor:\n${resumeErrors[0]}`,
+    );
     code = code || 1;
   }
   if (code !== 0) console.error('\n── log do servidor (fim) ──\n' + serverLog.slice(-4000));
@@ -132,6 +165,10 @@ if (process.env.E2E_KEEP === '1') {
   console.log(`Loja de teste no ar em http://localhost:${PORT} (Ctrl+C para sair)`);
   await new Promise(() => {});
 }
-try { process.kill(-server.pid, 'SIGTERM'); } catch { server.kill('SIGTERM'); }
+try {
+  process.kill(-server.pid, 'SIGTERM');
+} catch {
+  server.kill('SIGTERM');
+}
 mock.close();
 process.exit(code);

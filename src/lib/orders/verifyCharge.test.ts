@@ -1,11 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const api = vi.hoisted(() => ({ checkPixStatus: vi.fn(), getCheckoutStatus: vi.fn(), getTransparent: vi.fn() }));
-vi.mock('@/lib/abacatepayApi', () => api);
 import { verifyChargePaid } from './verifyCharge';
 
+const api = vi.hoisted(() => ({ checkPixStatus: vi.fn(), getCheckoutStatus: vi.fn(), getTransparent: vi.fn() }));
+vi.mock('@/lib/abacatepayApi', () => api);
+
 const ok = (data: object) => ({ ok: true, data });
-beforeEach(() => { Object.values(api).forEach(f => f.mockReset()); });
+beforeEach(() => {
+  Object.values(api).forEach(f => f.mockReset());
+});
 
 describe('verifyChargePaid', () => {
   it('PIX pago confirma, com a chave do ambiente do pedido', async () => {

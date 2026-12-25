@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { uberWebhookSchema } from './schema';
 
 // Payloads no formato real documentado pela Uber (developer.uber.com/docs/

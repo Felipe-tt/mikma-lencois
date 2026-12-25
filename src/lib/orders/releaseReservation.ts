@@ -1,4 +1,5 @@
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
+
 import { adminDb } from '@/lib/firebase/admin';
 import { orderStockLines } from '@/lib/orderStockLines';
 
@@ -12,10 +13,11 @@ export async function prepareReservationRelease(tx: Transaction, items: unknown)
   const lines = orderStockLines(items);
   const refs = lines.map(line => adminDb.collection('inventory').doc(line.sku));
   const snaps = refs.length > 0 ? await tx.getAll(...refs) : [];
-  return () => lines.forEach((line, i) => {
-    if (!snaps[i].exists) return;
-    tx.update(refs[i], { reserved: FieldValue.increment(-line.quantity), updatedAt: FieldValue.serverTimestamp() });
-  });
+  return () =>
+    lines.forEach((line, i) => {
+      if (!snaps[i].exists) return;
+      tx.update(refs[i], { reserved: FieldValue.increment(-line.quantity), updatedAt: FieldValue.serverTimestamp() });
+    });
 }
 
 /** Para quando não há reserva a devolver (ex.: PIX vencido já liberou). */

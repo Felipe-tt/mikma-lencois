@@ -1,34 +1,34 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { auth } from '@/lib/firebase/client';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
+
+import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
+import { PasskeySignInButton, usePasskeyAutofill } from '@/components/auth/PasskeySignInButton';
+import { PasswordInput } from '@/components/auth/PasswordInput';
+import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
 import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
-import { PasskeySignInButton, usePasskeyAutofill } from '@/components/auth/PasskeySignInButton';
-import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
-import { Overlay } from '@/components/ui/Overlay';
-import { getRecaptchaToken } from '@/lib/recaptcha-client';
 import { IconAlert } from '@/components/ui/Icon';
-import { PasswordInput } from '@/components/auth/PasswordInput';
-import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { Overlay } from '@/components/ui/Overlay';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
-import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
-import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
-import { useFlash } from '@/lib/useFlash';
+import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
 import { retypePassword } from '@/lib/auth/retypePassword';
-
+import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { auth } from '@/lib/firebase/client';
+import { getRecaptchaToken } from '@/lib/recaptcha-client';
+import { useFlash } from '@/lib/useFlash';
+import { userMessage } from '@/lib/userMessage';
 
 // ── Modal recuperação de senha ────────────────────────────────────────────────
 function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; onClose: () => void }) {
-  const [email, setEmail]     = useState(defaultEmail);
-  const [step, setStep]       = useState<'email' | 'sent'>('email');
+  const [email, setEmail] = useState(defaultEmail);
+  const [step, setStep] = useState<'email' | 'sent'>('email');
   const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState('');
+  const [error, setError] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resent, flashResent, clearResent] = useFlash(4000);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,7 +42,9 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
   async function sendLink(e?: React.FormEvent) {
     e?.preventDefault();
     if (!email.trim()) return;
-    setLoading(true); setError(''); clearResent();
+    setLoading(true);
+    setError('');
+    clearResent();
     try {
       const recaptchaToken = await getRecaptchaToken('send_reset');
       const res = await fetch('/api/auth/send-reset', {
@@ -71,77 +73,153 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
   }
 
   return (
-    <Overlay onClose={onClose} labelledBy="forgot-title" className="bg-paper relative w-full max-w-sm rounded-3xl p-8 shadow-2xl">
-      {close => (<>
-        <button type="button" onClick={close} aria-label="Fechar" className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90">
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
+    <Overlay
+      onClose={onClose}
+      labelledBy="forgot-title"
+      className="bg-paper relative w-full max-w-sm rounded-3xl p-8 shadow-2xl"
+    >
+      {close => (
+        <>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Fechar"
+            className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
+          >
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
 
-        {step === 'email' && (
-          <>
-            <p id="forgot-title" className="font-display mb-1 text-xl text-ink">Esqueceu a senha?</p>
-            <p className="mb-6 text-sm leading-relaxed text-mid">
-              Informe seu e-mail e enviaremos um link com um botão para criar uma nova senha.
-            </p>
-            {error && <p role="alert" className="border mb-4 rounded-xl border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
-            <form onSubmit={sendLink} className="flex flex-col gap-4">
-              <div>
-                <label htmlFor="forgot-email" className="label">Seu e-mail</label>
-                <input id="forgot-email" ref={inputRef} autoFocus type="email" required value={email} onChange={e => setEmail(e.target.value)}
-                  className="input text-base" placeholder="seu@email.com" autoComplete="email" spellCheck={false} enterKeyHint="send" />
+          {step === 'email' && (
+            <>
+              <p id="forgot-title" className="font-display mb-1 text-xl text-ink">
+                Esqueceu a senha?
+              </p>
+              <p className="mb-6 text-sm leading-relaxed text-mid">
+                Informe seu e-mail e enviaremos um link com um botão para criar uma nova senha.
+              </p>
+              {error && (
+                <p
+                  role="alert"
+                  className="border mb-4 rounded-xl border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600"
+                >
+                  {error}
+                </p>
+              )}
+              <form onSubmit={sendLink} className="flex flex-col gap-4">
+                <div>
+                  <label htmlFor="forgot-email" className="label">
+                    Seu e-mail
+                  </label>
+                  <input
+                    id="forgot-email"
+                    ref={inputRef}
+                    autoFocus
+                    type="email"
+                    required
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    className="input text-base"
+                    placeholder="seu@email.com"
+                    autoComplete="email"
+                    spellCheck={false}
+                    enterKeyHint="send"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-sm font-semibold"
+                >
+                  {loading ? (
+                    <>
+                      <span className="spinner" /> Enviando…
+                    </>
+                  ) : (
+                    'Enviar link'
+                  )}
+                </button>
+              </form>
+            </>
+          )}
+
+          {step === 'sent' && (
+            <div role="status" className="animate-fade-in">
+              <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
+                <svg
+                  aria-hidden="true"
+                  width="26"
+                  height="26"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  className="text-clay"
+                >
+                  <path d="M22 6l-10 7L2 6" />
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                </svg>
               </div>
-              <button type="submit" disabled={loading}
-                className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-sm font-semibold">
-                {loading ? <><span className="spinner"/> Enviando…</> : 'Enviar link'}
-              </button>
-            </form>
-          </>
-        )}
-
-        {step === 'sent' && (
-          <div role="status" className="animate-fade-in">
-            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
-              <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-clay">
-                <path d="M22 6l-10 7L2 6" /><rect x="2" y="4" width="20" height="16" rx="2" />
-              </svg>
+              <p id="forgot-title" className="font-display mb-1 text-xl text-ink">
+                Veja seu e-mail
+              </p>
+              <p className="mb-6 text-sm leading-relaxed text-mid">
+                Se este e-mail estiver cadastrado, enviamos um link para <strong className="text-ink">{email}</strong>.
+                Clique no botão <strong className="text-ink">&ldquo;Criar nova senha&rdquo;</strong> no e-mail para
+                continuar.
+              </p>
+              <div className="text-center">
+                <p className="text-xs text-faint">Não recebeu? Verifique o spam.</p>
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={resendCooldown > 0 || loading}
+                  className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline"
+                >
+                  {loading ? 'Enviando…' : resendCooldown > 0 ? `Reenviar em ${resendCooldown}s` : 'Reenviar link'}
+                </button>
+                {resent && (
+                  <p role="status" className="animate-fade-in text-xs text-green-700">
+                    E-mail reenviado.
+                  </p>
+                )}
+              </div>
             </div>
-            <p id="forgot-title" className="font-display mb-1 text-xl text-ink">Veja seu e-mail</p>
-            <p className="mb-6 text-sm leading-relaxed text-mid">
-              Se este e-mail estiver cadastrado, enviamos um link para <strong className="text-ink">{email}</strong>. Clique no botão{' '}
-              <strong className="text-ink">&ldquo;Criar nova senha&rdquo;</strong> no e-mail para continuar.
-            </p>
-            <div className="text-center">
-              <p className="text-xs text-faint">Não recebeu? Verifique o spam.</p>
-              <button type="button" onClick={handleResend} disabled={resendCooldown > 0 || loading}
-                className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline">
-                {loading ? 'Enviando…' : resendCooldown > 0 ? `Reenviar em ${resendCooldown}s` : 'Reenviar link'}
-              </button>
-              {resent && <p role="status" className="animate-fade-in text-xs text-green-700">E-mail reenviado.</p>}
-            </div>
-          </div>
-        )}
-      </>)}
+          )}
+        </>
+      )}
     </Overlay>
   );
 }
-
 
 const noopSubscribe = () => () => {};
 
 export default function LoginPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [email, setEmail]       = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError]       = useState('');
-  const [loading, setLoading]   = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   // "Criar senha nova" do e-mail de acesso novo (lib/email/newDeviceEmail.ts)
   // abre o "Esqueci minha senha", mesmo com a conta aberta neste aparelho.
   // Espera saber quem está conectado, para já trazer o e-mail da conta.
-  const forgotFromEmail = useSyncExternalStore(noopSubscribe, () => new URLSearchParams(window.location.search).get('esqueci') === '1', () => false);
+  const forgotFromEmail = useSyncExternalStore(
+    noopSubscribe,
+    () => new URLSearchParams(window.location.search).get('esqueci') === '1',
+    () => false,
+  );
   const [forgotFromEmailClosed, setForgotFromEmailClosed] = useState(false);
   const forgotOpen = showForgot || (forgotFromEmail && !forgotFromEmailClosed && !authLoading);
   // Quando o reCAPTCHA vem com score "suspeito, mas não claramente bot",
@@ -153,9 +231,15 @@ export default function LoginPage() {
 
   // Por que caiu aqui (ex: tentou abrir o carrinho deslogado). Só no
   // navegador: no servidor não há sessionStorage.
-  const returnReason = useSyncExternalStore(noopSubscribe, () => returnToReason(peekReturnTo()), () => null);
+  const returnReason = useSyncExternalStore(
+    noopSubscribe,
+    () => returnToReason(peekReturnTo()),
+    () => null,
+  );
 
-  useEffect(() => { if (user && !forgotOpen) router.push(consumeReturnTo() ?? '/'); }, [user, router, forgotOpen]);
+  useEffect(() => {
+    if (user && !forgotOpen) router.push(consumeReturnTo() ?? '/');
+  }, [user, router, forgotOpen]);
 
   // Espera o clique no link do e-mail de confirmação (useLoginChallengePoll).
   useLoginChallengePoll(awaitingChallenge, email, password, setAwaitingChallenge, setChallengeExpired, setError);
@@ -164,7 +248,9 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true); setError(''); setChallengeExpired(false);
+    setLoading(true);
+    setError('');
+    setChallengeExpired(false);
     try {
       // Rate limit check primeiro
       const recaptchaToken = await getRecaptchaToken('login');
@@ -195,7 +281,11 @@ export default function LoginPage() {
         const msg = err.message;
         if (msg.includes('Muitas tentativas')) {
           setError(msg);
-        } else if (msg.includes('auth/invalid-credential') || msg.includes('auth/wrong-password') || msg.includes('auth/user-not-found')) {
+        } else if (
+          msg.includes('auth/invalid-credential') ||
+          msg.includes('auth/wrong-password') ||
+          msg.includes('auth/user-not-found')
+        ) {
           setError('E-mail ou senha incorretos.');
           retypePassword('login-senha');
         } else if (msg.includes('auth/too-many-requests')) {
@@ -226,7 +316,10 @@ export default function LoginPage() {
       {forgotOpen && (
         <ForgotPasswordModal
           defaultEmail={email || user?.email || ''}
-          onClose={() => { setShowForgot(false); setForgotFromEmailClosed(true); }}
+          onClose={() => {
+            setShowForgot(false);
+            setForgotFromEmailClosed(true);
+          }}
         />
       )}
 
@@ -249,10 +342,14 @@ export default function LoginPage() {
             {/* Texto no pé do painel: no meio ele caía em cima da lua e
                 colidia com o "Mikma" dentro dela. */}
             <p className="font-display mb-4 text-[clamp(2.2rem,3vw,3.2rem)] leading-[1.04] font-normal tracking-[-0.015em] text-ink">
-              Bem-vindo<br />de <em className="text-clay">volta.</em>
+              Bem-vindo
+              <br />
+              de <em className="text-clay">volta.</em>
             </p>
             <p className="max-w-[30ch] text-[14px] leading-relaxed text-mid">Lençóis de qualidade direto de fábrica.</p>
-            <p className="mt-10 border-t border-mist-d/60 pt-6 text-[11px] tracking-[0.2em] text-faint uppercase">Blumenau · SC · Brasil</p>
+            <p className="mt-10 border-t border-mist-d/60 pt-6 text-[11px] tracking-[0.2em] text-faint uppercase">
+              Blumenau · SC · Brasil
+            </p>
           </div>
         </div>
 
@@ -265,61 +362,125 @@ export default function LoginPage() {
 
             {returnReason && (
               <p className="mb-5 inline-flex animate-fade-in items-center gap-2 rounded-full bg-clay/10 px-3.5 py-1.5 text-[12.5px] font-medium text-clay">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="11" width="18" height="11" rx="2" />
+                  <path d="M7 11V7a5 5 0 0110 0v4" />
+                </svg>
                 {returnReason}
               </p>
             )}
             <h1 className="font-display mb-2 text-[2.2rem] leading-tight font-normal text-ink">Entrar</h1>
             <p className="mb-8 text-[14px] text-mid">
               Não tem conta?{' '}
-              <Link href="/cadastro" className="font-medium text-clay transition-colors hover:text-clay-d">Criar conta grátis</Link>
+              <Link href="/cadastro" className="font-medium text-clay transition-colors hover:text-clay-d">
+                Criar conta grátis
+              </Link>
             </p>
 
             {challengeExpired && (
-              <div role="alert" className="border mb-6 flex animate-fade-in items-center gap-2 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-                <IconAlert size={16} className="shrink-0" />
-                O link de confirmação expirou. Tente entrar novamente.
+              <div
+                role="alert"
+                className="border mb-6 flex animate-fade-in items-center gap-2 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700"
+              >
+                <IconAlert size={16} className="shrink-0" />O link de confirmação expirou. Tente entrar novamente.
               </div>
             )}
 
             {awaitingChallenge ? (
-              <LoginChallengeWaiting email={email} onCancel={() => { setAwaitingChallenge(false); setError(''); }} />
+              <LoginChallengeWaiting
+                email={email}
+                onCancel={() => {
+                  setAwaitingChallenge(false);
+                  setError('');
+                }}
+              />
             ) : (
-            <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-              <div>
-                <label htmlFor="login-email" className="label">E-mail</label>
-                <input id="login-email" type="email" required value={email}
-                  onChange={e => { setEmail(e.target.value); if (error) setError(''); }}
-                  className="input" placeholder="seu@email.com" autoComplete="email webauthn"
-                  spellCheck={false} enterKeyHint="next" />
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <label htmlFor="login-senha" className="label !mb-0">Senha</label>
-                  <button type="button" onClick={() => setShowForgot(true)}
-                    className="-my-3.5 py-3.5 text-xs text-clay transition-colors hover:text-clay-d">
-                    Esqueci minha senha
-                  </button>
+              <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                <div>
+                  <label htmlFor="login-email" className="label">
+                    E-mail
+                  </label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={e => {
+                      setEmail(e.target.value);
+                      if (error) setError('');
+                    }}
+                    className="input"
+                    placeholder="seu@email.com"
+                    autoComplete="email webauthn"
+                    spellCheck={false}
+                    enterKeyHint="next"
+                  />
                 </div>
-                <PasswordInput id="login-senha" required value={password}
-                  onChange={e => { setPassword(e.target.value); if (error) setError(''); }}
-                  placeholder="Sua senha" autoComplete="current-password" enterKeyHint="go"
-                  aria-describedby={error ? 'login-erro' : undefined} />
-              </div>
 
-              <button type="submit" disabled={loading}
-                className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide">
-                {loading ? <><span className="spinner" /><span>Entrando…</span></> : 'Entrar na minha conta'}
-              </button>
-            </form>
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label htmlFor="login-senha" className="label !mb-0">
+                      Senha
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowForgot(true)}
+                      className="-my-3.5 py-3.5 text-xs text-clay transition-colors hover:text-clay-d"
+                    >
+                      Esqueci minha senha
+                    </button>
+                  </div>
+                  <PasswordInput
+                    id="login-senha"
+                    required
+                    value={password}
+                    onChange={e => {
+                      setPassword(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder="Sua senha"
+                    autoComplete="current-password"
+                    enterKeyHint="go"
+                    aria-describedby={error ? 'login-erro' : undefined}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide"
+                >
+                  {loading ? (
+                    <>
+                      <span className="spinner" />
+                      <span>Entrando…</span>
+                    </>
+                  ) : (
+                    'Entrar na minha conta'
+                  )}
+                </button>
+              </form>
             )}
 
             {/* Erro logo abaixo do botão que a pessoa acabou de tocar. Em cima
                 do formulário ele empurrava os campos e o próprio botão para
                 baixo no instante do toque, e puxava tudo de volta ao digitar. */}
             {error && (
-              <div id="login-erro" role="alert" className="border mt-4 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <div
+                id="login-erro"
+                role="alert"
+                className="border mt-4 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+              >
                 <IconAlert size={16} className="mt-0.5 shrink-0" />
                 <span>{error}</span>
               </div>

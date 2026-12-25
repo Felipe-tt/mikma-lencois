@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -10,7 +13,10 @@ vi.mock('@/lib/auth/loginTicket', () => ({
 }));
 // Criptografia de mentira: o que importa aqui é de quem é o documento.
 vi.mock('@/lib/piiCrypto', () => ({
-  readPii: (p: Record<string, unknown> | undefined) => ({ cpf: String(p?.cpfEnc ?? '').replace('enc:', ''), phone: String(p?.phoneEnc ?? '').replace('enc:', '') }),
+  readPii: (p: Record<string, unknown> | undefined) => ({
+    cpf: String(p?.cpfEnc ?? '').replace('enc:', ''),
+    phone: String(p?.phoneEnc ?? '').replace('enc:', ''),
+  }),
   piiPatch: (v: { cpf?: string; phone?: string }) => ({
     ...(v.cpf !== undefined ? { cpfEnc: `enc:${v.cpf}`, cpfHash: `h:${v.cpf}` } : {}),
     ...(v.phone !== undefined ? { phoneEnc: `enc:${v.phone}` } : {}),
@@ -22,12 +28,11 @@ const esperarRespostaMinima = vi.fn(async (_started: number, _ms: number) => {})
 vi.mock('@/lib/respostaMinima', () => ({ esperarRespostaMinima }));
 process.env.PII_ENCRYPTION_KEY = 'chave-de-teste';
 
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { GET, PUT, CPF_CHANGE_MIN_MS } = await import('./route');
 
 const get = (token: string | null = 'cliente') => GET(apiReq('/api/user/pii', { method: 'GET', token }));
-const put = (body: unknown, token: string | null = 'cliente') => PUT(apiReq('/api/user/pii', { method: 'PUT', token, body }));
+const put = (body: unknown, token: string | null = 'cliente') =>
+  PUT(apiReq('/api/user/pii', { method: 'PUT', token, body }));
 
 describe('/api/user/pii', () => {
   beforeEach(() => {
@@ -84,7 +89,12 @@ describe('/api/user/pii', () => {
 
   it('grava normalizado só na própria conta, sem apagar o resto do perfil', async () => {
     expect((await put({ cpf: '111.444.777-35', phone: '(47) 98888-7777' })).status).toBe(200);
-    expect(read('users/cliente1')).toEqual({ name: 'Maria', cpfEnc: 'enc:11144477735', cpfHash: 'h:11144477735', phoneEnc: 'enc:47988887777' });
+    expect(read('users/cliente1')).toEqual({
+      name: 'Maria',
+      cpfEnc: 'enc:11144477735',
+      cpfHash: 'h:11144477735',
+      phoneEnc: 'enc:47988887777',
+    });
     expect(read('users/cliente2')?.cpfEnc).toBe('enc:11144477735');
   });
 

@@ -1,10 +1,13 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { randomBytes } from 'crypto';
+
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 const DELETE = Symbol('delete');
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE } }));
 
-beforeAll(() => { process.env.PII_ENCRYPTION_KEY = randomBytes(32).toString('base64'); });
+beforeAll(() => {
+  process.env.PII_ENCRYPTION_KEY = randomBytes(32).toString('base64');
+});
 
 const { cpfBlindIndex, decryptPii, encryptPii, piiPatch, readPii, withPii } = await import('./piiCrypto');
 
@@ -23,7 +26,8 @@ describe('criptografia de CPF e telefone', () => {
   it('valor adulterado é recusado (GCM autentica)', () => {
     const enc = encryptPii('47999990000');
     const [iv, data, tag] = enc.slice(5).split('.');
-    const flipped = Buffer.from(data, 'base64url'); flipped[0] ^= 1;
+    const flipped = Buffer.from(data, 'base64url');
+    flipped[0] ^= 1;
     expect(() => decryptPii(`enc1:${iv}.${flipped.toString('base64url')}.${tag}`)).toThrow();
   });
 
@@ -64,13 +68,18 @@ describe('criptografia de CPF e telefone', () => {
 
   it('piiPatch com valor vazio apaga; em documento novo só grava o preenchido', () => {
     expect(piiPatch({ phone: '' })).toEqual({ phoneEnc: DELETE, phone: DELETE });
-    expect(piiPatch({ cpf: undefined, phone: '47999990000' }, { newDoc: true })).toEqual({ phoneEnc: expect.stringMatching(/^enc1:/) });
+    expect(piiPatch({ cpf: undefined, phone: '47999990000' }, { newDoc: true })).toEqual({
+      phoneEnc: expect.stringMatching(/^enc1:/),
+    });
   });
 
   it('sem chave configurada não grava nada em claro: falha', () => {
     const k = process.env.PII_ENCRYPTION_KEY;
     delete process.env.PII_ENCRYPTION_KEY;
-    try { expect(() => encryptPii('1')).toThrow(/PII_ENCRYPTION_KEY/); }
-    finally { process.env.PII_ENCRYPTION_KEY = k; }
+    try {
+      expect(() => encryptPii('1')).toThrow(/PII_ENCRYPTION_KEY/);
+    } finally {
+      process.env.PII_ENCRYPTION_KEY = k;
+    }
   });
 });

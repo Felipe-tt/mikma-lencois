@@ -1,26 +1,36 @@
+import type { NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { NextRequest, NextResponse } from 'next/server';
+
+import { openPayment } from './openPayment';
 
 const verifyIdToken = vi.fn();
 const rateLimit = vi.fn(async () => true);
 const getPauseNoticeNow = vi.fn(async () => null as string | null);
 const abacatePayKey = vi.fn((_sandbox: boolean) => 'key' as string | undefined);
 
-vi.mock('@/lib/firebase/admin', () => ({ adminAuth: { verifyIdToken: (...a: unknown[]) => verifyIdToken(...a) }, adminDb: {} }));
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: (...a: unknown[]) => rateLimit(...(a as [])), rateLimitRetryAfter: () => 60_000 }));
-vi.mock('@/lib/settings', () => ({ getSettingsNow: async () => ({ settings: { abacatePaySandboxMode: true }, pausedNotice: await getPauseNoticeNow() }) }));
+vi.mock('@/lib/firebase/admin', () => ({
+  adminAuth: { verifyIdToken: (...a: unknown[]) => verifyIdToken(...a) },
+  adminDb: {},
+}));
+vi.mock('@/lib/rateLimit', () => ({
+  rateLimit: (...a: unknown[]) => rateLimit(...(a as [])),
+  rateLimitRetryAfter: () => 60_000,
+}));
+vi.mock('@/lib/settings', () => ({
+  getSettingsNow: async () => ({ settings: { abacatePaySandboxMode: true }, pausedNotice: await getPauseNoticeNow() }),
+}));
 vi.mock('@/lib/guestGuard', () => ({ guardGuestPayment: async () => null }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
 vi.mock('@/lib/abacatepayApi', () => ({ abacatePayKey: (s: boolean) => abacatePayKey(s) }));
 vi.mock('@/lib/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
 
-import { openPayment } from './openPayment';
-
 const LIMITS = { name: 'pix', perIpPerHour: 20, perUserPerHour: 5 } as const;
-const req = (auth?: string) => new NextRequest('https://mikma.com.br/api/payment/create-pix', {
-  method: 'POST',
-  headers: auth ? { Authorization: auth } : {},
-});
+const req = (auth?: string) =>
+  new NextRequest('https://mikma.com.br/api/payment/create-pix', {
+    method: 'POST',
+    headers: auth ? { Authorization: auth } : {},
+  });
 
 describe('openPayment', () => {
   beforeEach(() => {

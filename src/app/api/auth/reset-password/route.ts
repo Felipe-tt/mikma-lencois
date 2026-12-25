@@ -1,16 +1,19 @@
 import { timingSafeEqual } from 'crypto';
-import { checkPassword } from '@/lib/validation/password';
-import { NextRequest, NextResponse } from 'next/server';
+
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
-import { forgetTrustedLogins, issueLoginTicket } from '@/lib/auth/loginTicket';
-import { checkAuthStamp, restampAccount } from '@/lib/auth/authStamp';
+
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
+import { checkAuthStamp, restampAccount } from '@/lib/auth/authStamp';
+import { forgetTrustedLogins, issueLoginTicket } from '@/lib/auth/loginTicket';
 import { readJson } from '@/lib/body';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import { passwordChangedEmail } from '@/lib/email/accountNoticeEmails';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
+import { checkPassword } from '@/lib/validation/password';
 
 const verifySchema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -32,7 +35,9 @@ function sameToken(stored: unknown, given: string): boolean {
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
   const ipKey = `reset-verify:${ip}`;
-  if (!await rateLimit(ipKey, 10, 15 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(ipKey), 'Muitas tentativas.');
+  if (!(await rateLimit(ipKey, 10, 15 * 60 * 1000))) {
+    return tooManyRequests(rateLimitRetryAfter(ipKey), 'Muitas tentativas.');
+  }
 
   const { searchParams } = new URL(req.url);
   const parsed = verifySchema.safeParse({
@@ -65,12 +70,16 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const ipKey = `reset-password:${ip}`;
-  if (!await rateLimit(ipKey, 5, 15 * 60 * 1000)) {
+  if (!(await rateLimit(ipKey, 5, 15 * 60 * 1000))) {
     return tooManyWaitMinutes(ipKey, w => `Aguarde ${w}.`);
   }
 
   let body: unknown;
-  try { body = await readJson(req); } catch { return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }); }
+  try {
+    body = await readJson(req);
+  } catch {
+    return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
+  }
 
   const parsed = resetSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
@@ -82,7 +91,10 @@ export async function POST(req: NextRequest) {
   if (!snap.exists) return NextResponse.json({ error: 'Link expirado. Solicite um novo.' }, { status: 400 });
 
   const data = snap.data()!;
-  if (Date.now() > data.expiresAt) { await ref.delete(); return NextResponse.json({ error: 'Link expirado.' }, { status: 400 }); }
+  if (Date.now() > data.expiresAt) {
+    await ref.delete();
+    return NextResponse.json({ error: 'Link expirado.' }, { status: 400 });
+  }
   if (!sameToken(data.token, token)) {
     await ref.update({ attempts: (data.attempts ?? 0) + 1 });
     return NextResponse.json({ error: 'Link inválido ou já utilizado.' }, { status: 400 });
@@ -104,7 +116,10 @@ export async function POST(req: NextRequest) {
     if (account.status === 'emailChanged') {
       await ref.delete();
       await alertEmailChangedOutside({ uid: user.uid, email: account.email }, email);
-      return NextResponse.json({ error: 'Por segurança, esta conta está travada. Fale com a gente para liberar.', code: 'account_locked' }, { status: 403 });
+      return NextResponse.json(
+        { error: 'Por segurança, esta conta está travada. Fale com a gente para liberar.', code: 'account_locked' },
+        { status: 403 },
+      );
     }
 
     // Atualiza senha no Firebase Auth
@@ -123,12 +138,19 @@ export async function POST(req: NextRequest) {
     await ref.delete();
     // Aviso de senha trocada (best-effort): se não foi a dona da conta, ela fica sabendo.
     if (emailEnabled()) {
-      const mail = passwordChangedEmail({ name: (user.displayName || '').split(' ')[0] || 'cliente', when: new Date() });
-      await sendEmail({ to: user.email || email, ...mail, from: 'noreply' })
-        .catch(err => console.error('[reset-password] aviso de senha trocada', err));
+      const mail = passwordChangedEmail({
+        name: (user.displayName || '').split(' ')[0] || 'cliente',
+        when: new Date(),
+      });
+      await sendEmail({ to: user.email || email, ...mail, from: 'noreply' }).catch(err =>
+        console.error('[reset-password] aviso de senha trocada', err),
+      );
     }
     // O navegador entra em seguida com a senha nova.
-    const ticket = await issueLoginTicket(adminDb, email).catch(err => { console.error('[reset-password] ticket', err); return undefined; });
+    const ticket = await issueLoginTicket(adminDb, email).catch(err => {
+      console.error('[reset-password] ticket', err);
+      return undefined;
+    });
 
     // NÃO usar createCustomToken aqui, exige iam.serviceAccounts.signBlob
     // na service account do Cloud Run, que não funciona de forma estável

@@ -1,7 +1,12 @@
 import { sendEmail, emailEnabled } from '@/lib/email';
-import { buildCancelled, buildDuplicateRefunded, buildRefunded, buildWithdrawalReceived } from '@/lib/email/orderStatusEmails';
-import { CONTACT_EMAIL, type EmailItem, type EmailMoney } from '@/lib/email/layout';
 import { customerContact } from '@/lib/email/customerContact';
+import { CONTACT_EMAIL, type EmailItem, type EmailMoney } from '@/lib/email/layout';
+import {
+  buildCancelled,
+  buildDuplicateRefunded,
+  buildRefunded,
+  buildWithdrawalReceived,
+} from '@/lib/email/orderStatusEmails';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
 /**
@@ -17,9 +22,15 @@ type CancelledOrder = { userId?: string; items?: unknown; totalCents?: number } 
 /** Itens e valores do pedido no formato dos modelos de e-mail. */
 function emailOrder(orderId: string, order: CancelledOrder) {
   return {
-    id: orderId, items: (order.items ?? []) as EmailItem[], totalCents: order.totalCents ?? 0,
-    productsCents: order.productsCents, shippingCents: order.shippingCents, pixDiscountCents: order.pixDiscountCents,
-    couponDiscountCents: order.couponDiscountCents, discountCents: order.discountCents, couponCode: order.couponCode,
+    id: orderId,
+    items: (order.items ?? []) as EmailItem[],
+    totalCents: order.totalCents ?? 0,
+    productsCents: order.productsCents,
+    shippingCents: order.shippingCents,
+    pixDiscountCents: order.pixDiscountCents,
+    couponDiscountCents: order.couponDiscountCents,
+    discountCents: order.discountCents,
+    couponCode: order.couponCode,
   };
 }
 
@@ -47,7 +58,14 @@ export async function notifyOrderCancelled(
       opts,
       accessLink(orderId, order.userId, contact.userData),
     );
-    await sendEmail({ to: email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
+    await sendEmail({
+      to: email,
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html,
+      from: 'noreply',
+      replyTo: CONTACT_EMAIL,
+    });
   } catch (err) {
     console.error('[notifyOrderCancelled] falha ao enviar e-mail do pedido %s (ignorado):', orderId, err);
   }
@@ -69,8 +87,20 @@ export async function notifyOrderRefunded(
     if (!contact) return;
     const { email, firstName } = contact;
     const method = !viaGateway ? 'outro' : order.payment?.method === 'card' ? 'card' : 'pix';
-    const payload = buildRefunded({ id: orderId, totalCents: order.totalCents ?? 0 }, firstName, method, accessLink(orderId, order.userId, contact.userData));
-    await sendEmail({ to: email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
+    const payload = buildRefunded(
+      { id: orderId, totalCents: order.totalCents ?? 0 },
+      firstName,
+      method,
+      accessLink(orderId, order.userId, contact.userData),
+    );
+    await sendEmail({
+      to: email,
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html,
+      from: 'noreply',
+      replyTo: CONTACT_EMAIL,
+    });
   } catch (err) {
     console.error('[notifyOrderRefunded] falha ao enviar e-mail do pedido %s (ignorado):', orderId, err);
   }
@@ -90,8 +120,21 @@ export async function notifyDuplicateRefunded(
     if (!contact) return;
     // Cartão no site é card_, pela página da AbacatePay é bill_; o resto é PIX.
     const method = chargeId.startsWith('card_') || chargeId.startsWith('bill_') ? 'card' : 'pix';
-    const payload = buildDuplicateRefunded({ id: orderId }, contact.firstName, method, order.payment?.duplicateCents?.[chargeId], accessLink(orderId, order.userId, contact.userData));
-    await sendEmail({ to: contact.email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
+    const payload = buildDuplicateRefunded(
+      { id: orderId },
+      contact.firstName,
+      method,
+      order.payment?.duplicateCents?.[chargeId],
+      accessLink(orderId, order.userId, contact.userData),
+    );
+    await sendEmail({
+      to: contact.email,
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html,
+      from: 'noreply',
+      replyTo: CONTACT_EMAIL,
+    });
   } catch (err) {
     console.error('[notifyDuplicateRefunded] falha ao enviar e-mail do pedido %s (ignorado):', orderId, err);
   }
@@ -117,7 +160,14 @@ export async function notifyWithdrawalReceived(
       opts,
       accessLink(orderId, order.userId, contact.userData),
     );
-    await sendEmail({ to: email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
+    await sendEmail({
+      to: email,
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html,
+      from: 'noreply',
+      replyTo: CONTACT_EMAIL,
+    });
   } catch (err) {
     console.error('[notifyWithdrawalReceived] falha ao enviar e-mail do pedido %s (ignorado):', orderId, err);
   }

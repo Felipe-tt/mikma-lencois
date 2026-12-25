@@ -44,15 +44,26 @@ function pillowcasesFor(size: string): number {
   return s.includes('solteiro') || s.includes('berco') ? 1 : 2;
 }
 
-export function parseTable(columnsJson: string | undefined | null, rowsJson: string | undefined | null): { columns: string[]; rows: Record<string, string>[] } {
+export function parseTable(
+  columnsJson: string | undefined | null,
+  rowsJson: string | undefined | null,
+): { columns: string[]; rows: Array<Record<string, string>> } {
   let columns: string[] = [];
-  let rows: Record<string, string>[] = [];
-  try { columns = JSON.parse(columnsJson || '[]'); } catch { /* vazio */ }
-  try { rows = JSON.parse(rowsJson || '[]'); } catch { /* vazio */ }
+  let rows: Array<Record<string, string>> = [];
+  try {
+    columns = JSON.parse(columnsJson || '[]');
+  } catch {
+    /* vazio */
+  }
+  try {
+    rows = JSON.parse(rowsJson || '[]');
+  } catch {
+    /* vazio */
+  }
   return { columns: Array.isArray(columns) ? columns : [], rows: Array.isArray(rows) ? rows : [] };
 }
 
-export function packageContents(columns: string[], rows: Record<string, string>[]): PackageLine[] {
+export function packageContents(columns: string[], rows: Array<Record<string, string>>): PackageLine[] {
   if (!columns.length) return [];
   const [sizeCol, ...pieceCols] = columns;
   const lines: PackageLine[] = [];
@@ -82,7 +93,9 @@ export function packageContents(columns: string[], rows: Record<string, string>[
 
 /** "01 Lençol (88 × 188 × 40 cm) / 01 fronha (50 × 70 cm)" */
 export function packageLineText(line: PackageLine): string {
-  return line.pieces.map(p => `${p.qty ? `${String(p.qty).padStart(2, '0')} ` : ''}${p.label} (${p.measure})`).join(' / ');
+  return line.pieces
+    .map(p => `${p.qty ? `${String(p.qty).padStart(2, '0')} ` : ''}${p.label} (${p.measure})`)
+    .join(' / ');
 }
 
 /**
@@ -91,7 +104,10 @@ export function packageLineText(line: PackageLine): string {
  * sem lençol (ex: "Par de fronhas: 02 fronhas (50 × 70 cm)"). Se o filtro
  * não achar nada (nome de tamanho diferente no painel), mostra tudo.
  */
-export function linesForProduct(lines: PackageLine[], product: { category?: string; sizes: string[]; fronhaCount?: number }): PackageLine[] {
+export function linesForProduct(
+  lines: PackageLine[],
+  product: { category?: string; sizes: string[]; fronhaCount?: number },
+): PackageLine[] {
   const isSheetPiece = (p: PackagePiece) => p.kind === 'lencol';
   const hasSheet = (l: PackageLine) => l.pieces.some(isSheetPiece);
   const category = norm(product.category ?? '');
@@ -102,7 +118,15 @@ export function linesForProduct(lines: PackageLine[], product: { category?: stri
     // Sem a linha "Par de fronhas" no painel: mostra só a medida da fronha
     // (a mesma de todos os jogos), sem chutar a quantidade.
     const piece = lines.flatMap(l => l.pieces).find(p => p.kind === 'fronha');
-    return piece ? [{ size: 'Fronha', title: 'Fronha', pieces: [{ kind: 'fronha', dims: piece.dims, label: 'Fronha', measure: piece.measure }] }] : [];
+    return piece
+      ? [
+          {
+            size: 'Fronha',
+            title: 'Fronha',
+            pieces: [{ kind: 'fronha', dims: piece.dims, label: 'Fronha', measure: piece.measure }],
+          },
+        ]
+      : [];
   }
 
   const wanted = new Set(product.sizes.map(norm));
@@ -117,12 +141,18 @@ export function linesForProduct(lines: PackageLine[], product: { category?: stri
     return chosen.map(l => ({
       ...l,
       title: norm(l.size).includes('jogo') ? l.size : `Jogo Box ${l.size}`,
-      pieces: own ? l.pieces.map(p => p.kind === 'fronha' ? { ...p, qty: own, label: own === 1 ? 'fronha' : 'fronhas' } : p) : l.pieces,
+      pieces: own
+        ? l.pieces.map(p => (p.kind === 'fronha' ? { ...p, qty: own, label: own === 1 ? 'fronha' : 'fronhas' } : p))
+        : l.pieces,
     }));
   }
   if (category.startsWith('lenc')) {
     return chosen
-      .map(l => ({ ...l, title: norm(l.size).includes('lencol') ? l.size : `Lençol ${l.size}`, pieces: l.pieces.filter(isSheetPiece) }))
+      .map(l => ({
+        ...l,
+        title: norm(l.size).includes('lencol') ? l.size : `Lençol ${l.size}`,
+        pieces: l.pieces.filter(isSheetPiece),
+      }))
       .filter(l => l.pieces.length);
   }
   return chosen;

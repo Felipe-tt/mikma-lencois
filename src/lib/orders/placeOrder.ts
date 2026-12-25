@@ -1,23 +1,30 @@
-import { NextResponse } from 'next/server';
-import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import { adminDb } from '@/lib/firebase/admin';
-import { isValidCart } from '@/lib/security';
-import { guestUnitsBlock } from '@/lib/guestGuard';
-import { sanitizeSwaps, type ProductLookup } from '@/lib/fronhaSwap';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
+import { NextResponse } from 'next/server';
+
 import { StockError } from '@/lib/errors';
+import { adminDb } from '@/lib/firebase/admin';
+import { sanitizeSwaps, type ProductLookup } from '@/lib/fronhaSwap';
+import { guestUnitsBlock } from '@/lib/guestGuard';
 import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
-import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
-import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
-import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
-import { CPF_KEY_PREFIX, ORDER_CPF_FIELD, consumeCouponUse, couponCustomerUsage, customerCouponKeys } from '@/lib/orders/couponUsage';
-import type { getSettings } from '@/lib/settings';
-import type { Coupon, ProductVariant } from '@/types';
-import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import {
+  CPF_KEY_PREFIX,
+  ORDER_CPF_FIELD,
+  consumeCouponUse,
+  couponCustomerUsage,
+  customerCouponKeys,
+} from '@/lib/orders/couponUsage';
 import { custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { RESERVED_UNITS_CODE, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
+import { expandStockLines } from '@/lib/orderStockLines';
+import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import { isValidCart } from '@/lib/security';
+import type { getSettings } from '@/lib/settings';
+import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
+import type { Coupon, ProductVariant } from '@/types';
 
 /*
  * Passos comuns a create-pix e create-checkout: carrinho conferido no
@@ -28,9 +35,33 @@ import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
-type CartLine = { sku: string; productId: string; quantity: number; note?: string; swapSku?: string; swapQtyPerUnit?: number };
-export type VerifiedItem = CartLine & { unitPrice: number; productName: string; variant: ProductVariant; image?: string; swapImage?: string };
-type ProductInfo = { price: number; name: string; weightKg?: number; active: boolean; category: string; fronhaCount?: number; variantSize?: string; colorName?: string; variants: ProductVariant[]; image?: string };
+interface CartLine {
+  sku: string;
+  productId: string;
+  quantity: number;
+  note?: string;
+  swapSku?: string;
+  swapQtyPerUnit?: number;
+}
+export type VerifiedItem = CartLine & {
+  unitPrice: number;
+  productName: string;
+  variant: ProductVariant;
+  image?: string;
+  swapImage?: string;
+};
+interface ProductInfo {
+  price: number;
+  name: string;
+  weightKg?: number;
+  active: boolean;
+  category: string;
+  fronhaCount?: number;
+  variantSize?: string;
+  colorName?: string;
+  variants: ProductVariant[];
+  image?: string;
+}
 
 /** Variação do produto que o SKU (productId_variantId) aponta, se ainda existe. */
 function variantOf(prod: ProductInfo | undefined, productId: string, sku: string): ProductVariant | undefined {
@@ -39,7 +70,7 @@ function variantOf(prod: ProductInfo | undefined, productId: string, sku: string
   return prod.variants.find(v => v?.id === variantId);
 }
 
-export type VerifiedCart = {
+export interface VerifiedCart {
   /** Itens com troca de fronha já conferida (base das linhas de estoque). */
   sanitizedItems: CartLine[];
   verifiedItems: VerifiedItem[];
@@ -48,7 +79,7 @@ export type VerifiedCart = {
   totalWeightKg: number;
   /** Código do cupom gravado no carrinho, se tiver formato válido. */
   cartCouponCode: string | null;
-};
+}
 
 const conflict = (error: string) => NextResponse.json({ error }, { status: 409 });
 
@@ -60,7 +91,11 @@ class ReservedUnitsError extends Error {}
  * preço, peso, troca de fronha ou observação é aceito do cliente: o
  * carrinho é escrito direto pelo client SDK.
  */
-export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, settings: Settings): Promise<NextResponse | VerifiedCart> {
+export async function loadVerifiedCart(
+  uid: string,
+  decoded: DecodedIdToken,
+  settings: Settings,
+): Promise<NextResponse | VerifiedCart> {
   const cartSnap = await adminDb.collection('carts').doc(uid).get();
   const cartData = cartSnap.data();
   if (!cartSnap.exists || !cartData?.items?.length) {
@@ -68,7 +103,10 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
   }
   const cartItems: CartLine[] = cartData.items;
   // Mesmo formato aceito em validate-coupon.
-  const cartCouponCode = typeof cartData.couponCode === 'string' && /^[A-Z0-9_-]{1,32}$/i.test(cartData.couponCode) ? cartData.couponCode : null;
+  const cartCouponCode =
+    typeof cartData.couponCode === 'string' && /^[A-Z0-9_-]{1,32}$/i.test(cartData.couponCode)
+      ? cartData.couponCode
+      : null;
   const guestUnits = guestUnitsBlock(decoded, cartItems);
   if (guestUnits) return guestUnits;
 
@@ -87,7 +125,7 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
   for (const snap of productDocs) {
     const d = snap.data();
     if (!d) continue;
-    const variants = Array.isArray(d.variants) ? d.variants as ProductVariant[] : [];
+    const variants = Array.isArray(d.variants) ? (d.variants as ProductVariant[]) : [];
     const images = d.images as unknown;
     productMap[snap.id] = {
       price: d.price as number,
@@ -104,17 +142,37 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
   }
 
   const productLookup = new Map<string, ProductLookup>(
-    Object.entries(productMap).map(([id, p]) => [id, { id, name: p.name, colorName: p.colorName, active: p.active, category: p.category, fronhaCount: p.fronhaCount, variantSize: p.variantSize }])
+    Object.entries(productMap).map(([id, p]) => [
+      id,
+      {
+        id,
+        name: p.name,
+        colorName: p.colorName,
+        active: p.active,
+        category: p.category,
+        fronhaCount: p.fronhaCount,
+        variantSize: p.variantSize,
+      },
+    ]),
   );
   // Só os campos que o pedido usa: o resto do item vem do client SDK. A
   // fronha trocada também precisa ser uma variação que ainda existe (o
   // estoque de uma variação removida pode sobrar, ver ProductForm).
   // A observação sai daqui gerada pelo servidor (ou removida).
-  const sanitizedItems = sanitizeSwaps(cartItems.map(ci => {
-    const { sku, productId, quantity, swapSku, swapQtyPerUnit, note } = ci;
-    const swapOk = !!swapSku && !!variantOf(productMap[swapSku.split('_')[0]], swapSku.split('_')[0], swapSku);
-    return { sku, productId, quantity, ...(note !== undefined ? { note } : {}), ...(swapOk ? { swapSku, swapQtyPerUnit } : {}) };
-  }), productLookup);
+  const sanitizedItems = sanitizeSwaps(
+    cartItems.map(ci => {
+      const { sku, productId, quantity, swapSku, swapQtyPerUnit, note } = ci;
+      const swapOk = !!swapSku && !!variantOf(productMap[swapSku.split('_')[0]], swapSku.split('_')[0], swapSku);
+      return {
+        sku,
+        productId,
+        quantity,
+        ...(note !== undefined ? { note } : {}),
+        ...(swapOk ? { swapSku, swapQtyPerUnit } : {}),
+      };
+    }),
+    productLookup,
+  );
 
   let verifiedItems: VerifiedItem[];
   try {
@@ -122,7 +180,9 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
       const prod = productMap[ci.productId];
       // Excluído do catálogo depois de ir para o carrinho.
       if (!prod) {
-        throw new StockError('Um dos produtos do seu carrinho não existe mais. Remova-o do carrinho e tente novamente.');
+        throw new StockError(
+          'Um dos produtos do seu carrinho não existe mais. Remova-o do carrinho e tente novamente.',
+        );
       }
       // Desativado pela loja: não está mais à venda.
       if (!prod.active) {
@@ -143,7 +203,9 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
       // tecido que a equipe separa) também vem daqui, não do carrinho.
       const variant = variantOf(prod, ci.productId, ci.sku);
       if (!variant) {
-        throw new StockError(`"${prod.name}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.`);
+        throw new StockError(
+          `"${prod.name}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.`,
+        );
       }
       const swapImage = ci.swapSku ? productMap[ci.swapSku.split('_')[0]]?.image : undefined;
       return {
@@ -160,13 +222,15 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
     throw err;
   }
 
-  const productsCents = computeProductsCents(verifiedItems.map(i => ({ unitPrice: i.unitPrice, quantity: i.quantity })));
+  const productsCents = computeProductsCents(
+    verifiedItems.map(i => ({ unitPrice: i.unitPrice, quantity: i.quantity })),
+  );
   if (productsCents <= 0) {
     return NextResponse.json({ error: 'Valor inválido' }, { status: 400 });
   }
   const totalWeightKg = cartItems.reduce(
     (s, ci) => s + unitWeightKg(productMap[ci.productId]?.weightKg, settings.defaultItemWeightKg) * ci.quantity,
-    0
+    0,
   );
 
   return { sanitizedItems, verifiedItems, productMap, productsCents, totalWeightKg, cartCouponCode };
@@ -176,7 +240,13 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
  * couponKeys: CPF do cliente (HMAC) que soma o uso, ver customerCouponKeys.
  * needsCpf: cupom limitado por cliente sem CPF no perfil (o pedido para).
  */
-export type CouponQuote = { couponDiscountCents: number; couponCode: string | null; couponPaidBefore: boolean; couponKeys?: string[]; needsCpf?: true };
+export interface CouponQuote {
+  couponDiscountCents: number;
+  couponCode: string | null;
+  couponPaidBefore: boolean;
+  couponKeys?: string[];
+  needsCpf?: true;
+}
 
 /** Cupom de primeira compra ou com limite por cliente: conta pelo CPF. */
 export const couponLimitedPerCustomer = (c: Pick<Coupon, 'firstPurchaseOnly' | 'maxUsesPerCustomer'>) =>
@@ -204,8 +274,13 @@ export async function quoteCartCoupon(code: string | null, uid: string, products
     // Sem o CPF no perfil o uso não somaria no CPF: bastava apagar o perfil
     // (ou uma conta de convidado nova) para usar de novo. O checkout grava o
     // CPF antes de cobrar, então só quem chama a API direto cai aqui.
-    if (result.valid && result.discountCents > 0 && process.env.PII_ENCRYPTION_KEY
-      && couponLimitedPerCustomer(coupon) && !couponKeys.some(k => k.startsWith(CPF_KEY_PREFIX))) {
+    if (
+      result.valid &&
+      result.discountCents > 0 &&
+      process.env.PII_ENCRYPTION_KEY &&
+      couponLimitedPerCustomer(coupon) &&
+      !couponKeys.some(k => k.startsWith(CPF_KEY_PREFIX))
+    ) {
       return { ...none, couponPaidBefore, needsCpf: true };
     }
     return result.valid && result.discountCents > 0
@@ -217,7 +292,10 @@ export async function quoteCartCoupon(code: string | null, uid: string, products
 }
 
 type ShippingResult = Awaited<ReturnType<typeof computeShippingOptions>>;
-export type ChosenShipping = { matchedShipping: ShippingResult['options'][number]; uberSandbox: ShippingResult['uberSandbox'] };
+export interface ChosenShipping {
+  matchedShipping: ShippingResult['options'][number];
+  uberSandbox: ShippingResult['uberSandbox'];
+}
 
 /**
  * Frete recalculado do zero (mesma conta de /api/shipping/quote). Do
@@ -225,16 +303,27 @@ export type ChosenShipping = { matchedShipping: ShippingResult['options'][number
  * lista recém-calculada: preço 0 mandado pela API não passa.
  */
 export async function chooseShipping(
-  cep: string, carrier: string, settings: Settings, cart: VerifiedCart, couponDiscountCents: number,
+  cep: string,
+  carrier: string,
+  settings: Settings,
+  cart: VerifiedCart,
+  couponDiscountCents: number,
 ): Promise<NextResponse | ChosenShipping> {
   const ledgerBalanceCents = await getShippingLedgerBalanceCents();
   // Frete grátis conta os produtos menos o cupom (o seguro segue com o valor cheio).
-  const result = await computeShippingOptions(cep, settings, cart.productsCents, cart.totalWeightKg, ledgerBalanceCents, cart.productsCents - couponDiscountCents);
+  const result = await computeShippingOptions(
+    cep,
+    settings,
+    cart.productsCents,
+    cart.totalWeightKg,
+    ledgerBalanceCents,
+    cart.productsCents - couponDiscountCents,
+  );
   const matchedShipping = result.options.find(o => o.carrier === carrier);
   if (!matchedShipping) {
     return NextResponse.json(
       { error: 'Opção de frete indisponível para este endereço. Recalcule o frete e tente novamente.' },
-      { status: 400 }
+      { status: 400 },
     );
   }
   return { matchedShipping, uberSandbox: result.uberSandbox };
@@ -275,13 +364,20 @@ export function custosDoFrete({ matchedShipping: s }: ChosenShipping): CustosInt
  * create-pix e create-checkout fazem antes de calcular o total.
  */
 export async function quoteOrder(
-  uid: string, decoded: DecodedIdToken, settings: Settings, cep: string, carrier: string,
+  uid: string,
+  decoded: DecodedIdToken,
+  settings: Settings,
+  cep: string,
+  carrier: string,
 ): Promise<NextResponse | { cart: VerifiedCart; coupon: CouponQuote; shippingChoice: ChosenShipping }> {
   const cart = await loadVerifiedCart(uid, decoded, settings);
   if (cart instanceof NextResponse) return cart;
   const coupon = await quoteCartCoupon(cart.cartCouponCode, uid, cart.productsCents);
   if (coupon.needsCpf) {
-    return NextResponse.json({ error: 'Informe o seu CPF para usar este cupom.', code: 'COUPON_NEEDS_CPF' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Informe o seu CPF para usar este cupom.', code: 'COUPON_NEEDS_CPF' },
+      { status: 400 },
+    );
   }
   const shippingChoice = await chooseShipping(cep, carrier, settings, cart, coupon.couponDiscountCents);
   if (shippingChoice instanceof NextResponse) return shippingChoice;
@@ -295,7 +391,8 @@ export async function quoteOrder(
  * cron de expiração rodar. Quem chama confere se o valor é o mesmo.
  */
 export async function recentPendingOrder(uid: string, method: 'pix' | 'card') {
-  const snap = await adminDb.collection('orders')
+  const snap = await adminDb
+    .collection('orders')
     .where('userId', '==', uid)
     .where('status', '==', 'pending_payment')
     .where('payment.method', '==', method)
@@ -313,7 +410,8 @@ export async function recentPendingOrder(uid: string, method: 'pix' | 'card') {
  * da loja sem pagar. Cliente real tem 1, no máximo 2.
  */
 export async function pendingLimitResponse(uid: string): Promise<NextResponse | null> {
-  const pendingSnap = await adminDb.collection('orders')
+  const pendingSnap = await adminDb
+    .collection('orders')
     .where('userId', '==', uid)
     .where('status', '==', 'pending_payment')
     .limit(MAX_PENDING_ORDERS_PER_USER)
@@ -354,7 +452,15 @@ export async function reserveStockAndCreateOrder(opts: {
   /** Teto de peças em pedidos não pagos por cliente (maxReservedUnits das configurações). */
   maxReservedUnits: number;
 }): Promise<NextResponse | null> {
-  const { uid, cart, coupon: { couponCode, couponDiscountCents, couponPaidBefore, couponKeys = [] }, orderRef, order, custos, maxReservedUnits } = opts;
+  const {
+    uid,
+    cart,
+    coupon: { couponCode, couponDiscountCents, couponPaidBefore, couponKeys = [] },
+    orderRef,
+    order,
+    custos,
+    maxReservedUnits,
+  } = opts;
   const stockLines = expandStockLines(cart.sanitizedItems);
   // Peças que o cliente vê no carrinho (a fronha trocada vem junto do jogo).
   const newUnits = unitsOf(cart.sanitizedItems);
@@ -369,7 +475,9 @@ export async function reserveStockAndCreateOrder(opts: {
   ]);
   const missing = firstSnaps.findIndex(snap => !snap.exists);
   if (missing >= 0) {
-    return conflict(`"${nameOf(missing) ?? 'Um item'}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.`);
+    return conflict(
+      `"${nameOf(missing) ?? 'Um item'}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.`,
+    );
   }
 
   try {
@@ -381,7 +489,9 @@ export async function reserveStockAndCreateOrder(opts: {
       // Uso deste cliente (conta e CPF) lido na mesma transação:
       // dois pedidos ao mesmo tempo, mesmo de contas diferentes da mesma
       // pessoa, não passam do limite por cliente.
-      const usage = couponCode ? await couponCustomerUsage(couponCode, uid, tx, couponPaidBefore, couponKeys) : undefined;
+      const usage = couponCode
+        ? await couponCustomerUsage(couponCode, uid, tx, couponPaidBefore, couponKeys)
+        : undefined;
       if (couponRef) {
         const result = couponSnap?.exists
           ? validateCoupon(couponSnap.data() as Coupon, cart.productsCents, new Date(), usage)
@@ -392,21 +502,31 @@ export async function reserveStockAndCreateOrder(opts: {
       }
       const pending = await pendingUnitsInTx(tx, uid, [cpfHash]);
       if (pending.units + newUnits > maxReservedUnits) {
-        throw new ReservedUnitsError(reservedUnitsMessage(maxReservedUnits, pending.units, newUnits, pending.otherAccountUnits));
+        throw new ReservedUnitsError(
+          reservedUnitsMessage(maxReservedUnits, pending.units, newUnits, pending.otherAccountUnits),
+        );
       }
       invSnaps.forEach((snap, i) => {
         // Apagado entre a primeira leitura e a transação.
-        if (!snap.exists) throw new StockError(`"${nameOf(i) ?? 'Um item'}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.`);
+        if (!snap.exists) {
+          throw new StockError(
+            `"${nameOf(i) ?? 'Um item'}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.`,
+          );
+        }
         const inv = snap.data()!;
         const available = (inv.quantity ?? 0) - (inv.reserved ?? 0);
         if (available < stockLines[i].quantity) {
-          throw new StockError(`"${nameOf(i) ?? stockLines[i].sku}" não tem estoque suficiente. Disponível: ${available}`);
+          throw new StockError(
+            `"${nameOf(i) ?? stockLines[i].sku}" não tem estoque suficiente. Disponível: ${available}`,
+          );
         }
       });
-      invRefs.forEach((ref, i) => tx.update(ref, {
-        reserved: FieldValue.increment(stockLines[i].quantity),
-        updatedAt: FieldValue.serverTimestamp(),
-      }));
+      invRefs.forEach((ref, i) =>
+        tx.update(ref, {
+          reserved: FieldValue.increment(stockLines[i].quantity),
+          updatedAt: FieldValue.serverTimestamp(),
+        }),
+      );
       pending.lock();
       if (couponCode) consumeCouponUse(tx, couponCode, uid, couponKeys);
       tx.set(orderRef, cpfHash ? { ...order, [ORDER_CPF_FIELD]: cpfHash } : order);
@@ -414,7 +534,9 @@ export async function reserveStockAndCreateOrder(opts: {
     });
   } catch (err) {
     if (err instanceof StockError) return conflict(err.message);
-    if (err instanceof ReservedUnitsError) return NextResponse.json({ error: err.message, code: RESERVED_UNITS_CODE }, { status: 409 });
+    if (err instanceof ReservedUnitsError) {
+      return NextResponse.json({ error: err.message, code: RESERVED_UNITS_CODE }, { status: 409 });
+    }
     throw err;
   }
   revalidarEstoque(stockLines.map(l => l.productId));

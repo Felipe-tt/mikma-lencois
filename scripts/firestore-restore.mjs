@@ -8,20 +8,31 @@
  * contra o emulador (FIRESTORE_EMULATOR_HOST).
  */
 import { readFileSync } from 'node:fs';
+
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, Timestamp, GeoPoint } from 'firebase-admin/firestore';
+
 import { decodeValue, open } from './lib/backup-format.mjs';
 
 const [file, ...flags] = process.argv.slice(2);
 const password = process.env.BACKUP_KEY;
 if (!file || !password) {
-  console.error('Uso: BACKUP_KEY=... node scripts/firestore-restore.mjs backup.mikmabk [--aplicar] [--so=colecao1,colecao2]');
+  console.error(
+    'Uso: BACKUP_KEY=... node scripts/firestore-restore.mjs backup.mikmabk [--aplicar] [--so=colecao1,colecao2]',
+  );
   process.exit(2);
 }
 const apply = flags.includes('--aplicar');
-const only = flags.find(f => f.startsWith('--so='))?.slice(5).split(',').filter(Boolean);
+const only = flags
+  .find(f => f.startsWith('--so='))
+  ?.slice(5)
+  .split(',')
+  .filter(Boolean);
 
-const docs = open(readFileSync(file), password).split('\n').filter(Boolean).map(l => JSON.parse(l))
+const docs = open(readFileSync(file), password)
+  .split('\n')
+  .filter(Boolean)
+  .map(l => JSON.parse(l))
   .filter(x => !only || only.includes(x.p.split('/')[0]));
 const counts = {};
 for (const x of docs) counts[x.p.split('/')[0]] = (counts[x.p.split('/')[0]] ?? 0) + 1;

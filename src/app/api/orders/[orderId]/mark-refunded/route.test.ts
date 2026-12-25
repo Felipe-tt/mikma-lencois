@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const notifyOrderRefunded = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded }));
-
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const markRefunded = (body: unknown = {}, token: string | null = 'vendedor') =>
-  POST(apiReq('/api/orders/pedido1/mark-refunded', { token, body }), { params: Promise.resolve({ orderId: 'pedido1' }) });
+  POST(apiReq('/api/orders/pedido1/mark-refunded', { token, body }), {
+    params: Promise.resolve({ orderId: 'pedido1' }),
+  });
 
 describe('POST /api/orders/[orderId]/mark-refunded', () => {
   beforeEach(() => {
@@ -59,7 +61,9 @@ describe('POST /api/orders/[orderId]/mark-refunded', () => {
     expect(order.payment).toMatchObject({ refundStatus: 'done', refundedBy: 'vendedor1' });
     // O cliente lê o pedido: lá fica só "Estorno"; quem fez e a observação, com a equipe.
     expect(order.timeline).toEqual([expect.objectContaining({ status: 'cancelled', note: 'Estorno' })]);
-    expect(read('orders/pedido1/interno/custos')?.timeline).toEqual([expect.objectContaining({ note: expect.stringContaining('PIX devolvido') })]);
+    expect(read('orders/pedido1/interno/custos')?.timeline).toEqual([
+      expect.objectContaining({ note: expect.stringContaining('PIX devolvido') }),
+    ]);
     expect(notifyOrderRefunded).toHaveBeenCalledTimes(1);
 
     expect((await markRefunded()).status).toBe(409);

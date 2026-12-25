@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+
 import { createSyncedCacheHandler, FIRST_SYNC_WINDOW_MS } from './cacheTagSync.mjs';
 
 function setup(remote: Record<string, number> = {}, opts: { failRead?: boolean; slowRead?: boolean } = {}) {
@@ -17,13 +18,30 @@ function setup(remote: Record<string, number> = {}, opts: { failRead?: boolean; 
       if (opts.slowRead) await new Promise(r => setTimeout(r, 50));
       return { ...db };
     }),
-    write: vi.fn(async (tags: Record<string, number>) => { Object.assign(db, tags); }),
+    write: vi.fn(async (tags: Record<string, number>) => {
+      Object.assign(db, tags);
+    }),
   };
   const log = vi.fn();
   const handler = createSyncedCacheHandler({
-    inner, store: async () => store, now: () => t, intervalMs: 20_000, waitMs: 10, log,
+    inner,
+    store: async () => store,
+    now: () => t,
+    intervalMs: 20_000,
+    waitMs: 10,
+    log,
   });
-  return { handler, inner, store, db, log, advance: (ms: number) => { t += ms; }, now: () => t };
+  return {
+    handler,
+    inner,
+    store,
+    db,
+    log,
+    advance: (ms: number) => {
+      t += ms;
+    },
+    now: () => t,
+  };
 }
 
 describe('cacheTagSync', () => {
@@ -100,10 +118,23 @@ describe('cacheTagSync', () => {
   });
 
   it('falha ao gravar não impede a limpeza local', async () => {
-    const inner = { get: vi.fn(), set: vi.fn(), refreshTags: vi.fn(async () => {}), getExpiration: vi.fn(), updateTags: vi.fn(async () => {}) };
+    const inner = {
+      get: vi.fn(),
+      set: vi.fn(),
+      refreshTags: vi.fn(async () => {}),
+      getExpiration: vi.fn(),
+      updateTags: vi.fn(async () => {}),
+    };
     const log = vi.fn();
     const handler = createSyncedCacheHandler({
-      inner, log, store: async () => ({ read: async () => ({}), write: async () => { throw new Error('quota'); } }),
+      inner,
+      log,
+      store: async () => ({
+        read: async () => ({}),
+        write: async () => {
+          throw new Error('quota');
+        },
+      }),
     });
     await expect(handler.updateTags(['settings'])).resolves.toBeUndefined();
     expect(inner.updateTags).toHaveBeenCalledWith(['settings'], undefined);
@@ -111,7 +142,13 @@ describe('cacheTagSync', () => {
   });
 
   it('sem banco (build, testes) funciona como o cache padrão', async () => {
-    const inner = { get: vi.fn(async () => undefined), set: vi.fn(), refreshTags: vi.fn(async () => {}), getExpiration: vi.fn(async () => 7), updateTags: vi.fn(async () => {}) };
+    const inner = {
+      get: vi.fn(async () => undefined),
+      set: vi.fn(),
+      refreshTags: vi.fn(async () => {}),
+      getExpiration: vi.fn(async () => 7),
+      updateTags: vi.fn(async () => {}),
+    };
     const handler = createSyncedCacheHandler({ inner, store: async () => null });
     await handler.refreshTags();
     await handler.updateTags(['products'], { expire: 0 });

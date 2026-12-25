@@ -1,7 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { NeveDoBanner } from './NeveDoBanner';
+
 import { PontoCruz } from './NatalDecor';
+import { NeveDoBanner } from './NeveDoBanner';
 
 /**
  * Banner da home no modo natalino: a arte "Mikma de Natal" fica de fundo,
@@ -47,8 +48,18 @@ export function ChristmasHero({ subtitle }: { subtitle: string }) {
             href="/produtos"
             className="bg-white inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[14px] font-semibold text-[#7A1F2B] shadow-[0_10px_30px_-10px_rgb(0_0_0/0.5)] transition-[background-color,transform] duration-200 hover:bg-[#FFF3E6] active:scale-[0.98]"
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-              <rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+            >
+              <rect x="3" y="8" width="18" height="4" rx="1" />
+              <path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
               <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5" />
             </svg>
             Escolher presentes

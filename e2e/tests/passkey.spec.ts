@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
+
 import { login, prepare, virtualAuthenticator } from './helpers';
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 test('cria passkey no perfil e entra com ela, sem senha', async ({ page }) => {
   test.setTimeout(120_000);
@@ -24,7 +27,10 @@ test('cria passkey no perfil e entra com ela, sem senha', async ({ page }) => {
   const left = page.waitForURL(u => !u.pathname.startsWith('/entrar'), { timeout: 30_000 });
   await Promise.race([
     left,
-    page.getByRole('button', { name: 'Entrar com passkey' }).click({ timeout: 10_000 }).catch(() => {}),
+    page
+      .getByRole('button', { name: 'Entrar com passkey' })
+      .click({ timeout: 10_000 })
+      .catch(() => {}),
   ]);
   await left;
 

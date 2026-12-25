@@ -10,6 +10,7 @@
  * resultados; APIs de verificacao sao pagas e enviam e-mails de clientes a terceiros.
  */
 import { promises as dns } from 'node:dns';
+
 import MailChecker from 'mailchecker';
 
 type DeliverabilityResult = { ok: true } | { ok: false; error: string };

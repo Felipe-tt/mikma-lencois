@@ -1,11 +1,12 @@
+import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
-import type { Auth } from 'firebase-admin/auth';
-import { piiPatch } from '@/lib/piiCrypto';
-import { deleteConversation } from '@/lib/email/deleteConversation';
-import type { StoredFiles } from '@/lib/storageFiles';
+
 import { DRAFT_IMAGE_PATH_RE } from '@/lib/catalogDraft';
+import { deleteConversation } from '@/lib/email/deleteConversation';
+import { piiPatch } from '@/lib/piiCrypto';
 import { custosTrocaRef } from '@/lib/returns/custosTroca';
+import type { StoredFiles } from '@/lib/storageFiles';
 
 /**
  * Prazos de retenção (LGPD), os mesmos da Política de Privacidade:
@@ -83,7 +84,12 @@ export function nfeCutoffIso(now: Date): string {
 }
 
 /** Sem Storage (testes que não mexem em arquivo). */
-const noFiles: StoredFiles = { deletePrefix: async () => {}, deletePath: async () => {}, privatizePrefix: async () => 0, listOlderThan: async () => [] };
+const noFiles: StoredFiles = {
+  deletePrefix: async () => {},
+  deletePath: async () => {},
+  privatizePrefix: async () => 0,
+  listOlderThan: async () => [],
+};
 
 /** Campos que um pedido antigo perde. A cidade e o estado ficam para relatórios. */
 function anonymizedOrderPatch(address: { city?: string; state?: string } | undefined, nowIso: string) {
@@ -94,7 +100,14 @@ function anonymizedOrderPatch(address: { city?: string; state?: string } | undef
     addressKey: FieldValue.delete(),
     // Foto e assinatura da entrega Uber (lib/uberProof.ts): os arquivos saem junto.
     'delivery.proof': FieldValue.delete(),
-    address: { cep: '', street: '', number: '', neighborhood: '', city: address?.city ?? '', state: address?.state ?? '' },
+    address: {
+      cep: '',
+      street: '',
+      number: '',
+      neighborhood: '',
+      city: address?.city ?? '',
+      state: address?.state ?? '',
+    },
     anonymizedAt: nowIso,
   };
 }
@@ -135,12 +148,32 @@ const DRAFT_FILE_NAME_RE = /draft_\d+_[a-z0-9]+\.webp/g;
 // (e cada rodada cabe no tempo de uma requisição).
 const BATCH = 300;
 
-export async function runRetention(db: Firestore, auth: Auth, now = new Date(), files: StoredFiles = noFiles): Promise<RetentionResult> {
+export async function runRetention(
+  db: Firestore,
+  auth: Auth,
+  now = new Date(),
+  files: StoredFiles = noFiles,
+): Promise<RetentionResult> {
   const nowIso = now.toISOString();
   const r: RetentionResult = {
-    piiEncrypted: 0, ordersAnonymized: 0, orderIpsRemoved: 0, guestsDeleted: 0, restockDeleted: 0, queueDeleted: 0, riskMoved: 0,
-    nfeDeleted: 0, conversationsDeleted: 0, returnsDeleted: 0, piiLogDeleted: 0, attachmentsPrivatized: 0, orphanPhotosDeleted: 0, orphanDraftImagesDeleted: 0,
-    loginTicketsDeleted: 0, emailLinksDeleted: 0, deviceListsDeleted: 0, sellerNotificationsDeleted: 0,
+    piiEncrypted: 0,
+    ordersAnonymized: 0,
+    orderIpsRemoved: 0,
+    guestsDeleted: 0,
+    restockDeleted: 0,
+    queueDeleted: 0,
+    riskMoved: 0,
+    nfeDeleted: 0,
+    conversationsDeleted: 0,
+    returnsDeleted: 0,
+    piiLogDeleted: 0,
+    attachmentsPrivatized: 0,
+    orphanPhotosDeleted: 0,
+    orphanDraftImagesDeleted: 0,
+    loginTicketsDeleted: 0,
+    emailLinksDeleted: 0,
+    deviceListsDeleted: 0,
+    sellerNotificationsDeleted: 0,
   };
 
   // Perfis antigos com CPF/telefone em claro: criptografa (ver lib/piiCrypto.ts).
@@ -163,9 +196,13 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
 
   // Pedidos com mais de 5 anos: anonimiza.
   const anonCut = orderCutoffIso(now);
-  const old = await db.collection('orders')
+  const old = await db
+    .collection('orders')
     .where('createdAt', '>=', String(cursor.anonymizedUpTo ?? ''))
-    .where('createdAt', '<', anonCut).orderBy('createdAt').limit(BATCH).get();
+    .where('createdAt', '<', anonCut)
+    .orderBy('createdAt')
+    .limit(BATCH)
+    .get();
   for (const doc of old.docs) {
     if (!doc.get('anonymizedAt')) {
       await files.deletePrefix(`entregas-uber/${doc.id}/`);
@@ -179,9 +216,13 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
 
   // IP dos pedidos com mais de 1 ano.
   const ipCut = cutoffIso(now, RETENTION.orderIpDays);
-  const withIp = await db.collection('orders')
+  const withIp = await db
+    .collection('orders')
     .where('createdAt', '>=', String(cursor.ipRemovedUpTo ?? ''))
-    .where('createdAt', '<', ipCut).orderBy('createdAt').limit(BATCH).get();
+    .where('createdAt', '<', ipCut)
+    .orderBy('createdAt')
+    .limit(BATCH)
+    .get();
   for (const doc of withIp.docs) {
     if (!doc.get('clientIp')) continue;
     await doc.ref.update({ clientIp: FieldValue.delete() });
@@ -193,7 +234,11 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
   // Pedidos antigos com a avaliação inteira do detector de golpe no próprio
   // pedido (que o cliente lê): a avaliação vai para orderRisk (só a equipe
   // lê) e o pedido fica só com o hold. Ver lib/orders/risk.ts.
-  const legacyRisk = await db.collection('orders').where('risk.level', 'in', ['baixo', 'atencao', 'alto']).limit(BATCH).get();
+  const legacyRisk = await db
+    .collection('orders')
+    .where('risk.level', 'in', ['baixo', 'atencao', 'alto'])
+    .limit(BATCH)
+    .get();
   for (const doc of legacyRisk.docs) {
     const risk = doc.get('risk') as { hold?: boolean } & Record<string, unknown>;
     await db.collection('orderRisk').doc(doc.id).set(risk, { merge: true });
@@ -231,7 +276,11 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
   } while (pageToken);
 
   // "Avise-me quando chegar" com mais de 1 ano.
-  const restock = await db.collection('restockRequests').where('createdAt', '<', cutoffIso(now, RETENTION.restockDays)).limit(BATCH).get();
+  const restock = await db
+    .collection('restockRequests')
+    .where('createdAt', '<', cutoffIso(now, RETENTION.restockDays))
+    .limit(BATCH)
+    .get();
   await Promise.all(restock.docs.map(d => d.ref.delete()));
   r.restockDeleted = restock.size;
 
@@ -275,11 +324,13 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
   // arquivo ser apagado. Fica tudo o que algum rascunho (inclusive os já
   // publicados) ou produto ainda cita, pelo nome do arquivo, que é único.
   try {
-    const old = (await files.listOlderThan(
-      'products/',
-      now.getTime() - RETENTION.orphanDraftImageHours * 3_600_000,
-      'products/**/draft_*.webp',
-    )).filter(p => DRAFT_IMAGE_PATH_RE.test(p));
+    const old = (
+      await files.listOlderThan(
+        'products/',
+        now.getTime() - RETENTION.orphanDraftImageHours * 3_600_000,
+        'products/**/draft_*.webp',
+      )
+    ).filter(p => DRAFT_IMAGE_PATH_RE.test(p));
     if (old.length) {
       const used = new Set<string>();
       for (const col of ['catalogDrafts', 'products']) {
@@ -312,12 +363,20 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
   }
 
   // Fila da manutenção com mais de 30 dias.
-  const queue = await db.collection('maintenance_queue').where('lastSeenAt', '<', cutoffIso(now, RETENTION.maintenanceQueueDays)).limit(BATCH).get();
+  const queue = await db
+    .collection('maintenance_queue')
+    .where('lastSeenAt', '<', cutoffIso(now, RETENTION.maintenanceQueueDays))
+    .limit(BATCH)
+    .get();
   await Promise.all(queue.docs.map(d => d.ref.delete()));
   r.queueDeleted = queue.size;
 
   // Registro de acesso a CPF e telefone com mais de 1 ano.
-  const piiLog = await db.collection('piiAccessLog').where('at', '<', cutoffIso(now, RETENTION.piiAccessLogDays)).limit(BATCH).get();
+  const piiLog = await db
+    .collection('piiAccessLog')
+    .where('at', '<', cutoffIso(now, RETENTION.piiAccessLogDays))
+    .limit(BATCH)
+    .get();
   await Promise.all(piiLog.docs.map(d => d.ref.delete()));
   r.piiLogDeleted = piiLog.size;
 
@@ -331,20 +390,32 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
 
   // Links por e-mail vencidos: ficavam para sempre, com e-mail e IP.
   const linkCut = now.getTime() - RETENTION.emailLinkDays * DAY_MS;
-  const links = await Promise.all(['login_challenges', 'password_resets', 'email_verifications']
-    .map(col => db.collection(col).where('expiresAt', '<', linkCut).limit(BATCH).get()));
+  const links = await Promise.all(
+    ['login_challenges', 'password_resets', 'email_verifications'].map(col =>
+      db.collection(col).where('expiresAt', '<', linkCut).limit(BATCH).get(),
+    ),
+  );
   await Promise.all(links.flatMap(s => s.docs.map(d => d.ref.delete())));
   r.emailLinksDeleted = links.reduce((n, s) => n + s.size, 0);
 
   // Aparelhos de conta sem login há 13 meses (o login atualiza updatedAt).
-  const devices = await db.collection('userDevices').where('updatedAt', '<', cutoffIso(now, RETENTION.knownDeviceDays)).limit(BATCH).get();
+  const devices = await db
+    .collection('userDevices')
+    .where('updatedAt', '<', cutoffIso(now, RETENTION.knownDeviceDays))
+    .limit(BATCH)
+    .get();
   await Promise.all(devices.docs.map(d => d.ref.delete()));
   r.deviceListsDeleted = devices.size;
 
   // Sino da equipe: cada pedido, entrega e alerta vira uma linha que ficava
   // para sempre. O createdAt é Timestamp do servidor (serverTimestamp).
-  const bell = await db.collection('notifications').doc('seller').collection('items')
-    .where('createdAt', '<', new Date(now.getTime() - RETENTION.sellerNotificationDays * DAY_MS)).limit(BATCH).get();
+  const bell = await db
+    .collection('notifications')
+    .doc('seller')
+    .collection('items')
+    .where('createdAt', '<', new Date(now.getTime() - RETENTION.sellerNotificationDays * DAY_MS))
+    .limit(BATCH)
+    .get();
   await Promise.all(bell.docs.map(d => d.ref.delete()));
   r.sellerNotificationsDeleted = bell.size;
 

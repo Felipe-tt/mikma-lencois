@@ -1,7 +1,7 @@
-import { aquecer, fonteVideo, iniciarMotor, type Estatistica, type NativoCtor } from './motor';
-import { vigiarMovimento } from './movimento';
 import { dormir, Orcamento, perfilDo, type Perfil } from './aparelho';
 import { janelaJsqr, paraVideo, type Janela } from './janelas';
+import { aquecer, fonteVideo, iniciarMotor, type Estatistica, type NativoCtor } from './motor';
+import { vigiarMovimento } from './movimento';
 
 /**
  * Acha QR codes num <video> e devolve o texto e os quatro cantos (em
@@ -10,20 +10,30 @@ import { janelaJsqr, paraVideo, type Janela } from './janelas';
  * motor de janelas (motor.ts) num worker; sem ele (iPhone, Firefox), o jsQR
  * num worker.
  */
-export type Ponto = { x: number; y: number };
-export type Achado = { texto: string; cantos: Ponto[] };
+export interface Ponto {
+  x: number;
+  y: number;
+}
+export interface Achado {
+  texto: string;
+  cantos: Ponto[];
+}
 /** Pedidos do motor à câmera (ver motor.ts). */
-export type OpcoesLeitor = { baixar?: () => void; aoFocar?: (p: Ponto) => void; aoAmpliar?: (p: Ponto) => void };
+export interface OpcoesLeitor {
+  baixar?: () => void;
+  aoFocar?: (p: Ponto) => void;
+  aoAmpliar?: (p: Ponto) => void;
+}
 
 export interface Leitor {
   /** true: leitor do aparelho, que aguenta vídeo em 4K. */
-  nativo: boolean
+  nativo: boolean;
   /** Começa a ler; `aoAchar` é chamado a cada passada, com o que ela achou (pode vir vazio). */
-  iniciar(video: HTMLVideoElement, aoAchar: (a: Achado[]) => void, opts?: OpcoesLeitor): void
+  iniciar(video: HTMLVideoElement, aoAchar: (a: Achado[]) => void, opts?: OpcoesLeitor): void;
   /** Para de ler sem fechar a câmera nem o leitor (aba escondida, página salvando); `false` volta. */
-  pausar(p: boolean): void
-  estatistica(): Estatistica | null
-  fechar(): void
+  pausar(p: boolean): void;
+  estatistica(): Estatistica | null;
+  fechar(): void;
 }
 
 function nativoCtor(): NativoCtor | undefined {
@@ -31,7 +41,8 @@ function nativoCtor(): NativoCtor | undefined {
 }
 
 type Rvfc = (cb: () => void) => number;
-const rvfcDe = (v: HTMLVideoElement) => (v as HTMLVideoElement & { requestVideoFrameCallback?: Rvfc }).requestVideoFrameCallback?.bind(v);
+const rvfcDe = (v: HTMLVideoElement) =>
+  (v as HTMLVideoElement & { requestVideoFrameCallback?: Rvfc }).requestVideoFrameCallback?.bind(v);
 
 /**
  * O motor num worker: a página só entrega os quadros (VideoFrame, sem
@@ -49,12 +60,21 @@ async function leitorEmWorker(perfil: Perfil): Promise<(Leitor & { aoCair(f: () 
   const ok = await new Promise<boolean>(resolve => {
     const t = setTimeout(() => resolve(false), 4000);
     worker.onmessage = (e: MessageEvent<{ tipo: string; ok?: boolean }>) => {
-      if (e.data.tipo === 'pronto') { clearTimeout(t); resolve(!!e.data.ok); }
+      if (e.data.tipo === 'pronto') {
+        clearTimeout(t);
+        resolve(!!e.data.ok);
+      }
     };
-    worker.onerror = () => { clearTimeout(t); resolve(false); };
+    worker.onerror = () => {
+      clearTimeout(t);
+      resolve(false);
+    };
     worker.postMessage({ tipo: 'iniciar', perfil });
   });
-  if (!ok) { worker.terminate(); return null; }
+  if (!ok) {
+    worker.terminate();
+    return null;
+  }
 
   let parar = false;
   let pausado = false;
@@ -64,11 +84,15 @@ async function leitorEmWorker(perfil: Perfil): Promise<(Leitor & { aoCair(f: () 
   let caiu: (() => void) | null = null;
   return {
     nativo: true,
-    aoCair(f) { caiu = f; },
+    aoCair(f) {
+      caiu = f;
+    },
     iniciar(video, aoAchar, opts) {
       mov = vigiarMovimento();
       // O worker morreu no meio (GPU perdida, falta de memória): quem chamou troca pelo motor na página.
-      worker.onerror = () => { if (!parar) caiu?.(); };
+      worker.onerror = () => {
+        if (!parar) caiu?.();
+      };
       worker.onmessage = (e: MessageEvent<{ tipo: string; achados?: Achado[]; est?: Estatistica; p?: Ponto }>) => {
         const m = e.data;
         if (m.tipo === 'achados' && m.achados && !parar) aoAchar(m.achados);
@@ -76,24 +100,41 @@ async function leitorEmWorker(perfil: Perfil): Promise<(Leitor & { aoCair(f: () 
         else if (m.tipo === 'baixar') opts?.baixar?.();
         else if (m.tipo === 'focar' && m.p) opts?.aoFocar?.(m.p);
         else if (m.tipo === 'ampliar' && m.p) opts?.aoAmpliar?.(m.p);
-        else if (m.tipo === 'semTrilha' && !parar) { clearInterval(timer); timer = undefined; enviar(); }
+        else if (m.tipo === 'semTrilha' && !parar) {
+          clearInterval(timer);
+          timer = undefined;
+          enviar();
+        }
       };
       // Melhor caminho: a câmera manda os quadros direto ao worker.
-      const Proc = (globalThis as unknown as { MediaStreamTrackProcessor?: new (o: { track: MediaStreamTrack; maxBufferSize?: number }) => { readable: ReadableStream<VideoFrame> } }).MediaStreamTrackProcessor;
+      const Proc = (
+        globalThis as unknown as {
+          MediaStreamTrackProcessor?: new (o: { track: MediaStreamTrack; maxBufferSize?: number }) => {
+            readable: ReadableStream<VideoFrame>;
+          };
+        }
+      ).MediaStreamTrackProcessor;
       const trilha = (video.srcObject as MediaStream | null)?.getVideoTracks?.()[0];
       let mandouTrilha = false;
       if (Proc && trilha) {
         try {
           const { readable } = new Proc({ track: trilha, maxBufferSize: 1 });
-          worker.postMessage({ tipo: 'trilha', quadros: readable, retrato: video.videoHeight > video.videoWidth }, [readable]);
+          worker.postMessage({ tipo: 'trilha', quadros: readable, retrato: video.videoHeight > video.videoWidth }, [
+            readable,
+          ]);
           mandouTrilha = true;
-        } catch { /* sem stream transferível: vai pelo <video> */ }
+        } catch {
+          /* sem stream transferível: vai pelo <video> */
+        }
       }
       let ultimoMov = false;
       if (mandouTrilha) {
         timer = setInterval(() => {
           const m = mov?.movendo() ?? false;
-          if (m !== ultimoMov) { ultimoMov = m; worker.postMessage({ tipo: 'movendo', movendo: m }); }
+          if (m !== ultimoMov) {
+            ultimoMov = m;
+            worker.postMessage({ tipo: 'movendo', movendo: m });
+          }
         }, 50);
       }
 
@@ -102,14 +143,22 @@ async function leitorEmWorker(perfil: Perfil): Promise<(Leitor & { aoCair(f: () 
       const enviar = () => {
         if (parar) return;
         // Sem requestVideoFrameCallback, o mesmo quadro não vai duas vezes.
-        if (!pausado && video.readyState >= 2 && video.videoWidth && (rvfc !== undefined || video.currentTime !== ultimo)) {
+        if (
+          !pausado &&
+          video.readyState >= 2 &&
+          video.videoWidth &&
+          (rvfc !== undefined || video.currentTime !== ultimo)
+        ) {
           ultimo = video.currentTime;
           try {
             const quadro = new VideoFrame(video);
             worker.postMessage({ tipo: 'quadro', quadro, movendo: mov?.movendo() ?? false }, [quadro]);
-          } catch { /* quadro ainda não pronto */ }
+          } catch {
+            /* quadro ainda não pronto */
+          }
         }
-        if (rvfc) rvfc(enviar); else timer = setTimeout(enviar, 33);
+        if (rvfc) rvfc(enviar);
+        else timer = setTimeout(enviar, 33);
       };
       if (!mandouTrilha) enviar();
     },
@@ -141,7 +190,14 @@ async function leitorNaPagina(perfil: Perfil): Promise<Leitor | null> {
     let motor: ReturnType<typeof iniciarMotor> | null = null;
     let fonte: ReturnType<typeof fonteVideo> | null = null;
     let mov: ReturnType<typeof vigiarMovimento> | null = null;
-    const soltar = () => { motor?.parar(); fonte?.parar(); mov?.parar(); motor = null; fonte = null; mov = null; };
+    const soltar = () => {
+      motor?.parar();
+      fonte?.parar();
+      mov?.parar();
+      motor = null;
+      fonte = null;
+      mov = null;
+    };
     return {
       nativo: true,
       iniciar(video, aoAchar, opts) {
@@ -174,16 +230,25 @@ async function leitorNativo(perfil: Perfil): Promise<Leitor | null> {
         w.fechar();
         const p = await leitorNaPagina(perfil);
         if (!p) return;
-        if (fechado) { p.fechar(); return; }
+        if (fechado) {
+          p.fechar();
+          return;
+        }
         atual = p;
         p.iniciar(video, aoAchar, opts);
         p.pausar(pausado);
       });
       w.iniciar(video, aoAchar, opts);
     },
-    pausar(p) { pausado = p; atual.pausar(p); },
+    pausar(p) {
+      pausado = p;
+      atual.pausar(p);
+    },
     estatistica: () => atual.estatistica(),
-    fechar() { fechado = true; atual.fechar(); },
+    fechar() {
+      fechado = true;
+      atual.fechar();
+    },
   };
 }
 
@@ -243,7 +308,8 @@ function leitorWorker(perfil: Perfil): Leitor | null {
     return pedir({ largura: j.ow, altura: j.oh, pixels }, [pixels]);
   }
   async function ler(video: HTMLVideoElement): Promise<Achado[]> {
-    const vw = video.videoWidth, vh = video.videoHeight;
+    const vw = video.videoWidth,
+      vh = video.videoHeight;
     if (!vw || !vh) return [];
     const j = janelaJsqr(vez++, vw, vh, lado);
     let r: { achado: Achado | null; semCanvas?: boolean } | null = null;
@@ -251,21 +317,35 @@ function leitorWorker(perfil: Perfil): Leitor | null {
       try {
         const quadro = new VideoFrame(video);
         r = await pedir({ quadro, j: { x: j.x, y: j.y, w: j.w, h: j.h, ow: j.ow, oh: j.oh } }, [quadro]);
-        if (r.semCanvas) { porQuadro = false; r = null; }
-      } catch { porQuadro = false; }
+        if (r.semCanvas) {
+          porQuadro = false;
+          r = null;
+        }
+      } catch {
+        porQuadro = false;
+      }
     }
     if (!r && porBitmap) {
       try {
-        const bitmap = await createImageBitmap(video, j.x, j.y, j.w, j.h, { resizeWidth: j.ow, resizeHeight: j.oh, resizeQuality: 'low' });
+        const bitmap = await createImageBitmap(video, j.x, j.y, j.w, j.h, {
+          resizeWidth: j.ow,
+          resizeHeight: j.oh,
+          resizeQuality: 'low',
+        });
         if (bitmap.width !== j.ow || bitmap.height !== j.oh) {
           // Navegador que ignora o tamanho pedido: o worker leria a imagem cheia.
           bitmap.close();
           porBitmap = false;
         } else {
           r = await pedir({ bitmap }, [bitmap]);
-          if (r.semCanvas) { porBitmap = false; r = null; }
+          if (r.semCanvas) {
+            porBitmap = false;
+            r = null;
+          }
         }
-      } catch { porBitmap = false; }
+      } catch {
+        porBitmap = false;
+      }
     }
     if (!r) r = await porPixels(video, j);
     const a = r.achado;
@@ -275,15 +355,29 @@ function leitorWorker(perfil: Perfil): Leitor | null {
     nativo: false,
     iniciar(video, aoAchar) {
       const rvfc = rvfcDe(video);
-      const proximoQuadro = () => new Promise<void>(r => { if (rvfc) rvfc(() => r()); else timer = setTimeout(r, 33); });
+      const proximoQuadro = () =>
+        new Promise<void>(r => {
+          if (rvfc) rvfc(() => r());
+          else timer = setTimeout(r, 33);
+        });
       const laco = async () => {
         while (!parar) {
-          if (pausado || document.hidden) { await new Promise<void>(r => { acordar = r; timer = setTimeout(r, 500); }); continue; }
+          if (pausado || document.hidden) {
+            await new Promise<void>(r => {
+              acordar = r;
+              timer = setTimeout(r, 500);
+            });
+            continue;
+          }
           await proximoQuadro();
           if (parar || pausado) continue;
           if (video.readyState < 2) continue;
           const t0 = performance.now();
-          try { aoAchar(await ler(video)); } catch { /* quadro ruim */ }
+          try {
+            aoAchar(await ler(video));
+          } catch {
+            /* quadro ruim */
+          }
           const ms = performance.now() - t0;
           orcamento.registrar(ms);
           const folga = orcamento.espera(ms);
@@ -294,7 +388,10 @@ function leitorWorker(perfil: Perfil): Leitor | null {
     },
     pausar(p) {
       pausado = p;
-      if (!p) { acordar?.(); acordar = null; }
+      if (!p) {
+        acordar?.();
+        acordar = null;
+      }
     },
     estatistica: () => null,
     fechar() {

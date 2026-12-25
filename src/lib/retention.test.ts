@@ -7,13 +7,20 @@ vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE 
 const { runRetention, orderCutoffIso, cutoffIso, nfeCutoffIso } = await import('./retention');
 
 type Doc = Record<string, unknown>;
-type Ref = { id: string; delete: () => Promise<void> };
+interface Ref {
+  id: string;
+  delete: () => Promise<void>;
+}
 interface FakeQuery {
   where: (f: string, op: string, v: unknown) => FakeQuery;
   orderBy: (f: string) => FakeQuery;
   select: (...f: string[]) => FakeQuery;
   limit: (n: number) => FakeQuery;
-  get: () => Promise<{ docs: { id: string; ref: Ref; get: (k: string) => unknown; data: () => Doc }[]; size: number; empty: boolean }>;
+  get: () => Promise<{
+    docs: Array<{ id: string; ref: Ref; get: (k: string) => unknown; data: () => Doc }>;
+    size: number;
+    empty: boolean;
+  }>;
 }
 
 /**
@@ -29,17 +36,31 @@ function fakeDb(data: Record<string, Record<string, Doc>>) {
     set: async (v: Doc, opt?: { merge?: boolean }) => {
       data[col] ??= {};
       const cur: Doc = opt?.merge ? { ...data[col][id] } : {};
-      for (const [k, val] of Object.entries(v)) { if (val === DELETE) delete cur[k]; else cur[k] = val; }
+      for (const [k, val] of Object.entries(v)) {
+        if (val === DELETE) delete cur[k];
+        else cur[k] = val;
+      }
       data[col][id] = cur;
     },
     update: async (v: Doc) => {
       const cur = { ...data[col][id] };
-      for (const [k, val] of Object.entries(v)) { if (val === DELETE) delete cur[k]; else cur[k] = val; }
+      for (const [k, val] of Object.entries(v)) {
+        if (val === DELETE) delete cur[k];
+        else cur[k] = val;
+      }
       data[col][id] = cur;
     },
-    delete: async () => { delete data[col]?.[id]; },
+    delete: async () => {
+      delete data[col]?.[id];
+    },
   });
-  const query = (col: string, filters: [string, string, unknown][] = [], order?: string, lim = Infinity, group = false): FakeQuery => ({
+  const query = (
+    col: string,
+    filters: Array<[string, string, unknown]> = [],
+    order?: string,
+    lim = Infinity,
+    group = false,
+  ): FakeQuery => ({
     where: (f: string, op: string, v: unknown) => query(col, [...filters, [f, op, v]], order, lim, group),
     orderBy: (f: string) => query(col, filters, f, lim, group),
     select: () => query(col, filters, order, lim, group),
@@ -47,13 +68,29 @@ function fakeDb(data: Record<string, Record<string, Doc>>) {
     get: async () => {
       const paths = group ? Object.keys(data).filter(k => k === col || k.endsWith(`/${col}`)) : [col];
       const all = paths.flatMap(path => Object.entries(data[path] ?? {}).map(([id, d]) => [path, id, d] as const));
-      let rows = all.filter(([, , d]) => filters.every(([f, op, v]) => {
-        const x = f.split('.').reduce<unknown>((o, k) => (o as Doc | undefined)?.[k], d) as string;
-        if (x === undefined) return false;
-        return op === '<' ? x < (v as string) : op === '>=' ? x >= (v as string) : op === '==' ? x === v : op === 'in' ? (v as unknown[]).includes(x) : false;
-      }));
-      if (order) rows = rows.filter(([, , d]) => d[order] !== undefined).sort(([, , a], [, , b]) => String(a[order]).localeCompare(String(b[order])));
-      const docs = rows.slice(0, lim).map(([path, id, d]) => ({ id, ref: ref(path, id), get: (k: string) => d[k], data: () => d }));
+      let rows = all.filter(([, , d]) =>
+        filters.every(([f, op, v]) => {
+          const x = f.split('.').reduce<unknown>((o, k) => (o as Doc | undefined)?.[k], d) as string;
+          if (x === undefined) return false;
+          return op === '<'
+            ? x < (v as string)
+            : op === '>='
+              ? x >= (v as string)
+              : op === '=='
+                ? x === v
+                : op === 'in'
+                  ? (v as unknown[]).includes(x)
+                  : false;
+        }),
+      );
+      if (order) {
+        rows = rows
+          .filter(([, , d]) => d[order] !== undefined)
+          .sort(([, , a], [, , b]) => String(a[order]).localeCompare(String(b[order])));
+      }
+      const docs = rows
+        .slice(0, lim)
+        .map(([path, id, d]) => ({ id, ref: ref(path, id), get: (k: string) => d[k], data: () => d }));
       return { docs, size: docs.length, empty: docs.length === 0 };
     },
   });
@@ -62,7 +99,14 @@ function fakeDb(data: Record<string, Record<string, Doc>>) {
     collectionGroup: (name: string) => query(name, [], undefined, Infinity, true),
     batch: () => {
       const dels: Ref[] = [];
-      return { delete: (r: Ref) => { dels.push(r); }, commit: async () => { for (const r of dels) await r.delete(); } };
+      return {
+        delete: (r: Ref) => {
+          dels.push(r);
+        },
+        commit: async () => {
+          for (const r of dels) await r.delete();
+        },
+      };
     },
   };
 }
@@ -74,20 +118,39 @@ function fakeFiles() {
   const privatized: string[] = [];
   const older: string[] = [];
   return {
-    prefixes, paths, privatized, older,
+    prefixes,
+    paths,
+    privatized,
+    older,
     listOlderThan: async (p: string) => older.filter(f => f.startsWith(p)),
-    deletePrefix: async (p: string) => { prefixes.push(p); },
-    deletePath: async (p: string) => { paths.push(p); },
-    privatizePrefix: async (p: string) => { privatized.push(p); return 2; },
+    deletePrefix: async (p: string) => {
+      prefixes.push(p);
+    },
+    deletePath: async (p: string) => {
+      paths.push(p);
+    },
+    privatizePrefix: async (p: string) => {
+      privatized.push(p);
+      return 2;
+    },
   };
 }
 
-function fakeAuth(users: { uid: string; email?: string; providerData: unknown[]; metadata: { creationTime: string; lastSignInTime?: string } }[]) {
+function fakeAuth(
+  users: Array<{
+    uid: string;
+    email?: string;
+    providerData: unknown[];
+    metadata: { creationTime: string; lastSignInTime?: string };
+  }>,
+) {
   const deleted: string[] = [];
   return {
     deleted,
     listUsers: async () => ({ users, pageToken: undefined }),
-    deleteUser: async (uid: string) => { deleted.push(uid); },
+    deleteUser: async (uid: string) => {
+      deleted.push(uid);
+    },
   };
 }
 
@@ -101,10 +164,26 @@ describe('retenção (LGPD)', () => {
   });
 
   it('anonimiza pedido com mais de 5 anos, tira o IP com mais de 1 ano e mantém os recentes', async () => {
-    const address = { cep: '89000000', street: 'Rua A', number: '1', neighborhood: 'Centro', city: 'Blumenau', state: 'SC' };
+    const address = {
+      cep: '89000000',
+      street: 'Rua A',
+      number: '1',
+      neighborhood: 'Centro',
+      city: 'Blumenau',
+      state: 'SC',
+    };
     const data: Record<string, Record<string, Doc>> = {
       orders: {
-        antigo: { createdAt: daysAgo(6 * 365), customerName: 'Ana', customerEmail: 'a@x.com', clientIp: '1.1.1.1', address, addressKey: 'k', totalCents: 1000, userId: 'u1' },
+        antigo: {
+          createdAt: daysAgo(6 * 365),
+          customerName: 'Ana',
+          customerEmail: 'a@x.com',
+          clientIp: '1.1.1.1',
+          address,
+          addressKey: 'k',
+          totalCents: 1000,
+          userId: 'u1',
+        },
         medio: { createdAt: daysAgo(400), customerName: 'Bia', clientIp: '2.2.2.2', address, userId: 'u2' },
         novo: { createdAt: daysAgo(10), customerName: 'Cris', clientIp: '3.3.3.3', address, userId: 'u3' },
       },
@@ -113,7 +192,10 @@ describe('retenção (LGPD)', () => {
     const r = await runRetention(db as never, fakeAuth([]) as never, NOW);
 
     expect(r.ordersAnonymized).toBe(1);
-    expect(data.orders.antigo).toMatchObject({ totalCents: 1000, address: { city: 'Blumenau', state: 'SC', street: '' } });
+    expect(data.orders.antigo).toMatchObject({
+      totalCents: 1000,
+      address: { city: 'Blumenau', state: 'SC', street: '' },
+    });
     expect(data.orders.antigo).not.toHaveProperty('customerName');
     expect(data.orders.antigo).not.toHaveProperty('customerEmail');
     expect(data.orders.antigo).not.toHaveProperty('clientIp');
@@ -137,9 +219,18 @@ describe('retenção (LGPD)', () => {
     };
     const auth = fakeAuth([
       { uid: 'guest-parado', providerData: [], metadata: { creationTime: daysAgo(200), lastSignInTime: daysAgo(120) } },
-      { uid: 'guest-comprou', providerData: [], metadata: { creationTime: daysAgo(200), lastSignInTime: daysAgo(120) } },
+      {
+        uid: 'guest-comprou',
+        providerData: [],
+        metadata: { creationTime: daysAgo(200), lastSignInTime: daysAgo(120) },
+      },
       { uid: 'guest-recente', providerData: [], metadata: { creationTime: daysAgo(20), lastSignInTime: daysAgo(5) } },
-      { uid: 'cliente', email: 'c@x.com', providerData: [{}], metadata: { creationTime: daysAgo(900), lastSignInTime: daysAgo(800) } },
+      {
+        uid: 'cliente',
+        email: 'c@x.com',
+        providerData: [{}],
+        metadata: { creationTime: daysAgo(900), lastSignInTime: daysAgo(800) },
+      },
     ]);
     const r = await runRetention(fakeDb(data) as never, auth as never, NOW);
     expect(r.guestsDeleted).toBe(1);
@@ -169,9 +260,15 @@ describe('retenção (LGPD)', () => {
 
   it('apaga "avise-me" e registro de acesso a CPF com mais de 1 ano, e fila de manutenção com mais de 30 dias', async () => {
     const data: Record<string, Record<string, Doc>> = {
-      restockRequests: { velho: { createdAt: daysAgo(400), email: 'a@x.com' }, novo: { createdAt: daysAgo(30), email: 'b@x.com' } },
+      restockRequests: {
+        velho: { createdAt: daysAgo(400), email: 'a@x.com' },
+        novo: { createdAt: daysAgo(30), email: 'b@x.com' },
+      },
       maintenance_queue: { velho: { lastSeenAt: daysAgo(40) }, novo: { lastSeenAt: daysAgo(1) } },
-      piiAccessLog: { velho: { at: daysAgo(400), by: 's1', customer: 'c1' }, novo: { at: daysAgo(10), by: 's1', customer: 'c2' } },
+      piiAccessLog: {
+        velho: { at: daysAgo(400), by: 's1', customer: 'c1' },
+        novo: { at: daysAgo(10), by: 's1', customer: 'c2' },
+      },
     };
     const r = await runRetention(fakeDb(data) as never, fakeAuth([]) as never, NOW);
     expect(r.restockDeleted).toBe(1);
@@ -184,8 +281,14 @@ describe('retenção (LGPD)', () => {
 
   it('apaga ticket de login vencido e login confiável com mais de 180 dias', async () => {
     const data: Record<string, Record<string, Doc>> = {
-      login_tickets: { vencido: { issued: [1], expiresAt: daysAgo(1) }, valendo: { issued: [2], expiresAt: new Date(NOW.getTime() + 60_000).toISOString() } },
-      trusted_logins: { velho: { uid: 'u1', authTime: 1, at: daysAgo(200) }, novo: { uid: 'u1', authTime: 2, at: daysAgo(5) } },
+      login_tickets: {
+        vencido: { issued: [1], expiresAt: daysAgo(1) },
+        valendo: { issued: [2], expiresAt: new Date(NOW.getTime() + 60_000).toISOString() },
+      },
+      trusted_logins: {
+        velho: { uid: 'u1', authTime: 1, at: daysAgo(200) },
+        novo: { uid: 'u1', authTime: 2, at: daysAgo(5) },
+      },
     };
     const r = await runRetention(fakeDb(data) as never, fakeAuth([]) as never, NOW);
     expect(r.loginTicketsDeleted).toBe(2);
@@ -196,8 +299,14 @@ describe('retenção (LGPD)', () => {
   it('apaga link por e-mail vencido há mais de 1 dia (login, senha nova, cadastro)', async () => {
     const ms = (h: number) => NOW.getTime() - h * 3600_000;
     const data: Record<string, Record<string, Doc>> = {
-      login_challenges: { 'velho@x.com': { ip: '1.2.3.4', expiresAt: ms(25) }, 'hoje@x.com': { ip: '1.2.3.4', expiresAt: ms(2) } },
-      password_resets: { 'velho@x.com': { ip: '1.2.3.4', expiresAt: ms(48) }, 'novo@x.com': { ip: '1.2.3.4', expiresAt: ms(-0.25) } },
+      login_challenges: {
+        'velho@x.com': { ip: '1.2.3.4', expiresAt: ms(25) },
+        'hoje@x.com': { ip: '1.2.3.4', expiresAt: ms(2) },
+      },
+      password_resets: {
+        'velho@x.com': { ip: '1.2.3.4', expiresAt: ms(48) },
+        'novo@x.com': { ip: '1.2.3.4', expiresAt: ms(-0.25) },
+      },
       email_verifications: { 'velho@x.com': { ip: '1.2.3.4', expiresAt: ms(30) } },
     };
     const r = await runRetention(fakeDb(data) as never, fakeAuth([]) as never, NOW);
@@ -209,7 +318,10 @@ describe('retenção (LGPD)', () => {
 
   it('apaga a lista de aparelhos de conta sem login há 13 meses', async () => {
     const data: Record<string, Record<string, Doc>> = {
-      userDevices: { parada: { devices: [{ id: 'a' }], updatedAt: daysAgo(401) }, ativa: { devices: [{ id: 'b' }], updatedAt: daysAgo(30) } },
+      userDevices: {
+        parada: { devices: [{ id: 'a' }], updatedAt: daysAgo(401) },
+        ativa: { devices: [{ id: 'b' }], updatedAt: daysAgo(30) },
+      },
     };
     const r = await runRetention(fakeDb(data) as never, fakeAuth([]) as never, NOW);
     expect(r.deviceListsDeleted).toBe(1);
@@ -217,7 +329,13 @@ describe('retenção (LGPD)', () => {
   });
 
   it('tira a avaliação do detector de golpe do pedido (o cliente lê o pedido)', async () => {
-    const risk = { score: 70, level: 'alto', hold: true, signals: [{ reason: 'Mesmo CPF em 3 contas', relatedOrderIds: ['ord_outro'], points: 40 }], assessedAt: daysAgo(1) };
+    const risk = {
+      score: 70,
+      level: 'alto',
+      hold: true,
+      signals: [{ reason: 'Mesmo CPF em 3 contas', relatedOrderIds: ['ord_outro'], points: 40 }],
+      assessedAt: daysAgo(1),
+    };
     const data: Record<string, Record<string, Doc>> = {
       orders: {
         velho: { createdAt: daysAgo(10), userId: 'u1', risk },
@@ -343,7 +461,13 @@ describe('imagens de rascunho do catálogo sem dono', () => {
     const orfa = 'products/2026/10/draft_1760000000002_cccccc.webp';
     const data: Record<string, Record<string, Doc>> = {
       catalogDrafts: { d1: { status: 'draft', images: [{ url: 'x', path: noRascunho }] } },
-      products: { p1: { images: [`https://firebasestorage.googleapis.com/v0/b/b/o/${encodeURIComponent(noProduto)}?alt=media&token=t`] } },
+      products: {
+        p1: {
+          images: [
+            `https://firebasestorage.googleapis.com/v0/b/b/o/${encodeURIComponent(noProduto)}?alt=media&token=t`,
+          ],
+        },
+      },
     };
     const files = fakeFiles();
     files.older.push(noRascunho, noProduto, orfa, 'products/2026/10/foto-normal.webp');

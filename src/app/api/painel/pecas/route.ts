@@ -1,6 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireStaff, limitPerMinute } from '@/lib/security';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { buscarPeca, pecasDaVariacao, pecasDoPedido } from '@/lib/pecasServer';
+import { requireStaff, limitPerMinute } from '@/lib/security';
+
 import { codigoSchema, orderIdSchema, skuSchema } from './schema';
 
 /**

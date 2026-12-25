@@ -1,11 +1,12 @@
+import type { Metadata } from 'next';
+import Image from 'next/image';
+
+import { JsonLd } from '@/components/seo/JsonLd';
+import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
+import { parseBusinessHours, WEEKDAYS } from '@/lib/business-hours';
+import { shareMeta, STORE_SUMMARY } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
 import { storeWhatsapp } from '@/lib/whatsapp';
-import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
-import Image from 'next/image';
-import { JsonLd } from '@/components/seo/JsonLd';
-import { parseBusinessHours, WEEKDAYS } from '@/lib/business-hours';
-import type { Metadata } from 'next';
-import { shareMeta, STORE_SUMMARY } from '@/lib/seo';
 
 // Sem isso a página herdava o título e a descrição da home.
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,29 +30,44 @@ export default async function SobrePage() {
   const heroLine2 = s.aboutHeroLine2 || `em ${s.storeCity || 'Blumenau'}, SC.`;
 
   const stats = [
-    { label: s.aboutStat1Label || 'Localização',   value: s.aboutStat1Value || s.storeCity || 'Blumenau, SC' },
+    { label: s.aboutStat1Label || 'Localização', value: s.aboutStat1Value || s.storeCity || 'Blumenau, SC' },
     { label: s.aboutStat2Label || 'Entrega local', value: s.aboutStat2Value || 'Até 1 hora' },
-    { label: s.aboutStat3Label || 'Cobertura',     value: s.aboutStat3Value || 'Todo o Brasil' },
+    { label: s.aboutStat3Label || 'Cobertura', value: s.aboutStat3Value || 'Todo o Brasil' },
   ];
 
   const timelineTitle = s.aboutTimelineTitle || 'Nossa trajetória';
 
-  let timeline: { year: string; label: string; desc: string }[] = [];
-  try { timeline = JSON.parse(s.aboutTimeline || '[]'); } catch {}
+  let timeline: Array<{ year: string; label: string; desc: string }> = [];
+  try {
+    timeline = JSON.parse(s.aboutTimeline || '[]');
+  } catch {}
   timeline = timeline.filter(t => t.year && t.desc);
 
   const whatsappLabel = s.aboutWhatsappLabel || 'Falar no WhatsApp';
   const whatsappHref = storeWhatsapp(s);
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    [s.storeAddress && [s.storeAddress, s.storeNumber].filter(Boolean).join(', '), s.storeNeighborhood, s.storeCity, s.storeState, s.storeCep].filter(Boolean).join(', '),
+    [
+      s.storeAddress && [s.storeAddress, s.storeNumber].filter(Boolean).join(', '),
+      s.storeNeighborhood,
+      s.storeCity,
+      s.storeState,
+      s.storeCep,
+    ]
+      .filter(Boolean)
+      .join(', '),
   )}`;
 
   // LocalBusiness com horário de funcionamento — Google pode mostrar
   // isso direto no resultado de busca (e no Google Maps, se o negócio
   // também estiver cadastrado lá com o mesmo nome/endereço).
   const DAY_NAME: Record<string, string> = {
-    mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday',
-    fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
+    mon: 'Monday',
+    tue: 'Tuesday',
+    wed: 'Wednesday',
+    thu: 'Thursday',
+    fri: 'Friday',
+    sat: 'Saturday',
+    sun: 'Sunday',
   };
   const businessHours = parseBusinessHours(s.businessHours);
   const openingHoursSpecification = WEEKDAYS.flatMap(({ key }) => {
@@ -69,7 +85,13 @@ export default async function SobrePage() {
   const specialOpeningHoursSpecification = Object.entries(holidayDays).flatMap(([date, day]) =>
     day.closed
       ? [{ '@type': 'OpeningHoursSpecification', validFrom: date, validThrough: date, opens: '00:00', closes: '00:00' }]
-      : day.ranges.map(r => ({ '@type': 'OpeningHoursSpecification', validFrom: date, validThrough: date, opens: r.open, closes: r.close })),
+      : day.ranges.map(r => ({
+          '@type': 'OpeningHoursSpecification',
+          validFrom: date,
+          validThrough: date,
+          opens: r.open,
+          closes: r.close,
+        })),
   );
   const localBusinessJsonLd = {
     '@context': 'https://schema.org',
@@ -94,7 +116,15 @@ export default async function SobrePage() {
         <div className="pointer-events-none absolute inset-0 select-none">
           {/* Maior elemento da primeira tela (LCP): priority só pré-carrega,
               sem fetchPriority a foto vinha com prioridade baixa. */}
-          <Image src="/sobre-bg.jpg" alt="Fachada da fábrica da Mikma em Blumenau" fill priority fetchPriority="high" sizes="100vw" className="object-cover object-center" />
+          <Image
+            src="/sobre-bg.jpg"
+            alt="Fachada da fábrica da Mikma em Blumenau"
+            fill
+            priority
+            fetchPriority="high"
+            sizes="100vw"
+            className="object-cover object-center"
+          />
           <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(30,18,8,0.88)_0%,rgba(30,18,8,0.7)_42%,rgba(30,18,8,0.15)_100%)]" />
         </div>
         <div className="container-shop relative z-10 pt-24 pb-16 sm:pt-36 sm:pb-24 lg:pt-44 lg:pb-28">
@@ -114,13 +144,14 @@ export default async function SobrePage() {
       {/* ── Corpo ── */}
       <div className="container-shop section-md">
         <div className="grid items-start gap-16 lg:grid-cols-[1fr_340px] lg:gap-24">
-
           {/* Texto + Timeline */}
           <div className="flex flex-col gap-12">
             {[s.aboutPara1, s.aboutPara2, s.aboutPara3].filter(Boolean).length > 0 && (
               <div className="flex flex-col gap-5">
                 {[s.aboutPara1, s.aboutPara2, s.aboutPara3].filter(Boolean).map((para, i) => (
-                  <p key={i} className={`leading-relaxed text-mid ${i === 0 ? 'text-[1.15rem]' : 'text-[15px]'}`}>{para}</p>
+                  <p key={i} className={`leading-relaxed text-mid ${i === 0 ? 'text-[1.15rem]' : 'text-[15px]'}`}>
+                    {para}
+                  </p>
                 ))}
               </div>
             )}
@@ -135,7 +166,9 @@ export default async function SobrePage() {
                       <div key={i} className="flex items-start gap-7 [&:last-child>div:last-child]:border-0">
                         <div className="flex w-[50px] shrink-0 flex-col items-center pt-0.5">
                           <div className="relative z-10 h-2.5 w-2.5 shrink-0 rounded-full bg-clay ring-4 ring-paper" />
-                          <span className="bg-paper font-display tabular-nums relative z-10 mt-2 px-1 py-0.5 text-[1.05rem] leading-none font-normal text-clay">{item.year}</span>
+                          <span className="bg-paper font-display tabular-nums relative z-10 mt-2 px-1 py-0.5 text-[1.05rem] leading-none font-normal text-clay">
+                            {item.year}
+                          </span>
                         </div>
                         <div className="flex-1 border-b border-mist/60 pb-7">
                           <p className="mb-1 text-[15px] font-medium text-ink">{item.label}</p>
@@ -160,34 +193,68 @@ export default async function SobrePage() {
               ))}
             </div>
 
-            <BusinessHoursCard businessHours={s.businessHours} timezone={s.businessHoursTimezone} holidayHours={s.holidayHours} />
+            <BusinessHoursCard
+              businessHours={s.businessHours}
+              timezone={s.businessHoursTimezone}
+              holidayHours={s.holidayHours}
+            />
 
             {s.storeAddress && (
               // O endereço abre no mapa: no celular, cai direto no app de
               // mapas com a rota. Antes era só texto para copiar.
-              <a href={mapsHref} target="_blank" rel="noopener noreferrer"
-                className="border border-mist group block rounded-2xl px-6 py-5 transition-colors duration-150 hover:border-mist-d">
+              <a
+                href={mapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border border-mist group block rounded-2xl px-6 py-5 transition-colors duration-150 hover:border-mist-d"
+              >
                 <p className="mb-2 text-[13px] text-faint">Endereço</p>
                 <address className="text-[14px] leading-relaxed text-mid not-italic">
-                  {s.storeAddress}{s.storeNumber && `, ${s.storeNumber}`}{s.storeComplement && `, ${s.storeComplement}`}<br />
-                  {s.storeNeighborhood && <>{s.storeNeighborhood} · </>}{s.storeCity}<br />
+                  {s.storeAddress}
+                  {s.storeNumber && `, ${s.storeNumber}`}
+                  {s.storeComplement && `, ${s.storeComplement}`}
+                  <br />
+                  {s.storeNeighborhood && <>{s.storeNeighborhood} · </>}
+                  {s.storeCity}
+                  <br />
                   {s.storeCep && <>CEP {s.storeCep}</>}
                 </address>
                 <span className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink">
                   Como chegar
-                  <svg aria-hidden="true" className="h-3.5 w-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
+                  <svg
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                  </svg>
                 </span>
               </a>
             )}
 
-            {whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer"
-              className="group flex items-center justify-between rounded-2xl bg-ink px-6 py-4 text-paper transition-colors duration-200 hover:bg-clay">
-              <span className="text-[14px] font-semibold">{whatsappLabel}</span>
-              <svg aria-hidden="true" className="h-4 w-4 opacity-60 transition-[opacity,translate] duration-150 ease-out group-hover:translate-x-0.5 group-hover:opacity-100 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
-            </a>}
-
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center justify-between rounded-2xl bg-ink px-6 py-4 text-paper transition-colors duration-200 hover:bg-clay"
+              >
+                <span className="text-[14px] font-semibold">{whatsappLabel}</span>
+                <svg
+                  aria-hidden="true"
+                  className="h-4 w-4 opacity-60 transition-[opacity,translate] duration-150 ease-out group-hover:translate-x-0.5 group-hover:opacity-100 motion-reduce:transition-none"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+              </a>
+            )}
           </div>
         </div>
       </div>

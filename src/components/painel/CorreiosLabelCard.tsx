@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/callApi';
 
@@ -16,7 +17,12 @@ export interface PrePostagemView {
  * código de rastreio, pede para os Correios buscarem na loja e imprime a
  * etiqueta. Sem Portal Postal.
  */
-export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
+export function CorreiosLabelCard({
+  orderId,
+  user,
+  prePostagem,
+  onCode,
+}: {
   orderId: string;
   user: { getIdToken: () => Promise<string> };
   prePostagem?: PrePostagemView;
@@ -26,26 +32,32 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
   const [busy, setBusy] = useState<'' | 'gerar' | 'imprimir' | 'cancelar'>('');
   const [error, setError] = useState('');
 
-  useEffect(() => { if (prePostagem?.codigoObjeto) onCode(prePostagem.codigoObjeto); }, [prePostagem?.codigoObjeto, onCode]);
+  useEffect(() => {
+    if (prePostagem?.codigoObjeto) onCode(prePostagem.codigoObjeto);
+  }, [prePostagem?.codigoObjeto, onCode]);
 
   const url = `/api/painel/pedidos/${orderId}/etiqueta`;
   // A etiqueta em PDF vem como arquivo; só ela monta o cabeçalho à mão.
   const auth = async () => ({ Authorization: `Bearer ${await user.getIdToken()}` });
 
   async function generate(coleta: boolean) {
-    setBusy('gerar'); setError('');
+    setBusy('gerar');
+    setError('');
     try {
       const { res, data } = await callApi(url, { method: 'POST', body: { coleta } });
       if (!res.ok) setError(data.error ?? 'Não foi possível gerar a etiqueta. Tente de novo.');
     } catch {
       setError('Sem conexão. Tente de novo.');
-    } finally { setBusy(''); }
+    } finally {
+      setBusy('');
+    }
   }
 
   async function print() {
     // Abre a aba já no clique (senão o navegador bloqueia) e põe o PDF nela.
     const tab = window.open('', '_blank');
-    setBusy('imprimir'); setError('');
+    setBusy('imprimir');
+    setError('');
     try {
       const res = await fetch(url, { headers: await auth() });
       if (!res.ok) {
@@ -59,7 +71,9 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
     } catch {
       tab?.close();
       setError('Sem conexão. Tente de novo.');
-    } finally { setBusy(''); }
+    } finally {
+      setBusy('');
+    }
   }
 
   async function cancel() {
@@ -72,28 +86,46 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
       variant: 'danger',
     });
     if (!confirmed) return;
-    setBusy('cancelar'); setError('');
+    setBusy('cancelar');
+    setError('');
     try {
       const { res, data } = await callApi(url, { method: 'DELETE' });
       if (!res.ok) setError(data.error ?? 'Não foi possível cancelar.');
       else onCode('');
     } catch {
       setError('Sem conexão. Tente de novo.');
-    } finally { setBusy(''); }
+    } finally {
+      setBusy('');
+    }
   }
 
   if (!prePostagem) {
     return (
       <div className="flex flex-col gap-2">
-        <button type="button" onClick={() => generate(true)} disabled={!!busy}
-          className="min-h-12 w-full rounded-xl bg-ink py-3 text-[15px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
+        <button
+          type="button"
+          onClick={() => generate(true)}
+          disabled={!!busy}
+          className="min-h-12 w-full rounded-xl bg-ink py-3 text-[15px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50"
+        >
           {busy === 'gerar' ? 'Falando com os Correios…' : 'Gerar etiqueta e pedir coleta'}
         </button>
-        <button type="button" onClick={() => generate(false)} disabled={!!busy}
-          className="min-h-11 self-center px-2 text-[15px] text-mid underline underline-offset-2 hover:text-ink disabled:opacity-50 sm:text-[14px]">
+        <button
+          type="button"
+          onClick={() => generate(false)}
+          disabled={!!busy}
+          className="min-h-11 self-center px-2 text-[15px] text-mid underline underline-offset-2 hover:text-ink disabled:opacity-50 sm:text-[14px]"
+        >
           Só gerar a etiqueta (eu levo à agência)
         </button>
-        {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]">{error}</p>}
+        {error && (
+          <p
+            role="alert"
+            className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]"
+          >
+            {error}
+          </p>
+        )}
       </div>
     );
   }
@@ -104,20 +136,37 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
         <p className="text-[15px] text-mid sm:text-[13px]">Etiqueta dos Correios</p>
         <p className="font-mono text-[16px] font-bold tracking-wide text-ink">{prePostagem.codigoObjeto}</p>
         <p className="mt-0.5 text-[15px] text-mid sm:text-[14px]">
-          {prePostagem.coleta ? 'Coleta pedida: os Correios passam na loja para buscar.' : 'Sem coleta: leve o pacote a uma agência.'}
+          {prePostagem.coleta
+            ? 'Coleta pedida: os Correios passam na loja para buscar.'
+            : 'Sem coleta: leve o pacote a uma agência.'}
         </p>
       </div>
-      <button type="button" onClick={print} disabled={!!busy}
-        className="border min-h-12 w-full rounded-xl border-ink py-2.5 text-[15px] font-bold text-ink transition-colors hover:bg-warm disabled:opacity-50">
+      <button
+        type="button"
+        onClick={print}
+        disabled={!!busy}
+        className="border min-h-12 w-full rounded-xl border-ink py-2.5 text-[15px] font-bold text-ink transition-colors hover:bg-warm disabled:opacity-50"
+      >
         {busy === 'imprimir' ? 'Baixando a etiqueta…' : 'Imprimir etiqueta'}
       </button>
       {/* Antes um "Cancelar" miúdo ao lado do código: não dizia o que
           cancelava (a etiqueta ou o pedido?) e ficava fácil de tocar sem querer. */}
-      <button type="button" onClick={cancel} disabled={!!busy}
-        className="min-h-11 self-center px-2 text-[15px] text-mid underline underline-offset-2 transition-colors hover:text-red-700 disabled:opacity-50 sm:text-[14px]">
+      <button
+        type="button"
+        onClick={cancel}
+        disabled={!!busy}
+        className="min-h-11 self-center px-2 text-[15px] text-mid underline underline-offset-2 transition-colors hover:text-red-700 disabled:opacity-50 sm:text-[14px]"
+      >
         {busy === 'cancelar' ? 'Cancelando…' : 'Cancelar esta etiqueta'}
       </button>
-      {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]"
+        >
+          {error}
+        </p>
+      )}
     </div>
   );
 }

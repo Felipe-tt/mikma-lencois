@@ -13,10 +13,13 @@ export function loadCatalog(fetcher: typeof fetch = fetch): Promise<Product[]> {
   cache ??= fetcher('/api/products')
     .then(async r => {
       if (!r.ok) throw new Error(`catálogo: ${r.status}`);
-      const { products } = await r.json() as { products?: Product[] };
+      const { products } = (await r.json()) as { products?: Product[] };
       return Array.isArray(products) ? products : [];
     })
-    .catch(err => { cache = null; throw err; });
+    .catch(err => {
+      cache = null;
+      throw err;
+    });
   return cache;
 }
 

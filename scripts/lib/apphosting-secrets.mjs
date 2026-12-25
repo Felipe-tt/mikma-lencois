@@ -19,7 +19,9 @@ export const REQUIRED_BINDINGS = [
  */
 export function secretNames(yamlText) {
   const names = new Set();
-  for (const m of yamlText.matchAll(/^\s*secret:\s*["']?([A-Za-z0-9][A-Za-z0-9_-]*)(?:@[^\s"']+)?["']?\s*(?:#.*)?$/gm)) {
+  for (const m of yamlText.matchAll(
+    /^\s*secret:\s*["']?([A-Za-z0-9][A-Za-z0-9_-]*)(?:@[^\s"']+)?["']?\s*(?:#.*)?$/gm,
+  )) {
     names.add(m[1]);
   }
   return [...names];
