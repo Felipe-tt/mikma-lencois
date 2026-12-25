@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
 
-import { getOpenStatus, parseBusinessHours } from '@/lib/business-hours';
+import { getOpenStatus, parseBusinessHours } from '@/lib/businessHours';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { whatsappWithText } from '@/lib/whatsapp';
 

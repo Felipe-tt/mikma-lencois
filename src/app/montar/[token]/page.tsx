@@ -18,7 +18,7 @@ import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/packageContents';
 import { fetchPublicSettings } from '@/lib/publicSettings';
 import { lineKey, restoreOp, VIEWER_TTL_MS } from '@/lib/sharedCart';
-import { withStoreDefaults } from '@/lib/store-settings';
+import { withStoreDefaults } from '@/lib/storeSettings';
 import { foldText } from '@/lib/text';
 import { formatCurrency } from '@/lib/utils/format';
 import { variantLabel } from '@/lib/variantLabel';

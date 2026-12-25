@@ -1,5 +1,5 @@
 /**
- * src/lib/uber-direct.ts
+ * src/lib/uberDirect.ts
  * Cliente Uber Direct baseado no OpenAPI oficial (openapi.json).
  *
  * CREDENCIAIS (configurar como GitHub Secrets, nunca no Firestore, que tem

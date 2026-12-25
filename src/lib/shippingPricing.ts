@@ -1,19 +1,19 @@
 /**
- * src/lib/shipping-pricing.ts
+ * src/lib/shippingPricing.ts
  *
  * Cálculo de frete, ÚNICA fonte de verdade de preço, usada tanto por
  * /api/shipping/quote (pra exibir as opções) quanto pelos endpoints de
  * pagamento (create-pix, create-checkout). NUNCA confie num priceCents
  * vindo do navegador: sempre recalcule aqui e use o valor retornado.
  */
-import { nextDispatchWindow, parseBusinessHours } from '@/lib/business-hours';
+import { nextDispatchWindow, parseBusinessHours } from '@/lib/businessHours';
 import { quoteCorreiosContrato, correiosContratoConfigured } from '@/lib/correiosContrato';
 import { businessDaysUntil } from '@/lib/deliveryDate';
 import { adminDb } from '@/lib/firebase/admin';
-import { freeShippingSuspended } from '@/lib/shipping-ledger';
+import { freeShippingSuspended } from '@/lib/shippingLedger';
 import { cachedCarrierQuote } from '@/lib/shippingQuoteCache';
-import type { StoreSettings } from '@/lib/store-settings';
-import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/uber-direct';
+import type { StoreSettings } from '@/lib/storeSettings';
+import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/uberDirect';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -37,7 +37,7 @@ export interface ShippingOption {
    * de fato paga (ou vai pagar) pra transportadora. Opcional aqui porque é
    * preenchido de forma centralizada, não em cada função de cotação individual.
    * Nunca deve ser exposto ao cliente; usado internamente para registrar o
-   * "caixa de frete" e travar despachos sem saldo. Ver src/lib/shipping-ledger.ts.
+   * "caixa de frete" e travar despachos sem saldo. Ver src/lib/shippingLedger.ts.
    */
   realPriceCents?: number;
 }
@@ -466,7 +466,7 @@ export async function computeShippingOptions(
   totalWeightKg: number,
   // Saldo atual do "caixa de frete" (collectedCents - spentCents já gasto de
   // verdade nas transportadoras). Opcional, quando omitido, o frete grátis
-  // funciona sem teto (comportamento antigo). Ver src/lib/shipping-ledger.ts.
+  // funciona sem teto (comportamento antigo). Ver src/lib/shippingLedger.ts.
   ledgerBalanceCents?: number,
   // Valor que conta para o frete grátis: produtos menos o cupom (regra da
   // loja). Separado de productValueCents, que é o valor declarado no seguro

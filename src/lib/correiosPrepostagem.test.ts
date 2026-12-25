@@ -14,10 +14,10 @@ import {
   remetenteProblems,
   type Remetente,
 } from './correiosPrepostagem';
-import { withStoreDefaults } from './store-settings';
+import { withStoreDefaults } from './storeSettings';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
-vi.mock('@/lib/uber-direct', () => ({}));
+vi.mock('@/lib/uberDirect', () => ({}));
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

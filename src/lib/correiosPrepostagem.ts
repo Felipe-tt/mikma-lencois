@@ -11,8 +11,8 @@
  */
 import { correiosBearer, dropCorreiosToken } from '@/lib/correiosContrato';
 import { correiosFetch } from '@/lib/correiosFetch';
-import { packageFor } from '@/lib/shipping-pricing';
-import type { StoreSettings } from '@/lib/store-settings';
+import { packageFor } from '@/lib/shippingPricing';
+import type { StoreSettings } from '@/lib/storeSettings';
 import type { Address, Order } from '@/types';
 
 const API = 'https://api.correios.com.br/prepostagem/v1/prepostagens';

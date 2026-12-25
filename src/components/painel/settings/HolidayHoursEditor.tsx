@@ -16,7 +16,7 @@ import {
   type DayHours,
   type HolidayHours,
   type TimeRange,
-} from '@/lib/business-hours';
+} from '@/lib/businessHours';
 
 /**
  * Horário de fim de ano (card "Modo Natal" do painel). Um calendário do mês:

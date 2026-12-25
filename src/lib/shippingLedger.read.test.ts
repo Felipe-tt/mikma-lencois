@@ -4,7 +4,7 @@ import { FakeDocRef, read, reads, resetDb, seed } from '@/app/api/__tests__/fake
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
-const { readShippingLedger } = await import('./shipping-ledger');
+const { readShippingLedger } = await import('./shippingLedger');
 
 describe('readShippingLedger', () => {
   beforeEach(() => resetDb());

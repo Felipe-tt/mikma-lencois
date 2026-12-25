@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { STORE_DEFAULTS, withStoreDefaults } from './store-settings';
+import { STORE_DEFAULTS, withStoreDefaults } from './storeSettings';
 
 describe('origem dos produtos (CDC, art. 31)', () => {
   it('é Brasil por padrão', () => {

@@ -1,4 +1,4 @@
-import type { StoreSettings } from '@/lib/store-settings';
+import type { StoreSettings } from '@/lib/storeSettings';
 import { storeWhatsapp } from '@/lib/whatsapp';
 
 /**

@@ -16,7 +16,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 vi.mock('next/cache', () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 
 const { withPublicOffer, getSettings, getSettingsNow, clearSettingsCache } = await import('./settings');
-const { STORE_DEFAULTS } = await import('./store-settings');
+const { STORE_DEFAULTS } = await import('./storeSettings');
 
 describe('withPublicOffer', () => {
   const base = {

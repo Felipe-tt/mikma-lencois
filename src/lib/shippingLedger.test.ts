@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
 
-const { ledgerFromOrders, freeShippingSuspended, uberSpentCents } = await import('./shipping-ledger');
+const { ledgerFromOrders, freeShippingSuspended, uberSpentCents } = await import('./shippingLedger');
 
 describe('ledgerFromOrders', () => {
   it('sem pedidos o caixa fica zerado', () => {

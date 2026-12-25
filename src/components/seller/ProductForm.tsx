@@ -75,7 +75,7 @@ import {
 import { siteRuleFrom, sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 import { staffActor } from '@/lib/staffActor';
 import { getStaffPrefs, setStaffPref } from '@/lib/staffPrefs';
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 import { formatProductName } from '@/lib/textFormat';
 import { formatCurrency } from '@/lib/utils/format';
 import { variacoesRemovidas, type EstoqueVariacao } from '@/lib/variacoesRemovidas';

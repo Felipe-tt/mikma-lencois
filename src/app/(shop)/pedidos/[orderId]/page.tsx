@@ -27,7 +27,7 @@ import { trackPurchase } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccessClient';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { groupConsecutiveDays, parseBusinessHours } from '@/lib/business-hours';
+import { groupConsecutiveDays, parseBusinessHours } from '@/lib/businessHours';
 import { callApi } from '@/lib/callApi';
 import { carrierName, trackingUrl, isCorreios } from '@/lib/carriers';
 import { db } from '@/lib/firebase/db';

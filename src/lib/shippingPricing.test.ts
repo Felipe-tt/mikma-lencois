@@ -7,12 +7,12 @@ import {
   packageFor,
   unitWeightKg,
   type ShippingOption,
-} from './shipping-pricing';
+} from './shippingPricing';
 import { resetShippingQuoteCache } from './shippingQuoteCache';
-import type { StoreSettings } from './store-settings';
+import type { StoreSettings } from './storeSettings';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
-vi.mock('@/lib/uber-direct', () => ({}));
+vi.mock('@/lib/uberDirect', () => ({}));
 
 const opt = (carrier: string, priceCents: number, estimatedDays: number, tag?: ShippingOption['tag']): ShippingOption =>
   ({

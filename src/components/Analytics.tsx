@@ -4,7 +4,7 @@ import Script from 'next/script';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
 import { GA_ID, META_PIXEL_ID, hasSensitiveParams, trackPageView } from '@/lib/analytics';
-import { useCookieConsent } from '@/lib/cookie-consent';
+import { useCookieConsent } from '@/lib/cookieConsent';
 
 /**
  * Dispara um page_view a cada troca de rota. Necessário porque o App

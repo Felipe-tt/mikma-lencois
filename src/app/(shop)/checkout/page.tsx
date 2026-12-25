@@ -65,7 +65,7 @@ import { getRecaptchaToken } from '@/lib/recaptcha-client';
 import { fetchSavedCards, type SavedCard } from '@/lib/savedCardsClient';
 import { isCheckoutPath } from '@/lib/scriptOrigins';
 import { CHECKOUT_LOCK_MS } from '@/lib/sharedCart';
-import type { ShippingOption } from '@/lib/shipping-pricing';
+import type { ShippingOption } from '@/lib/shippingPricing';
 import { readShopProducts } from '@/lib/shopProductsClient';
 import { userMessage } from '@/lib/userMessage';
 import { formatCurrency } from '@/lib/utils/format';

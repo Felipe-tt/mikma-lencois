@@ -12,7 +12,7 @@ import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { fetchCustomerPii } from '@/lib/piiClient';
 import { SIZE_LABEL } from '@/lib/productOptions';
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order, User } from '@/types';
 

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { IconAlert } from '@/components/ui/Icon';
-import { WEEKDAYS, type WeekdayKey, type BusinessHours, type DayHours, type TimeRange } from '@/lib/business-hours';
+import { WEEKDAYS, type WeekdayKey, type BusinessHours, type DayHours, type TimeRange } from '@/lib/businessHours';
 import { useFlash } from '@/lib/useFlash';
 
 interface Props {

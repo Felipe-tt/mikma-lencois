@@ -9,7 +9,7 @@ vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimi
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 const pausedNotice = vi.fn((): string | null => null);
 vi.mock('@/lib/settings', async () => {
-  const { STORE_DEFAULTS } = await vi.importActual<typeof import('@/lib/store-settings')>('@/lib/store-settings');
+  const { STORE_DEFAULTS } = await vi.importActual<typeof import('@/lib/storeSettings')>('@/lib/storeSettings');
   // Sem desconto PIX: o total é produtos + frete.
   return {
     getSettingsNow: async () => ({
@@ -18,14 +18,14 @@ vi.mock('@/lib/settings', async () => {
     }),
   };
 });
-vi.mock('@/lib/shipping-pricing', async () => ({
-  ...(await vi.importActual<object>('@/lib/shipping-pricing')),
+vi.mock('@/lib/shippingPricing', async () => ({
+  ...(await vi.importActual<object>('@/lib/shippingPricing')),
   computeShippingOptions: vi.fn(async () => ({
     options: [{ carrier: 'correios_pac', label: 'PAC', priceCents: 2000, estimatedDays: 6, available: true }],
     uberSandbox: false,
   })),
 }));
-vi.mock('@/lib/shipping-ledger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
+vi.mock('@/lib/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/gatewayFeeWatch', () => ({ watchPixFee: vi.fn(async () => {}) }));

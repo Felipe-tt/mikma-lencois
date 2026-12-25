@@ -8,9 +8,9 @@ vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimi
 const releaseCouponUse = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const uberCancelDelivery = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/uber-direct', () => ({ uberCancelDelivery }));
+vi.mock('@/lib/uberDirect', () => ({ uberCancelDelivery }));
 const recomputeShippingLedger = vi.fn(async () => {});
-vi.mock('@/lib/shipping-ledger', () => ({ recomputeShippingLedger }));
+vi.mock('@/lib/shippingLedger', () => ({ recomputeShippingLedger }));
 const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/pecasServer', () => ({ liberarPecasDoPedido }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));

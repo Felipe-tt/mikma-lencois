@@ -9,7 +9,7 @@ import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { maskInput } from '@/lib/maskInput';
 import { maskCep, onlyDigits } from '@/lib/masks';
-import type { ShippingOption } from '@/lib/shipping-pricing';
+import type { ShippingOption } from '@/lib/shippingPricing';
 import { formatCurrency } from '@/lib/utils/format';
 
 interface Quote {

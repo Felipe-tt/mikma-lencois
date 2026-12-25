@@ -9,7 +9,7 @@ import {
   parseBusinessHours,
   parseHolidayHours,
   shortTime,
-} from './business-hours';
+} from './businessHours';
 
 // Horário padrão: seg a sex 08:00-18:00, sáb 08:00-12:00, domingo fechado.
 const at = (iso: string) => new Date(iso);

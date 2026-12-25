@@ -9,7 +9,7 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const secrets: { prod?: string; sandbox?: string } = {};
-vi.mock('@/lib/uber-direct', () => ({
+vi.mock('@/lib/uberDirect', () => ({
   uberDirectWebhookSecret: (sandbox: boolean) => (sandbox ? secrets.sandbox : secrets.prod),
   uberPincode: () => undefined,
   uberReturnId: () => undefined,

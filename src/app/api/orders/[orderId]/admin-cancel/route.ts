@@ -15,9 +15,9 @@ import { orderStockLines } from '@/lib/orderStockLines';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { requireStaff, validateBody, limitPerMinute } from '@/lib/security';
-import { recordShippingCollected } from '@/lib/shipping-ledger';
+import { recordShippingCollected } from '@/lib/shippingLedger';
 import { orderStockLog } from '@/lib/stockHistory';
-import { uberCancelDelivery } from '@/lib/uber-direct';
+import { uberCancelDelivery } from '@/lib/uberDirect';
 
 import { adminCancelSchema } from './schema';
 

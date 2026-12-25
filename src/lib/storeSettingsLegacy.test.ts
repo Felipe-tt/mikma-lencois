@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { withStoreDefaults, STORE_DEFAULTS } from './store-settings';
+import { withStoreDefaults, STORE_DEFAULTS } from './storeSettings';
 
 describe('withStoreDefaults', () => {
   it('sem nada salvo usa os padrões, sem o "sem custo adicional"', () => {

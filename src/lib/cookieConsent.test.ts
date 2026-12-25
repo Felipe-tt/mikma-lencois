@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-import { parseConsent, trackingCookieDomains, CONSENT_VERSION, CONSENT_TTL_MS } from './cookie-consent';
+import { parseConsent, trackingCookieDomains, CONSENT_VERSION, CONSENT_TTL_MS } from './cookieConsent';
 
 const NOW = 1_800_000_000_000;
 const stored = (over: Record<string, unknown> = {}) =>
@@ -64,7 +64,7 @@ describe('recusa feita em outra aba', () => {
         store.set(k, v);
       },
     });
-    const mod = await import('./cookie-consent');
+    const mod = await import('./cookieConsent');
     store.set('mikma-cookie-consent', JSON.stringify({ v: mod.CONSENT_VERSION, analytics: false, at: Date.now() }));
 
     mod.applyConsentFromOtherTab('outra-chave');

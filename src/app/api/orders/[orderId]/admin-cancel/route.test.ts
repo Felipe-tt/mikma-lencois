@@ -8,11 +8,11 @@ vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimi
 const handleNfeOnOrderCancel = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/nfe/service', () => ({ handleNfeOnOrderCancel }));
 const recordShippingCollected = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/shipping-ledger', () => ({ recordShippingCollected }));
+vi.mock('@/lib/shippingLedger', () => ({ recordShippingCollected }));
 const releaseCouponUse = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const uberCancelDelivery = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/uber-direct', () => ({ uberCancelDelivery }));
+vi.mock('@/lib/uberDirect', () => ({ uberCancelDelivery }));
 const cancelPrePostagem = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/correiosPrepostagem', () => ({ cancelPrePostagem }));
 const notifyOrderCancelled = vi.fn(async (..._a: unknown[]) => {});

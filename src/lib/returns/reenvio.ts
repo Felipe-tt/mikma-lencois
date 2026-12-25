@@ -10,8 +10,8 @@
  *  - mais barata: a diferença abate o frete e o que sobrar volta por PIX.
  */
 import { adminDb } from '@/lib/firebase/admin';
-import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
-import type { StoreSettings } from '@/lib/store-settings';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shippingPricing';
+import type { StoreSettings } from '@/lib/storeSettings';
 import type { OrderItem, ProductVariant } from '@/types';
 
 interface NovoEscolhido {

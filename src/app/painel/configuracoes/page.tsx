@@ -29,7 +29,7 @@ import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEdi
 import { TeamPanel } from '@/components/painel/settings/TeamPanel';
 import { Select } from '@/components/ui/Select';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { parseBusinessHours, serializeBusinessHours } from '@/lib/business-hours';
+import { parseBusinessHours, serializeBusinessHours } from '@/lib/businessHours';
 import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import { isGoogleUrl } from '@/lib/googleProfile';
@@ -40,8 +40,8 @@ import { CATIV_SN, NFE_DEFAULTS, percent } from '@/lib/nfe/config';
 import { cardMinCents } from '@/lib/orderPricing';
 import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
-import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/store-settings';
 import { STORE_LINK_FIELDS, isValidStoreLink, normalizeStoreLink, storeLinksError } from '@/lib/storeLinks';
+import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/storeSettings';
 import { useFlash } from '@/lib/useFlash';
 import { formatCurrency } from '@/lib/utils/format';
 

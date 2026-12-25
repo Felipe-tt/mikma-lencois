@@ -21,7 +21,7 @@ const {
   uberItemSize,
   uberReturnId,
   uberSubmitRefund,
-} = await import('./uber-direct');
+} = await import('./uberDirect');
 
 const base = {
   orderId: 'ord_1',

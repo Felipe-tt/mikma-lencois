@@ -24,7 +24,6 @@ import { adminDb } from '@/lib/firebase/admin';
 import { rateLimitRetryAfter, rateLimit } from '@/lib/rateLimit';
 import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
 import { tooManyRequests, getClientIp } from '@/lib/security';
-import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/uber-direct';
 import {
   applyUberStatus,
   courierUpdate,
@@ -35,6 +34,7 @@ import {
   applyUberReturnStatus,
   type CourierInfo,
 } from '@/lib/uberDeliverySync';
+import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/uberDirect';
 
 import { uberWebhookSchema } from './schema';
 
