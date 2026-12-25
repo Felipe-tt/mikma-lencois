@@ -6,8 +6,10 @@ import { STEPS } from './orderLabels';
 export function Steps({ status }: { status: Order['status'] }) {
   const current = STEPS.findIndex(p => p.status === status);
   if (current < 0) return null;
+  // -mx-3 no celular: usa a margem do cartão para os rótulos "Separando"
+  // e "A caminho" não ficarem colados um no outro.
   return (
-    <ol aria-label="Andamento do pedido" className="flex items-start">
+    <ol aria-label="Andamento do pedido" className="-mx-3 flex items-start sm:mx-0">
       {STEPS.map((p, i) => {
         // Entregue é o fim: o último passo já aparece como feito.
         const finished = status === 'delivered';

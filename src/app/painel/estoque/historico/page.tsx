@@ -128,13 +128,13 @@ export default function StockHistoryPage() {
       <div className="mb-5 grid grid-cols-2 gap-3">
         <div className="bg-paper border border-mist rounded-xl px-3 py-3 text-center">
           <p className="mb-1 text-[15px] font-semibold text-mid sm:text-[13px]">
-            {filtered ? 'Saíram (nesta busca)' : 'Peças que saíram'}
+            {filtered ? 'Saíram (nesta busca)' : 'Saíram'}
           </p>
           <p className="text-2xl font-bold text-ink">{totals.out}</p>
         </div>
         <div className="bg-paper border border-mist rounded-xl px-3 py-3 text-center">
           <p className="mb-1 text-[15px] font-semibold text-mid sm:text-[13px]">
-            {filtered ? 'Entraram (nesta busca)' : 'Peças que entraram'}
+            {filtered ? 'Entraram (nesta busca)' : 'Entraram'}
           </p>
           <p className="text-2xl font-bold text-emerald-700">{totals.inn}</p>
         </div>
@@ -150,7 +150,7 @@ export default function StockHistoryPage() {
           <input
             type="search"
             aria-label="Buscar no histórico"
-            placeholder="Buscar peça, motivo ou pessoa"
+            placeholder="Buscar peça ou motivo"
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="border border-mist bg-paper min-h-12 w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:min-h-0 sm:text-sm"
