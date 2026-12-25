@@ -61,7 +61,7 @@ export function StorefrontTab({
           value={settings.heroLine3 ?? ''}
           onChange={v => set('heroLine3', v)}
           placeholder="seus sonhos."
-          hint="Linha em branco: o site usa o texto de exemplo. Toque em Visualizar para ver como fica."
+          hint="Linha em branco: o site usa o texto de exemplo. Toque em Ver como fica para conferir."
         />
       </Card>
 
