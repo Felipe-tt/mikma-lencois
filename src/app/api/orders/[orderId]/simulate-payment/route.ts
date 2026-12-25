@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { logErroPagamento } from '@/lib/erroPagamento';
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   }
   if (!payment.abacateSandbox) {
     return NextResponse.json(
-      { error: 'Este pedido não foi criado em modo de teste (Dev Mode), não pode ser simulado.' },
+      { error: 'Este pedido não foi criado em modo de teste, então não dá para simular o pagamento.' },
       { status: 400 }
     );
   }
@@ -56,20 +57,27 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   const sandboxKey = process.env.ABACATEPAY_SANDBOX_API_KEY;
   if (!sandboxKey) {
-    return NextResponse.json({ error: 'ABACATEPAY_SANDBOX_API_KEY não configurado.' }, { status: 500 });
+    console.error('[simulate-payment] ABACATEPAY_SANDBOX_API_KEY não configurada');
+    return NextResponse.json({ error: 'O pagamento de teste não está ligado nesta loja. Peça para quem cuida do site ativar.' }, { status: 500 });
   }
 
-  const res = await fetch(`${ABACATEPAY_BASE}/transparents/simulate-payment?id=${encodeURIComponent(payment.txId)}`, {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sandboxKey}` },
-    body:    JSON.stringify({ metadata: {} }),
-    signal:  AbortSignal.timeout(10000),
-  });
+  const falhou = NextResponse.json({ error: 'Não deu para simular o pagamento agora. Tente de novo daqui a pouco.' }, { status: 502 });
+  let res: Response;
+  try {
+    res = await fetch(`${ABACATEPAY_BASE}/transparents/simulate-payment?id=${encodeURIComponent(payment.txId)}`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sandboxKey}` },
+      body:    JSON.stringify({ metadata: {} }),
+      signal:  AbortSignal.timeout(10000),
+    });
+  } catch (err) {
+    logErroPagamento('simulate-payment', 0, err instanceof Error ? err.message : String(err));
+    return falhou;
+  }
 
   if (!res.ok) {
-    const detail = await res.text().catch(() => '');
-    console.error('[simulate-payment] AbacatePay error:', res.status, detail.slice(0, 300));
-    return NextResponse.json({ error: 'Erro ao simular pagamento na AbacatePay' }, { status: 502 });
+    logErroPagamento('simulate-payment', res.status, await res.text().catch(() => ''));
+    return falhou;
   }
 
   // Não atualiza o pedido aqui de propósito: o webhook real da AbacatePay

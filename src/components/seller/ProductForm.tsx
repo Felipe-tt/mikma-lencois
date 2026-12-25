@@ -105,10 +105,10 @@ function FormSection({ step, title, hint, children }: { step: number; title: str
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-baseline gap-2.5">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-[10px] font-bold text-paper">{step}</span>
-        <h2 className="text-[13px] font-bold tracking-[0.02em] text-ink">{title}</h2>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-paper sm:h-5 sm:w-5 sm:text-[10px]">{step}</span>
+        <h2 className="text-[17px] font-bold text-ink sm:text-[13px] sm:tracking-[0.02em]">{title}</h2>
       </div>
-      {hint && <p className="-mt-2 ml-0 text-[13.5px] text-mid sm:ml-[30px]">{hint}</p>}
+      {hint && <p className="-mt-2 ml-0 text-[15px] text-mid sm:ml-[30px] sm:text-[13.5px]">{hint}</p>}
       <div className="ml-0 flex flex-col gap-4 sm:ml-[30px]">{children}</div>
     </section>
   );
@@ -404,8 +404,8 @@ export default function ProductForm({ initial }: Props) {
   type FieldKey = 'fotos' | 'nome' | 'preco' | 'peso' | 'cor';
   const [fieldError, setFieldError] = useState<{ field: FieldKey; msg: string } | null>(null);
   const fieldErr = (field: FieldKey) => fieldError?.field === field ? (
-    <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-red-600">
-      <IconAlert size={13} className="shrink-0" />{fieldError.msg}
+    <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-[15px] font-medium text-red-600 sm:text-[12px]">
+      <IconAlert size={15} className="shrink-0" />{fieldError.msg}
     </p>
   ) : null;
 
@@ -932,19 +932,21 @@ export default function ProductForm({ initial }: Props) {
   // única) e no passo a passo do produto novo.
   const photosBlock = (
     <>
-            <div className="flex flex-wrap gap-2">
+            {/* Celular: três por linha, com "Usar de capa" em letra de ler
+                embaixo da foto (em cima dela, em 10px, não dava para ler nem
+                acertar). Computador: miniaturas pequenas lado a lado. */}
+            <div className={images.length === 0 ? '' : 'grid grid-cols-3 gap-x-2 gap-y-3 sm:flex sm:flex-wrap sm:gap-2'}>
               {images.map((img, i) => (
-                <div key={i} className="group relative">
-                  <img src={img.dataUrl} alt="" className="border border-mist h-20 w-20 rounded-xl object-cover" />
+                <div key={i} className="group relative flex flex-col gap-1 sm:w-20">
+                  <img src={img.dataUrl} alt="" className="border border-mist aspect-square w-full rounded-xl object-cover sm:h-20" />
                   {i === 0 ? (
-                    <span className="absolute bottom-1 left-1 rounded-sm bg-ink/80 px-1.5 py-0.5 text-[11px] font-semibold text-paper">Capa</span>
+                    <span className="flex min-h-11 items-center justify-center text-[13px] font-semibold text-ink sm:min-h-0 sm:text-[12px]">Capa</span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => makeCover(i)}
                       aria-label={`Usar de capa (foto ${i + 1})`}
-                      // Área de toque maior que a pílula (ficava com ~20px de altura).
-                      className="absolute bottom-1 left-1 rounded-full bg-black/70 px-2 py-1 text-[10px] font-semibold whitespace-nowrap text-white backdrop-blur-sm transition-colors after:absolute after:-inset-2 after:content-[''] hover:bg-black/85"
+                      className="min-h-11 rounded-lg px-1 text-[15px] leading-tight font-semibold text-clay transition-colors hover:bg-clay/10 hover:text-clay-d sm:min-h-0 sm:py-1 sm:text-[12px]"
                       title="Usar esta foto de capa"
                     >
                       Usar de capa
@@ -971,10 +973,10 @@ export default function ProductForm({ initial }: Props) {
                 id="prod-fotos"
                 type="button"
                 onClick={() => setShowCamera(true)}
-                className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-clay/40 text-clay-d transition-colors hover:border-clay dark:text-clay ${images.length === 0 ? 'h-32 w-full bg-clay/[0.04]' : 'h-20 w-20'}`}
+                className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-clay/40 text-clay-d transition-colors hover:border-clay dark:text-clay ${images.length === 0 ? 'h-32 w-full bg-clay/[0.04]' : 'aspect-square w-full sm:h-20 sm:w-20'}`}
               >
                 <svg aria-hidden="true" width={images.length === 0 ? 30 : 22} height={images.length === 0 ? 30 : 22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                <span className={images.length === 0 ? 'text-[15px] font-semibold' : 'text-[10px] font-medium'}>{images.length > 0 ? 'Mais fotos' : 'Tirar ou escolher foto'}</span>
+                <span className={images.length === 0 ? 'text-[15px] font-semibold' : 'text-[15px] font-semibold sm:text-[12px] sm:font-medium'}>{images.length > 0 ? 'Mais fotos' : 'Tirar ou escolher foto'}</span>
               </button>
             </div>
             {fieldErr('fotos')}
@@ -991,7 +993,7 @@ export default function ProductForm({ initial }: Props) {
                     type="button"
                     aria-pressed={category === c}
                     onClick={() => { vibrate(); setCategory(c); }}
-                    className={`border min-h-[52px] rounded-xl px-3 text-[14px] font-semibold transition-colors ${
+                    className={`border min-h-[52px] rounded-xl px-3 text-[15px] font-semibold transition-colors sm:text-[14px] ${
                       category === c
                         ? 'border-ink bg-ink text-paper'
                         : 'border-mist bg-paper text-mid hover:border-clay/50 hover:text-clay'
@@ -1012,7 +1014,7 @@ export default function ProductForm({ initial }: Props) {
                     type="button"
                     aria-pressed={size === s}
                     onClick={() => { vibrate(); setSize(s); }}
-                    className={`border min-h-[52px] rounded-xl text-[14px] font-semibold transition-colors ${
+                    className={`border min-h-[52px] rounded-xl text-[15px] font-semibold transition-colors sm:text-[14px] ${
                       size === s
                         ? 'border-ink bg-ink text-paper'
                         : 'border-mist bg-paper text-mid hover:border-clay/50 hover:text-clay'
@@ -1034,17 +1036,17 @@ export default function ProductForm({ initial }: Props) {
                   max={10}
                   onChange={setFronhaCount}
                 />
-                <p className="mt-1.5 text-[11.5px] text-faint">
+                <p className="mt-1.5 text-[13px] text-faint sm:text-[11.5px]">
                   Padrão: berço e solteiro com 1, casal, queen e king com 2.
                   {fronhaOverride !== null && (
-                    <button type="button" onClick={() => { setFronhaOverride(null); setFronhaOpen(false); }} className="ml-1 font-semibold text-clay underline underline-offset-2">
+                    <button type="button" onClick={() => { setFronhaOverride(null); setFronhaOpen(false); }} className="mt-1 block min-h-11 text-[15px] font-semibold text-clay underline underline-offset-2 sm:mt-0 sm:ml-1 sm:inline sm:min-h-0 sm:text-[11.5px]">
                       Voltar ao padrão
                     </button>
                   )}
                 </p>
               </div>
             ) : (
-              <p className="text-[13px] text-mid">
+              <p className="text-[15px] text-mid sm:text-[13px]">
                 Vem com <strong className="text-ink">{fronhaCount} {fronhaCount === 1 ? 'fronha' : 'fronhas'}</strong>.{' '}
                 <button type="button" onClick={() => setFronhaOpen(true)} className="font-semibold text-clay underline underline-offset-2">Mudar</button>
               </p>
@@ -1060,9 +1062,9 @@ export default function ProductForm({ initial }: Props) {
                   <button
                     type="button"
                     onClick={() => { setName(currentNameSuggestion); setNameEditedManually(false); }}
-                    className="-my-2 flex min-h-9 items-center gap-1 text-[11px] font-medium text-clay transition-colors hover:text-ink"
+                    className="-my-2 flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:min-h-9 sm:gap-1 sm:text-[11px] sm:font-medium"
                   >
-                    <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/>
                       <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>
                     </svg>
@@ -1083,7 +1085,7 @@ export default function ProductForm({ initial }: Props) {
                 />
               </div>
               {!nameEditedManually && name && (
-                <p className="mt-1 text-[12.5px] text-faint" aria-live="polite">
+                <p className="mt-1 text-[13px] text-faint sm:text-[12.5px]" aria-live="polite">
                   Preenchido sozinho com o tipo e o tamanho. Pode mudar se quiser.
                 </p>
               )}
@@ -1109,16 +1111,16 @@ export default function ProductForm({ initial }: Props) {
                 />
               </div>
               {!price && priceSuggestion === null && fieldError?.field !== 'preco' && (
-                <p className="mt-1 text-[12.5px] text-faint">Só os números, sem vírgula: 8990 vira R$ 89,90.</p>
+                <p className="mt-1 text-[13px] text-faint sm:text-[12.5px]">Só os números, sem vírgula: 8990 vira R$ 89,90.</p>
               )}
               {price && !priceValid && fieldError?.field !== 'preco' && (
-                <p className="mt-1 text-[11.5px] text-red-600">Digite o valor, por exemplo 8990 para R$ 89,90.</p>
+                <p className="mt-1 text-[15px] text-red-600 sm:text-[11.5px]">Digite o valor, por exemplo 8990 para R$ 89,90.</p>
               )}
               {fieldErr('preco')}
               {(priceRule.pct > 0 || (priceRule.feeCents ?? 0) > 0) && priceValid && (
-                <p className="mt-2 text-[12.5px] text-mid">
+                <p className="mt-2 text-[15px] text-mid sm:text-[12.5px]">
                   O cliente paga <strong className="font-semibold text-ink">{formatCurrency(sitePriceCents(Math.round(parseBRL(price) * 100), priceRule))}</strong> no site.
-                  <span className="block text-[11.5px] text-faint">
+                  <span className="mt-0.5 block text-[13px] text-faint sm:mt-0 sm:text-[11.5px]">
                     Já soma{priceRule.pct > 0 ? ` ${String(priceRule.pct).replace('.', ',')}%` : ''}{priceRule.pct > 0 && (priceRule.feeCents ?? 0) > 0 ? ' e' : ''}{(priceRule.feeCents ?? 0) > 0 ? ` ${formatCurrency(priceRule.feeCents ?? 0)} da taxa do PIX` : ''}. Dá para mudar em Configurações.
                   </span>
                 </p>
@@ -1127,7 +1129,7 @@ export default function ProductForm({ initial }: Props) {
                 <button
                   type="button"
                   onClick={() => setPrice(maskBRL(String(priceSuggestion)))}
-                  className="border mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-clay/30 bg-clay/5 px-3.5 py-1.5 text-[12px] font-semibold text-clay transition-[background-color,transform] duration-150 hover:bg-clay/10 active:scale-[0.97]"
+                  className="border mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-clay/30 bg-clay/5 px-3.5 py-1.5 text-[15px] font-semibold text-clay transition-[background-color,transform] duration-150 hover:bg-clay/10 active:scale-[0.97] sm:text-[12px]"
                 >
                   Usar {formatCurrency(priceSuggestion)}
                   <span className="font-normal text-faint">· média dos parecidos</span>
@@ -1145,19 +1147,19 @@ export default function ProductForm({ initial }: Props) {
               type="button"
               onClick={() => setMoreOpen(o => !o)}
               aria-expanded={moreOpen}
-              className="flex min-h-11 items-center gap-1.5 self-start text-[12.5px] font-semibold text-clay transition-colors hover:text-clay-d"
+              className="flex min-h-11 items-center gap-1.5 self-start text-[15px] font-semibold text-clay transition-colors hover:text-clay-d sm:text-[12.5px]"
             >
               <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`transition-transform duration-200 ease-out ${moreOpen ? 'rotate-90' : ''}`}><path d="M9 18l6-6-6-6"/></svg>
               <span className="text-left">
                 {moreOpen ? 'Menos campos' : 'Mais campos'}
-                {!moreOpen && <span className="block text-[11.5px] font-normal text-faint">Descrição, peso e palavras de busca</span>}
+                {!moreOpen && <span className="block text-[13px] font-normal text-faint sm:text-[11.5px]">Descrição, peso e palavras de busca</span>}
               </span>
             </button>
 
             {moreOpen && (
               <div className="flex flex-col gap-4 motion-safe:animate-fade-down">
             <div>
-              <div className="mb-1 flex items-center justify-between gap-3">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
                 <label htmlFor="prod-descricao" className="label mb-0">Descrição <span className="font-normal text-faint normal-case">(opcional)</span></label>
                 {!description.trim() && (
                   <button
@@ -1168,7 +1170,7 @@ export default function ProductForm({ initial }: Props) {
                       fronhaCount: category === 'Jogos de cama' ? fronhaCount : undefined,
                       colorName: rows[0]?.colorName,
                     }))}
-                    className="text-[12px] font-semibold whitespace-nowrap text-clay hover:text-clay-d"
+                    className="text-[15px] font-semibold whitespace-nowrap text-clay hover:text-clay-d sm:text-[12px]"
                   >
                     Escrever para mim
                   </button>
@@ -1185,7 +1187,7 @@ export default function ProductForm({ initial }: Props) {
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
                 <label htmlFor="prod-peso" className="label mb-0">
                   Peso de uma peça (kg) <span className="text-red-700">*</span>
                 </label>
@@ -1193,7 +1195,7 @@ export default function ProductForm({ initial }: Props) {
                   type="button"
                   onClick={() => setWeightsModalOpen(true)}
                   // Era um texto de 10px sem área de toque; agora 44px de altura sem mexer na linha.
-                  className="-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-[12px] font-semibold whitespace-nowrap text-clay hover:text-clay-d"
+                  className="-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-[15px] font-semibold whitespace-nowrap text-clay hover:text-clay-d sm:text-[12px]"
                 >
                   Editar padrões
                 </button>
@@ -1210,7 +1212,7 @@ export default function ProductForm({ initial }: Props) {
                 />
               </div>
               {!weightEditedManually && weightKg && (
-                <p className="mt-1 text-[12.5px] text-faint">Já vem com o peso padrão desse tamanho. Usado para calcular o frete.</p>
+                <p className="mt-1 text-[13px] text-faint sm:text-[12.5px]">Já vem com o peso padrão desse tamanho. Usado para calcular o frete.</p>
               )}
               {fieldErr('peso')}
             </div>
@@ -1239,7 +1241,7 @@ export default function ProductForm({ initial }: Props) {
                 <div key={r.fabric} className="border border-mist flex flex-col gap-3 rounded-xl bg-warm/40 p-3.5">
                   {rows.length > 1 && (
                   <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-bold text-ink">{r.fabric}</span>
+                    <span className="text-[15px] font-bold text-ink sm:text-[13px]">{r.fabric}</span>
                     <button
                       type="button"
                       onClick={() => toggleFabric(r.fabric)}
@@ -1283,7 +1285,7 @@ export default function ProductForm({ initial }: Props) {
                     )}
                   </div>
                   {isEdit && (
-                    <p className="text-[12px] text-faint">A quantidade muda na tela <Link href="/painel/estoque" className="font-semibold text-clay underline underline-offset-2">Estoque</Link>.</p>
+                    <p className="text-[15px] text-faint sm:text-[12px]">A quantidade muda na tela <Link href="/painel/estoque" className="font-semibold text-clay underline underline-offset-2">Estoque</Link>.</p>
                   )}
                 </div>
               ))}
@@ -1294,7 +1296,7 @@ export default function ProductForm({ initial }: Props) {
     <>
             <label className="flex min-h-11 cursor-pointer items-center gap-3">
               <Checkbox checked={active} onChange={e => setActive(e.target.checked)} />
-              <span className="text-sm text-mid">{isEdit ? 'Mostrar na loja' : 'Mostrar na loja assim que salvar'} <span className="block text-[11.5px] text-faint">{isEdit ? 'Desmarque para esconder sem apagar.' : 'Desmarque se ainda for terminar depois.'}</span></span>
+              <span className="text-[15px] text-mid sm:text-sm">{isEdit ? 'Mostrar na loja' : 'Mostrar na loja assim que salvar'} <span className="block text-[13px] text-faint sm:text-[11.5px]">{isEdit ? 'Desmarque para esconder sem apagar.' : 'Desmarque se ainda for terminar depois.'}</span></span>
             </label>
     </>
   );
@@ -1309,7 +1311,7 @@ export default function ProductForm({ initial }: Props) {
         </div>
         <div>
           <h2 className="font-display text-2xl text-ink">{created.active ? 'Produto publicado!' : 'Produto salvo!'}</h2>
-          <p className="mt-1.5 text-[13.5px] text-mid">
+          <p className="mt-1.5 text-[15px] text-mid sm:text-[13.5px]">
             {created.active
               ? <>&ldquo;{created.name}&rdquo; já aparece na loja.</>
               : <>&ldquo;{created.name}&rdquo; ficou escondido. Para mostrar na loja, abra o produto em Produtos.</>}
@@ -1329,7 +1331,7 @@ export default function ProductForm({ initial }: Props) {
               </a>
             </>
           )}
-          <button onClick={() => router.push('/painel/produtos')} className="w-full py-3 text-[14px] font-medium text-mid hover:text-ink">
+          <button onClick={() => router.push('/painel/produtos')} className="w-full py-3 text-[15px] font-medium text-mid hover:text-ink sm:text-[14px]">
             Voltar para Produtos
           </button>
         </div>
@@ -1364,8 +1366,8 @@ export default function ProductForm({ initial }: Props) {
         {!isEdit && (
           <div className="mb-5">
             <div className="mb-2 flex items-center justify-between">
-              <p aria-live="polite" className="text-[12px] font-semibold text-mid">Passo {wizardStep} de {WIZARD_STEPS.length}<span className="sr-only">: {WIZARD_STEPS[wizardStep - 1]}</span></p>
-              <p className="text-[12px] text-faint">{WIZARD_STEPS[wizardStep - 1]}</p>
+              <p aria-live="polite" className="text-[13px] font-semibold text-mid sm:text-[12px]">Passo {wizardStep} de {WIZARD_STEPS.length}<span className="sr-only">: {WIZARD_STEPS[wizardStep - 1]}</span></p>
+              <p className="text-[13px] text-faint sm:text-[12px]">{WIZARD_STEPS[wizardStep - 1]}</p>
             </div>
             <div className="flex gap-1.5" aria-hidden="true">
               {WIZARD_STEPS.map((_, i) => (
@@ -1377,12 +1379,12 @@ export default function ProductForm({ initial }: Props) {
 
         {!isEdit && wizardStep === 1 && pendingDraft && !draftBannerDismissed && (
           <div className="border mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[4px] border-clay/30 bg-clay/5 px-4 py-3">
-            <p className="text-[12px] text-ink">
+            <p className="text-[15px] text-ink sm:text-[12px]">
               Encontramos um rascunho não finalizado{pendingDraft.name ? ` de "${pendingDraft.name}"` : ''}.
             </p>
             <div className="flex shrink-0 gap-2">
-              <button onClick={restoreDraft} className="min-h-11 rounded-lg px-2 text-[12px] font-semibold text-clay hover:bg-clay/10 hover:text-clay-d">Continuar rascunho</button>
-              <button onClick={discardDraft} className="min-h-11 rounded-lg px-2 text-[12px] font-semibold text-faint hover:bg-warm hover:text-mid">Descartar</button>
+              <button onClick={restoreDraft} className="min-h-11 rounded-lg px-2 text-[15px] font-semibold text-clay hover:bg-clay/10 hover:text-clay-d sm:text-[12px]">Continuar rascunho</button>
+              <button onClick={discardDraft} className="min-h-11 rounded-lg px-2 text-[15px] font-semibold text-mid hover:bg-warm hover:text-ink sm:text-[12px] sm:text-faint sm:hover:text-mid">Descartar</button>
             </div>
           </div>
         )}
@@ -1391,7 +1393,7 @@ export default function ProductForm({ initial }: Props) {
           <button
             type="button"
             onClick={() => setDuplicateModalOpen(true)}
-            className="border border-mist mb-5 flex w-full items-center justify-center gap-2 rounded-xl border-dashed px-4 py-2.5 text-[12px] font-semibold text-mid transition-colors hover:border-clay/50 hover:bg-clay/5 hover:text-clay"
+            className="border border-mist mb-5 flex w-full items-center justify-center gap-2 rounded-xl border-dashed px-4 py-2.5 text-[15px] font-semibold text-mid transition-colors hover:border-clay/50 hover:bg-clay/5 hover:text-clay sm:text-[12px]"
           >
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
             Começar a partir de um produto parecido
@@ -1400,14 +1402,14 @@ export default function ProductForm({ initial }: Props) {
 
         {hasMixedLegacySizes && (
           <div className="border mb-5 rounded-[4px] border-amber-300 bg-amber-50 px-4 py-3">
-            <p className="text-[12px] leading-relaxed text-amber-800">
+            <p className="text-[15px] leading-relaxed text-amber-800 sm:text-[12px]">
               Este produto tem variações com tamanhos diferentes cadastradas de um jeito antigo. Ao salvar, todas as variações passam a usar o tamanho escolhido abaixo.
             </p>
           </div>
         )}
 
         {error && (
-          <div role="alert" className="border mb-5 flex items-center gap-2 rounded-[4px] border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+          <div role="alert" className="border mb-5 flex items-center gap-2 rounded-[4px] border-red-200 bg-red-50 px-4 py-3 text-[15px] text-red-600 sm:text-sm">
             <IconAlert size={15} className="shrink-0" />
             {error}
           </div>
@@ -1438,7 +1440,7 @@ export default function ProductForm({ initial }: Props) {
           {isEdit && orphanedWithStock.length > 0 && (
             <div className="border -mt-2 flex items-start gap-2.5 rounded-[4px] border-amber-300 bg-amber-50 px-4 py-3">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0 text-amber-600"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-              <p className="text-[12px] leading-relaxed text-amber-800">
+              <p className="text-[15px] leading-relaxed text-amber-800 sm:text-[12px]">
                 {orphanedWithStock.length === 1
                   ? 'Uma variação removida ainda tem estoque cadastrado.'
                   : `${orphanedWithStock.length} variações removidas ainda têm estoque cadastrado.`} Ao salvar, esse estoque será apagado.
@@ -1477,8 +1479,8 @@ export default function ProductForm({ initial }: Props) {
                 preenchimento, sem precisar publicar pra conferir. ── */}
             {(images[0] || name || price) && (
               <div>
-                <p className="mb-2 text-[13px] font-semibold text-mid">É assim que vai aparecer na loja</p>
-                <div className="border border-mist bg-paper w-40 overflow-hidden rounded-xl shadow-sm">
+                <p className="mb-2 text-[15px] font-semibold text-mid sm:text-[13px]">É assim que vai aparecer na loja</p>
+                <div className="border border-mist bg-paper w-48 overflow-hidden rounded-xl shadow-sm sm:w-40">
                   <div className="relative aspect-[3/4] bg-warm">
                     {images[0] ? (
                       <img src={images[0].dataUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -1489,10 +1491,10 @@ export default function ProductForm({ initial }: Props) {
                     )}
                   </div>
                   <div className="px-2.5 pt-2.5 pb-3">
-                    <p className="mb-1.5 line-clamp-2 min-h-[2.4em] text-[10.5px] leading-snug font-medium text-ink">
+                    <p className="mb-1.5 line-clamp-2 min-h-[2.4em] text-[13px] leading-snug font-medium text-ink sm:text-[10.5px]">
                       {name || 'Nome do produto'}
                     </p>
-                    <p className="font-display text-[0.95rem] leading-none font-normal tracking-[-0.01em] text-ink">
+                    <p className="font-display text-[1.125rem] leading-none font-normal tracking-[-0.01em] text-ink sm:text-[0.95rem]">
                       {priceValid ? formatCurrency(Math.round(parseBRL(price) * 100)) : 'R$ —'}
                     </p>
                   </div>
@@ -1511,7 +1513,7 @@ export default function ProductForm({ initial }: Props) {
           não há navegação de página que sirva de confirmação nesse caso */}
       {successToast && (
         <div role="status" className="fixed top-[calc(env(safe-area-inset-top)+1rem)] left-1/2 z-50 -translate-x-1/2">
-         <div className="flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[13px] font-medium text-paper shadow-lg motion-safe:animate-fade-down">
+         <div className="flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[15px] font-medium text-paper shadow-lg motion-safe:animate-fade-down sm:text-[13px]">
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6L9 17l-5-5"/></svg>
           {successToast}
          </div>
@@ -1525,7 +1527,7 @@ export default function ProductForm({ initial }: Props) {
       <div className="above-panel-tabbar border-mist fixed right-0 left-0 z-40 rounded-t-2xl border-t bg-paper/95 shadow-modal backdrop-blur-sm lg:left-64 lg:rounded-none lg:pb-[env(safe-area-inset-bottom)] lg:shadow-none">
         <div className="mx-auto flex max-w-xl flex-col gap-2 px-4 py-3">
           {(fieldError || error) && (
-            <p role="status" className="text-center text-[12.5px] leading-snug font-medium text-red-600">
+            <p role="status" className="text-center text-[15px] leading-snug font-medium text-red-600 sm:text-[12.5px]">
               {fieldError?.msg ?? error}
             </p>
           )}
@@ -1534,7 +1536,7 @@ export default function ProductForm({ initial }: Props) {
               <button onClick={() => handleSubmit('list')} disabled={saving} className="btn-primary flex-1 py-3.5 text-[15px] sm:py-3">
                 {saving ? <><span className="spinner" />Salvando…</> : 'Salvar alterações'}
               </button>
-              <button onClick={() => router.push('/painel/produtos')} className="border border-mist shrink-0 rounded-xl px-4 py-3.5 text-sm font-medium text-mid transition-colors hover:bg-warm sm:py-3">
+              <button onClick={() => router.push('/painel/produtos')} className="border border-mist shrink-0 rounded-xl px-4 py-3.5 text-[15px] font-medium text-mid transition-colors hover:bg-warm sm:py-3 sm:text-sm">
                 Cancelar
               </button>
             </div>

@@ -55,7 +55,7 @@ vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) })
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 
 import { POST } from './route';
-import { sendPixTransfer } from '@/lib/abacatepayApi';
+import { refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
 
 const devolucao = (extra: Doc = {}) => ({
   orderId: 'o1', type: 'devolucao', status: 'concluida', items: [{ sku: 'a', quantity: 1 }], ...extra,
@@ -123,5 +123,35 @@ describe('POST /api/painel/trocas/[returnId]/estorno: taxa do PIX gravada pela e
     returns.r1 = devolucao();
     expect((await pedirPix('r1')).status).toBe(200);
     expect(vi.mocked(sendPixTransfer).mock.calls[0][0].amount).toBe(5000 + 95);
+  });
+
+  it('PIX recusado: frase simples para a vendedora, detalhe no log sem o CPF', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(sendPixTransfer).mockResolvedValue({ ok: false, status: 400, error: 'Pix key 12345678909 not found' } as never);
+    returns.r1 = devolucao();
+    const res = await pedirPix('r1');
+    expect(res.status).toBe(502);
+    const { error } = await res.json();
+    expect(error).toBe('O PIX para o cliente não foi enviado. Se o CPF do cliente não tiver chave PIX, devolva por fora e registre.');
+    expect(error).not.toMatch(/abacate|not found/i);
+    const linha = String(log.mock.calls[0]);
+    expect(linha).toContain('not found');
+    expect(linha).not.toContain('12345678909');
+    log.mockRestore();
+  });
+
+  it('estorno do pedido inteiro recusado: frase simples, detalhe no log', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(refundCharge).mockResolvedValue({ ok: false, status: 400, error: 'Charge already refunded' } as never);
+    orders.o1 = { totalCents: 10000, status: 'delivered', items: [{ sku: 'a', quantity: 1, unitPrice: 10000 }], payment: { method: 'pix', txId: 'pix_1', paidAt: 'x' } };
+    returns.r1 = devolucao();
+    const res = await pedirPix('r1');
+    expect(res.status).toBe(502);
+    const { error } = await res.json();
+    expect(error).toBe('O estorno não foi aceito agora. Tente de novo daqui a pouco ou devolva por fora e registre.');
+    expect(error).not.toMatch(/abacate|refunded/i);
+    expect(String(log.mock.calls[0])).toContain('Charge already refunded');
+    expect(sendPixTransfer).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 });

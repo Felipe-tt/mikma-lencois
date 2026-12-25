@@ -12,6 +12,7 @@ import { formatCurrency } from '@/lib/utils/format';
 import { pagoPorFora } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { logErroPagamento } from '@/lib/erroPagamento';
 
 const bodySchema = z.object({ reason: z.string().trim().max(300).optional() });
 
@@ -87,7 +88,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     if (result.status === 401) {
       return NextResponse.json({ error: 'A chave da AbacatePay não tem permissão de estorno. Ative a permissão de reembolso na chave (painel da AbacatePay) ou estorne por lá e marque como feito.' }, { status: 502 });
     }
-    return NextResponse.json({ error: `A AbacatePay recusou o estorno: ${result.error}` }, { status: 502 });
+    logErroPagamento('refund', result.status, result.error);
+    return NextResponse.json({ error: 'O estorno não foi aceito agora. Tente de novo daqui a pouco. Se continuar, devolva o dinheiro por fora e marque como feito.' }, { status: 502 });
   }
 
   const brl = formatCurrency(claim.totalCents);

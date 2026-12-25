@@ -61,8 +61,37 @@ describe('POST /api/orders/[orderId]/simulate-payment', () => {
     expect(read('orders/pedido1')?.status).toBe('pending_payment');
   });
 
-  it('AbacatePay recusou: 502', async () => {
-    fetchMock.mockResolvedValueOnce(new Response('erro', { status: 400 }));
-    expect((await simulate()).status).toBe(502);
+  it('AbacatePay recusou: 502 com frase simples, detalhe só no log', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchMock.mockResolvedValueOnce(new Response('invalid transparent id', { status: 400 }));
+    const res = await simulate();
+    expect(res.status).toBe(502);
+    const { error } = await res.json();
+    expect(error).toBe('Não deu para simular o pagamento agora. Tente de novo daqui a pouco.');
+    expect(error).not.toMatch(/abacate/i);
+    expect(String(log.mock.calls[0])).toContain('invalid transparent id');
+    log.mockRestore();
+  });
+
+  it('sem resposta (timeout): 502 com a mesma frase, sem erro 500', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchMock.mockRejectedValueOnce(new Error('The operation was aborted due to timeout'));
+    const res = await simulate();
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toMatch(/Tente de novo/);
+    log.mockRestore();
+  });
+
+  it('chave de teste faltando: frase para a vendedora, nome da variável só no log', async () => {
+    vi.stubEnv('ABACATEPAY_SANDBOX_API_KEY', '');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await simulate();
+    expect(res.status).toBe(500);
+    const { error } = await res.json();
+    expect(error).toBe('O pagamento de teste não está ligado nesta loja. Peça para quem cuida do site ativar.');
+    expect(error).not.toMatch(/ABACATEPAY|abacate|configurad/i);
+    expect(String(log.mock.calls[0])).toContain('ABACATEPAY_SANDBOX_API_KEY');
+    expect(fetchMock).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 });

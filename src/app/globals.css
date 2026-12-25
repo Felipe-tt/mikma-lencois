@@ -540,20 +540,31 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
    entre letras: "Pago, falta separar" se lê de relance. As telas não
    precisam mais sobrescrever com text-[13px] normal-case. Os selos de
    status (.badge-paid etc.) aplicam a base por @apply, então entram na
-   lista pelo nome. */
+   lista pelo nome. No celular ficam em 15px, como o resto do texto do
+   painel; do tablet para cima voltam ao tamanho compacto. */
 .painel-scope :is(.badge, .badge-pending, .badge-paid, .badge-preparing, .badge-shipped, .badge-delivered, .badge-cancelled) {
   border-radius: 999px;
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
   letter-spacing: normal;
   text-transform: none;
 }
 .painel-scope .label {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
   letter-spacing: normal;
   text-transform: none;
   color: rgb(var(--c-ink) / 0.8);
+}
+@media (min-width: 640px) {
+  .painel-scope :is(.badge, .badge-pending, .badge-paid, .badge-preparing, .badge-shipped, .badge-delivered, .badge-cancelled) {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+  .painel-scope .label {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
 }
 .painel-scope .chip {
   border-radius: var(--panel-radius-sm);

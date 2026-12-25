@@ -94,8 +94,15 @@ describe('POST /api/orders/[orderId]/refund', () => {
   });
 
   it('AbacatePay recusou: 502 e libera para tentar de novo', async () => {
-    refundCharge.mockResolvedValue({ ok: false, status: 400, error: 'saldo insuficiente' });
-    expect((await refund()).status).toBe(502);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    refundCharge.mockResolvedValue({ ok: false, status: 400, error: 'Insufficient balance' });
+    const res = await refund();
+    expect(res.status).toBe(502);
+    const { error } = await res.json();
+    expect(error).toBe('O estorno não foi aceito agora. Tente de novo daqui a pouco. Se continuar, devolva o dinheiro por fora e marque como feito.');
+    expect(error).not.toMatch(/abacate|insufficient/i);
+    expect(String(log.mock.calls[0])).toContain('Insufficient balance');
+    log.mockRestore();
     expect(payment().refundStatus).toBe('pending');
     expect(notifyOrderRefunded).not.toHaveBeenCalled();
   });
