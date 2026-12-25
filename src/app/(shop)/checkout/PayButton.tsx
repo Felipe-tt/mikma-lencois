@@ -51,7 +51,7 @@ export function PayButton({ f }: { f: CheckoutModel }) {
             (payMethod === 'credit' && !savedChosen && !!cardKey && !cardCanPay)
           }
           aria-busy={submitting || undefined}
-          className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-ink text-[15px] font-bold tracking-[0.03em] text-paper transition-[background-color,opacity,transform] duration-200 hover:bg-mid active:scale-[0.99] ${submitting ? 'cursor-wait' : 'disabled:cursor-not-allowed disabled:opacity-50'}`}
+          className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-ink text-[15px] font-bold tracking-[0.03em] text-paper transition-[background-color,opacity,scale] duration-200 hover:bg-mid active:scale-[0.99] ${submitting ? 'cursor-wait' : 'disabled:cursor-not-allowed disabled:opacity-50'}`}
         >
           {submitting ? (
             <>

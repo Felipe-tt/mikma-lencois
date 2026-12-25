@@ -16,7 +16,7 @@ export function CopyCode({ code }: { code: string }) {
           // WhatsApp); se nem assim der, avisa: o código está visível.
           await copy(code, 'code', { ok: 'Código copiado', fail: 'Não deu para copiar. Selecione o código e copie.' });
         }}
-        className="border inline-flex h-11 items-center gap-1.5 rounded-full border-mist-d px-4 text-[12.5px] font-medium text-ink transition-[border-color,background-color,transform] duration-150 hover:border-ink hover:bg-warm/60 active:scale-[0.97] sm:h-9 sm:px-3.5"
+        className="border inline-flex h-11 items-center gap-1.5 rounded-full border-mist-d px-4 text-[12.5px] font-medium text-ink transition-[border-color,background-color,scale] duration-150 hover:border-ink hover:bg-warm/60 active:scale-[0.97] sm:h-9 sm:px-3.5"
       >
         {state === 'copied' && <IconCheckDraw size={12} strokeWidth={3} className="text-emerald-700" />}
         <SwapText

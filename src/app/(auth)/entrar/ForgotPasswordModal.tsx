@@ -68,7 +68,7 @@ export function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: s
             type="button"
             onClick={close}
             aria-label="Fechar"
-            className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
+            className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-faint transition-[color,background-color,scale] duration-150 hover:bg-warm hover:text-ink active:scale-90"
           >
             <IconX size={20} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
           </button>

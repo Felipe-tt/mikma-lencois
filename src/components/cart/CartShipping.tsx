@@ -149,7 +149,7 @@ export function CartShipping({
           <button
             type="submit"
             disabled={onlyDigits(draft).length !== 8}
-            className="border h-11 shrink-0 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-40"
+            className="border h-11 shrink-0 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-[background-color,scale] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-40"
           >
             Calcular
           </button>

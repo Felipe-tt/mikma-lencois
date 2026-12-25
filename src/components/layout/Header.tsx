@@ -146,7 +146,7 @@ function HeaderView({
           {/* Mobile hamburger */}
           <button
             type="button"
-            className={`-ml-3 flex h-11 w-11 items-center justify-center rounded-full transition-[color,transform] duration-150 active:scale-90 md:hidden ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:text-ink'}`}
+            className={`-ml-3 flex h-11 w-11 items-center justify-center rounded-full transition-[color,scale] duration-150 active:scale-90 md:hidden ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:text-ink'}`}
             onClick={() => setMenuOpen(true)}
             aria-label="Abrir menu"
             aria-haspopup="dialog"
@@ -258,7 +258,7 @@ function HeaderView({
             <button
               ref={searchButtonRef}
               type="button"
-              className={`flex h-11 w-11 items-center justify-center rounded-full transition-[color,background-color,transform] duration-150 active:scale-90 ${isDark ? 'text-paper/50 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition-[color,background-color,scale] duration-150 active:scale-90 ${isDark ? 'text-paper/50 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
               onClick={onSearchButton}
               aria-label={searchOpen ? 'Fechar busca' : 'Buscar'}
               aria-expanded={searchOpen}

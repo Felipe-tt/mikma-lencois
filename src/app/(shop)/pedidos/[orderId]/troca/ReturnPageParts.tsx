@@ -74,7 +74,7 @@ export function CourierCard({ u }: { u: UberPickup }) {
         href={u.trackingUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex h-11 items-center justify-center rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.98]"
+        className="inline-flex h-11 items-center justify-center rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-[background-color,scale] duration-150 hover:bg-clay active:scale-[0.98]"
       >
         Acompanhar o entregador
         <span className="sr-only">(abre em outra aba)</span>
@@ -262,7 +262,7 @@ function CopyCode({ code }: { code: string }) {
         onClick={async () => {
           await copy(code, 'code', { ok: 'Código copiado', fail: 'Não deu para copiar. Selecione o código e copie.' });
         }}
-        className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.98]"
+        className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-[background-color,scale] duration-150 hover:bg-clay active:scale-[0.98]"
       >
         {state === 'copied' && <IconCheck size={13} strokeWidth={3} className="animate-fade-in" />}
         {state === 'copied' ? 'Código copiado' : state === 'failed' ? 'Selecione e copie' : 'Copiar código'}

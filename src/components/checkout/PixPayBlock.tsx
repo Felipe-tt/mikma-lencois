@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
-import { IconCheck } from '@/components/ui/Icon';
+import { IconCheckDraw } from '@/components/ui/Icon';
 import { SwapText } from '@/components/ui/SwapText';
 import { auth } from '@/lib/firebase/client';
 import { useFlash } from '@/lib/hooks/useFlash';
@@ -87,7 +87,7 @@ export function PixPayBlock({
   const urgency = secondsLeft !== null && secondsLeft < 120 && secondsLeft > 0;
 
   const copyIcon = copied ? (
-    <IconCheck size={14} strokeWidth={3} strokeLinejoin="miter" />
+    <IconCheckDraw size={14} strokeWidth={3} strokeLinejoin="miter" />
   ) : (
     <svg
       width="14"
@@ -110,10 +110,10 @@ export function PixPayBlock({
         className={`border flex w-full items-center justify-between rounded-2xl px-4 py-3 ${urgency ? 'border-amber-200 bg-amber-50' : 'border-mist bg-warm/40'}`}
       >
         <div className="flex items-center gap-2">
-          <span className="relative flex h-2.5 w-2.5 shrink-0">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-clay opacity-50" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-clay" />
-          </span>
+          {/* Ponto parado: o relógio e a barra ao lado já mostram que a
+              tela está viva. O anel que pulsava sem parar só distraía
+              quem estava copiando o código. */}
+          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-clay" />
           <span className="text-xs font-semibold text-mid">Aguardando pagamento</span>
         </div>
         {timeLabel && (
@@ -141,10 +141,14 @@ export function PixPayBlock({
       <button
         type="button"
         onClick={copy}
-        className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] sm:hidden ${copied ? 'bg-emerald-600 text-white' : 'bg-ink text-paper'}`}
+        className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-[background-color,scale] duration-150 active:scale-[0.98] sm:hidden ${copied ? 'bg-emerald-600 text-white' : 'bg-ink text-paper'}`}
       >
         {copyIcon}
-        {copied ? 'Código copiado' : 'Copiar código PIX'}
+        {/* Troca no lugar, com a largura do texto maior: o botão não pula. */}
+        <SwapText
+          show={copied ? 'Código copiado' : 'Copiar código PIX'}
+          options={['Copiar código PIX', 'Código copiado']}
+        />
       </button>
       <span className="sr-only" aria-live="polite">
         {copied ? 'Código PIX copiado' : ''}
@@ -191,7 +195,7 @@ export function PixPayBlock({
           <button
             type="button"
             onClick={copy}
-            className={`hidden shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97] sm:inline-flex ${
+            className={`hidden shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-[background-color,scale] duration-150 active:scale-[0.97] sm:inline-flex ${
               copied ? 'bg-emerald-600 text-white' : 'bg-ink text-paper hover:bg-clay'
             }`}
           >

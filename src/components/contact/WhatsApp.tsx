@@ -131,7 +131,7 @@ export function WhatsAppFloat() {
         aria-hidden={!shown}
         tabIndex={shown ? undefined : -1}
         data-no-print
-        className={`border border-mist wa-float group fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex h-11 items-center rounded-full bg-paper/90 text-mid shadow-[0_6px_20px_-10px_rgba(40,24,12,0.45)] backdrop-blur-md transition-[opacity,transform,color] duration-300 hover:text-ink sm:right-6 sm:bottom-6 ${shown ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
+        className={`border border-mist wa-float group fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex h-11 items-center rounded-full bg-paper/90 text-mid shadow-[0_6px_20px_-10px_rgba(40,24,12,0.45)] backdrop-blur-md transition-[opacity,translate,color] hover:text-ink sm:right-6 sm:bottom-6 ${shown ? 'translate-y-0 opacity-100 duration-toast ease-enter' : 'pointer-events-none translate-y-3 opacity-0 duration-exit ease-exit motion-reduce:translate-y-0'}`}
       >
         <span className="flex h-11 w-11 shrink-0 items-center justify-center">
           <WhatsAppIcon size={19} />

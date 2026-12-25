@@ -100,7 +100,7 @@ export function AddedModal({ f }: { f: BuyBoxModel }) {
                     startNavigation('/carrinho');
                     router.push('/carrinho');
                   }}
-                  className="border h-12 w-full rounded-full border-ink bg-ink text-[14px] font-semibold text-paper transition-[background-color,border-color,transform] duration-150 hover:border-clay hover:bg-clay active:scale-[0.98]"
+                  className="border h-12 w-full rounded-full border-ink bg-ink text-[14px] font-semibold text-paper transition-[background-color,border-color,scale] duration-150 hover:border-clay hover:bg-clay active:scale-[0.98]"
                 >
                   Ver carrinho
                   {shownCartCount > 0 ? ` (${shownCartCount} ${shownCartCount === 1 ? 'item' : 'itens'})` : ''}
@@ -108,7 +108,7 @@ export function AddedModal({ f }: { f: BuyBoxModel }) {
                 <button
                   type="button"
                   onClick={closeAdded}
-                  className="border border-mist h-12 w-full rounded-full text-[14px] font-semibold text-mid transition-[border-color,color,transform] duration-150 hover:border-ink/50 hover:text-ink active:scale-[0.98]"
+                  className="border border-mist h-12 w-full rounded-full text-[14px] font-semibold text-mid transition-[border-color,color,scale] duration-150 hover:border-ink/50 hover:text-ink active:scale-[0.98]"
                 >
                   Continuar comprando
                 </button>
