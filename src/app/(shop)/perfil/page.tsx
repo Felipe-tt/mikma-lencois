@@ -9,6 +9,7 @@ import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 import { useAuth } from '@/components/providers/AuthContext';
 import { BackLink } from '@/components/ui/BackLink';
 import { BusyLabel } from '@/components/ui/BusyLabel';
+import { Card } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
 import { PerfilSkeleton } from '@/components/ui/Skeleton';
 import { setReturnTo } from '@/lib/auth/returnTo';
@@ -258,7 +259,7 @@ export default function PerfilPage() {
 
         <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-2">
           {/* ── Dados pessoais ── */}
-          <Card title="Dados pessoais" desc="Como a gente te chama nos pedidos e e-mails.">
+          <Card variant="loja" title="Dados pessoais" desc="Como a gente te chama nos pedidos e e-mails.">
             <div className="flex flex-col gap-4">
               <div>
                 <label htmlFor="perfil-nome" className="label">
@@ -402,7 +403,11 @@ export default function PerfilPage() {
           </Card>
 
           {/* ── Endereço salvo ── */}
-          <Card title="Endereço de entrega" desc="Sugerido no próximo checkout. Pode trocar quando quiser.">
+          <Card
+            variant="loja"
+            title="Endereço de entrega"
+            desc="Sugerido no próximo checkout. Pode trocar quando quiser."
+          >
             {address === undefined ? (
               <div className="flex flex-col gap-2">
                 <span className="skeleton h-4 w-3/4" />
@@ -510,7 +515,7 @@ export default function PerfilPage() {
           </Card>
 
           {/* ── Acesso e segurança ── */}
-          <Card title="Acesso e segurança" desc="Como você entra na sua conta.">
+          <Card variant="loja" title="Acesso e segurança" desc="Como você entra na sua conta.">
             <ul className="mb-5 flex flex-col gap-2.5">
               {usesPassword && <AccessRow label="E-mail e senha" />}
               {usesGoogle && <AccessRow label="Conta Google" />}
@@ -539,6 +544,7 @@ export default function PerfilPage() {
 
           {/* ── Privacidade ── */}
           <Card
+            variant="loja"
             title="Privacidade e dados"
             desc="Seus direitos pela LGPD: baixar tudo que temos sobre você ou apagar a conta."
           >
@@ -643,16 +649,6 @@ export default function PerfilPage() {
         </button>
       </div>
     </div>
-  );
-}
-
-function Card({ title, desc, children }: { title: string; desc: string; children: React.ReactNode }) {
-  return (
-    <section className="border border-mist bg-paper rounded-3xl p-6 sm:p-7">
-      <h2 className="font-display text-[1.35rem] leading-tight font-normal text-ink">{title}</h2>
-      <p className="mt-1 mb-5 text-[13px] leading-relaxed text-mid">{desc}</p>
-      {children}
-    </section>
   );
 }
 

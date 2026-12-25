@@ -1,9 +1,11 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 
-import { Card, Info } from '@/components/painel/settings/SettingsFields';
+import { Info } from '@/components/painel/settings/SettingsFields';
 import { useAuth } from '@/components/providers/AuthContext';
+import { Card } from '@/components/ui/Card';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconShield } from '@/components/ui/Icon';
 import { callApi } from '@/lib/platform/callApi';
 
 /* ── Equipe (admin only) ──────────────────────────────────────────────────
@@ -136,7 +138,8 @@ export function TeamPanel() {
   return (
     <>
       <Card
-        icon="shield"
+        variant="painel"
+        icon={IconShield}
         title="Adicionar à equipe"
         desc="Busque por nome ou e-mail entre as contas que já existem no site, não precisa digitar o e-mail inteiro certinho."
       >
@@ -229,7 +232,7 @@ export function TeamPanel() {
         </form>
       </Card>
 
-      <Card icon="shield" title="Quem tem acesso hoje" desc="Sellers e admins ativos no painel">
+      <Card variant="painel" icon={IconShield} title="Quem tem acesso hoje" desc="Sellers e admins ativos no painel">
         {loading ? (
           <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">
             {Array.from({ length: 3 }).map((_, i) => (

@@ -1,7 +1,9 @@
 'use client';
 import { useState } from 'react';
 
-import { Card, Row, Divider, Info, Toggle, Num } from '@/components/painel/settings/SettingsFields';
+import { Row, Divider, Info, Toggle, Num } from '@/components/painel/settings/SettingsFields';
+import { Card } from '@/components/ui/Card';
+import { IconCard } from '@/components/ui/Icon';
 import { cardPctKey, CARD_FEE_INSTALLMENTS, normalizeFees } from '@/lib/payments/gatewayFees';
 import { cardInstallmentTotalCents } from '@/lib/payments/orderPricing';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
@@ -32,7 +34,8 @@ export function GatewayFeesCard({
   const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
   return (
     <Card
-      icon="card"
+      variant="painel"
+      icon={IconCard}
       title="Taxas da AbacatePay"
       desc="O que a AbacatePay desconta de cada venda. Repassando, a loja recebe o valor cheio"
     >

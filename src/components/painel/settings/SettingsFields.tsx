@@ -1,7 +1,6 @@
 'use client';
 import React, { useId, useState } from 'react';
 
-import { PreviewButton } from '@/components/painel/PreviewModal';
 import {
   IconStore,
   IconImage,
@@ -61,41 +60,6 @@ export const CARD_ICON_MAP: Record<string, React.FC<{ size?: number; className?:
   timer: IconClock,
   tag: IconReceipt,
 };
-
-export function Card({
-  icon,
-  title,
-  desc,
-  children,
-  onPreview,
-}: {
-  icon: string;
-  title: string;
-  desc: string;
-  children: React.ReactNode;
-  onPreview?: () => void;
-}) {
-  const IconComp = CARD_ICON_MAP[icon];
-  return (
-    <div className="border border-mist bg-white overflow-hidden rounded-xl dark:bg-warm">
-      <div className="bg-paper border-mist flex items-start justify-between gap-3 border-b px-5 py-4">
-        <div className="flex items-start gap-3">
-          {IconComp ? <IconComp size={18} className="mt-0.5 shrink-0 text-mid" /> : null}
-          <div>
-            <p className="text-[15px] font-bold text-ink">{title}</p>
-            <p className="mt-0.5 text-[15px] leading-snug text-mid sm:text-[13px]">{desc}</p>
-          </div>
-        </div>
-        {onPreview && (
-          <div className="shrink-0 pt-0.5">
-            <PreviewButton onClick={onPreview} />
-          </div>
-        )}
-      </div>
-      <div className="flex flex-col gap-4 px-5 py-5">{children}</div>
-    </div>
-  );
-}
 
 /* ── Campos ────────────────────────────────────────────────────────────── */
 export function Row({ children }: { children: React.ReactNode }) {

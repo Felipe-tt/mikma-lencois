@@ -20,6 +20,7 @@ import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { UberDeliveryProof, UberRefunds } from '@/components/tracking/UberDeliveryProof';
 import { UberReturnCard, UberCostCard, UberRefundRequest } from '@/components/tracking/UberPanelCards';
 import { UberTracking } from '@/components/tracking/UberTracking';
+import { Card } from '@/components/ui/Card';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import {
@@ -29,7 +30,6 @@ import {
   IconMaintenance,
   IconUser,
   IconCard,
-  IconPin,
   IconClock,
   IconHourglass,
   IconCheck,
@@ -228,39 +228,6 @@ function Row({ label, value, mono }: { label: string; value?: string | null; mon
         {value}
       </span>
     </div>
-  );
-}
-
-const CARD_ICONS: Record<string, React.FC<{ size?: number; className?: string }>> = {
-  user: IconUser,
-  card: IconCard,
-  pin: IconPin,
-  truck: IconTruck,
-  clock: IconClock,
-  box: IconProducts,
-};
-
-function Card({
-  title,
-  icon,
-  hint,
-  children,
-}: {
-  title: string;
-  icon: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  const IconComp = CARD_ICONS[icon];
-  return (
-    <section className="bg-paper border border-mist overflow-hidden rounded-2xl">
-      <div className="flex items-center gap-2.5 px-5 pt-4 pb-1">
-        {IconComp && <IconComp size={16} className="shrink-0 text-clay" />}
-        <h2 className="font-sans text-[15px] font-semibold text-ink">{title}</h2>
-        {hint && <span className="ml-auto text-[13px] text-faint sm:text-[12px]">{hint}</span>}
-      </div>
-      <div className="px-5 pb-3">{children}</div>
-    </section>
   );
 }
 
@@ -1018,7 +985,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   // Pagamento: mesmo card, renderizado antes do Cliente quando o pedido
   // ainda espera pagamento (é o que a vendedora precisa ver primeiro).
   const paymentCard = (
-    <Card title="Pagamento" icon="card">
+    <Card variant="ficha" title="Pagamento" icon={IconCard}>
       {order.payment.abacateSandbox && (
         <div className="border -mt-1 mb-2.5 flex items-center gap-1.5 rounded-md border-amber-200 bg-amber-50 px-2.5 py-1.5">
           <span className="text-[15px] font-bold text-amber-700 sm:text-[13px]">Pagamento de teste</span>
@@ -1846,9 +1813,10 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
         {/* ── Itens: o que pegar na prateleira, com foto grande e a quantidade em destaque ── */}
         <Card
+          variant="ficha"
           title={order.status === 'paid' || order.status === 'preparing' ? 'O que separar' : 'Peças do pedido'}
-          icon="box"
-          hint={plural(pecas, 'peça', 'peças')}
+          icon={IconProducts}
+          aside={plural(pecas, 'peça', 'peças')}
         >
           <ul className="divide-y divide-mist">
             {order.items.map((item, i) => {
@@ -1904,7 +1872,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         <PecasDoPacote order={order} />
 
         {/* ── Para quem vai: cliente e endereço juntos, como na etiqueta do pacote ── */}
-        <Card title={isPickupOrder ? 'Quem vai buscar' : 'Para quem vai'} icon="user">
+        <Card variant="ficha" title={isPickupOrder ? 'Quem vai buscar' : 'Para quem vai'} icon={IconUser}>
           <div className="py-2">
             <p className="text-[16px] font-semibold text-ink">
               {customer?.name || (order as Order & { customerName?: string }).customerName || 'Cliente'}
@@ -1997,7 +1965,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           (order.delivery.dispatchedAt ||
             order.delivery.estimatedDelivery ||
             (order.delivery.trackingCode && order.status !== 'shipped')) && (
-            <Card title="Entrega" icon="truck">
+            <Card variant="ficha" title="Entrega" icon={IconTruck}>
               <Row
                 label="Transportadora"
                 value={order.delivery.carrier ? carrierNameVendor(order.delivery.carrier) : 'Não definida'}
