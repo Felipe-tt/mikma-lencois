@@ -300,7 +300,7 @@ function PeriodArrow({
       disabled={!ativo}
       onClick={() => irPara(destino)}
       aria-label={`Ver ${periodName(destino)}`}
-      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-mid transition-[background-color,color,scale] duration-150 enabled:hover:bg-warm enabled:hover:text-ink enabled:active:scale-95 disabled:opacity-30"
+      className="inline-flex size-12 shrink-0 items-center justify-center rounded-full text-mid transition-[background-color,color,scale] duration-150 enabled:hover:bg-warm enabled:hover:text-ink enabled:active:scale-95 disabled:opacity-30"
     >
       <svg
         aria-hidden="true"

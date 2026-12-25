@@ -39,7 +39,7 @@ export function ProductPhotosField({ f }: { f: ProductFormModel }) {
             <button
               type="button"
               onClick={() => removeImage(i)}
-              className="group/rm absolute top-0 right-0 flex h-10 w-10 items-center justify-center"
+              className="group/rm absolute top-0 right-0 flex h-12 w-12 items-center justify-center"
               aria-label={`Remover a foto ${i + 1}`}
             >
               {/* Círculo de 28px, área de toque de 40px. */}

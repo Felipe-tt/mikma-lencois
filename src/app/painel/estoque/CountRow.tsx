@@ -29,7 +29,7 @@ export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem;
           type="button"
           onClick={() => setCountDraft(d => ({ ...d, [item.id]: Math.max(0, val - 1) }))}
           aria-label={`Tirar 1 de ${item.productName}`}
-          className="border border-mist bg-white flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"
+          className="border border-mist bg-white flex h-12 w-12 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"
         >
           <span aria-hidden="true">−</span>
         </button>
@@ -64,7 +64,7 @@ export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem;
           type="button"
           onClick={() => setCountDraft(d => ({ ...d, [item.id]: val + 1 }))}
           aria-label={`Somar 1 a ${item.productName}`}
-          className="border border-mist bg-white flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"
+          className="border border-mist bg-white flex h-12 w-12 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"
         >
           <span aria-hidden="true">+</span>
         </button>

@@ -331,7 +331,7 @@ export function NewSaleSheet({
                 key={n}
                 onClick={() => changeCols(n)}
                 title={`${n} fotos por linha`}
-                className={`h-10 w-10 rounded-lg text-[15px] font-bold transition-colors sm:text-[12.5px] ${cols === n ? 'bg-ink text-paper' : 'text-mid hover:bg-warm'}`}
+                className={`h-12 w-12 rounded-lg text-[15px] font-bold transition-colors sm:text-[12.5px] ${cols === n ? 'bg-ink text-paper' : 'text-mid hover:bg-warm'}`}
               >
                 {n}
               </button>

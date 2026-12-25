@@ -145,7 +145,7 @@ export function HolidayDraftEditor({
               type="button"
               aria-label="Tirar esse horário"
               onClick={() => setDraft(dr => dr!.filter((_, j) => j !== i))}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:text-red-600"
+              className="-mr-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:text-red-600"
             >
               <IconClose size={13} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
             </button>

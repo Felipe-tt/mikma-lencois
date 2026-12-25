@@ -33,7 +33,7 @@ export function ProductColorField({ f }: { f: ProductFormModel }) {
               <button
                 type="button"
                 onClick={() => toggleFabric(r.fabric)}
-                className="-my-1 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-red-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                className="-my-1.5 -mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-red-400 transition-colors hover:bg-red-50 hover:text-red-600"
                 aria-label={`Remover ${r.fabric}`}
               >
                 <IconX size={15} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />

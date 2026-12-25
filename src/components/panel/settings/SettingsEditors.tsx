@@ -124,7 +124,7 @@ export function TableEditor({
           key={i}
           className={
             measures
-              ? 'border border-mist relative flex flex-col gap-2 rounded-xl p-3 pr-10 sm:flex-row sm:items-center sm:border-0 sm:p-0 sm:pr-0'
+              ? 'border border-mist relative flex flex-col gap-2 rounded-xl p-3 pr-12 sm:flex-row sm:items-center sm:border-0 sm:p-0 sm:pr-0'
               : 'flex items-center gap-2'
           }
         >
@@ -160,7 +160,7 @@ export function TableEditor({
           <button
             onClick={() => onRowsChange(JSON.stringify(rows.filter((_, idx) => idx !== i)))}
             aria-label={`Remover linha ${i + 1}`}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center text-[15px] text-faint transition-colors hover:text-red-400 sm:text-sm ${measures ? 'absolute top-3.5 right-2 sm:static' : ''}`}
+            className={`flex h-12 w-12 shrink-0 items-center justify-center text-[15px] text-faint transition-colors hover:text-red-400 sm:text-sm ${measures ? 'absolute top-1 right-0 sm:static' : ''}`}
           >
             <IconX size={14} />
           </button>

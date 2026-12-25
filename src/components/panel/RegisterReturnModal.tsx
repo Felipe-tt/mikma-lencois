@@ -119,7 +119,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
             <button
               type="button"
               onClick={close}
-              className="-m-2.5 flex h-11 w-11 items-center justify-center rounded-lg text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
+              className="-m-3 flex h-12 w-12 items-center justify-center rounded-lg text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
               aria-label="Fechar"
             >
               <IconX size={18} />

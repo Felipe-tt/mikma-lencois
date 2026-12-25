@@ -61,7 +61,7 @@ function Detail({
               type="button"
               onClick={close}
               aria-label="Fechar"
-              className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-[20px] leading-none text-white backdrop-blur-sm"
+              className="absolute top-2 right-2 flex h-12 w-12 items-center justify-center rounded-full bg-black/55 text-[20px] leading-none text-white backdrop-blur-sm"
             >
               ×
             </button>

@@ -110,7 +110,7 @@ export function OrderSearch({
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        className="border border-mist bg-white peer w-full rounded-xl py-3 pr-11 pl-9 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm [&::-webkit-search-cancel-button]:appearance-none"
+        className="border border-mist bg-white peer min-h-12 w-full rounded-xl py-3 pr-12 pl-9 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm [&::-webkit-search-cancel-button]:appearance-none"
       />
       {!search && <ShortcutHint className="right-3.5" />}
       {search && (
@@ -121,7 +121,7 @@ export function OrderSearch({
             searchRef.current?.focus();
           }}
           aria-label="Limpar busca"
-          className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-faint transition-colors hover:text-ink"
+          className="absolute top-1/2 right-0 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-xl text-faint transition-colors hover:text-ink"
         >
           <IconX size={14} />
         </button>
