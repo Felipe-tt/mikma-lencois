@@ -33,7 +33,7 @@ export function ChristmasHero({ subtitle }: { subtitle: string }) {
       <div className="container-shop flex min-h-[clamp(440px,68vh,640px)] flex-col items-center justify-center py-16 text-center sm:py-20">
         {/* Um pinheirinho bordado em ponto-cruz em cima do selo de sempre. */}
         <CrossStitch desenho="pinheiro" className="mb-3 h-[26px] w-[26px] text-[#FFD9A8]/90" />
-        <p className="text-[11px] font-medium tracking-[0.24em] text-white/75 uppercase">Natal Mikma</p>
+        <p className="text-[14px] font-medium text-white/85">Natal Mikma</p>
 
         <h1 className="font-display mx-auto mt-5 max-w-[18ch] text-[clamp(2.4rem,6.4vw,5rem)] leading-[1.02] font-normal tracking-[-0.02em] [text-wrap:balance] text-white [text-shadow:0_2px_24px_rgb(0_0_0/0.35)] sm:mt-7">
           O presente mais gostoso <em className="text-[#FFD9A8]">é uma noite bem dormida.</em>
