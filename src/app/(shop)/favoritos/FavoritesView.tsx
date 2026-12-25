@@ -7,6 +7,7 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconHeart } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
+import { ProductGridSkeleton } from '@/components/ui/Skeleton';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { useWishlist } from '@/lib/hooks/useWishlist';
 import type { Product } from '@/types';
@@ -95,15 +96,9 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
 
       <div className="container-shop py-6 pb-20 sm:py-8">
         {isLoading ? (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="animate-pulse">
-                <div className="aspect-[4/5] rounded-2xl bg-warm" />
-                <div className="mt-3 h-3 w-3/4 rounded-full bg-warm" />
-                <div className="mt-2 h-4 w-1/3 rounded-full bg-warm" />
-              </div>
-            ))}
-          </div>
+          // O mesmo esqueleto do loading.tsx: antes a espera trocava de
+          // estilo (brilho para piscar) e de altura no meio do caminho.
+          <ProductGridSkeleton count={4} />
         ) : products.length === 0 ? (
           <EmptyState
             icon={<IconHeart size={40} strokeWidth={1.2} />}
