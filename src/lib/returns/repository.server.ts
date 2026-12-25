@@ -487,3 +487,11 @@ export async function clearReversa(returnId: string) {
     updatedAt: FieldValue.serverTimestamp(),
   });
 }
+
+/** Trocas aprovadas (até `limit`), para o rastreio das devoluções. */
+export const listApprovedReturns = (limit: number) =>
+  adminDb.collection(COLLECTIONS.returns).where('status', '==', 'aprovada').limit(limit).get();
+
+export async function updateReturn(returnId: string, data: Record<string, unknown>) {
+  await returnDoc(returnId).update(data);
+}

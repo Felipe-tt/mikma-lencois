@@ -8,6 +8,7 @@ import { orderStockLog } from '@/lib/inventory/stockHistory';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { COLLECTIONS } from '@/lib/platform/collections';
+import { sellerNotifications } from '@/lib/push/repository.server';
 
 /** Estoque de um SKU: inventory/{sku}. */
 export const inventoryDoc = (sku: string) => adminDb.collection(COLLECTIONS.inventory).doc(sku);
@@ -117,4 +118,48 @@ export function restockReturnedPackage(orderId: string, who: string, now: string
     });
     return order.items;
   });
+}
+
+// ---------------------------------------------------------------------------
+// estoque baixo (cron)
+
+/** Todo o estoque, sem o histórico de movimentações. */
+export const listInventoryLevels = () =>
+  adminDb
+    .collection(COLLECTIONS.inventory)
+    .select('productId', 'sku', 'variant', 'quantity', 'reserved', 'lowStockThreshold')
+    .get();
+
+const stockAlertDoc = (sku: string) => adminDb.collection(COLLECTIONS.stockAlerts).doc(sku);
+
+export const listStockAlerts = () => adminDb.collection(COLLECTIONS.stockAlerts).get();
+
+export async function mergeStockAlert(sku: string, data: Record<string, unknown>) {
+  await stockAlertDoc(sku).set(data, { merge: true });
+}
+
+const lowStockNotification = (sku: string) => sellerNotifications().doc(`low_stock:${sku}`);
+
+/**
+ * Apaga alertas de SKUs que voltaram a ficar saudáveis e o aviso do sino de
+ * cada um. 2 operações por SKU e o lote aceita no máximo 500: em lotes de 200.
+ */
+export async function deleteRecoveredStockAlerts(docs: FirebaseFirestore.QueryDocumentSnapshot[]) {
+  for (let i = 0; i < docs.length; i += 200) {
+    const batch = adminDb.batch();
+    for (const doc of docs.slice(i, i + 200)) {
+      batch.delete(doc.ref);
+      batch.delete(lowStockNotification(doc.id));
+    }
+    await batch.commit();
+  }
+}
+
+/** Avisos antigos de estoque baixo, um por SKU no sino, em lotes de 400. */
+export async function deleteLowStockNotifications(skus: string[]) {
+  for (let i = 0; i < skus.length; i += 400) {
+    const batch = adminDb.batch();
+    for (const sku of skus.slice(i, i + 400)) batch.delete(lowStockNotification(sku));
+    await batch.commit();
+  }
 }

@@ -791,3 +791,66 @@ export function getOrderWithCustos(orderId: string) {
 export async function appendUberRefundRequest(orderId: string, entry: Record<string, unknown>) {
   await custosRef(orderDoc(orderId)).set({ uberRefundRequests: FieldValue.arrayUnion(entry) }, { merge: true });
 }
+
+// ---------------------------------------------------------------------------
+// rotinas (cron)
+
+/** Coleção de pedidos, para as varreduras em páginas das rotinas. */
+export const ordersCollection = () => adminDb.collection(COLLECTIONS.orders);
+
+/** Pedidos ainda não pagos (pendentes e com PIX vencido). */
+export const listUnpaidOrders = () =>
+  ordersCollection().where('status', 'in', ['pending_payment', 'payment_expired']).get();
+
+/**
+ * Cancela o pedido não pago, relendo o status na transação (o webhook pode
+ * ter confirmado o pagamento no meio da rodada). Só pending_payment ainda
+ * tem reserva: liberada na mesma transação. false se o pedido mudou.
+ */
+export function cancelUnpaidOrder(orderId: string, nowIso: string, note: string) {
+  const ref = orderDoc(orderId);
+  return adminDb.runTransaction(async (tx): Promise<false | 'release' | 'no-release'> => {
+    const freshSnap = await tx.get(ref);
+    if (!freshSnap.exists) return false;
+    const freshOrder = freshSnap.data()!;
+    if (freshOrder.status !== 'pending_payment' && freshOrder.status !== 'payment_expired') {
+      // Mudou de status (pago, já cancelado, etc.) entre a leitura
+      // inicial do cron e agora, não mexe em nada.
+      return false;
+    }
+
+    // Reserva liberada na MESMA transação (antes era um update solto,
+    // sem await, que podia se perder quando a instância encerrava).
+    const releaseStock = freshOrder.status === 'pending_payment';
+    const release = releaseStock ? await prepareReservationRelease(tx, freshOrder.items) : NO_RELEASE;
+
+    tx.update(ref, {
+      status: 'cancelled',
+      cancelledAt: nowIso,
+      cancelledBy: 'cron',
+      updatedAt: FieldValue.serverTimestamp(),
+      timeline: FieldValue.arrayUnion({ status: 'cancelled', at: nowIso, note }),
+    });
+    release();
+    return releaseStock ? 'release' : 'no-release';
+  });
+}
+
+/**
+ * Marca o lembrete de pagamento, relendo o pedido: duas rodadas ao mesmo
+ * tempo não mandam o lembrete duas vezes, e o pedido pago no meio da rodada
+ * não recebe "vai cancelar".
+ */
+export function claimCancellationWarning(orderId: string): Promise<boolean> {
+  const ref = orderDoc(orderId);
+  return adminDb.runTransaction(async tx => {
+    const fresh = (await tx.get(ref)).data();
+    if (!fresh || fresh.cancellationWarningSentAt) return false;
+    if (fresh.status !== 'pending_payment' && fresh.status !== 'payment_expired') return false;
+    tx.update(ref, {
+      cancellationWarningSentAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return true;
+  });
+}

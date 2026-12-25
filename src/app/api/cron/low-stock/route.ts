@@ -4,7 +4,14 @@ import { NextResponse } from 'next/server';
 
 import { hexToColorName } from '@/lib/catalog/colorNames';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
-import { adminDb } from '@/lib/firebase/admin';
+import { getProductSnap } from '@/lib/catalog/repository.server';
+import {
+  deleteLowStockNotifications,
+  deleteRecoveredStockAlerts,
+  listInventoryLevels,
+  listStockAlerts,
+  mergeStockAlert,
+} from '@/lib/inventory/repository.server';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { ensureHoneyDoc } from '@/lib/platform/honeytoken';
 import { notifyInApp } from '@/lib/push/notifyInApp';
@@ -39,16 +46,13 @@ export async function GET(req: NextRequest) {
   await ensureHoneyDoc(process.env.STAFF_SESSION_SECRET).catch(err => console.error('honeytoken:', err));
 
   // Sem o histórico de movimentações, que esta rotina não usa.
-  const invSnap = await adminDb
-    .collection('inventory')
-    .select('productId', 'sku', 'variant', 'quantity', 'reserved', 'lowStockThreshold')
-    .get();
+  const invSnap = await listInventoryLevels();
   results.checked = invSnap.size;
 
   const productCache = new Map<string, { name: string; active: boolean }>();
   async function getProduct(productId: string): Promise<{ name: string; active: boolean }> {
     if (productCache.has(productId)) return productCache.get(productId)!;
-    const d = (await adminDb.collection('products').doc(productId).get()).data();
+    const d = (await getProductSnap(productId)).data();
     const p = { name: (d?.name as string | undefined) ?? productId, active: d?.active === true };
     productCache.set(productId, p);
     return p;
@@ -85,7 +89,7 @@ export async function GET(req: NextRequest) {
   // Uma leitura só de stockAlerts (é pequena: só SKUs baixos) serve para a
   // situação anterior e para a limpeza no fim. Antes eram uma leitura por
   // SKU baixo a cada rodada e mais a coleção inteira no fim.
-  const alertsSnap = await adminDb.collection('stockAlerts').get();
+  const alertsSnap = await listStockAlerts();
   const prevLevel = new Map(alertsSnap.docs.map(d => [d.id, d.get('level') as Level | undefined]));
   const changed: Array<{ sku: string; level: Level; label: string; available: number }> = [];
   const quiet = isQuietHour();
@@ -94,12 +98,11 @@ export async function GET(req: NextRequest) {
       const product = await getProduct(low.productId);
       if (!product.active) continue;
       const level: Level = low.available <= 0 ? 'zero' : 'low';
-      const alertRef = adminDb.collection('stockAlerts').doc(low.sku);
       const prev = prevLevel.get(low.sku);
       const worse = !prev || (prev === 'low' && level === 'zero');
       if (!worse) {
         // Melhorou de zerado para baixo: só atualiza, sem avisar.
-        if (prev !== level) await alertRef.set({ level, available: low.available }, { merge: true });
+        if (prev !== level) await mergeStockAlert(low.sku, { level, available: low.available });
         continue;
       }
       // Horário silencioso: não grava a nova situação, para avisar de dia.
@@ -115,16 +118,13 @@ export async function GET(req: NextRequest) {
         available: low.available,
         label: variantLabel ? `${product.name} (${variantLabel})` : product.name,
       });
-      await alertRef.set(
-        {
-          sku: low.sku,
-          productId: low.productId,
-          level,
-          available: low.available,
-          lastNotifiedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true },
-      );
+      await mergeStockAlert(low.sku, {
+        sku: low.sku,
+        productId: low.productId,
+        level,
+        available: low.available,
+        lastNotifiedAt: FieldValue.serverTimestamp(),
+      });
     } catch (err) {
       console.error('[low-stock] erro processando SKU %s:', low.sku, err);
       results.errors++;
@@ -169,24 +169,11 @@ export async function GET(req: NextRequest) {
   // Alerta criado nesta rodada é de SKU baixo: não entraria aqui de todo jeito.
   const recoveredDocs = alertsSnap.docs.filter(d => !lowSkus.has(d.id));
   // 2 operações por SKU e o lote aceita no máximo 500: em lotes de 200.
-  for (let i = 0; i < recoveredDocs.length; i += 200) {
-    const batch = adminDb.batch();
-    for (const doc of recoveredDocs.slice(i, i + 200)) {
-      batch.delete(doc.ref);
-      batch.delete(adminDb.collection('notifications').doc('seller').collection('items').doc(`low_stock:${doc.id}`));
-    }
-    await batch.commit();
-  }
+  await deleteRecoveredStockAlerts(recoveredDocs);
   if (recoveredDocs.length > 0) results.recovered = recoveredDocs.length;
 
   // Avisos antigos, um por SKU no sino (antes do resumo): some com eles.
-  for (let i = 0; i < lowItems.length; i += 400) {
-    const batch = adminDb.batch();
-    for (const low of lowItems.slice(i, i + 400)) {
-      batch.delete(adminDb.collection('notifications').doc('seller').collection('items').doc(`low_stock:${low.sku}`));
-    }
-    await batch.commit();
-  }
+  await deleteLowStockNotifications(lowItems.map(low => low.sku));
 
   return NextResponse.json({ ok: true, ...results });
 }
