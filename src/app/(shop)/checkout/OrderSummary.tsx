@@ -13,7 +13,7 @@ export function OrderSummary({ f }: { f: CheckoutModel }) {
     <div className="bg-white border border-mist overflow-hidden rounded-2xl dark:bg-warm">
       {/* Header */}
       <div className="border-mist flex items-center justify-between border-b px-5 py-4">
-        <h2 className="font-sans text-[10px] font-bold tracking-[0.2em] text-faint uppercase">Seu pedido</h2>
+        <h2 className="font-sans text-[15px] font-semibold text-ink">Seu pedido</h2>
         <span className="text-xs text-faint">
           {totalItems} {totalItems === 1 ? 'item' : 'itens'}
         </span>

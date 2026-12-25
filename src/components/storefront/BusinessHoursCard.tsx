@@ -37,10 +37,10 @@ export function BusinessHoursCard({ businessHours, timezone = TIME_ZONE, holiday
   return (
     <div className="border border-mist rounded-2xl px-6 py-5" data-now={now ?? undefined}>
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-[10.5px] font-bold tracking-[0.18em] text-faint uppercase">Horário de funcionamento</p>
+        <p className="text-[15px] font-semibold text-ink">Horário de funcionamento</p>
         {status && (
           <span
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide uppercase ${
+            className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] leading-4 font-semibold ${
               status.isOpen ? 'bg-green-100 text-green-700' : 'bg-warm text-faint'
             }`}
           >

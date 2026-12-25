@@ -385,7 +385,7 @@ export function UberRefundRequest({
 
       {history.length > 0 && (
         <div className="border-mist border-t px-5 py-3">
-          <p className="text-[11px] font-semibold tracking-wide text-faint uppercase">Pedidos feitos</p>
+          <p className="text-[13px] font-semibold text-mid">Pedidos feitos</p>
           <ul className="mt-1.5 flex flex-col gap-2">
             {[...history].reverse().map((r, i) => (
               <li key={`${r.at}-${i}`} className="text-[12.5px]">

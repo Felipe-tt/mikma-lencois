@@ -274,12 +274,14 @@ button[aria-busy='true'] {
          whitespace-nowrap select-none;
 }
 
+/* Selos, chips e rótulos em letra normal (sem caixa alta espaçada): a
+   hierarquia vem do peso e do tamanho, não do enfeite. */
 @utility badge {
-  @apply inline-flex items-center rounded-full px-2.5 py-[3px] text-[10px] font-semibold tracking-[0.08em] uppercase;
+  @apply inline-flex items-center rounded-full px-2.5 py-[3px] text-[12px] leading-4 font-semibold;
 }
 
 @utility chip {
-  @apply inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-semibold tracking-[0.1em] uppercase border transition-[background-color,border-color,color] duration-(--motion-micro) cursor-pointer;
+  @apply inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-medium border transition-[background-color,border-color,color] duration-(--motion-micro) cursor-pointer;
 }
 
 @layer base {
@@ -351,7 +353,7 @@ button[aria-busy='true'] {
     border-radius: 12px;
   }
   .label {
-    @apply block text-[10px] font-semibold tracking-[0.14em] uppercase text-ink/60 mb-1.5;
+    @apply block text-[13px] leading-5 font-medium text-ink/75 mb-1.5;
   }
   .select {
     @apply w-full px-4 py-3 text-sm bg-white dark:bg-warm text-ink
@@ -364,15 +366,11 @@ button[aria-busy='true'] {
 
   /* ─── Typography ──────────────────────────────────────────────── */
   .eyebrow {
-    @apply block text-[10px] font-semibold tracking-[0.2em] uppercase text-clay;
+    @apply block text-[13px] leading-5 font-semibold text-clay;
   }
-  /* Alternative to eyebrow, for inner pages where clay is too prominent */
+  /* Alternativa ao eyebrow nas páginas internas, onde o clay chama demais. */
   .page-label {
-    @apply flex items-center gap-3 text-[10px] font-bold tracking-[0.22em] uppercase text-faint;
-  }
-  .page-label::before {
-    content: '';
-    @apply block w-5 h-px bg-mist flex-shrink-0;
+    @apply flex items-center text-[13px] leading-5 font-semibold text-faint;
   }
   .lead {
     @apply text-[17px] text-mid leading-relaxed;
@@ -639,27 +637,19 @@ html.dark * {
   .painel-scope .btn-outline-lg {
     border-radius: var(--panel-radius);
   }
-  /* Selos e rótulos no painel: na loja eles são 10px em caixa alta
-   espaçada (parte do visual da loja), mas no painel quem lê é a
-   vendedora, no celular. Aqui viram letra normal e maior, sem espaço
-   entre letras: "Pago, falta separar" se lê de relance. As telas não
-   precisam mais sobrescrever com text-[13px] normal-case. Os selos de
-   status (.badge-paid etc.) aplicam a base por @apply, então entram na
-   lista pelo nome. No celular ficam em 15px, como o resto do texto do
-   painel; do tablet para cima voltam ao tamanho compacto. */
+  /* Selos e rótulos no painel: quem lê é a vendedora, no celular. Ficam em
+   15px, como o resto do texto do painel; do tablet para cima voltam ao
+   tamanho compacto. Os selos de status (.badge-paid etc.) aplicam a base
+   por @apply, então entram na lista pelo nome. */
   .painel-scope
     :is(.badge, .badge-pending, .badge-paid, .badge-preparing, .badge-shipped, .badge-delivered, .badge-cancelled) {
     border-radius: 999px;
     font-size: 0.9375rem;
     line-height: 1.375rem;
-    letter-spacing: normal;
-    text-transform: none;
   }
   .painel-scope .label {
     font-size: 0.9375rem;
     line-height: 1.375rem;
-    letter-spacing: normal;
-    text-transform: none;
     color: rgb(var(--c-ink) / 0.8);
   }
   @media (min-width: 640px) {
@@ -676,16 +666,10 @@ html.dark * {
   .painel-scope .chip {
     border-radius: var(--panel-radius-sm);
     font-size: 0.875rem;
-    letter-spacing: normal;
-    text-transform: none;
   }
-  /* Mesmo motivo para os títulos pequenos (.eyebrow, .page-label): na loja
-   são 10px em caixa alta espaçada; no painel, letra normal e legível. */
   .painel-scope :is(.eyebrow, .page-label) {
     font-size: 0.875rem;
     line-height: 1.25rem;
-    letter-spacing: normal;
-    text-transform: none;
   }
 
   /* Qualquer bloco com borda cheia (cards, inputs, thumbs, tabelas) ganha

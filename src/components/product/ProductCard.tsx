@@ -144,7 +144,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
               <div className="theme-locked absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
                 {badge && (
                   <span
-                    className={`rounded-full px-2.5 py-[5px] text-[10px] leading-none font-semibold tracking-[0.14em] uppercase ${
+                    className={`rounded-full px-2.5 py-[5px] text-[12px] leading-none font-semibold ${
                       isNew ? 'bg-paper/95 text-ink' : 'bg-ink text-paper'
                     }`}
                   >
@@ -152,7 +152,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
                   </span>
                 )}
                 {lowStock && (
-                  <span className="rounded-full bg-paper/95 px-2.5 py-[5px] text-[10px] leading-none font-semibold tracking-[0.14em] text-clay uppercase">
+                  <span className="rounded-full bg-paper/95 px-2.5 py-[5px] text-[12px] leading-none font-semibold text-clay">
                     Últimas peças
                   </span>
                 )}
@@ -162,7 +162,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
             {/* "Ver produto" que sobe no hover (só em quem tem mouse) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-3 bottom-3 hidden translate-y-2 items-center justify-between rounded-full bg-paper/90 px-4 py-2.5 text-[10px] font-semibold tracking-[0.16em] text-ink uppercase opacity-0 backdrop-blur-sm transition-[opacity,transform] duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:translate-y-0 [@media(hover:hover)]:flex"
+              className="pointer-events-none absolute inset-x-3 bottom-3 hidden translate-y-2 items-center justify-between rounded-full bg-paper/90 px-4 py-2.5 text-[13px] font-semibold text-ink opacity-0 backdrop-blur-sm transition-[opacity,transform] duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:translate-y-0 [@media(hover:hover)]:flex"
             >
               Ver produto
               <IconArrowRightShort size={12} strokeWidth={2} strokeLinejoin="miter" />
@@ -174,9 +174,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
 
         {/* Info */}
         <div className="pt-3.5 pb-1">
-          {meta && (
-            <p className="mb-1.5 truncate text-[10px] font-medium tracking-[0.14em] text-faint uppercase">{meta}</p>
-          )}
+          {meta && <p className="mb-1 truncate text-[12px] leading-4 text-faint">{meta}</p>}
           <p className="line-clamp-2 min-h-[2lh] text-[13.5px] leading-snug text-ink decoration-mist-d decoration-1 underline-offset-[5px] group-hover:underline sm:text-[14px]">
             {product.name}
           </p>
