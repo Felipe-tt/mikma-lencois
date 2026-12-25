@@ -13,47 +13,51 @@
 // dependências: roda na imagem oficial do Node (ver correios-ponte.yml).
 import http from 'node:http';
 
-const DESTINO = 'https://api.correios.com.br';
-const CAMINHOS = ['/token/', '/preco/', '/prazo/', '/prepostagem/', '/srorastro/'];
-const CABECALHOS = ['authorization', 'content-type', 'accept', 'accept-language'];
-const LIMITE = 5 * 1024 * 1024;
+const UPSTREAM = 'https://api.correios.com.br';
+const ALLOWED_PATHS = ['/token/', '/preco/', '/prazo/', '/prepostagem/', '/srorastro/'];
+const FORWARDED_HEADERS = ['authorization', 'content-type', 'accept', 'accept-language'];
+const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
 http
   .createServer(async (req, res) => {
     // O endereço de destino é sempre DESTINO + caminho: o que vem na
     // requisição só escolhe o caminho (entre os permitidos) e a query.
-    const pedido = new URL(req.url ?? '/', 'http://ponte');
-    const caminho = pedido.pathname;
-    if (!/^[A-Za-z0-9/._-]+$/.test(caminho) || caminho.includes('..') || !CAMINHOS.some(c => caminho.startsWith(c))) {
+    const requestUrl = new URL(req.url ?? '/', 'http://ponte');
+    const requestPath = requestUrl.pathname;
+    if (
+      !/^[A-Za-z0-9/._-]+$/.test(requestPath) ||
+      requestPath.includes('..') ||
+      !ALLOWED_PATHS.some(c => requestPath.startsWith(c))
+    ) {
       res.writeHead(404).end();
       return;
     }
-    const url = `${DESTINO}${caminho}${pedido.search}`;
-    const partes = [];
+    const url = `${UPSTREAM}${requestPath}${requestUrl.search}`;
+    const chunks = [];
     let total = 0;
     for await (const p of req) {
       total += p.length;
-      if (total > LIMITE) {
+      if (total > MAX_BODY_BYTES) {
         res.writeHead(413).end();
         return;
       }
-      partes.push(p);
+      chunks.push(p);
     }
     const headers = {};
-    for (const h of CABECALHOS) if (req.headers[h]) headers[h] = req.headers[h];
+    for (const h of FORWARDED_HEADERS) if (req.headers[h]) headers[h] = req.headers[h];
     try {
       const r = await fetch(url, {
         method: req.method,
         headers,
-        body: ['GET', 'HEAD'].includes(req.method ?? 'GET') ? undefined : Buffer.concat(partes),
+        body: ['GET', 'HEAD'].includes(req.method ?? 'GET') ? undefined : Buffer.concat(chunks),
         signal: AbortSignal.timeout(25_000),
       });
-      const corpo = Buffer.from(await r.arrayBuffer());
+      const responseBody = Buffer.from(await r.arrayBuffer());
       res
         .writeHead(r.status, { 'content-type': r.headers.get('content-type') ?? 'application/octet-stream' })
-        .end(corpo);
+        .end(responseBody);
     } catch (e) {
-      console.warn('[ponte] Correios sem resposta:', caminho, e?.cause?.code ?? e?.name);
+      console.warn('[ponte] Correios sem resposta:', requestPath, e?.cause?.code ?? e?.name);
       res.writeHead(504, { 'content-type': 'application/json' }).end('{"erro":"Correios sem resposta"}');
     }
   })

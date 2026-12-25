@@ -5,7 +5,7 @@
  * da equipe no histórico, quem marcou o pagamento por fora e o número de
  * ligação do entregador. Leva tudo para orders/{id}/interno/custos e apaga
  * do pedido; também apaga uberQuoteId e selectedShipping.quoteId. A regra
- * de cada campo está em scripts/lib/pedidos-custos-internos.mjs.
+ * de cada campo está em scripts/lib/order-internal-costs.mjs.
  *
  * Uso: node scripts/pedidos-custos-internos.mjs [--aplicar]
  * Sem --aplicar só conta (nada é gravado). Com --aplicar, cada pedido muda
@@ -18,7 +18,7 @@
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldPath, FieldValue } from 'firebase-admin/firestore';
 
-import { APAGAR, migrarPedido, semMudanca } from './lib/pedidos-custos-internos.mjs';
+import { DELETE, migrateOrder, isUnchanged } from './lib/order-internal-costs.mjs';
 
 const aplicar = process.argv.includes('--aplicar');
 const PAGINA = 200;
@@ -29,7 +29,7 @@ const db = getFirestore();
 
 const custosRef = orderRef => orderRef.collection('interno').doc('custos');
 const paraFirestore = upd =>
-  Object.fromEntries(Object.entries(upd).map(([k, v]) => [k, v === APAGAR ? FieldValue.delete() : v]));
+  Object.fromEntries(Object.entries(upd).map(([k, v]) => [k, v === DELETE ? FieldValue.delete() : v]));
 
 const porCampo = new Map();
 const avisos = new Map();
@@ -44,8 +44,8 @@ async function migrar(orderRef) {
     const ref = custosRef(orderRef);
     const [o, c] = await tx.getAll(orderRef, ref);
     if (!o.exists) return false;
-    const m = migrarPedido(o.data(), c.exists ? c.data() : null);
-    if (semMudanca(m)) return false;
+    const m = migrateOrder(o.data(), c.exists ? c.data() : null);
+    if (isUnchanged(m)) return false;
     if (Object.keys(m.custos).length) tx.set(ref, m.custos, { mergeFields: Object.keys(m.custos) });
     if (Object.keys(m.pedido).length) tx.update(orderRef, paraFirestore(m.pedido));
     return true;
@@ -63,9 +63,9 @@ for (;;) {
   const custos = await db.getAll(...snap.docs.map(d => custosRef(d.ref)));
   for (let i = 0; i < snap.docs.length; i++) {
     const d = snap.docs[i];
-    const m = migrarPedido(d.data(), custos[i].exists ? custos[i].data() : null);
+    const m = migrateOrder(d.data(), custos[i].exists ? custos[i].data() : null);
     for (const a of m.avisos) avisos.set(a, [...(avisos.get(a) ?? []), d.id]);
-    if (semMudanca(m)) continue;
+    if (isUnchanged(m)) continue;
     afetados++;
     for (const k of m.campos) porCampo.set(k, (porCampo.get(k) ?? 0) + 1);
     if (!aplicar) continue;

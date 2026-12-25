@@ -17,7 +17,7 @@ import { getFirestore, Timestamp, GeoPoint } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
 import { decodeValue, open } from './lib/backup-format.mjs';
-import { pickMissing, recreatedBy, storagePaths } from './lib/restaurar-produtos.mjs';
+import { pickMissing, recreatedBy, storagePaths } from './lib/restore-products.mjs';
 
 const args = process.argv.slice(2);
 const files = args.filter(a => !a.startsWith('--'));

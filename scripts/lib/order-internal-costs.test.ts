@@ -5,24 +5,24 @@ import { comCustosInternos, pagoPorFora } from '@/lib/orders/custosInternos';
 import { juntarTimeline, type EventoTimeline } from '@/lib/orders/timelineInterna';
 import type { CustosInternos } from '@/lib/orders/types';
 
-import { APAGAR, eventoParaPedido as copia, migrarPedido, semMudanca } from './pedidos-custos-internos.mjs';
+import { DELETE, publicEvent as copia, migrateOrder, isUnchanged } from './order-internal-costs.mjs';
 
 type Doc = Record<string, unknown>;
 const clone = <T>(v: T): T => structuredClone(v);
 
 /** Aplica a mudança como o Firestore faria (update com caminho e set com mergeFields). */
-function aplicar(pedido: Doc, custos: Doc | null) {
-  const m = migrarPedido(pedido, custos);
-  const p = clone(pedido);
+function apply(order: Doc, costs: Doc | null) {
+  const m = migrateOrder(order, costs);
+  const p = clone(order);
   for (const [path, v] of Object.entries(m.pedido)) {
-    const partes = path.split('.');
+    const parts = path.split('.');
     let o = p as Record<string, unknown>;
-    for (const k of partes.slice(0, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
-    const ult = partes[partes.length - 1];
-    if (v === APAGAR) delete o[ult];
-    else o[ult] = v;
+    for (const k of parts.slice(0, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
+    const last = parts[parts.length - 1];
+    if (v === DELETE) delete o[last];
+    else o[last] = v;
   }
-  const c = Object.keys(m.custos).length ? { ...(custos ?? {}), ...clone(m.custos) } : custos;
+  const c = Object.keys(m.custos).length ? { ...(costs ?? {}), ...clone(m.custos) } : costs;
   return { pedido: p, custos: c, m };
 }
 
@@ -47,7 +47,7 @@ const TIMELINE = [
   tl('shipped', 'Código de rastreio corrigido por equipe@loja', '2026-05-02T11:00:00.000Z'),
 ];
 
-const PEDIDO_ANTIGO: Doc = {
+const OLD_ORDER: Doc = {
   status: 'delivered',
   updatedAt: { seconds: 1, nanoseconds: 0 },
   clientIp: '203.0.113.9',
@@ -95,7 +95,7 @@ const PEDIDO_ANTIGO: Doc = {
 };
 
 // Pedido do meio da transição: custos já tem parte dos dados, mais novos.
-const CUSTOS_PARCIAL: CustosInternos = {
+const PARTIAL_COSTS: CustosInternos = {
   uberFinalFeeCents: 1900,
   uberReturnFees: { ret_1: { feeCents: 950 }, ret_0: { feeCents: 100 } },
   uberRefunds: [{ deliveryId: 'del_2', cents: 1900 } as never],
@@ -104,9 +104,9 @@ const CUSTOS_PARCIAL: CustosInternos = {
   courierCall: { deliveryId: 'del_velha', phone: '+5511900000000' },
 };
 
-const CASOS: Array<[string, Doc, Doc | null]> = [
-  ['pedido antigo completo, sem custos', PEDIDO_ANTIGO, null],
-  ['pedido antigo com custos parciais', PEDIDO_ANTIGO, CUSTOS_PARCIAL as Doc],
+const CASES: Array<[string, Doc, Doc | null]> = [
+  ['pedido antigo completo, sem custos', OLD_ORDER, null],
+  ['pedido antigo com custos parciais', OLD_ORDER, PARTIAL_COSTS as Doc],
   [
     'cancelado com motivo para o cliente e só notas',
     {
@@ -130,7 +130,7 @@ const CASOS: Array<[string, Doc, Doc | null]> = [
   ],
 ];
 
-const MOVIDOS = [
+const MOVED = [
   'realPriceCents',
   'shippingCostCents',
   'uberFinalFeeCents',
@@ -144,10 +144,10 @@ const MOVIDOS = [
 ];
 
 /** Pedido sem os campos que a migração tira (o resto tem de ficar igual). */
-function semMovidos(p: Doc) {
+function withoutMoved(p: Doc) {
   const o = clone(p) as Record<string, Record<string, unknown>>;
   delete o.timeline;
-  for (const k of MOVIDOS) delete o.delivery?.[k];
+  for (const k of MOVED) delete o.delivery?.[k];
   const ret = o.delivery?.uberReturn as Record<string, unknown> | undefined;
   if (ret) for (const k of ['feeCents', 'fromFeeCents', 'fromShippingCostCents']) delete ret[k];
   delete o.selectedShipping?.quoteId;
@@ -160,63 +160,63 @@ function semMovidos(p: Doc) {
 }
 
 /** Visão do painel (igual a painel/pedidos/[id]/page.tsx). */
-function painel(p: Doc, c: Doc | null) {
-  const custos = c as CustosInternos | null;
+function panelView(p: Doc, c: Doc | null) {
+  const costs = c as CustosInternos | null;
   const pay = p.payment as Record<string, unknown> | undefined;
-  const delivery = comCustosInternos(p.delivery as object, custos) as Record<string, unknown>;
+  const delivery = comCustosInternos(p.delivery as object, costs) as Record<string, unknown>;
   delete delivery.uberQuoteId;
   return {
-    timeline: juntarTimeline(p.timeline as EventoTimeline[], custos?.timeline),
+    timeline: juntarTimeline(p.timeline as EventoTimeline[], costs?.timeline),
     delivery,
     pagoPorFora: pagoPorFora(pay),
-    by: custos?.confirmedManuallyBy || pay?.confirmedManuallyBy || undefined,
-    note: custos?.confirmedManuallyNote || pay?.confirmedManuallyNote || undefined,
+    by: costs?.confirmedManuallyBy || pay?.confirmedManuallyBy || undefined,
+    note: costs?.confirmedManuallyNote || pay?.confirmedManuallyNote || undefined,
   };
 }
 
 describe('migração dos custos internos dos pedidos antigos', () => {
-  it.each(CASOS)('%s: cliente e painel veem o mesmo, campos saem do pedido', (_, pedido, custos) => {
-    const antes = clone(pedido);
-    const { pedido: depois, custos: custosDepois, m } = aplicar(pedido, custos);
-    expect(pedido).toEqual(antes); // não muda a entrada
+  it.each(CASES)('%s: cliente e painel veem o mesmo, campos saem do pedido', (_, order, costs) => {
+    const before = clone(order);
+    const { pedido: after, custos: costsAfter, m } = apply(order, costs);
+    expect(order).toEqual(before); // não muda a entrada
 
     // Campos que o cliente vê (e status, updatedAt, clientIp, prova...) iguais.
-    expect(semMovidos(depois)).toEqual(semMovidos(antes));
-    expect(depois.status).toBe(antes.status);
-    expect(depois.updatedAt).toEqual(antes.updatedAt);
+    expect(withoutMoved(after)).toEqual(withoutMoved(before));
+    expect(after.status).toBe(before.status);
+    expect(after.updatedAt).toEqual(before.updatedAt);
     expect(
       Object.keys(m.pedido).some(k => /^(status|updatedAt|clientIp|addressKey|cpfHash)$|proof|courierPhone$/.test(k)),
     ).toBe(false);
 
     // Mesmo histórico para o cliente.
-    expect(customerTimeline(depois.timeline as EventoTimeline[])).toEqual(
-      customerTimeline(antes.timeline as EventoTimeline[]),
+    expect(customerTimeline(after.timeline as EventoTimeline[])).toEqual(
+      customerTimeline(before.timeline as EventoTimeline[]),
     );
-    expect(customerCancelReason(depois.timeline as EventoTimeline[])).toEqual(
-      customerCancelReason(antes.timeline as EventoTimeline[]),
+    expect(customerCancelReason(after.timeline as EventoTimeline[])).toEqual(
+      customerCancelReason(before.timeline as EventoTimeline[]),
     );
     // No pedido só sobra o que eventoParaPedido deixaria.
-    for (const e of depois.timeline as EventoTimeline[]) {
+    for (const e of after.timeline as EventoTimeline[]) {
       expect(eventoParaPedido(e)).toEqual({ status: e.status, at: e.at, ...(e.note ? { note: e.note } : {}) });
     }
 
     // Painel: mesma entrega com custos, mesmo histórico completo, mesmo "pago por fora".
-    expect(painel(depois, custosDepois)).toEqual(painel(antes, custos));
+    expect(panelView(after, costsAfter)).toEqual(panelView(before, costs));
 
     // Nada de custo nem nota no pedido.
-    const d = depois.delivery as Record<string, unknown>;
-    for (const k of MOVIDOS) expect(d).not.toHaveProperty(k);
-    expect(depois.payment as Doc).not.toHaveProperty('confirmedManuallyBy');
-    expect(depois.payment as Doc).not.toHaveProperty('confirmedManuallyNote');
-    expect((depois.payment as Doc).confirmedManually).toBe(true);
-    expect(JSON.stringify(depois.timeline)).not.toMatch(/equipe@loja|tx_|R\$ 18|conferido/);
+    const d = after.delivery as Record<string, unknown>;
+    for (const k of MOVED) expect(d).not.toHaveProperty(k);
+    expect(after.payment as Doc).not.toHaveProperty('confirmedManuallyBy');
+    expect(after.payment as Doc).not.toHaveProperty('confirmedManuallyNote');
+    expect((after.payment as Doc).confirmedManually).toBe(true);
+    expect(JSON.stringify(after.timeline)).not.toMatch(/equipe@loja|tx_|R\$ 18|conferido/);
 
     // Segunda vez não muda nada.
-    expect(semMudanca(migrarPedido(depois, custosDepois))).toBe(true);
+    expect(isUnchanged(migrateOrder(after, costsAfter))).toBe(true);
   });
 
   it('custos já gravados valem mais; listas somam sem repetir', () => {
-    const { custos } = aplicar(PEDIDO_ANTIGO, CUSTOS_PARCIAL as Doc);
+    const { custos } = apply(OLD_ORDER, PARTIAL_COSTS as Doc);
     const c = custos as CustosInternos;
     expect(c.uberFinalFeeCents).toBe(1900);
     expect(c.realPriceCents).toBe(1800);
@@ -234,20 +234,20 @@ describe('migração dos custos internos dos pedidos antigos', () => {
     expect(c.courierCall).toEqual({ deliveryId: 'del_2', phone: '+5511988887777', pin: '1234' });
     expect(c.timeline?.[0].note).toBe('Pedido conferido pela equipe');
 
-    const repetido = migrarPedido({ delivery: { uberRefunds: [{ deliveryId: 'del_2', cents: 1900 }] } }, c as Doc);
-    expect(repetido.custos).toEqual({});
-    expect(repetido.pedido).toEqual({ 'delivery.uberRefunds': APAGAR });
+    const repeated = migrateOrder({ delivery: { uberRefunds: [{ deliveryId: 'del_2', cents: 1900 }] } }, c as Doc);
+    expect(repeated.custos).toEqual({});
+    expect(repeated.pedido).toEqual({ 'delivery.uberRefunds': DELETE });
   });
 
   it('ligação da mesma corrida já em custos vale mais', () => {
-    const custos = { courierCall: { deliveryId: 'del_2', phone: '+5511911112222' } };
-    const { m } = aplicar(PEDIDO_ANTIGO, custos);
+    const costs = { courierCall: { deliveryId: 'del_2', phone: '+5511911112222' } };
+    const { m } = apply(OLD_ORDER, costs);
     expect(m.custos).not.toHaveProperty('courierCall');
-    expect(m.pedido['delivery.courierCallPhone']).toBe(APAGAR);
+    expect(m.pedido['delivery.courierCallPhone']).toBe(DELETE);
   });
 
   it('pedido novo (já no formato) não muda', () => {
-    const novo = {
+    const fresh = {
       status: 'shipped',
       payment: { method: 'pix', confirmedManually: true },
       selectedShipping: { carrier: 'correios', priceCents: 2000 },
@@ -260,18 +260,18 @@ describe('migração dos custos internos dos pedidos antigos', () => {
       },
       timeline: [tl('created', 'Pedido criado'), tl('paid'), tl('cancelled', 'Estorno')],
     };
-    expect(semMudanca(migrarPedido(novo, null))).toBe(true);
-    expect(semMudanca(migrarPedido({}, null))).toBe(true);
+    expect(isUnchanged(migrateOrder(fresh, null))).toBe(true);
+    expect(isUnchanged(migrateOrder({}, null))).toBe(true);
   });
 
   it('volta sem id: taxas ficam e o aviso sai', () => {
-    const m = migrarPedido({ delivery: { uberReturn: { feeCents: 10 } } }, null);
-    expect(semMudanca(m)).toBe(true);
+    const m = migrateOrder({ delivery: { uberReturn: { feeCents: 10 } } }, null);
+    expect(isUnchanged(m)).toBe(true);
     expect(m.avisos).toHaveLength(1);
   });
 
   it('cópia de eventoParaPedido no script dá o mesmo que a do site', () => {
-    const notas = [
+    const notes = [
       undefined,
       '',
       '  ',
@@ -290,7 +290,7 @@ describe('migração dos custos internos dos pedidos antigos', () => {
       'Pacote de volta na loja',
     ];
     for (const status of ['created', 'paid', 'cancelled', 'shipped', 'refunded', 'desconhecido']) {
-      for (const note of notas) {
+      for (const note of notes) {
         const e = { status, at: '2026-01-01T00:00:00.000Z', note };
         expect(copia(e)).toEqual(eventoParaPedido(e));
       }
