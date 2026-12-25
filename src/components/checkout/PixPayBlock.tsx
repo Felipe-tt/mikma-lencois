@@ -110,10 +110,10 @@ export function PixPayBlock({
         className={`border flex w-full items-center justify-between rounded-2xl px-4 py-3 ${urgency ? 'border-amber-200 bg-amber-50' : 'border-mist bg-warm/40'}`}
       >
         <div className="flex items-center gap-2">
-          <span className="relative flex h-2.5 w-2.5 shrink-0">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-clay opacity-50" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-clay" />
-          </span>
+          {/* Ponto parado: o relógio e a barra ao lado já mostram que a
+              tela está viva. O anel que pulsava sem parar só distraía
+              quem estava copiando o código. */}
+          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-clay" />
           <span className="text-xs font-semibold text-mid">Aguardando pagamento</span>
         </div>
         {timeLabel && (

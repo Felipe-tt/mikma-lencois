@@ -9,11 +9,10 @@ export function StockStatus({ f }: { f: BuyBoxModel }) {
   return (
     <>
       {/* Estoque */}
-      {/* Última unidade: o aviso "respira" três vezes e para (piscar sem
-            fim distrai e, passados 5 s, pede botão de pausar, WCAG 2.2.2). */}
-      <div
-        className={`-mt-1 flex items-center gap-2 ${urgency?.level === 'critical' ? 'animate-pulse-subtle [animation-iteration-count:3]' : ''}`}
-      >
+      {/* Última unidade: a cor e o peso do texto já avisam. O aviso
+            piscava três vezes ao abrir a página, sem a pessoa ter feito
+            nada, e chamava mais atenção que o preço. */}
+      <div className="-mt-1 flex items-center gap-2">
         <span
           className={`h-2 w-2 shrink-0 rounded-full ${outOfStock ? 'bg-red-400' : urgency?.level === 'critical' ? 'bg-clay' : urgency?.level === 'warning' ? 'bg-amber-400' : 'bg-green-500'}`}
         />

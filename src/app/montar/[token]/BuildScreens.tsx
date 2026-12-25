@@ -43,10 +43,9 @@ export function BuildHeader({
               <OnlineStack people={online} max={2} />
             </span>
             <span className="hidden shrink-0 items-center gap-1.5 text-[11px] font-semibold text-mid sm:inline-flex">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-60" />
-                <span className="relative h-2 w-2 rounded-full bg-emerald-500" />
-              </span>
+              {/* Ponto parado: as fotos de quem está junto já mostram a
+                  presença; o anel pulsando sem fim só distraía. */}
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
               Ao vivo
             </span>
           </>
