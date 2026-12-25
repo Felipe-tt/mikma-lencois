@@ -135,7 +135,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
     return (
       <div className="flex items-center gap-3 py-4">
         <div className="h-4 w-4 animate-spin rounded-full border-2 border-clay-l/30 border-t-clay-l" />
-        <span className="text-[13px] text-faint">Buscando atualizações{carrierName ? ` da ${carrierName}` : ''}…</span>
+        <span className="text-[15px] text-faint">Buscando atualizações{carrierName ? ` da ${carrierName}` : ''}…</span>
       </div>
     );
   }
@@ -143,10 +143,11 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
   if (error) {
     return (
       <div className="flex flex-col gap-2 py-3">
-        <p className="text-[13px] text-mid">{error}</p>
+        <p className="text-[15px] leading-relaxed text-mid">{error}</p>
         <button
+          type="button"
           onClick={fetch_}
-          className="-ml-3 min-h-11 self-start rounded-full px-3 text-[12px] font-semibold text-clay transition-colors hover:bg-clay/5 hover:text-clay-d"
+          className="-ml-4 min-h-12 self-start rounded-full px-4 text-[15px] font-semibold text-clay transition-colors hover:bg-clay/5 hover:text-clay-d"
         >
           Tentar novamente
         </button>
@@ -159,14 +160,14 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
     if (result?.trackingUrl) {
       return (
         <div className="flex flex-col gap-3 py-3">
-          <p className="text-[13px] text-mid">
+          <p className="text-[15px] leading-relaxed text-mid">
             Rastreie diretamente no site da transportadora para ver os eventos detalhados.
           </p>
           <a
             href={result.trackingUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-[13px] font-semibold text-clay transition-colors hover:text-clay-d"
+            className="inline-flex min-h-12 items-center gap-2 self-start text-[15px] font-semibold text-clay transition-colors hover:text-clay-d"
           >
             Rastrear{carrierName ? ` na ${carrierName}` : ''}
             <IconArrowRight size={12} strokeWidth={2.5} />
@@ -175,7 +176,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
       );
     }
     return (
-      <p className="py-3 text-[13px] text-faint">
+      <p className="py-3 text-[15px] leading-relaxed text-faint">
         Ainda sem movimentações registradas. Pode levar até 24h após a postagem.
       </p>
     );
@@ -184,7 +185,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
   return (
     <div>
       {result.expectedDate && (
-        <p className="mb-3 text-[13px] text-ink">
+        <p className="mb-3 text-[15px] text-ink">
           <span className="font-semibold">Previsão de entrega:</span>{' '}
           {new Date(result.expectedDate).toLocaleDateString('pt-BR', {
             weekday: 'long',
@@ -194,21 +195,25 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
           })}
         </p>
       )}
-      <div className="mb-4 flex items-center justify-between">
-        {result.service && <p className="text-[11px] text-faint">{result.service}</p>}
-        <div className="ml-auto flex items-center gap-3">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        {result.service && <p className="text-[13px] text-faint">{result.service}</p>}
+        <div className="ml-auto flex items-center gap-4">
           {result.trackingUrl && (
             <a
               href={result.trackingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-mid transition-colors hover:text-ink"
+              className="inline-flex min-h-12 items-center gap-1 text-[14px] font-semibold text-mid transition-colors hover:text-ink"
             >
               Ver no site
-              <IconArrowRight size={10} strokeWidth={2.5} />
+              <IconArrowRight size={12} strokeWidth={2.5} />
             </a>
           )}
-          <button onClick={fetch_} className="text-[11px] font-semibold text-clay transition-colors hover:text-clay-d">
+          <button
+            type="button"
+            onClick={fetch_}
+            className="min-h-12 text-[14px] font-semibold text-clay transition-colors hover:text-clay-d"
+          >
             Atualizar
           </button>
         </div>
@@ -225,18 +230,18 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
                 <StatusIcon status={ev.status} active={i === 0} />
               </div>
               <div className="flex-1 pt-1.5">
-                <p className={`text-[13px] leading-snug font-semibold ${i === 0 ? 'text-ink' : 'text-mid'}`}>
+                <p className={`text-[15px] leading-snug font-semibold ${i === 0 ? 'text-ink' : 'text-mid'}`}>
                   {ev.status}
                 </p>
                 {ev.subStatus && ev.subStatus.length > 0 && (
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-faint">{ev.subStatus.join(' · ')}</p>
+                  <p className="mt-0.5 text-[14px] leading-relaxed text-faint">{ev.subStatus.join(' · ')}</p>
                 )}
                 {(ev.location || ev.date) && (
                   <div className="mt-1 flex flex-wrap items-center gap-2">
-                    {ev.location && <span className="text-[11px] text-faint">{ev.location}</span>}
+                    {ev.location && <span className="text-[13px] text-faint">{ev.location}</span>}
                     {ev.location && ev.date && <span className="text-mist">·</span>}
                     {ev.date && (
-                      <span className="tabular-nums text-[11px] text-faint">
+                      <span className="tabular-nums text-[13px] text-faint">
                         {ev.date}
                         {ev.time ? ` às ${ev.time}` : ''}
                       </span>
