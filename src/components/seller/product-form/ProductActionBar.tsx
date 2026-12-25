@@ -13,7 +13,15 @@ export function ProductActionBar({ f }: { f: ProductFormModel }) {
           </p>
         )}
         {isEdit ? (
+          // Cancelar à esquerda e Salvar à direita, na mesma ordem do
+          // cadastro (Cancelar/Voltar e Continuar): antes a edição invertia.
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => router.push('/painel/produtos')}
+              className="border border-mist shrink-0 rounded-xl px-5 py-3.5 text-[15px] font-medium text-mid transition-colors hover:bg-warm sm:py-3"
+            >
+              Cancelar
+            </button>
             <button
               onClick={() => handleSubmit('list')}
               disabled={saving}
@@ -27,12 +35,6 @@ export function ProductActionBar({ f }: { f: ProductFormModel }) {
               ) : (
                 'Salvar alterações'
               )}
-            </button>
-            <button
-              onClick={() => router.push('/painel/produtos')}
-              className="border border-mist shrink-0 rounded-xl px-4 py-3.5 text-[15px] font-medium text-mid transition-colors hover:bg-warm sm:py-3 sm:text-sm"
-            >
-              Cancelar
             </button>
           </div>
         ) : (
