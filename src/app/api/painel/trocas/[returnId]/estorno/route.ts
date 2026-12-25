@@ -14,6 +14,7 @@ import type { ReturnRequest } from '@/types';
 import { staffName } from '@/lib/staffName';
 import { formatCurrency } from '@/lib/utils/format';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { logErroPagamento } from '@/lib/erroPagamento';
 
 /**
  * Dinheiro de uma devolução (ou da sobra de uma troca por peça mais barata),
@@ -142,7 +143,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       if (result.status === 0) return NextResponse.json({ error: 'A AbacatePay não respondeu. O estorno pode ter sido feito: confira em alguns minutos antes de tentar de novo.' }, { status: 504 });
       await liberar();
       if (result.status === 401) return NextResponse.json({ error: 'A chave da AbacatePay não tem permissão de estorno. Ative a permissão de reembolso na chave.' }, { status: 502 });
-      return NextResponse.json({ error: `A AbacatePay recusou o estorno: ${result.error}` }, { status: 502 });
+      logErroPagamento('estorno', result.status, result.error);
+      return NextResponse.json({ error: 'O estorno não foi aceito agora. Tente de novo daqui a pouco ou devolva por fora e registre.' }, { status: 502 });
     }
     extra = { transferId: result.data.id };
   }
@@ -167,7 +169,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       if (result.status === 0) return NextResponse.json({ error: 'A AbacatePay não respondeu. O PIX pode ter saído: confira em alguns minutos antes de tentar de novo.' }, { status: 504 });
       await liberar();
       if (result.status === 429) return NextResponse.json({ error: 'A AbacatePay envia um PIX a cada 30 segundos. Tente de novo em instantes.' }, { status: 429 });
-      return NextResponse.json({ error: `A AbacatePay não enviou o PIX: ${result.error}. Se o CPF do cliente não tiver chave PIX, devolva por fora e registre.` }, { status: 502 });
+      logErroPagamento('estorno-pix', result.status, result.error);
+      return NextResponse.json({ error: 'O PIX para o cliente não foi enviado. Se o CPF do cliente não tiver chave PIX, devolva por fora e registre.' }, { status: 502 });
     }
     if (result.data.status === 'FAILED') {
       await liberar();

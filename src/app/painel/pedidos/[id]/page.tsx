@@ -389,7 +389,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     if (!order) return;
     const { confirmed } = await confirmDialog({
       message: 'Simular pagamento deste PIX?',
-      detail: 'Isso confirma o pedido como pago sem nenhum PIX real, só funciona porque este pedido foi criado em modo de teste (Dev Mode da AbacatePay). Nunca disponível em pedidos reais.',
+      detail: 'Isso confirma o pedido como pago sem nenhum PIX real. Só funciona porque este pedido foi criado em modo de teste; nunca aparece em pedidos reais.',
       confirmLabel: 'Simular pagamento',
     });
     if (!confirmed) return;

@@ -8,6 +8,7 @@ import { refundCharge } from '@/lib/abacatepayApi';
 import { staffName } from '@/lib/staffName';
 import { notifyDuplicateRefunded } from '@/lib/email/cancelledEmail';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { logErroPagamento } from '@/lib/erroPagamento';
 
 const bodySchema = z.object({ chargeId: z.string().regex(/^[\w-]{1,100}$/) });
 
@@ -65,7 +66,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     if (result.status === 401) {
       return NextResponse.json({ error: 'A chave da AbacatePay não tem permissão de estorno. Ative a permissão de reembolso na chave ou estorne pelo painel da AbacatePay.' }, { status: 502 });
     }
-    return NextResponse.json({ error: `A AbacatePay recusou o estorno: ${result.error}` }, { status: 502 });
+    logErroPagamento('refund-duplicate', result.status, result.error);
+    return NextResponse.json({ error: 'O estorno não foi aceito agora. Tente de novo daqui a pouco.' }, { status: 502 });
   }
 
   const closedHere = await adminDb.runTransaction(async tx => {
