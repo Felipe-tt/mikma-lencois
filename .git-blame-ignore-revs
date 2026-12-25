@@ -1,0 +1,7 @@
+# Commits só de formatação e correção automática do lint. O GitHub já usa
+# este arquivo; no terminal: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Formatação: aplica o Prettier em todo o código
+80ff02310399196c10c6f17c864f87c98785abce
+# Lint: liga as regras de convenção e aplica a correção automática
+bc26c9492f35337377434b25a6f8c56e844e9434
