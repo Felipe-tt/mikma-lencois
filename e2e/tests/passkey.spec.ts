@@ -12,8 +12,8 @@ test('cria passkey no perfil e entra com ela, sem senha', async ({ page }) => {
 
   await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
   await page.goto('/perfil');
-  await page.getByRole('button', { name: /^Criar (outra )?passkey$/ }).click();
-  await expect(page.getByText('Passkey criada').first()).toBeVisible();
+  await page.getByRole('button', { name: /^Cadastrar (este|mais um) aparelho$/ }).click();
+  await expect(page.getByText('Pronto. Da próxima vez, entre com a digital').first()).toBeVisible();
   // A passkey ficou no aparelho (o site guardou só a chave pública).
   const { credentials } = await cdp.send('WebAuthn.getCredentials', { authenticatorId });
   expect(credentials).toHaveLength(1);
