@@ -19,11 +19,11 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
 import { readBodyBytes } from '@/lib/platform/body';
 import { rateLimitRetryAfter, rateLimit } from '@/lib/platform/rateLimit';
 import { tooManyRequests, getClientIp } from '@/lib/platform/security';
 import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
+import { findOrderByUberDelivery, findOrderByUberReturn } from '@/lib/shipping/repository.server';
 import {
   applyUberStatus,
   courierUpdate,
@@ -124,17 +124,13 @@ export async function POST(req: NextRequest) {
   if (!deliveryId) return NextResponse.json({ ok: true });
 
   // Busca o pedido pelo deliveryId
-  const snap = await adminDb
-    .collection('orders')
-    .where('delivery.uberDirectDeliveryId', '==', deliveryId)
-    .limit(1)
-    .get();
+  const snap = await findOrderByUberDelivery(deliveryId);
 
   if (snap.empty) {
     const uberStatus = (data?.status ?? payload.status) as string | undefined;
     // Corrida de volta (ret_...): o pacote que ninguém recebeu voltando à loja.
     if (deliveryId.startsWith('ret_')) {
-      const back = await adminDb.collection('orders').where('delivery.uberReturn.id', '==', deliveryId).limit(1).get();
+      const back = await findOrderByUberReturn(deliveryId);
       if (!back.empty) {
         if (eventType === 'event.delivery_status' && uberStatus) {
           await applyUberReturnStatus(

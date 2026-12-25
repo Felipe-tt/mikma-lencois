@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
+import { getProductSnap } from '@/lib/catalog/repository.server';
 import { isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       );
     }
 
-    const productSnap = await adminDb.collection('products').doc(id).get();
+    const productSnap = await getProductSnap(id);
     if (!productSnap.exists || !productSnap.data()?.active) {
       return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
     }

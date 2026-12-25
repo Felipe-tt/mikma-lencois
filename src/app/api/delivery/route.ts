@@ -8,24 +8,33 @@
  * pelo painel informando o código de rastreio (update-status).
  */
 
-import { FieldValue } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
+import { getUserSnap } from '@/lib/auth/repository.server';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';
-import { adminDb } from '@/lib/firebase/admin';
-import { comCustosInternos, custosRef } from '@/lib/orders/custosInternos';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { comCustosInternos } from '@/lib/orders/custosInternos';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import type { CustosInternos } from '@/lib/orders/types';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/platform/security';
+import { getStoreSettingsSnap } from '@/lib/settings/repository.server';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/settings/storeSettings';
 import { productWeights } from '@/lib/shipping/productWeights';
+import {
+  getOrderCustosSnap,
+  lockUberDispatch,
+  markPickedUp,
+  releaseUberDispatchLock,
+  returnOrderToDispatchQueue,
+  saveUberShipped,
+  stillDispatchable,
+} from '@/lib/shipping/repository.server';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import {
   uberCreateDelivery,
@@ -40,7 +49,6 @@ import {
   uberDropoffRules,
   uberItemSize,
 } from '@/lib/shipping/uberDirect';
-import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
 import { staffName } from '@/lib/staff/staffName';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
@@ -48,7 +56,7 @@ import type { Order } from '@/types';
 import { dispatchSchema, cancelDeliverySchema } from './schema';
 
 async function getStoreSettings(): Promise<StoreSettings> {
-  const snap = await adminDb.collection('settings').doc('store').get();
+  const snap = await getStoreSettingsSnap();
   return { ...STORE_DEFAULTS, ...(snap.exists ? snap.data() : {}) } as StoreSettings;
 }
 
@@ -65,10 +73,7 @@ export async function POST(req: NextRequest) {
     if (!parsedBody.ok) return parsedBody.response;
     const { orderId, carrier: bodyCarrier } = parsedBody.data;
 
-    const [orderSnap, settings] = await Promise.all([
-      adminDb.collection('orders').doc(orderId).get(),
-      getStoreSettings(),
-    ]);
+    const [orderSnap, settings] = await Promise.all([getOrderSnap(orderId), getStoreSettings()]);
 
     if (!orderSnap.exists) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
 
@@ -93,28 +98,10 @@ export async function POST(req: NextRequest) {
       // A retirada é a própria entrega: vai direto pra 'delivered'. Antes
       // parava em 'shipped' ("A caminho") e dependia de um segundo clique
       // que, esquecido, deixava o pedido a caminho pra sempre.
-      const orderRef = adminDb.collection('orders').doc(orderId);
       // Relê na transação o status e as travas de envio: o cliente pode ter
       // desistido da compra (ou o pagamento ter sido estornado) depois da
       // checagem acima, e o pedido saía como "retirado" mesmo assim.
-      const ok = await adminDb.runTransaction(async (tx): Promise<true | 'despachado' | string> => {
-        const fresh = await tx.get(orderRef);
-        const atual = fresh.data();
-        if (!atual || !['paid', 'preparing'].includes(atual.status)) return 'despachado';
-        const travado = shippingBlockReason(atual, { nfeProducao: settings.nfeEnvironment === 'producao' });
-        if (travado) return travado;
-        const at = new Date().toISOString();
-        tx.update(orderRef, {
-          status: 'delivered',
-          'delivery.carrier': 'pickup',
-          'delivery.trackingCode': null,
-          'delivery.dispatchedAt': FieldValue.serverTimestamp(),
-          'delivery.deliveredAt': FieldValue.serverTimestamp(),
-          updatedAt: FieldValue.serverTimestamp(),
-          timeline: FieldValue.arrayUnion({ status: 'delivered', at, note: 'Cliente retirou na loja' }),
-        });
-        return true;
-      });
+      const ok = await markPickedUp(orderId, settings.nfeEnvironment === 'producao');
       if (ok === 'despachado') {
         return NextResponse.json({ error: 'Este pedido já foi despachado. Atualize a página.' }, { status: 409 });
       }
@@ -122,7 +109,7 @@ export async function POST(req: NextRequest) {
 
       // E-mail de entregue (best-effort, o pedido já foi atualizado).
       try {
-        const uSnap = await adminDb.collection('users').doc(order.userId).get();
+        const uSnap = await getUserSnap(order.userId);
         const userData = uSnap.data() as { email?: string; name?: string; guest?: boolean } | undefined;
         if (userData?.email) {
           const firstName = (userData.name ?? '').split(' ')[0] || 'cliente';
@@ -168,7 +155,7 @@ export async function POST(req: NextRequest) {
       }
 
       // Busca dados do cliente (nome + telefone)
-      const userSnap = await adminDb.collection('users').doc(order.userId).get();
+      const userSnap = await getUserSnap(order.userId);
       const userData = withPii(userSnap.data());
       const customerName =
         (order.customerName as string | undefined) || (userData.name as string | undefined) || 'Cliente';
@@ -237,8 +224,7 @@ export async function POST(req: NextRequest) {
       // subido o preço. O frete grátis já é limitado pelo caixa de frete.
       // Custo fica no documento de custos (lib/orders/custosInternos.ts);
       // pedido antigo ainda o tem no próprio pedido.
-      const custos = (await custosRef(adminDb.collection('orders').doc(orderId)).get()).data() as
-        CustosInternos | undefined;
+      const custos = (await getOrderCustosSnap(orderId)).data() as CustosInternos | undefined;
       const chargedCents = comCustosInternos(order.delivery, custos).realPriceCents ?? order.delivery?.priceCents ?? 0;
       const marginCents = Math.max(
         settings.uberOverspendMarginCents ?? 0,
@@ -262,22 +248,12 @@ export async function POST(req: NextRequest) {
 
       // Trava o despacho antes de chamar a Uber: dois toques (ou duas
       // pessoas da equipe) criavam duas corridas, e as duas eram cobradas.
-      const orderRef = adminDb.collection('orders').doc(orderId);
       const LOCK_MS = 2 * 60 * 1000;
-      const locked = await adminDb.runTransaction(async tx => {
-        const fresh = await tx.get(orderRef);
-        const data = fresh.data() ?? {};
-        if (!['paid', 'preparing'].includes(data.status)) return 0;
-        const d = (data.delivery ?? {}) as { dispatchLockAt?: number; uberAttempts?: number };
-        if (Date.now() - (d.dispatchLockAt ?? 0) < LOCK_MS) return 0;
-        // A tentativa só avança quando a corrida anterior é cancelada (aqui
-        // embaixo ou pelo webhook) ou recusada pela Uber (4xx, ver o catch).
-        // Um despacho que caiu sem resposta repete a mesma chave, para não
-        // chamar um segundo motoboy (e pagar duas vezes).
-        const attempt = d.uberAttempts ?? 1;
-        tx.update(orderRef, { 'delivery.dispatchLockAt': Date.now(), 'delivery.uberAttempts': attempt });
-        return attempt;
-      });
+      // A tentativa só avança quando a corrida anterior é cancelada (aqui
+      // embaixo ou pelo webhook) ou recusada pela Uber (4xx, ver o catch).
+      // Um despacho que caiu sem resposta repete a mesma chave, para não
+      // chamar um segundo motoboy (e pagar duas vezes).
+      const locked = await lockUberDispatch(orderId, LOCK_MS);
       if (!locked) {
         return NextResponse.json(
           { error: 'Este pedido já está sendo despachado. Atualize a página em instantes.' },
@@ -320,12 +296,7 @@ export async function POST(req: NextRequest) {
         // Recusa clara (4xx): nada foi criado, o próximo despacho usa chave
         // nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
         const recusa = uberCreateRejectedStatus(err);
-        await orderRef
-          .update({
-            'delivery.dispatchLockAt': FieldValue.delete(),
-            ...(recusa ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
-          })
-          .catch(() => {});
+        await releaseUberDispatchLock(orderId, !!recusa).catch(() => {});
         console.error('[delivery] Uber recusou a corrida:', err);
         if (recusa === 409) {
           return NextResponse.json(
@@ -345,9 +316,7 @@ export async function POST(req: NextRequest) {
       if (uberDelivery.status === 'canceled' || uberDelivery.status === 'returned') {
         // Chave de uma corrida já cancelada (de antes de a tentativa passar a
         // avançar só no cancelamento): avança e pede para despachar de novo.
-        await orderRef
-          .update({ 'delivery.dispatchLockAt': FieldValue.delete(), 'delivery.uberAttempts': FieldValue.increment(1) })
-          .catch(() => {});
+        await releaseUberDispatchLock(orderId, true).catch(() => {});
         return NextResponse.json(
           { error: 'A corrida anterior deste pedido estava cancelada. Toque de novo para chamar o motoboy.' },
           { status: 409 },
@@ -357,14 +326,7 @@ export async function POST(req: NextRequest) {
       // Transação: o pedido pode ter sido cancelado durante a chamada à Uber
       // (2-10s). Antes o update cego trazia de volta um pedido cancelado,
       // com o estoque já devolvido e um motoboy a caminho.
-      const uberOrderRef = adminDb.collection('orders').doc(orderId);
-      const stillDispatchable = await adminDb.runTransaction(async tx => {
-        const fresh = await tx.get(uberOrderRef);
-        if (['paid', 'preparing'].includes(fresh.data()?.status)) return true;
-        tx.update(uberOrderRef, { 'delivery.dispatchLockAt': FieldValue.delete() });
-        return false;
-      });
-      if (!stillDispatchable) {
+      if (!(await stillDispatchable(orderId))) {
         try {
           await uberCancelDelivery(
             uberDelivery.deliveryId,
@@ -382,33 +344,19 @@ export async function POST(req: NextRequest) {
       }
 
       // Pedido e custo juntos: o custo fica fora do pedido, que o cliente lê.
-      const shippedBatch = adminDb.batch();
-      shippedBatch.set(custosRef(uberOrderRef), { shippingCostCents: uberDelivery.feeCents }, { merge: true });
-      shippedBatch.update(uberOrderRef, {
-        status: 'shipped',
-        'delivery.carrier': 'uber_direct',
-        'delivery.uberDirectDeliveryId': uberDelivery.deliveryId,
-        'delivery.uberSandbox': uberSandbox,
-        'delivery.trackingUrl': uberDelivery.trackingUrl,
-        'delivery.trackingCode': null,
-        'delivery.dispatchedAt': FieldValue.serverTimestamp(),
-        'delivery.dispatchLockAt': FieldValue.delete(),
-        // Código que o cliente fala para o entregador (null quando a corrida
-        // não pede; se a Uber não devolveu ainda, a sincronização preenche).
-        'delivery.pinRequired': dropoffRules.pin,
-        'delivery.pin': uberDelivery.pincode ?? null,
-        updatedAt: FieldValue.serverTimestamp(),
-        // Custo e status da Uber ficam só no histórico da equipe.
-        ...timelineNoPedido(shippedBatch, uberOrderRef, {
-          status: 'shipped',
-          at: new Date().toISOString(),
-          note:
-            overspendCents > marginCents
-              ? `Despachado via Uber Direct · status: ${uberDelivery.status} · ATENÇÃO: custo ${formatCurrency(currentFeeCents)} acima do cotado no checkout (${formatCurrency(chargedCents)}), confirmado manualmente pelo vendedor (diferença ${formatCurrency(overspendCents)})`
-              : `Despachado via Uber Direct · status: ${uberDelivery.status}`,
-        }),
+      await saveUberShipped({
+        orderId,
+        feeCents: uberDelivery.feeCents,
+        deliveryId: uberDelivery.deliveryId,
+        sandbox: uberSandbox,
+        trackingUrl: uberDelivery.trackingUrl,
+        pinRequired: dropoffRules.pin,
+        pin: uberDelivery.pincode ?? null,
+        note:
+          overspendCents > marginCents
+            ? `Despachado via Uber Direct · status: ${uberDelivery.status} · ATENÇÃO: custo ${formatCurrency(currentFeeCents)} acima do cotado no checkout (${formatCurrency(chargedCents)}), confirmado manualmente pelo vendedor (diferença ${formatCurrency(overspendCents)})`
+            : `Despachado via Uber Direct · status: ${uberDelivery.status}`,
       });
-      await shippedBatch.commit();
 
       // Registra o custo real no caixa de frete (best-effort, nunca trava o despacho já feito)
       try {
@@ -464,7 +412,7 @@ export async function DELETE(req: NextRequest) {
     if (!parsedBody.ok) return parsedBody.response;
     const { orderId, reason } = parsedBody.data;
 
-    const orderSnap = await adminDb.collection('orders').doc(orderId).get();
+    const orderSnap = await getOrderSnap(orderId);
     if (!orderSnap.exists) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
 
     const order = { id: orderSnap.id, ...orderSnap.data() } as Order;
@@ -504,49 +452,15 @@ export async function DELETE(req: NextRequest) {
     // fora daqui: só volta o pedido pra fila de despacho.
 
     const quem = await staffName(decoded);
-    const cancelRef = adminDb.collection('orders').doc(orderId);
     // Relê na transação: a Uber pode ter marcado "entregue" (ou o cliente
     // confirmado) enquanto a corrida era cancelada, e o pedido entregue
     // voltava para "preparando".
-    const voltou = await adminDb.runTransaction(async tx => {
-      const atual = (await tx.get(cancelRef)).data();
-      const evento = {
-        status: 'delivery_cancelled',
-        at: new Date().toISOString(),
-        note: `Entrega cancelada por ${quem} · Motivo: ${reason}`,
-      };
-      // O aviso de cancelamento da Uber chegou primeiro e já devolveu o
-      // pedido para a fila: só registra quem cancelou.
-      if (uberDirectDeliveryId && atual?.status === 'preparing' && !atual.delivery?.uberDirectDeliveryId) {
-        tx.update(cancelRef, { updatedAt: FieldValue.serverTimestamp(), ...timelineNoPedido(tx, cancelRef, evento) });
-        return true;
-      }
-      if (atual?.status !== 'shipped') return false;
-      // Mesma corrida ainda no pedido: o webhook do cancelamento não chegou
-      // antes e a chave do próximo despacho ainda não avançou.
-      const mesmaCorrida = !!uberDirectDeliveryId && atual.delivery?.uberDirectDeliveryId === uberDirectDeliveryId;
-      tx.update(cancelRef, {
-        status: 'preparing',
-        // Volta pra transportadora que o cliente escolheu. Antes ficava null e
-        // o novo despacho saía sem nome de transportadora nem link de rastreio
-        // (e-mail, página do pedido) e fora do caixa de frete.
-        'delivery.carrier':
-          (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier ?? null,
-        'delivery.trackingCode': null,
-        'delivery.melhorEnvioOrderId': null,
-        'delivery.uberDirectDeliveryId': null,
-        // Próximo despacho pela Uber usa uma chave nova (a mesma devolveria a corrida cancelada).
-        ...(mesmaCorrida ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
-        'delivery.labelUrl': null,
-        // Entregador, mapa, código e último status da corrida cancelada: se
-        // ficassem, o "a caminho da loja" da próxima corrida era descartado
-        // como repetido e o mapa mostrava o motoboy antigo.
-        ...limparCorridaUber(),
-        updatedAt: FieldValue.serverTimestamp(),
-        // Quem cancelou e o motivo ficam só no histórico da equipe.
-        ...timelineNoPedido(tx, cancelRef, evento),
-      });
-      return true;
+    const voltou = await returnOrderToDispatchQueue({
+      orderId,
+      uberDirectDeliveryId,
+      selectedCarrier:
+        (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier ?? null,
+      note: `Entrega cancelada por ${quem} · Motivo: ${reason}`,
     });
     if (!voltou) {
       return NextResponse.json(

@@ -1,12 +1,14 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb, adminAuth } from '@/lib/firebase/admin';
+import { adminAuth } from '@/lib/firebase/admin';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, extractBearer } from '@/lib/platform/security';
 import { normalizeTrackingCode, isCorreiosTrackingCode, carrierName, trackingUrl } from '@/lib/shipping/carriers';
 import { expectedDelivery, timelineEvents, trackObjects } from '@/lib/shipping/correiosRastro';
+import { getTrackingCacheSnap, saveTrackingCache } from '@/lib/shipping/repository.server';
 import { effectiveRole } from '@/lib/staff/staffMfa';
 
 export interface TrackingEvent {
@@ -117,7 +119,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
 
     // Busca o pedido no Firestore para pegar o código e a transportadora
     try {
-      const orderSnap = await adminDb.collection('orders').doc(code).get();
+      const orderSnap = await getOrderSnap(code);
       if (!orderSnap.exists) {
         return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
       }
@@ -170,8 +172,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
     return NextResponse.json({ error: 'Código inválido' }, { status: 400 });
   }
 
-  const cacheRef = adminDb.collection('trackingCache').doc(clean);
-  const cacheSnap = await cacheRef.get();
+  const cacheSnap = await getTrackingCacheSnap(clean);
   // expireAt é só para o TTL do Firestore, não vai na resposta.
   const { expireAt: _expireAt, ...cached } = (cacheSnap.data() ?? {}) as Partial<TrackingResult> & {
     expireAt?: unknown;
@@ -187,6 +188,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
   }
 
   // expireAt: o TTL do Firestore apaga código sem consulta há 3 dias.
-  await cacheRef.set({ ...result, expireAt: new Date(Date.now() + 3 * 86_400_000) });
+  await saveTrackingCache(clean, { ...result, expireAt: new Date(Date.now() + 3 * 86_400_000) });
   return NextResponse.json(result);
 }
