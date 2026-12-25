@@ -165,14 +165,14 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
             e.stopPropagation();
             finish();
           }}
-          className="-mr-2 px-3 py-2 text-[15px] font-semibold text-white/80 hover:text-white sm:text-[13px]"
+          className="-mr-2 min-h-12 px-3 text-[15px] font-semibold text-white/80 hover:text-white sm:text-[13px]"
         >
           Fechar
         </button>
       </div>
 
       {captured.length > 0 && (
-        <div className="flex shrink-0 gap-2.5 overflow-x-auto px-4 pt-3 pb-3" onClick={e => e.stopPropagation()}>
+        <div className="flex shrink-0 gap-3 overflow-x-auto px-4 pt-3 pb-3" onClick={e => e.stopPropagation()}>
           {captured.map((c, i) => (
             <div key={i} className="relative shrink-0 first:ml-0">
               <img
@@ -182,10 +182,13 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
               />
               <button
                 onClick={() => removeCaptured(i)}
-                className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow-md ring-2 ring-black transition-transform active:scale-90"
+                className="group/rm absolute -top-3 -right-3 flex h-12 w-12 items-start justify-end p-1"
                 aria-label="Remover foto"
               >
-                <IconX size={11} strokeWidth={3} strokeLinejoin="miter" />
+                {/* Bolinha de 24px, mas o toque vale nos 48px em volta. */}
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow-md ring-2 ring-black transition-transform group-active/rm:scale-90">
+                  <IconX size={11} strokeWidth={3} strokeLinejoin="miter" />
+                </span>
               </button>
             </div>
           ))}
