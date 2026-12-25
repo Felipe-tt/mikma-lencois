@@ -11,21 +11,21 @@ async function readCart(idToken: string, uid: string) {
 }
 
 /** Quadro "Montar junto" do carrinho, com o link ligado. */
-const painel = (page: Page) => page.getByRole('region', { name: 'Montar junto' });
+const panel = (page: Page) => page.getByRole('region', { name: 'Montar junto' });
 
 /** Cria o link no carrinho e devolve o caminho /montar/<token>. */
 async function createLink(page: Page) {
-  const criar = page.getByRole('button', { name: 'Criar link' });
+  const create = page.getByRole('button', { name: 'Criar link' });
   // O carrinho chega depois da primeira pintura e troca o quadro: o que foi
   // aberto antes some. Espera os itens e tenta de novo se o botão sumir.
   await page.getByRole('link', { name: 'Finalizar compra' }).first().waitFor();
   await expect(async () => {
-    if (!(await criar.isVisible())) {
+    if (!(await create.isVisible())) {
       await page.getByRole('button', { name: 'Montar junto com alguém' }).click({ timeout: 3_000 });
     }
-    await criar.click({ timeout: 3_000 });
+    await create.click({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
-  const href = await painel(page).getByRole('link', { name: 'WhatsApp' }).getAttribute('href');
+  const href = await panel(page).getByRole('link', { name: 'WhatsApp' }).getAttribute('href');
   return new URL(decodeURIComponent(href!).match(/https?:\/\/\S+\/montar\/[\w-]+/)![0]).pathname;
 }
 
@@ -61,10 +61,10 @@ test('montar junto: quem abre o link vê o carrinho, e o link trocado corta quem
 
   // O dono desliga e cria outro link. Ela guardou o uid, mas não lê mais o
   // carrinho (nem o token novo que está nele).
-  await painel(page).getByRole('button', { name: 'desligar link' }).click();
-  await expect(painel(page)).toHaveCount(0);
-  const novo = await createLink(page);
-  expect(novo).not.toBe(path);
+  await panel(page).getByRole('button', { name: 'desligar link' }).click();
+  await expect(panel(page)).toHaveCount(0);
+  const newOrder = await createLink(page);
+  expect(newOrder).not.toBe(path);
   expect(await readCart(session!, uid)).toBe(403);
   await friend.reload();
   await expect(friend.getByText(/expirou|desligado/i).first()).toBeVisible();
@@ -93,10 +93,10 @@ test('montar junto: a fronha que a amiga troca aparece para o dono, que também 
   await other.close();
 
   // O dono vê a fronha escolhida pela amiga na linha do jogo...
-  const escolhida = page.getByRole('button', { name: 'Trocar a estampa (Azul)' });
-  await expect(escolhida).toBeVisible();
+  const chosen = page.getByRole('button', { name: 'Trocar a estampa (Azul)' });
+  await expect(chosen).toBeVisible();
   // ...e volta para a que vem no jogo pelo próprio carrinho.
-  await escolhida.click();
+  await chosen.click();
   await page.getByRole('radio', { name: 'A que vem no jogo' }).click();
   await expect(page.getByRole('button', { name: 'Trocar a estampa', exact: true })).toBeVisible();
   const uid = (await db().collection('sharedCarts').doc(path.split('/').pop()!).get()).get('uid') as string;

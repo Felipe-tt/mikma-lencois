@@ -1,13 +1,13 @@
 'use client';
-import { MensagensSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { MessagesSkeleton } from '@/components/panel/PanelAreaSkeletons';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { IconMessages, IconAlert } from '@/components/ui/Icon';
 
 import { ConversationList } from './ConversationList';
 import { ConversationThread } from './ConversationThread';
 import { useMailbox } from './mailbox';
 
-export default function PainelMensagens() {
+export default function PanelMessages() {
   const f = useMailbox();
   const { loadError, loading, readError, selected, closeConversation, deleteConversation, deletingId } = f;
 
@@ -16,7 +16,7 @@ export default function PainelMensagens() {
       <PanelErrorState message="Não foi possível carregar as mensagens." onRetry={() => window.location.reload()} />
     );
   }
-  if (loading) return <MensagensSkeleton />;
+  if (loading) return <MessagesSkeleton />;
 
   return (
     <div className="mx-auto max-w-6xl">

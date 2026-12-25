@@ -7,6 +7,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function MeusPedidosLayout({ children }: { children: React.ReactNode }) {
+export default function MyOrdersLayout({ children }: { children: React.ReactNode }) {
   return children;
 }

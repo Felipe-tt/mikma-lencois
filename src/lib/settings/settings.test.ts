@@ -43,8 +43,8 @@ describe('withPublicOffer', () => {
   });
 
   it('sem frete grátis configurado, nada muda', () => {
-    const semFrete = { ...base, freeShippingThresholdCents: 0, topbarText: 'Retirada grátis na loja' };
-    expect(withPublicOffer(semFrete, -60000)).toBe(semFrete);
+    const noFreeShipping = { ...base, freeShippingThresholdCents: 0, topbarText: 'Retirada grátis na loja' };
+    expect(withPublicOffer(noFreeShipping, -60000)).toBe(noFreeShipping);
   });
 });
 
@@ -65,11 +65,11 @@ describe('getSettingsNow', () => {
   it('clearSettingsCache faz a próxima leitura ir ao banco', async () => {
     doc.data = { pixDiscountPct: 7 };
     await getSettings();
-    const antes = doc.reads;
+    const before = doc.reads;
     await getSettings();
-    expect(doc.reads).toBe(antes);
+    expect(doc.reads).toBe(before);
     clearSettingsCache();
     await getSettings();
-    expect(doc.reads).toBe(antes + 1);
+    expect(doc.reads).toBe(before + 1);
   });
 });

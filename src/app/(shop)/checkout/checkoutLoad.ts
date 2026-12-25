@@ -7,7 +7,7 @@ import { readShopProducts } from '@/lib/catalog/shopProducts.client';
 import { trackBeginCheckout } from '@/lib/content/analytics';
 import { LEGAL_VERSION } from '@/lib/content/legal';
 import { db } from '@/lib/firebase/db';
-import { ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
+import { WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
 import { fetchMyPii } from '@/lib/platform/pii.client';
 import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCpf, isValidPhone, isValidCep } from '@/lib/shared/masks';
@@ -63,7 +63,7 @@ export function useCheckoutLoad({
     }
     const unsub = onSnapshot(
       doc(db, 'carts', user.uid),
-      ESPERA_SERVIDOR,
+      WAIT_FOR_SERVER,
       snap => {
         if (!snap.exists() || !snap.data()?.items?.length) {
           // Só com a resposta do servidor: o item que acabou de entrar (numa

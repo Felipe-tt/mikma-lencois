@@ -19,7 +19,7 @@ export const metadata = {
   robots: { index: false, follow: true },
 };
 
-export default async function ManutencaoPage() {
+export default async function MaintenancePage() {
   const s = await getStoreSettings();
 
   const instagramUrl = storeLink('instagramUrl', s.instagramUrl) || null;

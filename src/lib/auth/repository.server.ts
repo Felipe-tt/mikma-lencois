@@ -3,7 +3,7 @@ import 'server-only';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { cpfDonoRef, donaDoSnap } from '@/lib/orders/cpfDono';
+import { cpfOwnerRef, ownerFromSnap } from '@/lib/orders/cpfOwner';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { COLLECTIONS, SUBCOLLECTIONS } from '@/lib/platform/collections';
 import { piiPatch, readPii } from '@/lib/platform/piiCrypto';
@@ -238,11 +238,11 @@ export async function prepareAccountDocsDeletion(uid: string): Promise<{ commit(
   }
   batch.delete(adminDb.collection(COLLECTIONS.carts).doc(uid));
   batch.delete(adminDb.collection(COLLECTIONS.wishlists).doc(uid));
-  // Dono do CPF (lib/orders/cpfDono.ts): sem a conta, o CPF fica livre
+  // Dono do CPF (lib/orders/cpfOwner.ts): sem a conta, o CPF fica livre
   // para a mesma pessoa criar outra.
   const cpfHash = (await userDoc(uid).get()).get('cpfHash');
-  if (typeof cpfHash === 'string' && cpfHash && donaDoSnap(await cpfDonoRef(cpfHash).get()) === uid) {
-    batch.delete(cpfDonoRef(cpfHash));
+  if (typeof cpfHash === 'string' && cpfHash && ownerFromSnap(await cpfOwnerRef(cpfHash).get()) === uid) {
+    batch.delete(cpfOwnerRef(cpfHash));
   }
   // Tokens de notificação do painel (conta de equipe).
   const pushSnap = await adminDb.collection(COLLECTIONS.pushTokens).where('uid', '==', uid).get();

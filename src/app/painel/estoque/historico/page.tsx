@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { IconBox, IconSearch } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { variantLabel } from '@/lib/catalog/variantLabel';
@@ -29,7 +29,7 @@ interface InventoryItem {
 
 type FlatMovement = MovementLog & { itemId: string; productName: string; variantLabel: string };
 
-export default function HistoricoEstoquePage() {
+export default function StockHistoryPage() {
   const { items, loading, loadError } = useInventoryItems<InventoryItem>('estoque/historico');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'todos' | 'in' | 'out'>('todos');

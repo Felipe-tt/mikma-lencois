@@ -22,13 +22,13 @@ import { NextResponse } from 'next/server';
 import { readBodyBytes } from '@/lib/platform/body';
 import { rateLimitRetryAfter, rateLimit } from '@/lib/platform/rateLimit';
 import { tooManyRequests, getClientIp } from '@/lib/platform/security';
-import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
+import { applyPickupStatus } from '@/lib/returns/uberPickup';
 import { findOrderByUberDelivery, findOrderByUberReturn } from '@/lib/shipping/repository.server';
 import {
   applyUberStatus,
   courierUpdate,
   ensureRoutePoints,
-  gravarLigacaoEntregador,
+  saveCourierCall,
   markCourierImminent,
   recordUberRefund,
   applyUberReturnStatus,
@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
     if (
       eventType === 'event.delivery_status' &&
       uberStatus &&
-      (await aplicarStatusColeta(deliveryId, uberStatus, data?.tracking_url as string | undefined))
+      (await applyPickupStatus(deliveryId, uberStatus, data?.tracking_url as string | undefined))
     ) {
       return NextResponse.json({ ok: true });
     }
@@ -214,7 +214,7 @@ export async function POST(req: NextRequest) {
     };
 
     await orderRef.update(update);
-    await gravarLigacaoEntregador(orderRef, courier, deliveryId);
+    await saveCourierCall(orderRef, courier, deliveryId);
     console.log(`[uber-webhook] ${orderRef.id}: courier_update, ${courier.name ?? '?'}`);
 
     await ensureRoutePoints(orderRef, orderData, { vehicleType: courier.vehicle_type });

@@ -1,13 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { LikeButton } from '@/components/cart/MontarUi';
+import { LikeButton } from '@/components/cart/BuildUi';
 import { SwapNote } from '@/components/cart/SwapNote';
-import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
+import { PillowcaseChooser, pillowcaseOptionsFrom } from '@/components/product/PillowcaseChooser';
 import { IconClose } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { lineAvailable } from '@/lib/cart/cartLine';
-import { getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/pillowcaseSwap';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { getStockUrgency } from '@/lib/inventory/stockUrgency';
 import { formatCurrency } from '@/lib/utils/format';
@@ -160,18 +160,18 @@ export function CartItemList({ f }: { f: CartModel }) {
                   const size = { fronhaCount: product.fronhaCount, variantSize: product.variants?.[0]?.size };
                   // A fronha precisa cobrir todos os jogos da linha (mesma conta do servidor).
                   const perUnit = swapPairsPerUnit(size);
-                  const options = fronhaOptionsFrom(
+                  const options = pillowcaseOptionsFrom(
                     fronhas,
                     sku => (fronhaStock[sku] ?? 99) - (item.quantity - 1) * perUnit,
                     perUnit,
                   );
                   return (
                     <div className="mt-1 max-w-sm">
-                      <FronhaChooser
+                      <PillowcaseChooser
                         compact
                         options={options}
                         value={item.swapSku ?? null}
-                        fronhaCount={getFronhaCount(size)}
+                        fronhaCount={getPillowcaseCount(size)}
                         defaultImage={product.images?.[0]}
                         disabled={swapping === lineKey}
                         onChange={sku => swapFronha(item, sku)}

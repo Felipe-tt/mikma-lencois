@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { DesistirCard } from '@/components/order/DesistirCard';
+import { CancelCard } from '@/components/order/CancelCard';
 import { ReturnRequestCard } from '@/components/order/ReturnRequestCard';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconArrowRight, IconArrowRightShort } from '@/components/ui/Icon';
@@ -33,7 +33,7 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
       {order.status === 'delivered' && user && <ReturnRequestCard order={order} user={user} />}
 
       {/* Pago e ainda não entregue: desistir pelo próprio site (CDC, art. 49) */}
-      {['paid', 'preparing', 'shipped'].includes(order.status) && user && <DesistirCard order={order} />}
+      {['paid', 'preparing', 'shipped'].includes(order.status) && user && <CancelCard order={order} />}
 
       {/* Ajuda com o pedido: avaliar, trocar, falar com a loja */}
       {['paid', 'preparing', 'shipped', 'delivered'].includes(order.status) &&

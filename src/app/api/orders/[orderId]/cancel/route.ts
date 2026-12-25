@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { cancelOrderByCustomer } from '@/lib/orders/repository.server';
 import { archiveOrderProduct } from '@/lib/payments/abacatepayApi';
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     throw err;
   }
 
-  if (order.status === 'pending_payment') revalidarEstoqueDoPedido(order.items);
+  if (order.status === 'pending_payment') revalidateOrderStock(order.items);
   // Pedido nunca pago: devolve o uso do cupom.
   await releaseCouponUse(order.couponCode as string | undefined, order.userId as string | undefined);
   await archiveOrderProduct(order.payment);

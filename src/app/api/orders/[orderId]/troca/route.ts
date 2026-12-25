@@ -7,17 +7,17 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/platform/security';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { avisarCliente } from '@/lib/returns/avisarCliente';
-import { calcularTroca } from '@/lib/returns/reenvio';
+import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import { createReturnIfUnchanged, listReturnsOfOrder } from '@/lib/returns/repository.server';
+import { calculateExchange } from '@/lib/returns/reship';
 import {
-  TROCA_FORA_DO_PRAZO,
-  devolucaoPadrao,
-  motivoFinal,
-  opcoesDevolucao,
+  RETURN_OUT_OF_WINDOW,
+  defaultReturnMethod,
+  buildFinalReason,
+  returnMethodOptions,
   returnWindow,
 } from '@/lib/returns/returnRequest';
-import { trocaRequestSchema } from '@/lib/returns/schema';
+import { returnRequestSchema } from '@/lib/returns/schema';
 import { getSettings } from '@/lib/settings/settings';
 import type { Order, ReturnItem } from '@/types';
 
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!(await rateLimit(`troca:${uid}`, 5, 60 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`troca:${uid}`), 'Muitas tentativas. Tente de novo mais tarde.');
   }
-  const parsed = await validateBody(req, trocaRequestSchema, 24_576);
+  const parsed = await validateBody(req, returnRequestSchema, 24_576);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
 
@@ -48,15 +48,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const window = returnWindow(order);
   if (!window.ok) return NextResponse.json({ error: window.reason }, { status: 409 });
   const defective = body.defeito === true;
-  if (!defective && !window.troca) return NextResponse.json({ error: TROCA_FORA_DO_PRAZO }, { status: 409 });
+  if (!defective && !window.troca) return NextResponse.json({ error: RETURN_OUT_OF_WINDOW }, { status: 409 });
   if (!defective && body.semUso !== true) {
     return NextResponse.json({ error: 'Confirme que as peças não foram lavadas nem usadas.' }, { status: 400 });
   }
-  const reason = motivoFinal(defective ? 'defeito' : body.type, body.motivo, body.reason);
+  const reason = buildFinalReason(defective ? 'defeito' : body.type, body.motivo, body.reason);
   if (!reason.ok) return NextResponse.json({ error: reason.error }, { status: 400 });
 
-  const devolverPor = body.devolverPor ?? devolucaoPadrao(order);
-  if (!opcoesDevolucao(order).includes(devolverPor)) {
+  const devolverPor = body.devolverPor ?? defaultReturnMethod(order);
+  if (!returnMethodOptions(order).includes(devolverPor)) {
     return NextResponse.json({ error: 'Escolha como devolver as peças.' }, { status: 400 });
   }
 
@@ -118,7 +118,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     if (defective && newItems.some(n => `${n.productId}_${n.variantId}` !== n.no)) {
       return NextResponse.json({ error: 'No defeito, a troca é pela mesma peça.' }, { status: 400 });
     }
-    const r = await calcularTroca(
+    const r = await calculateExchange(
       order,
       items.map(i => ({ unitPrice: order.items.find(b => b.sku === i.sku)!.unitPrice, quantity: i.quantity })),
       newItems,
@@ -176,6 +176,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     data: { orderId, event: 'return_requested' },
   });
   // Confirmação imediata ao cliente de que o pedido chegou (Decreto 7.962/2013, art. 5º, § 4º).
-  await avisarCliente(returnId, 'recebida');
+  await notifyCustomer(returnId, 'recebida');
   return NextResponse.json({ id: returnId, status: 'solicitada' });
 }

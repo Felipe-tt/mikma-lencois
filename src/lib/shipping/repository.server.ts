@@ -3,28 +3,28 @@ import 'server-only';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { custosRef } from '@/lib/orders/custosInternos';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { costsRef } from '@/lib/orders/internalCosts';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
+import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { COLLECTIONS } from '@/lib/platform/collections';
-import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
+import { clearUberRide } from '@/lib/shipping/uberRideReset';
 
 /** Custos internos do pedido (orders/{id}/interno/custos). */
-export const getOrderInternalCostsSnap = (orderId: string) => custosRef(orderDoc(orderId)).get();
+export const getOrderInternalCostsSnap = (orderId: string) => costsRef(orderDoc(orderId)).get();
 
 /**
  * Retirada na loja: o pedido vai direto para 'delivered'. Relê na transação
  * o status e as travas de envio. Devolve true, 'despachado' (não está mais
  * esperando envio) ou o motivo da trava.
  */
-export function markPickedUp(orderId: string, nfeProducao: boolean): Promise<true | 'despachado' | string> {
+export function markPickedUp(orderId: string, nfeProduction: boolean): Promise<true | 'despachado' | string> {
   const orderRef = orderDoc(orderId);
   return adminDb.runTransaction(async (tx): Promise<true | 'despachado' | string> => {
     const fresh = await tx.get(orderRef);
     const current = fresh.data();
     if (!current || !['paid', 'preparing'].includes(current.status)) return 'despachado';
-    const blockReason = shippingBlockReason(current, { nfeProducao });
+    const blockReason = shippingBlockReason(current, { nfeProducao: nfeProduction });
     if (blockReason) return blockReason;
     const at = new Date().toISOString();
     tx.update(orderRef, {
@@ -95,7 +95,7 @@ export async function saveUberShipped(params: {
 }) {
   const ref = orderDoc(params.orderId);
   const shippedBatch = adminDb.batch();
-  shippedBatch.set(custosRef(ref), { shippingCostCents: params.feeCents }, { merge: true });
+  shippedBatch.set(costsRef(ref), { shippingCostCents: params.feeCents }, { merge: true });
   shippedBatch.update(ref, {
     status: 'shipped',
     'delivery.carrier': 'uber_direct',
@@ -111,7 +111,7 @@ export async function saveUberShipped(params: {
     'delivery.pin': params.pin,
     updatedAt: FieldValue.serverTimestamp(),
     // Custo e status da Uber ficam só no histórico da equipe.
-    ...timelineNoPedido(shippedBatch, ref, {
+    ...timelineOnOrder(shippedBatch, ref, {
       status: 'shipped',
       at: new Date().toISOString(),
       note: params.note,
@@ -145,7 +145,7 @@ export function returnOrderToDispatchQueue(params: {
     if (uberDirectDeliveryId && current?.status === 'preparing' && !current.delivery?.uberDirectDeliveryId) {
       tx.update(cancelRef, {
         updatedAt: FieldValue.serverTimestamp(),
-        ...timelineNoPedido(tx, cancelRef, cancelEvent),
+        ...timelineOnOrder(tx, cancelRef, cancelEvent),
       });
       return true;
     }
@@ -168,10 +168,10 @@ export function returnOrderToDispatchQueue(params: {
       // Entregador, mapa, código e último status da corrida cancelada: se
       // ficassem, o "a caminho da loja" da próxima corrida era descartado
       // como repetido e o mapa mostrava o motoboy antigo.
-      ...limparCorridaUber(),
+      ...clearUberRide(),
       updatedAt: FieldValue.serverTimestamp(),
       // Quem cancelou e o motivo ficam só no histórico da equipe.
-      ...timelineNoPedido(tx, cancelRef, cancelEvent),
+      ...timelineOnOrder(tx, cancelRef, cancelEvent),
     });
     return true;
   });

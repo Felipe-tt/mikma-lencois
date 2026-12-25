@@ -9,7 +9,7 @@ export const TABS: Array<{ id: Tab; icon: string; label: string; sub: string }> 
 ];
 
 // Só admin vê essa aba, sellers não gerenciam quem tem acesso ao painel.
-export const EQUIPE_TAB: { id: Tab; icon: string; label: string; sub: string } = {
+export const TEAM_TAB: { id: Tab; icon: string; label: string; sub: string } = {
   id: 'equipe',
   icon: 'shield',
   label: 'Equipe',

@@ -5,12 +5,12 @@ import { z } from 'zod';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { getUserSnap, mergeUserProfile } from '@/lib/auth/repository.server';
 import { adminDb } from '@/lib/firebase/admin';
-import { CPF_EM_OUTRA_CONTA, CPF_EM_OUTRA_CONTA_CODE, cpfDeOutraConta } from '@/lib/orders/cpfDono';
 import { CPF_LOCKED_MESSAGE, hasEverPaidOrder } from '@/lib/orders/cpfLock';
+import { CPF_IN_OTHER_ACCOUNT, CPF_IN_OTHER_ACCOUNT_CODE, cpfInOtherAccount } from '@/lib/orders/cpfOwner';
 import { readJson } from '@/lib/platform/body';
+import { waitMinimumResponse } from '@/lib/platform/minimumResponse';
 import { piiPatch, readPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
-import { esperarRespostaMinima } from '@/lib/platform/respostaMinima';
 import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/platform/security';
 import { onlyDigits } from '@/lib/shared/masks';
 import { validateCpf, validatePhone } from '@/lib/validation/signup';
@@ -92,7 +92,7 @@ export async function PUT(req: NextRequest) {
     if (current && current !== values.cpf && (await hasEverPaidOrder(uid))) {
       return NextResponse.json({ error: CPF_LOCKED_MESSAGE, field: 'cpf', code: 'CPF_LOCKED' }, { status: 409 });
     }
-    // CPF novo na conta: o CPF tem dona (lib/orders/cpfDono.ts). Quem sabe
+    // CPF novo na conta: o CPF tem dona (lib/orders/cpfOwner.ts). Quem sabe
     // o CPF de outra pessoa não grava no próprio perfil para travar a
     // dona no teto de peças e no cupom. O mesmo CPF de novo (o checkout
     // grava a cada compra) não conta no limite nem consulta.
@@ -113,11 +113,11 @@ export async function PUT(req: NextRequest) {
         );
       }
       started = Date.now();
-      if (await cpfDeOutraConta(values.cpf, uid)) {
-        await esperarRespostaMinima(started, CPF_CHANGE_MIN_MS);
+      if (await cpfInOtherAccount(values.cpf, uid)) {
+        await waitMinimumResponse(started, CPF_CHANGE_MIN_MS);
         // Sem e-mail nem nada da outra conta.
         return NextResponse.json(
-          { error: CPF_EM_OUTRA_CONTA, field: 'cpf', code: CPF_EM_OUTRA_CONTA_CODE },
+          { error: CPF_IN_OTHER_ACCOUNT, field: 'cpf', code: CPF_IN_OTHER_ACCOUNT_CODE },
           { status: 409 },
         );
       }
@@ -125,6 +125,6 @@ export async function PUT(req: NextRequest) {
   }
 
   await mergeUserProfile(uid, piiPatch(values));
-  if (started !== null) await esperarRespostaMinima(started, CPF_CHANGE_MIN_MS);
+  if (started !== null) await waitMinimumResponse(started, CPF_CHANGE_MIN_MS);
   return NextResponse.json({ ok: true });
 }

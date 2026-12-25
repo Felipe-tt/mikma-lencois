@@ -437,7 +437,7 @@ export function buildNfe(
   const cfop = Number(interstate ? config.cfopInterestadual : config.cfopInterno);
   const pickup = order.delivery?.carrier === 'pickup';
   const correios = /^correios_/.test(order.delivery?.carrier ?? '');
-  const chave = buildAccessKey(config.ufEmitente, id.dhEmi, digits(config.cnpj), id.serie, id.numero, id.cNF);
+  const accessKey = buildAccessKey(config.ufEmitente, id.dhEmi, digits(config.cnpj), id.serie, id.numero, id.cNF);
   const pisGroup = (cst: string) => (PIS_NT.has(cst) ? 'NT' : 'Outr');
   const rtc = isSimplesRtc(config, id.dhEmi);
   const tribConfig: IbsCbsSN | null =
@@ -514,7 +514,7 @@ export function buildNfe(
 
   const zero = '0.00';
   const infNFe = {
-    Id: chave,
+    Id: accessKey,
     ide: {
       cUF: UF_CODE[config.ufEmitente],
       cNF: id.cNF,
@@ -529,7 +529,7 @@ export function buildNfe(
       cMunFG: Number(config.codMunicipio),
       tpImp: 1,
       tpEmis: 1,
-      cDV: Number(chave.slice(-1)),
+      cDV: Number(accessKey.slice(-1)),
       tpAmb: id.homologacao ? 2 : 1,
       finNFe: 1,
       indFinal: 1,
@@ -651,7 +651,7 @@ export function buildNfe(
     },
   };
 
-  return { chave, nfe: { indSinc: 1, idLote: id.numero, NFe: { infNFe } } };
+  return { chave: accessKey, nfe: { indSinc: 1, idLote: id.numero, NFe: { infNFe } } };
 }
 
 /**

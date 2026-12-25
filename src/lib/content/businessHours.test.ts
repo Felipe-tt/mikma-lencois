@@ -49,10 +49,10 @@ describe('nextDispatchWindow', () => {
     });
   });
   it('loja sem nenhum horário: sem previsão', () => {
-    const fechada = Object.fromEntries(
+    const closedDay = Object.fromEntries(
       Object.entries(DEFAULT_BUSINESS_HOURS).map(([k]) => [k, { closed: true, ranges: [] }]),
     ) as unknown as typeof DEFAULT_BUSINESS_HOURS;
-    expect(nextDispatchWindow(fechada, at('2026-11-18T13:00:00Z'))).toBeNull();
+    expect(nextDispatchWindow(closedDay, at('2026-11-18T13:00:00Z'))).toBeNull();
   });
 });
 

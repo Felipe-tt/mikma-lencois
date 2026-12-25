@@ -1,9 +1,9 @@
 import Link from 'next/link';
 
-import { DinheiroDevolvido } from '@/components/painel/DinheiroDevolvido';
-import { NotasDevolucao } from '@/components/painel/NotasDevolucao';
-import { RiskCard } from '@/components/painel/RiskCard';
-import { pagoPorFora } from '@/lib/orders/custosInternos';
+import { RefundedMoney } from '@/components/panel/RefundedMoney';
+import { ReturnInvoices } from '@/components/panel/ReturnInvoices';
+import { RiskCard } from '@/components/panel/RiskCard';
+import { paidOutside } from '@/lib/orders/internalCosts';
 
 import { formatDateTime } from './orderLabels';
 import type { OrderPageModel } from './orderModel';
@@ -26,25 +26,28 @@ export function OrderAlerts({ f }: { f: OrderPageModel }) {
   return (
     <>
       {/* ── Todo dinheiro que voltou ao cliente (cancelamento, devolução, troca) ── */}
-      <DinheiroDevolvido order={order as unknown as Parameters<typeof DinheiroDevolvido>[0]['order']} />
-      <NotasDevolucao orderId={order.id} />
+      <RefundedMoney order={order as unknown as Parameters<typeof RefundedMoney>[0]['order']} />
+      <ReturnInvoices orderId={order.id} />
 
       {/* ── Peça nova de troca: só envia depois de conferir as peças antigas ── */}
       {(() => {
-        const troca = (order as { troca?: { origemOrderId: string; aguardandoPecas?: boolean } }).troca;
-        if (!troca) return null;
+        const exchange = (order as { troca?: { origemOrderId: string; aguardandoPecas?: boolean } }).troca;
+        if (!exchange) return null;
         return (
           <div
-            className={`rounded-2xl px-5 py-4 ${troca.aguardandoPecas ? 'border-2 border-amber-300 bg-amber-50' : 'border border-mist bg-warm'}`}
+            className={`rounded-2xl px-5 py-4 ${exchange.aguardandoPecas ? 'border-2 border-amber-300 bg-amber-50' : 'border border-mist bg-warm'}`}
           >
             <p className="text-[15px] font-semibold text-ink sm:text-[13px]">Peça nova de troca</p>
             <p className="mt-0.5 text-[15px] text-mid sm:text-[12.5px]">
               Troca do{' '}
-              <Link href={`/painel/pedidos/${troca.origemOrderId}`} className="text-clay underline underline-offset-2">
-                pedido #{troca.origemOrderId.slice(-8).toUpperCase()}
+              <Link
+                href={`/painel/pedidos/${exchange.origemOrderId}`}
+                className="text-clay underline underline-offset-2"
+              >
+                pedido #{exchange.origemOrderId.slice(-8).toUpperCase()}
               </Link>
               .{' '}
-              {troca.aguardandoPecas
+              {exchange.aguardandoPecas
                 ? 'Não envie ainda: espere as peças antigas chegarem e conclua a troca em Trocas.'
                 : 'Peças antigas conferidas: pode enviar.'}
             </p>
@@ -71,7 +74,7 @@ export function OrderAlerts({ f }: { f: OrderPageModel }) {
             >
               {cancellingOrder
                 ? 'Cancelando…'
-                : order.payment.paidAt && !pagoPorFora(order.payment)
+                : order.payment.paidAt && !paidOutside(order.payment)
                   ? 'Cancelar e estornar'
                   : 'Cancelar pedido'}
             </button>

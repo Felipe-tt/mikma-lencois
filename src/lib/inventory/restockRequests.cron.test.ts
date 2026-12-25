@@ -84,7 +84,7 @@ const { notifyRestockRequests } = await import('./restockRequests');
 const { optOutId } = await import('@/lib/email/unsubscribe');
 
 const recent = () => new Date(Date.now() - 86_400_000).toISOString();
-function pedido(id: string, productId: string, variantId: string, extra: Data = {}) {
+function order(id: string, productId: string, variantId: string, extra: Data = {}) {
   db.set(`restockRequests/${id}`, { productId, variantId, email: `${id}@exemplo.com`, createdAt: recent(), ...extra });
 }
 
@@ -103,9 +103,9 @@ beforeEach(() => {
 
 describe('avise-me: cron', () => {
   it('lê só os pedidos de produtos com estoque e avisa a variação que voltou', async () => {
-    pedido('a', 'p1', 'v1');
-    pedido('b', 'p1', 'v2');
-    pedido('c', 'p2', 'v1');
+    order('a', 'p1', 'v1');
+    order('b', 'p1', 'v2');
+    order('c', 'p2', 'v1');
     const r = await notifyRestockRequests();
     expect(r.notified).toBe(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
@@ -116,7 +116,7 @@ describe('avise-me: cron', () => {
   });
 
   it('e-mail enviado e falha ao apagar: não manda de novo na hora seguinte', async () => {
-    pedido('a', 'p1', 'v1');
+    order('a', 'p1', 'v1');
     failDelete.add('restockRequests/a');
     await notifyRestockRequests();
     expect(sendEmail).toHaveBeenCalledTimes(1);
@@ -128,7 +128,7 @@ describe('avise-me: cron', () => {
   });
 
   it('falha passageira do provedor solta o pedido para a próxima hora', async () => {
-    pedido('a', 'p1', 'v1');
+    order('a', 'p1', 'v1');
     sendEmail.mockRejectedValueOnce(Object.assign(new Error('limite'), { code: 'rate_limit_exceeded' }));
     await notifyRestockRequests();
     expect(db.get('restockRequests/a')?.claimedAt).toBeUndefined();
@@ -138,7 +138,7 @@ describe('avise-me: cron', () => {
   });
 
   it('e-mail recusado conta tentativa e solta o pedido', async () => {
-    pedido('a', 'p1', 'v1');
+    order('a', 'p1', 'v1');
     sendEmail.mockRejectedValueOnce(Object.assign(new Error('inválido'), { code: 'validation_error' }));
     await notifyRestockRequests();
     expect(db.get('restockRequests/a')).toMatchObject({ attempts: 1 });
@@ -146,8 +146,8 @@ describe('avise-me: cron', () => {
   });
 
   it('apaga os vencidos, mesmo de produto sem estoque', async () => {
-    pedido('velho', 'p2', 'v1', { createdAt: new Date(Date.now() - 200 * 86_400_000).toISOString() });
-    pedido('novo', 'p2', 'v1');
+    order('velho', 'p2', 'v1', { createdAt: new Date(Date.now() - 200 * 86_400_000).toISOString() });
+    order('novo', 'p2', 'v1');
     const r = await notifyRestockRequests();
     expect(r.expired).toBe(1);
     expect(db.has('restockRequests/velho')).toBe(false);
@@ -156,15 +156,15 @@ describe('avise-me: cron', () => {
 
   it('produto inativo não avisa', async () => {
     db.set('products/p1', { name: 'Fronha', active: false, variants: [{ id: 'v1' }] });
-    pedido('a', 'p1', 'v1');
+    order('a', 'p1', 'v1');
     await notifyRestockRequests();
     expect(sendEmail).not.toHaveBeenCalled();
     expect(db.has('restockRequests/a')).toBe(true);
   });
 
   it('leva o descadastro em um clique e não avisa quem saiu da lista', async () => {
-    pedido('a', 'p1', 'v1');
-    pedido('b', 'p1', 'v1');
+    order('a', 'p1', 'v1');
+    order('b', 'p1', 'v1');
     db.set(`emailOptOuts/${optOutId('B@exemplo.com ')}`, { createdAt: new Date().toISOString() });
     const r = await notifyRestockRequests();
     expect(r.notified).toBe(1);
@@ -186,9 +186,9 @@ describe('avise-me: cron', () => {
   });
 
   it('pedir o aviso de novo depois de sair da lista vale como novo consentimento', async () => {
-    const saiu = new Date(Date.now() - 3 * 86_400_000).toISOString();
-    db.set(`emailOptOuts/${optOutId('a@exemplo.com')}`, { createdAt: saiu });
-    pedido('a', 'p1', 'v1'); // pedido ontem, depois do descadastro
+    const leftAt = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    db.set(`emailOptOuts/${optOutId('a@exemplo.com')}`, { createdAt: leftAt });
+    order('a', 'p1', 'v1'); // pedido ontem, depois do descadastro
     const r = await notifyRestockRequests();
     expect(r.notified).toBe(1);
     expect((sendEmail.mock.calls[0][0] as { to: string }).to).toBe('a@exemplo.com');

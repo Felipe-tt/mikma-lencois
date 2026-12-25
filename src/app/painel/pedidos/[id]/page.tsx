@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 
-import { NfeCard } from '@/components/painel/NfeCard';
-import { PedidoSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { RegisterReturnModal } from '@/components/painel/RegisterReturnModal';
+import { NfeCard } from '@/components/panel/NfeCard';
+import { OrderSkeleton } from '@/components/panel/PanelAreaSkeletons';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { RegisterReturnModal } from '@/components/panel/RegisterReturnModal';
 import { CopyStatus } from '@/components/ui/CopyStatus';
 import { IconBox } from '@/components/ui/Icon';
 
@@ -29,7 +29,7 @@ import { RefundAlerts } from './RefundAlerts';
 import { ShippedActions } from './ShippedActions';
 import { TechnicalInfo } from './TechnicalInfo';
 
-export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: string }> }) {
+export default function PanelOrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const state = useOrderState(params);
   const data = useOrderData(state);
   const payments = useOrderPayments(state);
@@ -47,7 +47,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     setReturnRegistered,
   } = state;
 
-  if (loading) return <PedidoSkeleton />;
+  if (loading) return <OrderSkeleton />;
 
   if (!order && loadError) {
     return <PanelErrorState message="Não foi possível carregar o pedido." onRetry={() => window.location.reload()} />;

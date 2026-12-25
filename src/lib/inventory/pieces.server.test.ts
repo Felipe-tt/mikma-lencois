@@ -57,9 +57,9 @@ vi.mock('@/lib/firebase/admin', () => {
 
 const { dispatchPieces, undoDispatch, PieceError } = await import('./pieces.server');
 
-function piece(codigo: string, sku = 'p1_v1') {
-  db.docs.set(`pecas/${codigo}`, {
-    codigo,
+function piece(code: string, sku = 'p1_v1') {
+  db.docs.set(`pecas/${code}`, {
+    codigo: code,
     sku,
     productId: 'p1',
     produto: 'Jogo de lençol',
@@ -77,7 +77,7 @@ beforeEach(() => {
   piece('AAAA0002');
 });
 
-describe('saidaPecas', () => {
+describe('dispatchPieces', () => {
   it('desce o número pelas peças bipadas', async () => {
     db.docs.set('inventory/p1_v1', { quantity: 5, reserved: 0 });
     await dispatchPieces(['AAAA0001', 'AAAA0002'], 'balcao', 'Ana');

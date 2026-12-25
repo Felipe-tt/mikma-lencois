@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 
 import { sampleDominantColor } from '@/lib/catalog/colorNames';
 import { CATEGORIES, FABRICS, type Size } from '@/lib/catalog/productOptions';
-import { variacoesRemovidas } from '@/lib/catalog/variacoesRemovidas';
+import { removedVariants } from '@/lib/catalog/removedVariants';
 import { vibrate } from '@/lib/shared/haptics';
 import { parseBRL, centsToInput } from '@/lib/shared/parseBRL';
 import type { Product } from '@/types';
@@ -13,7 +13,7 @@ import type { ProductBasics } from './productBasics';
 import type { ProductSpecs } from './productSpecs';
 import type { ProductVariants } from './productVariants';
 import type { ProductWeight } from './productWeight';
-import { suave, colorFieldId, parseDecimal, type FabricRow, type FieldKey } from './shared';
+import { smoothScroll, colorFieldId, parseDecimal, type FabricRow, type FieldKey } from './shared';
 
 // Duplicar produto, fotos, aviso junto do campo e etapas do passo a passo.
 export function useFormNavigation({
@@ -121,7 +121,7 @@ export function useFormNavigation({
       if (isEdit) {
         setTimeout(() => {
           priceInputRef.current?.focus();
-          priceInputRef.current?.scrollIntoView({ behavior: suave(), block: 'center' });
+          priceInputRef.current?.scrollIntoView({ behavior: smoothScroll(), block: 'center' });
         }, 350);
       }
     }
@@ -167,14 +167,14 @@ export function useFormNavigation({
     // Espera o campo aparecer (o peso fica em "Mais campos") e leva até ele.
     setTimeout(() => {
       const el = document.getElementById(elementId);
-      el?.scrollIntoView({ behavior: suave(), block: 'center' });
+      el?.scrollIntoView({ behavior: smoothScroll(), block: 'center' });
       (el as HTMLElement | null)?.focus?.({ preventScroll: true });
     }, 60);
   }
 
   // Só pro aviso na tela; o salvamento confere de novo com o estoque atual.
   const orphanedWithStock = isEdit
-    ? variacoesRemovidas(
+    ? removedVariants(
         initial!.id!,
         existingSkus,
         rows.map(r => variantIdFor(size, r.fabric)),
@@ -200,12 +200,12 @@ export function useFormNavigation({
     setFieldError(null);
     vibrate();
     setWizardStep(s => Math.min(WIZARD_STEPS.length, s + 1));
-    window.scrollTo({ top: 0, behavior: suave() });
+    window.scrollTo({ top: 0, behavior: smoothScroll() });
   }
   function goBack() {
     setFieldError(null);
     setWizardStep(s => Math.max(1, s - 1));
-    window.scrollTo({ top: 0, behavior: suave() });
+    window.scrollTo({ top: 0, behavior: smoothScroll() });
   }
 
   return {

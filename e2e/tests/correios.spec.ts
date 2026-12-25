@@ -15,21 +15,21 @@ import { ABACATE, addToCart, charges, goToPayment, login, payPix, prepare, staff
  * Preços dos simuladores: contrato PAC R$ 21,90 (5 dias) e SEDEX R$ 31,27
  * (1 dia); Melhor Envio PAC R$ 27,50, SEDEX R$ 41,80 e Jadlog R$ 29,90.
  */
-const SENHA = 'senha-e2e-123';
+const PASSWORD = 'senha-e2e-123';
 
 // Cada teste entra no painel com uma conta de equipe própria (e2e/seed.mjs):
 // o login cria uma passkey, e o limite é 10 por conta a cada 10 minutos.
-let equipe = 0;
+let teamIndex = 0;
 async function staffPanel(browser: Browser) {
-  const email = `equipe${(equipe++ % 6) + 1}@e2e.mikma`;
+  const email = `equipe${(teamIndex++ % 6) + 1}@e2e.mikma`;
   await forgetPasskeys(email);
   const staff = await browser.newContext();
   await prepare(staff);
   const panel = await staff.newPage();
-  await staffLogin(panel, email, SENHA);
+  await staffLogin(panel, email, PASSWORD);
   return { staff, panel };
 }
-const JOGO_KING = { id: 'p3', cents: 39990 };
+const KING_SET = { id: 'p3', cents: 39990 };
 const reais = (cents: number) => new RegExp(`R\\$\\s?${(cents / 100).toFixed(2).replace('.', ',')}`);
 
 /** Gera o PIX e devolve o pedido e a cobrança criada na AbacatePay simulada. */
@@ -49,14 +49,14 @@ async function payWithPix(page: Page, payPixButton: Locator) {
 }
 
 /** Muda o objeto no rastreio simulado dos Correios. */
-function setRastreio(code: string, situacao: 'postado' | 'entregue') {
+function setTracking(code: string, trackingState: 'postado' | 'entregue') {
   const file = process.env.E2E_CORREIOS_STATE!;
   const state = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8') || '{}') : {};
-  writeFileSync(file, JSON.stringify({ ...state, [code]: situacao }));
+  writeFileSync(file, JSON.stringify({ ...state, [code]: trackingState }));
 }
 
 /** Roda a rotina que acompanha o rastreio (o Worker chama a cada 30 min). */
-async function runRastreio(request: APIRequestContext) {
+async function runTracking(request: APIRequestContext) {
   const res = await request.get('/api/cron/correios-rastreio', {
     headers: { 'x-cron-secret': 'e2e_cron_secret_0123456789' },
   });
@@ -88,14 +88,14 @@ function correiosLog(): Array<{
 async function dispatch(
   browser: Browser,
   orderId: string,
-  servico: string,
+  service: string,
   opts: { cancelarAntes: boolean; confirmar: boolean },
 ) {
   const { staff, panel } = await staffPanel(browser);
   await panel.goto(`/painel/pedidos/${orderId}`);
   await panel.getByRole('button', { name: 'Comecei a separar o pedido' }).click();
   await expect(panel.getByText('Pedido sendo separado')).toBeVisible();
-  await expect(panel.getByText('Envio escolhido pelo cliente').locator('xpath=..')).toContainText(servico);
+  await expect(panel.getByText('Envio escolhido pelo cliente').locator('xpath=..')).toContainText(service);
 
   const code = panel.getByRole('textbox', { name: 'Código de rastreio' });
   const confirm = panel.getByRole('button', { name: 'Confirmar despacho' });
@@ -169,7 +169,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 test('página do produto: frete e prazo do contrato dos Correios', async ({ page }) => {
-  await page.goto(`/produtos/${JOGO_KING.id}`);
+  await page.goto(`/produtos/${KING_SET.id}`);
   await page.getByRole('textbox', { name: 'CEP para calcular o frete' }).fill('01310-100');
   await page.getByRole('button', { name: 'Calcular', exact: true }).click();
   const row = (label: string) => page.getByText(label, { exact: false }).locator('xpath=ancestor::div[2]').first();
@@ -204,12 +204,12 @@ test('monitor: o servidor informa se consegue cotar pelo contrato', async ({ req
   expect((await request.get('/api/cron/health?correios=1')).status()).toBe(401);
 });
 
-const CASOS = [
+const CASES = [
   { nome: 'PAC', email: 'pac@e2e.mikma', carrier: 'correios_pac', cents: 2190, dias: 5, adulterar: false },
   { nome: 'SEDEX', email: 'sedex@e2e.mikma', carrier: 'correios_sedex', cents: 3127, dias: 1, adulterar: true },
 ] as const;
 
-for (const c of CASOS) {
+for (const c of CASES) {
   test(`compra por ${c.nome}: frete do contrato, pagamento, despacho com rastreio e entrega`, async ({
     page,
     browser,
@@ -218,8 +218,8 @@ for (const c of CASOS) {
   }) => {
     test.setTimeout(240_000);
     await emptyCart(c.email);
-    await login(page, c.email, SENHA);
-    await addToCart(page, JOGO_KING.id);
+    await login(page, c.email, PASSWORD);
+    await addToCart(page, KING_SET.id);
     const payPixButton = await goToPayment(page);
 
     await test.step('checkout mostra PAC e SEDEX com o preço do contrato', async () => {
@@ -232,7 +232,7 @@ for (const c of CASOS) {
       const chosen = options.getByRole('radio', { name: new RegExp(`Correios ${c.nome}`) });
       await chosen.click();
       await expect(chosen).toHaveAttribute('aria-checked', 'true');
-      await expect(payPixButton).toContainText(reais(JOGO_KING.cents + c.cents));
+      await expect(payPixButton).toContainText(reais(KING_SET.cents + c.cents));
     });
 
     if (c.adulterar) {
@@ -247,7 +247,7 @@ for (const c of CASOS) {
     const { orderId, charge } = await payWithPix(page, payPixButton);
 
     await test.step('pedido guarda o serviço e o frete do contrato', async () => {
-      expect(charge.amount, 'valor cobrado no PIX').toBe(JOGO_KING.cents + c.cents);
+      expect(charge.amount, 'valor cobrado no PIX').toBe(KING_SET.cents + c.cents);
       const order = await readOrder(orderId);
       expect(order.selectedShipping).toMatchObject({ carrier: c.carrier, priceCents: c.cents, estimatedDays: c.dias });
       expect(order.delivery).toMatchObject({ carrier: c.carrier, priceCents: c.cents, realPriceCents: c.cents });
@@ -262,33 +262,33 @@ for (const c of CASOS) {
       expect((await readOrder(orderId)).status).toBe('paid');
     });
 
-    let codigo = '';
+    let code = '';
     if (!c.adulterar) {
       await test.step('loja gera a etiqueta com coleta; os Correios coletam e o pedido vira Enviado sozinho', async () => {
-        codigo = await dispatch(browser, orderId, `Correios ${c.nome}`, { cancelarAntes: false, confirmar: false });
+        code = await dispatch(browser, orderId, `Correios ${c.nome}`, { cancelarAntes: false, confirmar: false });
         // Etiqueta só emitida: a rotina não mexe no pedido.
-        expect(await runRastreio(request)).toMatchObject({ shipped: 0, errors: 0 });
+        expect(await runTracking(request)).toMatchObject({ shipped: 0, errors: 0 });
         expect((await readOrder(orderId)).status).toBe('preparing');
-        setRastreio(codigo, 'postado');
-        expect(await runRastreio(request)).toMatchObject({ shipped: 1, errors: 0 });
+        setTracking(code, 'postado');
+        expect(await runTracking(request)).toMatchObject({ shipped: 1, errors: 0 });
         const order = await readOrder(orderId);
         expect(order.status).toBe('shipped');
-        expect(order.delivery?.trackingCode).toBe(codigo);
+        expect(order.delivery?.trackingCode).toBe(code);
         expect(order.delivery?.shippingCostCents).toBe(c.cents);
         expect(order.timeline?.some(t => t.status === 'shipped' && t.note === 'Recebido pelos Correios')).toBe(true);
       });
 
       await test.step('cliente acompanha o rastreio dos Correios; entregue, o pedido fecha sozinho', async () => {
         await page.goto(`/pedidos/${orderId}`);
-        await expect(page.getByText(codigo).first()).toBeVisible();
+        await expect(page.getByText(code).first()).toBeVisible();
         await expect(page.getByText('Objeto em transferência - por favor aguarde').first()).toBeVisible();
         await expect(page.getByText('Etiqueta emitida')).toHaveCount(0);
         await expect(page.getByText(/Previsão de entrega:/).first()).toBeVisible();
-        setRastreio(codigo, 'entregue');
-        expect(await runRastreio(request)).toMatchObject({ delivered: 1, errors: 0 });
+        setTracking(code, 'entregue');
+        expect(await runTracking(request)).toMatchObject({ delivered: 1, errors: 0 });
         expect((await readOrder(orderId)).status).toBe('delivered');
         // Rodar de novo não mexe em nada.
-        expect(await runRastreio(request)).toMatchObject({ shipped: 0, delivered: 0, errors: 0 });
+        expect(await runTracking(request)).toMatchObject({ shipped: 0, delivered: 0, errors: 0 });
         // A rodada fica registrada para a checagem diária ver que a rotina está viva.
         const health = await (
           await request.get('/api/cron/health?correios=1', {
@@ -301,19 +301,19 @@ for (const c of CASOS) {
     }
 
     await test.step('loja troca a etiqueta, leva à agência e confirma o despacho no painel', async () => {
-      codigo = await dispatch(browser, orderId, `Correios ${c.nome}`, { cancelarAntes: true, confirmar: true });
+      code = await dispatch(browser, orderId, `Correios ${c.nome}`, { cancelarAntes: true, confirmar: true });
       const order = await readOrder(orderId);
-      expect(order.delivery?.trackingCode).toBe(codigo);
+      expect(order.delivery?.trackingCode).toBe(code);
       // O custo do envio entra no caixa de frete pelo valor do contrato.
       expect(order.delivery?.shippingCostCents).toBe(c.cents);
     });
 
     await test.step('cliente vê o rastreio e confirma que recebeu', async () => {
       await page.goto(`/pedidos/${orderId}`);
-      await expect(page.getByText(codigo).first()).toBeVisible();
+      await expect(page.getByText(code).first()).toBeVisible();
       await expect(page.getByRole('link', { name: 'Rastrear' }).first()).toHaveAttribute(
         'href',
-        new RegExp(`rastreamento\\.correios\\.com\\.br.*${codigo}`),
+        new RegExp(`rastreamento\\.correios\\.com\\.br.*${code}`),
       );
       await page.getByRole('button', { name: 'Já recebi meu pedido' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Já recebi' }).click();
@@ -326,8 +326,8 @@ test('pedido cancelado com etiqueta: a etiqueta é cancelada nos Correios', asyn
   test.setTimeout(240_000);
   const email = 'cancela@e2e.mikma';
   await emptyCart(email);
-  await login(page, email, SENHA);
-  await addToCart(page, JOGO_KING.id);
+  await login(page, email, PASSWORD);
+  await addToCart(page, KING_SET.id);
   const payPixButton = await goToPayment(page);
   await page
     .getByRole('radiogroup', { name: 'Opção de entrega' })
@@ -373,8 +373,8 @@ test('pedido cancelado já com os Correios: o estoque volta só quando o pacote 
   test.setTimeout(240_000);
   const email = 'cancela@e2e.mikma';
   await emptyCart(email);
-  await login(page, email, SENHA);
-  await addToCart(page, JOGO_KING.id);
+  await login(page, email, PASSWORD);
+  await addToCart(page, KING_SET.id);
   const payPixButton = await goToPayment(page);
   await page
     .getByRole('radiogroup', { name: 'Opção de entrega' })
@@ -384,7 +384,7 @@ test('pedido cancelado já com os Correios: o estoque volta só quando o pacote 
   expect((await payPix(baseURL!, charge.id, orderId, charge.amount)).status).toBe(200);
   await dispatch(browser, orderId, 'Correios PAC', { cancelarAntes: false, confirmar: true });
   const sku = (await readOrder(orderId)).items![0].sku;
-  const enviado = await stockOf(sku);
+  const shipped = await stockOf(sku);
 
   const { staff, panel } = await staffPanel(browser);
   await panel.goto(`/painel/pedidos/${orderId}`);
@@ -398,13 +398,13 @@ test('pedido cancelado já com os Correios: o estoque volta só quando o pacote 
   await expect(page.getByText(/valor pago volta para você/).first()).toBeVisible();
   // Pacote na estrada: nada volta ao estoque ainda.
   expect((await readOrder(orderId)).restockPending).toBe(true);
-  expect(await stockOf(sku)).toBe(enviado);
+  expect(await stockOf(sku)).toBe(shipped);
 
   // O pacote voltou: a equipe confere e devolve ao estoque, uma vez só.
   await panel.getByRole('button', { name: 'Pacote voltou: devolver ao estoque' }).click();
   await panel.getByRole('dialog').getByRole('button', { name: 'Devolver ao estoque' }).click();
   await expect.poll(async () => (await readOrder(orderId)).restockPending).toBe(false);
-  expect(await stockOf(sku)).toBe(enviado + 1);
+  expect(await stockOf(sku)).toBe(shipped + 1);
   await expect(panel.getByRole('button', { name: 'Pacote voltou: devolver ao estoque' })).toHaveCount(0);
   await staff.close();
 });
@@ -423,7 +423,7 @@ test('desistir da compra: o cliente pede pelo site, a loja cancela e devolve o d
     quantity: 1,
     unitPrice: 39990,
   };
-  const agora = new Date().toISOString();
+  const now = new Date().toISOString();
   // Pago e ainda na loja, direto no banco (a compra já é testada acima).
   const orderRef = await db()
     .collection('orders')
@@ -438,17 +438,17 @@ test('desistir da compra: o cliente pede pelo site, a loja cancela e devolve o d
       shippingCents: 2190,
       delivery: { carrier: 'correios_pac', priceCents: 2190 },
       selectedShipping: { carrier: 'correios_pac' },
-      payment: { method: 'pix', txId: charge.id, paidAt: agora },
-      createdAt: agora,
-      timeline: [{ status: 'paid', at: agora }],
+      payment: { method: 'pix', txId: charge.id, paidAt: now },
+      createdAt: now,
+      timeline: [{ status: 'paid', at: now }],
     });
-  const antes = await stockOf('p3_v1');
+  const before = await stockOf('p3_v1');
 
   // Cliente desiste pelo próprio pedido e vê a confirmação.
-  await login(page, 'cancela@e2e.mikma', SENHA);
+  await login(page, 'cancela@e2e.mikma', PASSWORD);
   await page.goto(`/pedidos/${orderRef.id}`);
-  const mudou = page.locator('section', { has: page.getByRole('heading', { name: 'Mudou de ideia?' }) });
-  if (process.env.E2E_SHOTS) await mudou.screenshot({ path: 'test-results/desistir-card.png' });
+  const changed = page.locator('section', { has: page.getByRole('heading', { name: 'Mudou de ideia?' }) });
+  if (process.env.E2E_SHOTS) await changed.screenshot({ path: 'test-results/desistir-card.png' });
   await page.getByRole('button', { name: 'Desistir da compra' }).click();
   if (process.env.E2E_SHOTS) await page.screenshot({ path: 'test-results/desistir-confirmar.png' });
   await page.getByRole('dialog').getByRole('button', { name: 'Desistir da compra' }).click();
@@ -473,16 +473,16 @@ test('desistir da compra: o cliente pede pelo site, a loja cancela e devolve o d
   // Equipe: aviso no topo do pedido, cancela e estorna dali mesmo.
   const { staff, panel } = await staffPanel(browser);
   await panel.goto(`/painel/pedidos/${orderRef.id}`);
-  const aviso = panel.getByRole('alert').filter({ hasText: 'O cliente pediu para desistir da compra' });
-  await expect(aviso).toBeVisible();
-  if (process.env.E2E_SHOTS) await aviso.screenshot({ path: 'test-results/desistir-painel.png' });
-  await aviso.getByRole('button', { name: 'Cancelar e estornar' }).click();
+  const notice = panel.getByRole('alert').filter({ hasText: 'O cliente pediu para desistir da compra' });
+  await expect(notice).toBeVisible();
+  if (process.env.E2E_SHOTS) await notice.screenshot({ path: 'test-results/desistir-painel.png' });
+  await notice.getByRole('button', { name: 'Cancelar e estornar' }).click();
   await panel.getByRole('dialog').getByRole('button', { name: 'Cancelar e estornar' }).click();
   await expect.poll(async () => (await readOrder(orderRef.id)).status).toBe('cancelled');
   await expect.poll(async () => (await readOrder(orderRef.id)).payment?.refundStatus).toBe('done');
-  const notas = ((await readOrder(orderRef.id)).timeline ?? []).map(e => e.note);
-  expect(notas).toContain('Cancelado a pedido do cliente');
-  expect(await stockOf('p3_v1')).toBe(antes + 1);
+  const notes = ((await readOrder(orderRef.id)).timeline ?? []).map(e => e.note);
+  expect(notes).toContain('Cancelado a pedido do cliente');
+  expect(await stockOf('p3_v1')).toBe(before + 1);
   await staff.close();
 
   // O cliente vê que foi cancelado a pedido dele.
@@ -492,15 +492,15 @@ test('desistir da compra: o cliente pede pelo site, a loja cancela e devolve o d
 test('lote: etiquetas do dia geradas de uma vez e impressas num PDF só', async ({ page, browser, baseURL }) => {
   test.setTimeout(300_000);
   const email = 'lote@e2e.mikma';
-  await login(page, email, SENHA);
+  await login(page, email, PASSWORD);
   const orderIds: string[] = [];
-  for (const servico of ['PAC', 'SEDEX']) {
+  for (const service of ['PAC', 'SEDEX']) {
     await emptyCart(email);
-    await addToCart(page, JOGO_KING.id);
+    await addToCart(page, KING_SET.id);
     const payPixButton = await goToPayment(page);
     await page
       .getByRole('radiogroup', { name: 'Opção de entrega' })
-      .getByRole('radio', { name: new RegExp(`Correios ${servico}`) })
+      .getByRole('radio', { name: new RegExp(`Correios ${service}`) })
       .click();
     const { orderId, charge } = await payWithPix(page, payPixButton);
     expect((await payPix(baseURL!, charge.id, orderId, charge.amount)).status).toBe(200);
@@ -573,11 +573,11 @@ test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Corr
     });
 
   // Cliente pede a troca no próprio pedido.
-  await login(page, 'devolve@e2e.mikma', SENHA);
+  await login(page, 'devolve@e2e.mikma', PASSWORD);
   await page.goto(`/pedidos/${orderRef.id}`);
-  const pedir = page.getByRole('button', { name: /Pedir troca ou devolução/ });
-  await expect(pedir).toContainText('com as peças sem lavar e sem usar');
-  await pedir.click();
+  const requestButton = page.getByRole('button', { name: /Pedir troca ou devolução/ });
+  await expect(requestButton).toContainText('com as peças sem lavar e sem usar');
+  await requestButton.click();
   const form = page.getByRole('region', { name: 'Pedir troca ou devolução' });
   await form.getByRole('button', { name: 'Enviar pedido' }).click();
   await expect(form.getByRole('alert')).toContainText('Escolha o motivo');
@@ -626,9 +626,9 @@ test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Corr
   await panel.getByRole('button', { name: 'Aprovar' }).first().click();
   // Aprovada: nasce o pedido da peça nova, esperando o PIX do frete e travado até as peças voltarem.
   await expect.poll(async () => (await ret.ref.get()).get('reenvioOrderId')).toBeTruthy();
-  const novoId = (await ret.ref.get()).get('reenvioOrderId') as string;
-  const novo = await readOrder(novoId);
-  expect(novo).toMatchObject({
+  const newId = (await ret.ref.get()).get('reenvioOrderId') as string;
+  const newOrder = await readOrder(newId);
+  expect(newOrder).toMatchObject({
     status: 'pending_payment',
     totalCents: ret.get('saldoCents'),
     userId: user.id,
@@ -636,9 +636,9 @@ test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Corr
   });
   await panel.getByRole('button', { name: 'Gerar código de devolução (Correios)' }).click();
   await expect(panel.getByText('Código de devolução dos Correios')).toBeVisible();
-  const reversa = (await ret.ref.get()).get('reversa') as { id: string; codigoObjeto: string; validade: string };
-  expect(reversa.codigoObjeto).toMatch(/^LR\d{9}BR$/);
-  const sent = correiosLog().find(e => e.id === reversa.id)?.body;
+  const reverse = (await ret.ref.get()).get('reversa') as { id: string; codigoObjeto: string; validade: string };
+  expect(reverse.codigoObjeto).toMatch(/^LR\d{9}BR$/);
+  const sent = correiosLog().find(e => e.id === reverse.id)?.body;
   expect(sent).toMatchObject({
     codigoServico: '03301',
     logisticaReversa: 'S',
@@ -648,23 +648,23 @@ test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Corr
   });
 
   // O cliente vê o código no pedido, na hora.
-  await expect(page.getByText(reversa.codigoObjeto)).toBeVisible();
+  await expect(page.getByText(reverse.codigoObjeto)).toBeVisible();
   await expect(page.getByText(/Leve o pacote a qualquer agência dos Correios até/)).toBeVisible();
 
   // Página da troca: código em destaque, prazo e como enviar.
   await page.getByRole('link', { name: 'Ver código e como enviar' }).click();
   await expect(page).toHaveURL(new RegExp(`/pedidos/${orderRef.id}/troca$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Leve o pacote aos Correios' })).toBeVisible();
-  const codigo = page.getByRole('region', { name: 'Código de postagem' });
-  await expect(codigo.getByText(reversa.codigoObjeto)).toBeVisible();
-  await expect(codigo.getByRole('button', { name: 'Copiar código' })).toBeVisible();
+  const code = page.getByRole('region', { name: 'Código de postagem' });
+  await expect(code.getByText(reverse.codigoObjeto)).toBeVisible();
+  await expect(code.getByRole('button', { name: 'Copiar código' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Como enviar' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Etapas da troca' })).toContainText('Aprovada');
   if (process.env.E2E_SHOTS) await page.screenshot({ path: 'test-results/troca-codigo.png', fullPage: true });
 
   // O cliente posta e o pacote chega na loja: a rotina do rastreio avisa.
-  setRastreio(reversa.codigoObjeto, 'entregue');
-  expect(await runRastreio(request)).toMatchObject({ returned: 1, errors: 0 });
+  setTracking(reverse.codigoObjeto, 'entregue');
+  expect(await runTracking(request)).toMatchObject({ returned: 1, errors: 0 });
   await expect(panel.getByText(/O pacote chegou na loja em/)).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Chegou na loja' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Rastreio da devolução' })).toBeVisible();
@@ -704,7 +704,7 @@ test('troca de pedido da Uber: o cliente escolhe entregar na loja e a equipe mar
       createdAt: new Date().toISOString(),
     });
 
-  await login(page, 'devolve@e2e.mikma', SENHA);
+  await login(page, 'devolve@e2e.mikma', PASSWORD);
   await page.goto(`/pedidos/${orderRef.id}`);
   await page.getByRole('button', { name: /Pedir troca ou devolução/ }).click();
   const form = page.getByRole('region', { name: 'Pedir troca ou devolução' });
@@ -742,10 +742,10 @@ test('troca de pedido da Uber: o cliente escolhe entregar na loja e a equipe mar
   await expect(page.getByRole('heading', { level: 1, name: 'Chegou na loja' })).toBeVisible();
 
   // Conferiu e concluiu: o pedido da peça nova é liberado para envio.
-  const novoId = (await ret.ref.get()).get('reenvioOrderId') as string;
-  expect((await readOrder(novoId)).troca).toMatchObject({ aguardandoPecas: true });
+  const newId = (await ret.ref.get()).get('reenvioOrderId') as string;
+  expect((await readOrder(newId)).troca).toMatchObject({ aguardandoPecas: true });
   await card.getByRole('button', { name: 'Concluir e repor estoque' }).click();
-  await expect.poll(async () => (await readOrder(novoId)).troca?.aguardandoPecas).toBe(false);
+  await expect.poll(async () => (await readOrder(newId)).troca?.aguardandoPecas).toBe(false);
   await staff.close();
 });
 
@@ -867,14 +867,14 @@ test('devolução de parte do pedido: a AbacatePay manda PIX no CPF do cliente',
   await expect(card.getByText(/R\$\s?399,90/).first()).toBeVisible();
   // O pedido mostra quanto voltou, como e quando.
   await panel.goto(`/painel/pedidos/${orderRef.id}`);
-  const dinheiro = panel.getByRole('region', { name: 'Dinheiro devolvido ao cliente' });
-  await expect(dinheiro.getByText('PIX no CPF do cliente', { exact: false })).toBeVisible();
-  await expect(dinheiro.getByText(/Total devolvido/)).toBeVisible();
-  if (process.env.E2E_SHOTS) await dinheiro.screenshot({ path: 'test-results/dinheiro-devolvido.png' });
-  const estorno = (await retRef.get()).get('estorno');
-  expect(estorno).toMatchObject({ status: 'feito', cents: 39990, via: 'pix' });
+  const refundedMoney = panel.getByRole('region', { name: 'Dinheiro devolvido ao cliente' });
+  await expect(refundedMoney.getByText('PIX no CPF do cliente', { exact: false })).toBeVisible();
+  await expect(refundedMoney.getByText(/Total devolvido/)).toBeVisible();
+  if (process.env.E2E_SHOTS) await refundedMoney.screenshot({ path: 'test-results/dinheiro-devolvido.png' });
+  const refund = (await retRef.get()).get('estorno');
+  expect(refund).toMatchObject({ status: 'feito', cents: 39990, via: 'pix' });
   const pix = ((await charges()) as unknown as Array<{ id: string; pixKey?: string; amount: number }>).find(
-    c => c.id === estorno.transferId,
+    c => c.id === refund.transferId,
   );
   // R$ 0,80 da taxa do PIX de saída somados: o cliente recebe os R$ 399,90 cheios.
   expect(pix).toMatchObject({ pixKey: '93541134780', amount: 40070 });
@@ -884,16 +884,16 @@ test('devolução de parte do pedido: a AbacatePay manda PIX no CPF do cliente',
 
   // Concluída a devolução, o cliente ainda pode pedir troca de outra peça do
   // pedido, só da que não voltou (a mesma peça não gera um segundo estorno).
-  const cliente = await browser.newContext();
-  await prepare(cliente);
-  const page = await cliente.newPage();
-  await login(page, 'devolve@e2e.mikma', SENHA);
+  const customer = await browser.newContext();
+  await prepare(customer);
+  const page = await customer.newPage();
+  await login(page, 'devolve@e2e.mikma', PASSWORD);
   await page.goto(`/pedidos/${orderRef.id}`);
   await page.getByRole('button', { name: 'Pedir troca de outra peça' }).click();
-  const pecas = page.getByRole('group', { name: 'Quais peças?' });
-  await expect(pecas.getByText('Jogo p3_v2')).toBeVisible();
-  await expect(pecas.getByText('Jogo p3_v1')).toHaveCount(0);
-  await cliente.close();
+  const pieces = page.getByRole('group', { name: 'Quais peças?' });
+  await expect(pieces.getByText('Jogo p3_v2')).toBeVisible();
+  await expect(pieces.getByText('Jogo p3_v1')).toHaveCount(0);
+  await customer.close();
 });
 
 test('fronha trocada: o painel e a nota de separação mostram qual fronha embalar', async ({ browser }) => {
@@ -928,10 +928,10 @@ test('fronha trocada: o painel e a nota de separação mostram qual fronha embal
     });
   const { staff, panel } = await staffPanel(browser);
   await panel.goto(`/painel/pedidos/${orderRef.id}`);
-  const troca = panel.getByText('Trocar a fronha do jogo por').first().locator('..');
-  await expect(troca).toContainText('2 fronhas · Fronha Avulsa Malha Azul');
-  await expect(troca).toContainText('SKU: p4_v1');
-  if (process.env.E2E_SHOTS) await troca.locator('..').screenshot({ path: 'test-results/fronha-trocada.png' });
+  const swap = panel.getByText('Trocar a fronha do jogo por').first().locator('..');
+  await expect(swap).toContainText('2 fronhas · Fronha Avulsa Malha Azul');
+  await expect(swap).toContainText('SKU: p4_v1');
+  if (process.env.E2E_SHOTS) await swap.locator('..').screenshot({ path: 'test-results/fronha-trocada.png' });
   await panel.goto(`/painel/pedidos/${orderRef.id}/etiqueta`);
   await expect(panel.getByText('Trocar a fronha do jogo por').first()).toBeVisible();
   await expect(panel.getByText('SKU: p4_v1').first()).toBeVisible();
@@ -1051,7 +1051,7 @@ test('recusa exige motivo e o cliente vê o motivo', async ({ page, browser }) =
     .toBe('Peças lavadas ou com sinais de uso. As fronhas chegaram com cheiro de amaciante.');
   expect((await retRef.get()).get('status')).toBe('recusada');
 
-  await login(page, 'devolve@e2e.mikma', SENHA);
+  await login(page, 'devolve@e2e.mikma', PASSWORD);
   await page.goto(`/pedidos/${orderRef.id}`);
   await expect(page.getByText(/Não foi aprovado. Motivo: Peças lavadas ou com sinais de uso/)).toBeVisible();
   await staff.close();
@@ -1100,7 +1100,7 @@ test('troca recusada depois de 7 dias: o cliente ainda pede por defeito', async 
       createdBy: 'cliente',
     });
 
-  await login(page, 'devolve@e2e.mikma', SENHA);
+  await login(page, 'devolve@e2e.mikma', PASSWORD);
   await page.goto(`/pedidos/${orderRef.id}`);
   await expect(page.getByText('Não foi aprovado. Se tiver dúvida, fale com a loja.')).toBeVisible();
   await page.getByRole('button', { name: 'Fazer uma nova solicitação' }).click();
@@ -1123,8 +1123,8 @@ test('Correios fora do ar: o Melhor Envio cobre PAC e SEDEX e a venda acontece',
   test.setTimeout(180_000);
   const email = 'sem-correios@e2e.mikma';
   await emptyCart(email);
-  await login(page, email, SENHA);
-  await addToCart(page, JOGO_KING.id);
+  await login(page, email, PASSWORD);
+  await addToCart(page, KING_SET.id);
   const payPixButton = await goToPayment(page);
 
   const options = page.getByRole('radiogroup', { name: 'Opção de entrega' });
@@ -1135,7 +1135,7 @@ test('Correios fora do ar: o Melhor Envio cobre PAC e SEDEX e a venda acontece',
   await expect(pac).toHaveAttribute('aria-checked', 'true');
 
   const { orderId, charge } = await payWithPix(page, payPixButton);
-  expect(charge.amount, 'valor cobrado no PIX').toBe(JOGO_KING.cents + 2750);
+  expect(charge.amount, 'valor cobrado no PIX').toBe(KING_SET.cents + 2750);
   const order = await readOrder(orderId);
   expect(order.selectedShipping).toMatchObject({ carrier: 'correios_pac', priceCents: 2750, estimatedDays: 7 });
 
@@ -1148,8 +1148,8 @@ test('cartão: o pedido leva o serviço e o frete do contrato', async ({ page })
   test.setTimeout(180_000);
   const email = 'cartao@e2e.mikma';
   await emptyCart(email);
-  await login(page, email, SENHA);
-  await addToCart(page, JOGO_KING.id);
+  await login(page, email, PASSWORD);
+  await addToCart(page, KING_SET.id);
   await goToPayment(page);
 
   const sedex = page
@@ -1185,5 +1185,5 @@ test('cartão: o pedido leva o serviço e o frete do contrato', async ({ page })
   expect(order.delivery).toMatchObject({ carrier: 'correios_sedex', priceCents: 3127, realPriceCents: 3127 });
   expect(order.shippingCents).toBe(3127);
   // Produto mais frete; a taxa do cartão, quando repassada, entra por cima.
-  expect(order.totalCents).toBeGreaterThanOrEqual(JOGO_KING.cents + 3127);
+  expect(order.totalCents).toBeGreaterThanOrEqual(KING_SET.cents + 3127);
 });

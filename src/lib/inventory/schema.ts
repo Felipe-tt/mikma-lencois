@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { lerCodigo } from '@/lib/inventory/pecas';
+import { readCode } from '@/lib/inventory/pieceCodes';
 
 export const skuSchema = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
 
@@ -9,7 +9,7 @@ export const pieceCodeSchema = z
   .string()
   .max(40)
   .transform((s, ctx) => {
-    const c = lerCodigo(s);
+    const c = readCode(s);
     if (!c) ctx.addIssue({ code: 'custom', message: 'Etiqueta inválida' });
     return c ?? '';
   });

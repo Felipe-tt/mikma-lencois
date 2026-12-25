@@ -3,7 +3,7 @@ import { ProductCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 // Mesmo desenho da página de produtos (título com a ordem ao lado, abas de
 // categoria, tamanhos e grade). Antes desenhava uma lateral de filtros que
 // a página não tem mais: a grade chegava mais larga e tudo pulava de lugar.
-export default function ProdutosLoading() {
+export default function ProductsLoading() {
   return (
     <div aria-busy="true" aria-label="Carregando produtos">
       <div className="container-shop pt-6 pb-4 sm:pt-9 sm:pb-5">

@@ -169,7 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadAuth()
       .then(({ auth, onAuthStateChanged, onIdTokenChanged }) => {
         if (!alive) return;
-        const entrar = async (firebaseUser: User) => {
+        const signIn = async (firebaseUser: User) => {
           const mapped = await mapUser(firebaseUser);
           // Convidado que entrou na conta: o carrinho dele passa para a conta
           // antes de a conta aparecer. O checkout lê o carrinho da conta na
@@ -182,11 +182,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             // Visitante sem internet (ou com o token vencido e offline): o
             // Firebase não espera esta função, então um erro aqui virava
             // rejeição solta. Tenta de novo quando a conexão volta.
-            await entrar(firebaseUser).catch(() => {
+            await signIn(firebaseUser).catch(() => {
               window.addEventListener(
                 'online',
                 () => {
-                  if (alive) entrar(firebaseUser).catch(() => {});
+                  if (alive) signIn(firebaseUser).catch(() => {});
                 },
                 { once: true },
               );

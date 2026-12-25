@@ -5,7 +5,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
 import { trackPurchase } from '@/lib/content/analytics';
 import { db } from '@/lib/firebase/db';
-import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
+import { awaitsServer, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { callApi } from '@/lib/platform/callApi';
 import { userMessage } from '@/lib/platform/userMessage';
@@ -77,13 +77,13 @@ export function useOrderAccess({
     // não gerava evento: esqueleto eterno.
     return onSnapshot(
       doc(db, 'orders', orderId),
-      ESPERA_SERVIDOR,
+      WAIT_FOR_SERVER,
       snap => {
         // Pedido recém-criado no servidor ainda não está no cache do aparelho:
         // só diz que não achou com a resposta do servidor (antes piscava a
         // tela de acesso ao pedido logo depois de comprar).
         if (!snap.exists()) {
-          if (!aguardaServidor(true, snap)) setNotFound(true);
+          if (!awaitsServer(true, snap)) setNotFound(true);
           return;
         }
         setNotFound(false);

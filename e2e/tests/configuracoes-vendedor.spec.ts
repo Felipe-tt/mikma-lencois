@@ -13,7 +13,7 @@ test.beforeEach(async ({ context }) => {
 test('painel: vendedor salva Configurações e Pesos padrão, mas não o desconto PIX', async ({ page }) => {
   test.setTimeout(120_000);
   const store = db().collection('settings').doc('store');
-  const antes = (await store.get()).data() ?? {};
+  const before = (await store.get()).data() ?? {};
   await forgetPasskeys('vendedor@e2e.mikma');
   await staffLogin(page, 'vendedor@e2e.mikma', 'senha-e2e-123');
 
@@ -33,7 +33,7 @@ test('painel: vendedor salva Configurações e Pesos padrão, mas não o descont
     await page.getByLabel('Percentual de desconto (%)').fill('50');
     await page.getByRole('button', { name: 'Salvar alterações' }).click();
     await expect(page.getByText(/Só o administrador pode mudar desconto PIX/)).toBeVisible();
-    expect((await store.get()).get('pixDiscountPct')).toBe(antes.pixDiscountPct);
+    expect((await store.get()).get('pixDiscountPct')).toBe(before.pixDiscountPct);
 
     // Pesos padrão do cadastro de produto: grava o documento inteiro de volta.
     await page.goto('/painel/produtos/p1');
@@ -46,8 +46,8 @@ test('painel: vendedor salva Configurações e Pesos padrão, mas não o descont
   } finally {
     await store.set(
       {
-        storeSlogan: antes.storeSlogan ?? FieldValue.delete(),
-        defaultWeightsBySize: antes.defaultWeightsBySize ?? FieldValue.delete(),
+        storeSlogan: before.storeSlogan ?? FieldValue.delete(),
+        defaultWeightsBySize: before.defaultWeightsBySize ?? FieldValue.delete(),
       },
       { merge: true },
     );

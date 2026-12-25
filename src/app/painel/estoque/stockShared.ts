@@ -27,9 +27,9 @@ export interface InventoryItem {
 
 // Tela principal escolhida da última vez: o estoque por tamanho (padrão) ou
 // as fotos de vender e registrar chegada, como era antes.
-export const VISAO_KEY = 'painel-estoque-visao';
-export type Principal = 'mapa' | 'grade';
-export const lerVisao = (): Principal => (readLocal(VISAO_KEY) === 'grade' ? 'grade' : 'mapa');
+export const VIEW_KEY = 'painel-estoque-visao';
+export type MainView = 'mapa' | 'grade';
+export const readView = (): MainView => (readLocal(VIEW_KEY) === 'grade' ? 'grade' : 'mapa');
 
 export function timeAgo(iso: string) {
   const diffMs = Date.now() - new Date(iso).getTime();

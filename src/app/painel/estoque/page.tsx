@@ -1,6 +1,6 @@
 'use client';
 
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
 
 import { CountList } from './CountList';
 import { LowStockAlert } from './LowStockAlert';
@@ -16,7 +16,7 @@ import { StockToast } from './StockToast';
 import { StockViews } from './StockViews';
 import { ViewSwitch } from './ViewSwitch';
 
-export default function EstoquePage() {
+export default function StockPage() {
   const state = useStockState();
   const movements = useStockMovements(state);
   const count = useStockCount({ ...state, ...movements });

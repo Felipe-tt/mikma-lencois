@@ -5,7 +5,7 @@
  * e o último status repetido é ignorado como reenvio (o "motoboy a caminho"
  * da corrida nova não chegava).
  */
-const CAMPOS = [
+const FIELDS = [
   'trackingUrl',
   'dispatchedAt',
   'courierLat',
@@ -38,6 +38,6 @@ const CAMPOS = [
 ] as const;
 
 /** Atualização (com "delivery.") que zera a corrida encerrada. */
-export function limparCorridaUber(): Record<string, null> {
-  return Object.fromEntries(CAMPOS.map(f => [`delivery.${f}`, null]));
+export function clearUberRide(): Record<string, null> {
+  return Object.fromEntries(FIELDS.map(f => [`delivery.${f}`, null]));
 }

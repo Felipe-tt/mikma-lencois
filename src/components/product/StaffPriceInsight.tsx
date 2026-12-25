@@ -81,7 +81,7 @@ function Panel({ detail, error }: { detail: Detail | null; error: string }) {
   }
 
   const total = Math.max(price, computed, store ?? 0) || 1;
-  const seg = (n: number) => `${Math.max(0, (n / total) * 100)}%`;
+  const segment = (n: number) => `${Math.max(0, (n / total) * 100)}%`;
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -116,24 +116,24 @@ function Panel({ detail, error }: { detail: Detail | null; error: string }) {
           <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-mist/60" aria-hidden="true">
             <span
               className="staff-insight-seg h-full bg-ink/75"
-              style={{ width: seg(store), animationDelay: '60ms' }}
+              style={{ width: segment(store), animationDelay: '60ms' }}
             />
             {markup > 0 && (
               <span
                 className="staff-insight-seg h-full bg-clay"
-                style={{ width: seg(markup), animationDelay: '220ms' }}
+                style={{ width: segment(markup), animationDelay: '220ms' }}
               />
             )}
             {pixFee > 0 && (
               <span
                 className="staff-insight-seg h-full bg-emerald-600/80"
-                style={{ width: seg(pixFee), animationDelay: '290ms' }}
+                style={{ width: segment(pixFee), animationDelay: '290ms' }}
               />
             )}
             {roundUp > 0 && (
               <span
                 className="staff-insight-seg staff-insight-stripes h-full bg-clay-l"
-                style={{ width: seg(roundUp), animationDelay: '360ms' }}
+                style={{ width: segment(roundUp), animationDelay: '360ms' }}
               />
             )}
           </div>

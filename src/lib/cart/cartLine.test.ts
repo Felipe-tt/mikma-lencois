@@ -26,14 +26,14 @@ describe('lineAvailable', () => {
 
 describe('lineAvailable com as outras linhas', () => {
   it('desconta o mesmo SKU levado por outra linha, como item ou como fronha trocada', () => {
-    const padrao = item({ quantity: 2 });
-    const trocado = item({ quantity: 1, swapSku: 'fronha_f1', swapQtyPerUnit: 1, note: 'x' });
+    const standard = item({ quantity: 2 });
+    const swapped = item({ quantity: 1, swapSku: 'fronha_f1', swapQtyPerUnit: 1, note: 'x' });
     const avulsa = item({ sku: 'fronha_f1', quantity: 2 });
-    const all = [padrao, trocado, avulsa];
-    expect(lineAvailable(padrao, { jogo_v1: 3, fronha_f1: 3 }, all)).toBe(2);
-    expect(lineAvailable(trocado, { jogo_v1: 3, fronha_f1: 3 }, all)).toBe(1);
+    const all = [standard, swapped, avulsa];
+    expect(lineAvailable(standard, { jogo_v1: 3, fronha_f1: 3 }, all)).toBe(2);
+    expect(lineAvailable(swapped, { jogo_v1: 3, fronha_f1: 3 }, all)).toBe(1);
     expect(lineAvailable(avulsa, { jogo_v1: 3, fronha_f1: 3 }, all)).toBe(2);
-    expect(lineAvailable(padrao, { jogo_v1: 2 }, all)).toBe(1);
-    expect(lineAvailable(trocado, { jogo_v1: 1, fronha_f1: 9 }, all)).toBe(0);
+    expect(lineAvailable(standard, { jogo_v1: 2 }, all)).toBe(1);
+    expect(lineAvailable(swapped, { jogo_v1: 1, fronha_f1: 9 }, all)).toBe(0);
   });
 });

@@ -5,7 +5,7 @@ import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { claimRefund, closeRefund, releaseRefundClaim } from '@/lib/orders/repository.server';
 import { refundSchema } from '@/lib/orders/schema';
 import { refundCharge } from '@/lib/payments/abacatepayApi';
-import { logErroPagamento } from '@/lib/payments/erroPagamento';
+import { logPaymentError } from '@/lib/payments/paymentError';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { notifyInApp } from '@/lib/push/notifyInApp';
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
         { status: 502 },
       );
     }
-    logErroPagamento('refund', result.status, result.error);
+    logPaymentError('refund', result.status, result.error);
     return NextResponse.json(
       {
         error:

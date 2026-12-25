@@ -15,19 +15,19 @@ async function getActiveProducts(): Promise<Product[]> {
   }
 }
 
-const GUIA_DESCRIPTION =
+const GUIDE_DESCRIPTION =
   'Não sabe se seu colchão é Solteiro, Casal, Queen ou King? Informe as medidas e a gente te mostra o tamanho certo, sem achismo.';
 
 // Sem o "| Mikma Lençóis" no título: o template do layout já adiciona
 // (antes saía "… | Mikma Lençóis | Mikma Lençóis").
 export const metadata: Metadata = {
   title: 'Guia de tamanhos: qual lençol comprar',
-  description: GUIA_DESCRIPTION,
+  description: GUIDE_DESCRIPTION,
   alternates: { canonical: '/guia-de-tamanhos' },
-  ...shareMeta({ title: 'Guia de tamanhos', description: GUIA_DESCRIPTION, path: '/guia-de-tamanhos' }),
+  ...shareMeta({ title: 'Guia de tamanhos', description: GUIDE_DESCRIPTION, path: '/guia-de-tamanhos' }),
 };
 
-export default async function GuiaDeTamanhosPage() {
+export default async function SizeGuidePage() {
   const [products, settings] = await Promise.all([getActiveProducts(), getStoreSettings()]);
   const widths = parseMattressWidthsFromSizeGuide(settings.sizeGuideRows);
 

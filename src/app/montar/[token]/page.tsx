@@ -3,11 +3,11 @@ import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import Image from 'next/image';
 import { use, useEffect, useMemo, useState } from 'react';
 
-import { MontarSkeleton } from '@/components/cart/MontarSkeleton';
-import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/components/cart/MontarUi';
+import { BuildSkeleton } from '@/components/cart/BuildSkeleton';
+import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/components/cart/BuildUi';
 import { ProductSheet } from '@/components/cart/ProductSheet';
 import { SwapNote } from '@/components/cart/SwapNote';
-import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
+import { PillowcaseChooser, pillowcaseOptionsFrom } from '@/components/product/PillowcaseChooser';
 import { useAuth } from '@/components/providers/AuthContext';
 import { IconCheck, IconPlus } from '@/components/ui/Icon';
 import { Toast } from '@/components/ui/Toast';
@@ -15,7 +15,7 @@ import { lineAvailable } from '@/lib/cart/cartLine';
 import { VIEWER_TTL_MS } from '@/lib/cart/constants';
 import { lineKey, restoreOp } from '@/lib/cart/sharedCart';
 import { loadCatalog } from '@/lib/catalog/catalog.client';
-import { getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/pillowcaseSwap';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
@@ -75,7 +75,7 @@ function viewerId() {
   return id;
 }
 
-export default function MontarJuntoPage({ params }: { params: Promise<{ token: string }> }) {
+export default function BuildTogetherPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const { loading: authLoading, startGuest } = useAuth();
   const [status, setStatus] = useState<Status>('loading');
@@ -256,20 +256,20 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   }, [skuKey]);
 
   const byId = useMemo(() => new Map(catalog.map(p => [p.id, p])), [catalog]);
-  const fronhas = useMemo(() => catalog.filter(p => p.category === 'Fronhas'), [catalog]);
+  const pillowcases = useMemo(() => catalog.filter(p => p.category === 'Fronhas'), [catalog]);
   // Estoque das fronhas avulsas, para a troca no item do carrinho.
-  const [fronhaStock, setFronhaStock] = useState<Record<string, number>>({});
-  const fronhaKey = fronhas
+  const [pillowcaseStock, setPillowcaseStock] = useState<Record<string, number>>({});
+  const pillowcaseKey = pillowcases
     .flatMap(f => f.variants.slice(0, 1).map(v => `${f.id}_${v.id}`))
     .slice(0, 30)
     .join(',');
   useEffect(() => {
-    if (!fronhaKey) return;
-    fetch(`/api/stock?skus=${encodeURIComponent(fronhaKey)}`)
+    if (!pillowcaseKey) return;
+    fetch(`/api/stock?skus=${encodeURIComponent(pillowcaseKey)}`)
       .then(r => (r.ok ? r.json() : {}))
-      .then(setFronhaStock)
+      .then(setPillowcaseStock)
       .catch(() => {});
-  }, [fronhaKey, skuKey]);
+  }, [pillowcaseKey, skuKey]);
   const categories = useMemo(() => [...new Set(catalog.map(p => p.category))], [catalog]);
   const shown = useMemo(
     () =>
@@ -367,7 +367,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
     </header>
   );
 
-  if (status === 'loading') return <MontarSkeleton />;
+  if (status === 'loading') return <BuildSkeleton />;
   if (status === 'off') {
     return (
       <>
@@ -526,11 +526,11 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
             {items.map(item => {
               const key = lineKey(item);
               const product = byId.get(item.productId);
-              const isJogo = product?.category === 'Jogos de cama';
+              const isBeddingSet = product?.category === 'Jogos de cama';
               const by = share?.addedBy?.[item.sku];
               // Desconta o que as outras linhas levam do mesmo SKU (o mesmo jogo
               // com e sem fronha trocada): o servidor soma tudo.
-              const left = lineAvailable(item, { ...fronhaStock, ...stock }, items);
+              const left = lineAvailable(item, { ...pillowcaseStock, ...stock }, items);
               // Fora do catálogo, variação apagada ou sem estoque.
               const gone =
                 (product === undefined && catalog.length > 0) ||
@@ -573,7 +573,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
                         {formatCurrency(item.unitPrice * item.quantity)}
                       </span>
                     </div>
-                    {item.note && !(isJogo && fronhas.length > 0) && (
+                    {item.note && !(isBeddingSet && pillowcases.length > 0) && (
                       <SwapNote note={item.note} image={item.swapImage} small />
                     )}
                     {gone ? (
@@ -625,25 +625,25 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
                         onToggle={() => send(`like:${item.sku}`, { op: 'like', sku: item.sku })}
                       />
                     </div>
-                    {isJogo &&
-                      fronhas.length > 0 &&
+                    {isBeddingSet &&
+                      pillowcases.length > 0 &&
                       product &&
                       (() => {
                         const size = { fronhaCount: product.fronhaCount, variantSize: product.variants[0]?.size };
                         // A fronha precisa cobrir todos os jogos da linha (mesma conta do servidor).
                         const perUnit = swapPairsPerUnit(size);
-                        const options = fronhaOptionsFrom(
-                          fronhas,
-                          sku => (fronhaStock[sku] ?? 99) - (item.quantity - 1) * perUnit,
+                        const options = pillowcaseOptionsFrom(
+                          pillowcases,
+                          sku => (pillowcaseStock[sku] ?? 99) - (item.quantity - 1) * perUnit,
                           perUnit,
                         );
                         return (
                           <div className="mt-2.5">
-                            <FronhaChooser
+                            <PillowcaseChooser
                               compact
                               options={options}
                               value={item.swapSku ?? null}
-                              fronhaCount={getFronhaCount(size)}
+                              fronhaCount={getPillowcaseCount(size)}
                               defaultImage={product.images?.[0]}
                               disabled={busy === key || locked}
                               onChange={async sku => {
@@ -964,7 +964,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
         <ProductSheet
           product={picking}
           onClose={() => setPicking(null)}
-          fronhas={fronhas}
+          fronhas={pillowcases}
           packageLines={linesForProduct(sizeTable.lines, {
             category: picking.category,
             sizes: picking.variants.map(v => v.size),

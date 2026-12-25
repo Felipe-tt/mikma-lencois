@@ -60,8 +60,8 @@ async function convert(src: string): Promise<Uint8Array | null> {
   if (!res) return null;
   const img = sharp(Buffer.from(await res.arrayBuffer()));
   const { width = 0, height = 0 } = await img.metadata();
-  const menor = Math.min(width, height);
-  const scale = menor > 0 && menor < MIN ? MIN / menor : 1;
+  const shortest = Math.min(width, height);
+  const scale = shortest > 0 && shortest < MIN ? MIN / shortest : 1;
   const out = await img
     .resize(Math.round(width * scale), Math.round(height * scale), { kernel: 'lanczos3' })
     .jpeg({ quality: 88, mozjpeg: true })

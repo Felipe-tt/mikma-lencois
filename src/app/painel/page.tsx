@@ -3,15 +3,15 @@ import { collection, query, orderBy, limit, where, onSnapshot, Timestamp } from 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { PainelPushOptIn } from '@/components/painel/PainelPushOptIn';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { PainelVendas } from '@/components/painel/vendas/PainelVendas';
+import { HomeSkeleton } from '@/components/panel/PanelAreaSkeletons';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { PanelPushOptIn } from '@/components/panel/PanelPushOptIn';
+import { SalesPanel } from '@/components/panel/sales/SalesPanel';
 import { useAuth } from '@/components/providers/AuthContext';
 import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
-import { STATUS_PAGOS, vendasHojeEMes } from '@/lib/orders/relatorio';
-import { diaBr, formatCurrency, formatQuando, inicioDoMesBr } from '@/lib/utils/format';
+import { PAID_STATUSES, salesTodayAndMonth } from '@/lib/orders/report';
+import { dayBr, formatCurrency, formatWhen, monthStartBr } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 const BADGE: Record<string, string> = {
@@ -35,17 +35,17 @@ const LABEL: Record<string, string> = {
   cancelled: 'Cancelado',
 };
 
-type Tom = 'primary' | 'neutral' | 'danger' | 'warning' | 'quiet';
-interface Tarefa {
+type Tone = 'primary' | 'neutral' | 'danger' | 'warning' | 'quiet';
+interface Task {
   key: string;
-  tone: Tom;
+  tone: Tone;
   href: string;
   Icon: typeof IconBox;
   title: string;
   text: string;
 }
 
-const TONE: Record<Tom, { card: string; icon: string; text: string }> = {
+const TONE: Record<Tone, { card: string; icon: string; text: string }> = {
   primary: {
     card: 'bg-clay text-paper shadow-card hover:bg-clay-d hover:shadow-card-hover',
     icon: 'bg-paper/15',
@@ -70,7 +70,7 @@ const TONE: Record<Tom, { card: string; icon: string; text: string }> = {
   },
 };
 
-export default function PainelDashboard() {
+export default function PanelDashboard() {
   const { user } = useAuth();
   const firstName = user?.displayName?.trim().split(/\s+/)[0] ?? '';
   // Duas consultas de propósito, com papéis diferentes:
@@ -100,11 +100,11 @@ export default function PainelDashboard() {
   // Dia de hoje em Brasília (AAAA-MM-DD). Vira sozinho à meia-noite: com o
   // painel aberto de um dia para o outro, "hoje" e "no mês" cortavam na
   // hora em que a página abriu.
-  const [dia, setDia] = useState(() => diaBr(new Date()));
-  const mesAtual = dia.slice(0, 7);
+  const [day, setDay] = useState(() => dayBr(new Date()));
+  const currentMonth = day.slice(0, 7);
 
   useEffect(() => {
-    const t = setInterval(() => setDia(diaBr(new Date())), 60_000);
+    const t = setInterval(() => setDay(dayBr(new Date())), 60_000);
     return () => clearInterval(t);
   }, []);
 
@@ -112,11 +112,11 @@ export default function PainelDashboard() {
     const unsubMonthly = onSnapshot(
       query(
         collection(db, 'orders'),
-        where('status', 'in', [...STATUS_PAGOS]),
+        where('status', 'in', [...PAID_STATUSES]),
         where(
           'payment.paidAt',
           '>=',
-          Timestamp.fromDate(new Date(inicioDoMesBr(new Date(`${mesAtual}-01T12:00:00-03:00`)))),
+          Timestamp.fromDate(new Date(monthStartBr(new Date(`${currentMonth}-01T12:00:00-03:00`)))),
         ),
         orderBy('payment.paidAt', 'desc'),
       ),
@@ -128,7 +128,7 @@ export default function PainelDashboard() {
       },
     );
     return unsubMonthly;
-  }, [mesAtual]);
+  }, [currentMonth]);
 
   useEffect(() => {
     const unsubRecent = onSnapshot(
@@ -180,14 +180,14 @@ export default function PainelDashboard() {
       <PanelErrorState message="Não foi possível carregar o resumo da loja." onRetry={() => window.location.reload()} />
     );
   }
-  if (recent === null || monthly === null || pending === null || refunds === null) return <InicioSkeleton />;
+  if (recent === null || monthly === null || pending === null || refunds === null) return <HomeSkeleton />;
 
   // Mesma conta dos Relatórios (resumoVendas): sem pedido de teste, troca
   // soma só a diferença paga sem virar pedido, devolução total não é venda
   // e devolução parcial desconta da receita. "Hoje" é pelo dia do pagamento.
   // A consulta do mês novo pode chegar depois da virada: o filtro pelo dia
   // guardado tira o mês passado da conta enquanto isso.
-  const { hoje } = vendasHojeEMes(monthly, new Date(`${dia}T12:00:00-03:00`));
+  const { hoje } = salesTodayAndMonth(monthly, new Date(`${day}T12:00:00-03:00`));
 
   const waiting = pending.filter(o => o.status === 'pending_payment').length;
   const needAction = pending.filter(o => o.status === 'paid').length;
@@ -196,9 +196,9 @@ export default function PainelDashboard() {
   const refundTotal = refunds.reduce((s, o) => s + o.totalCents, 0);
   // Ordem pelo que a pessoa precisa fazer primeiro: separar e despachar são
   // o dia a dia; aguardando pagamento vem por último porque não pede nada.
-  const tarefas: Tarefa[] = [];
+  const tasks: Task[] = [];
   if (needAction > 0) {
-    tarefas.push({
+    tasks.push({
       key: 'separar',
       tone: 'primary',
       href: '/painel/pedidos?status=enviar',
@@ -208,7 +208,7 @@ export default function PainelDashboard() {
     });
   }
   if (readyToShip > 0) {
-    tarefas.push({
+    tasks.push({
       key: 'despachar',
       tone: 'neutral',
       href: '/painel/pedidos?status=enviar',
@@ -218,7 +218,7 @@ export default function PainelDashboard() {
     });
   }
   if (refunds.length > 0) {
-    tarefas.push({
+    tasks.push({
       key: 'estorno',
       tone: 'danger',
       href: refunds.length === 1 ? `/painel/pedidos/${refunds[0].id}` : '/painel/pedidos?status=cancelled',
@@ -231,7 +231,7 @@ export default function PainelDashboard() {
     });
   }
   if (awaitingReturn.length > 0) {
-    tarefas.push({
+    tasks.push({
       key: 'voltando',
       tone: 'warning',
       href:
@@ -242,7 +242,7 @@ export default function PainelDashboard() {
     });
   }
   if (waiting > 0) {
-    tarefas.push({
+    tasks.push({
       key: 'aguardando',
       tone: 'quiet',
       href: '/painel/pedidos?status=pending_payment',
@@ -251,7 +251,7 @@ export default function PainelDashboard() {
       text: 'O cliente ainda não pagou. Não precisa fazer nada.',
     });
   }
-  const pedemAcao = tarefas.filter(t => t.tone !== 'quiet').length;
+  const actionCount = tasks.filter(t => t.tone !== 'quiet').length;
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -260,24 +260,24 @@ export default function PainelDashboard() {
         {/* Responde a primeira pergunta de quem abre: tem algo para eu fazer?
             Antes era uma frase genérica com um ponto piscando sem parar. */}
         <p className="mt-1 text-[15px] text-mid">
-          {pedemAcao === 0
+          {actionCount === 0
             ? 'Tudo em dia. Nenhum pedido esperando por você agora.'
-            : pedemAcao === 1
+            : actionCount === 1
               ? 'Tem 1 coisa esperando por você.'
-              : `Tem ${pedemAcao} coisas esperando por você.`}
+              : `Tem ${actionCount} coisas esperando por você.`}
         </p>
       </div>
 
       {/* Só aqui no Início: em todas as telas ele ocupava o topo do celular. */}
-      <PainelPushOptIn />
+      <PanelPushOptIn />
 
-      {tarefas.length > 0 && (
+      {tasks.length > 0 && (
         <section aria-labelledby="inicio-fazer" className="mb-8">
           <h2 id="inicio-fazer" className="font-display mb-3 text-lg font-normal text-ink">
             O que fazer agora
           </h2>
           <ul className="flex flex-col gap-2.5">
-            {tarefas.map(t => (
+            {tasks.map(t => (
               <li key={t.key}>
                 <Link
                   href={t.href}
@@ -305,7 +305,7 @@ export default function PainelDashboard() {
         </section>
       )}
 
-      <PainelVendas aoVivo={monthly} dia={dia} hoje={hoje} />
+      <SalesPanel aoVivo={monthly} dia={day} hoje={hoje} />
 
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-display text-lg font-normal text-ink">Últimos pedidos</h2>
@@ -350,7 +350,7 @@ export default function PainelDashboard() {
                 <span className="flex flex-col items-end gap-0.5 sm:flex-row-reverse sm:items-center sm:gap-4">
                   <span className="font-display text-[15px] text-ink">{formatCurrency(o.totalCents)}</span>
                   <span className="text-[15px] whitespace-nowrap text-mid sm:text-[13px]">
-                    {formatQuando(o.createdAt)}
+                    {formatWhen(o.createdAt)}
                   </span>
                 </span>
                 <IconArrowRight

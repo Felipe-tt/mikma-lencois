@@ -4,8 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { ShortcutHint, useSearchShortcut } from '@/components/panel/SearchShortcut';
 import { BulkEditModal } from '@/components/seller/BulkEditModal';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -49,7 +49,7 @@ const sizeChipLabel = (s: string) => (s === 'unico' ? 'Fronha' : (SIZE_LABEL[s] 
 
 // Busca sem acento e sem caixa: no celular quase ninguém digita "ç" ou "ã"
 // ("lencol queen" acha "Lençol Queen").
-const semAcento = (t: string) =>
+const stripAccents = (t: string) =>
   t
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -58,7 +58,7 @@ const semAcento = (t: string) =>
 const chip = (on: boolean) =>
   `border min-h-11 rounded-full px-3.5 text-[15px] sm:text-[12.5px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'}`;
 
-export default function PainelProdutosPage() {
+export default function PanelProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -79,7 +79,7 @@ export default function PainelProdutosPage() {
   const rule: SitePriceRule | null = store.status === 'loading' ? null : siteRuleFrom(store.data);
   const pendingScroll = useRef<number | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  useBuscaAtalho(searchRef);
+  useSearchShortcut(searchRef);
   // Peças para vender de cada produto (estoque menos as separadas para pedidos).
   // null até o estoque carregar, para não piscar "sem estoque" na abertura.
   const [stock, setStock] = useState<Record<string, number> | null>(null);
@@ -208,9 +208,9 @@ export default function PainelProdutosPage() {
     }
   }
 
-  const term = semAcento(search.trim());
+  const term = stripAccents(search.trim());
   const filtered = products.filter(
-    p => semAcento(p.name).includes(term) && (!cat || p.category === cat) && (!size || sizeOf(p) === size),
+    p => stripAccents(p.name).includes(term) && (!cat || p.category === cat) && (!size || sizeOf(p) === size),
   );
   // Tamanhos que existem no catálogo, na ordem do cadastro.
   const sizesInUse = SIZES.filter(s => products.some(p => sizeOf(p) === s));
@@ -372,7 +372,7 @@ export default function PainelProdutosPage() {
             spellCheck={false}
             className="border border-mist bg-paper peer w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-sm"
           />
-          <DicaAtalho />
+          <ShortcutHint />
         </div>
         <div className="grid grid-cols-[1fr_auto] gap-3 sm:flex">
           <Link

@@ -31,8 +31,8 @@ export function useCartState() {
   // Produto de cada linha (para a troca de fronha do jogo de cama).
   const [productMap, setProductMap] = useState<Record<string, Product>>({});
   // Fronhas avulsas do catálogo e o estoque delas, só com jogo de cama no carrinho.
-  const [fronhas, setFronhas] = useState<Product[]>([]);
-  const [fronhaStock, setFronhaStock] = useState<Record<string, number>>({});
+  const [pillowcases, setPillowcases] = useState<Product[]>([]);
+  const [pillowcaseStock, setPillowcaseStock] = useState<Record<string, number>>({});
   const [swapping, setSwapping] = useState<string | null>(null);
   // Preço que mudou desde que o item entrou no carrinho (o carrinho já foi atualizado).
   const [priceChanges, setPriceChanges] = useState<PriceChange[]>([]);
@@ -148,10 +148,10 @@ export function useCartState() {
     setActiveMap,
     productMap,
     setProductMap,
-    fronhas,
-    setFronhas,
-    fronhaStock,
-    setFronhaStock,
+    fronhas: pillowcases,
+    setFronhas: setPillowcases,
+    fronhaStock: pillowcaseStock,
+    setFronhaStock: setPillowcaseStock,
     swapping,
     setSwapping,
     priceChanges,

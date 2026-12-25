@@ -145,11 +145,11 @@ export function formatDateTime(value: unknown): string {
 
 /** Seta dos blocos que abrem e fecham. O "⌄" de texto ficava alto, fora do
  *  centro da linha, e cada fonte desenhava de um jeito. */
-export const SETA =
+export const ARROW =
   'text-faint transition-transform duration-200 ease-out group-open:rotate-180 motion-reduce:transition-none';
 
 // Caminho normal de um pedido, do pagamento à entrega.
-export const PASSOS: Array<{ status: Order['status']; label: string }> = [
+export const STEPS: Array<{ status: Order['status']; label: string }> = [
   { status: 'paid', label: 'Pago' },
   { status: 'preparing', label: 'Separando' },
   { status: 'shipped', label: 'A caminho' },

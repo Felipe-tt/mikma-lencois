@@ -199,7 +199,7 @@ export function computeCardTotalCents(args: {
 }
 
 /** Até quantas parcelas o cartão é sem juros (mesmo total que à vista). */
-export const SEM_JUROS_PARCELAS = 3;
+export const NO_INTEREST_INSTALLMENTS = 3;
 
 interface CardArgs {
   productsCents: number;
@@ -208,8 +208,8 @@ interface CardArgs {
 }
 
 /** Parcelas sem juros que este pedido pode ter (1 quando não parcela). */
-export function semJurosParcelas(args: CardArgs): number {
-  return Math.min(SEM_JUROS_PARCELAS, maxInstallments(computeCardTotalCents(args)));
+export function noInterestInstallments(args: CardArgs): number {
+  return Math.min(NO_INTEREST_INSTALLMENTS, maxInstallments(computeCardTotalCents(args)));
 }
 
 /**
@@ -222,10 +222,10 @@ export function semJurosParcelas(args: CardArgs): number {
  */
 export function cardInstallmentTotalCents(args: CardArgs, n: number, fees?: Partial<PublicCardFees>): number {
   const gross = (k: number) => computeCardTotalCents({ ...args, cardFee: cardFeeFor(fees, k) });
-  const semJuros = semJurosParcelas(args);
+  const noInterest = noInterestInstallments(args);
   let price = 0;
-  for (let k = 1; k <= semJuros; k++) price = Math.max(price, gross(k));
-  return n <= semJuros ? price : Math.max(price, gross(n));
+  for (let k = 1; k <= noInterest; k++) price = Math.max(price, gross(k));
+  return n <= noInterest ? price : Math.max(price, gross(n));
 }
 
 /** Cartão só a partir deste valor, mesmo que o painel configure menos. */
@@ -257,7 +257,7 @@ export function interestFreeHint(
   fees?: Partial<PublicCardFees>,
 ): { n: number; perCents: number; totalCents: number } {
   const args = { productsCents: baseCents, couponDiscountCents: 0, shippingCents: 0 };
-  const n = semJurosParcelas(args);
+  const n = noInterestInstallments(args);
   const total = cardInstallmentTotalCents(args, n, fees);
   return { n, perCents: Math.round(total / n), totalCents: total };
 }

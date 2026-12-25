@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 
 import { BrandLogo } from '@/components/BrandLogo';
-import { LinhaDeLuzes } from '@/components/christmas/NatalDecor';
+import { LightString } from '@/components/christmas/ChristmasDecor';
 import { useWhatsApp, WhatsAppIcon } from '@/components/contact/WhatsApp';
 import { useAuth } from '@/components/providers/AuthContext';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -450,7 +450,7 @@ function HeaderView({
           </div>
         )}
 
-        {christmas && <LinhaDeLuzes />}
+        {christmas && <LightString />}
       </header>
 
       {/* ── Mobile drawer ──────────────────────────────────────────── */}

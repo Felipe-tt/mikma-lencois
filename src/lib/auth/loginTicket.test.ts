@@ -133,12 +133,12 @@ describe('ticket do navegador que passou pela checagem', () => {
 
   it('ticket de outro e-mail, emitido depois do login ou velho demais não vale', async () => {
     const db = fakeDb();
-    const outro = await issueLoginTicket(db, 'outra@x.com', LOGIN - 5_000);
-    expect(await trustLogin(db, token(), outro, LOGIN + 3_000)).toBe(false);
-    const depois = await issueLoginTicket(db, 'maria@x.com', LOGIN + 2 * 60_000);
-    expect(await trustLogin(db, token(), depois, LOGIN + 3 * 60_000)).toBe(false);
-    const velho = await issueLoginTicket(db, 'maria@x.com', LOGIN - TICKET_TTL_MS - 60_000);
-    expect(await trustLogin(db, token(), velho, LOGIN + 3_000)).toBe(false);
+    const other = await issueLoginTicket(db, 'outra@x.com', LOGIN - 5_000);
+    expect(await trustLogin(db, token(), other, LOGIN + 3_000)).toBe(false);
+    const later = await issueLoginTicket(db, 'maria@x.com', LOGIN + 2 * 60_000);
+    expect(await trustLogin(db, token(), later, LOGIN + 3 * 60_000)).toBe(false);
+    const stale = await issueLoginTicket(db, 'maria@x.com', LOGIN - TICKET_TTL_MS - 60_000);
+    expect(await trustLogin(db, token(), stale, LOGIN + 3_000)).toBe(false);
   });
 
   it('o ticket é gasto: não vale para um segundo login', async () => {
@@ -185,7 +185,7 @@ describe('ticket do navegador que passou pela checagem', () => {
 
 describe('entrada pelo Google', () => {
   const google = () => token({}, { sign_in_provider: 'google.com' });
-  const conta = (googleEmail: string, over: Record<string, unknown> = {}) =>
+  const account = (googleEmail: string, over: Record<string, unknown> = {}) =>
     ({
       uid: 'u1',
       email: 'maria@x.com',
@@ -200,7 +200,7 @@ describe('entrada pelo Google', () => {
   it('vale se o Google vinculado é da própria conta (mesmo e-mail)', async () => {
     const db = fakeDb();
     expect(
-      await trustLogin(db, google(), undefined, LOGIN + 1_000, { getUser: async () => conta('Maria@X.com') }),
+      await trustLogin(db, google(), undefined, LOGIN + 1_000, { getUser: async () => account('Maria@X.com') }),
     ).toBe(true);
     expect(await isTrustedLogin(db, google())).toBe(true);
   });
@@ -208,19 +208,19 @@ describe('entrada pelo Google', () => {
   it('Google de outra pessoa vinculado com a senha da conta não vale', async () => {
     const db = fakeDb();
     expect(
-      await trustLogin(db, google(), undefined, LOGIN + 1_000, { getUser: async () => conta('invasor@gmail.com') }),
+      await trustLogin(db, google(), undefined, LOGIN + 1_000, { getUser: async () => account('invasor@gmail.com') }),
     ).toBe(false);
     expect((await requireTrustedLogin(db, google()))?.status).toBe(403);
-    expect(googleMatchesAccount(conta('invasor@gmail.com'))).toBe(false);
+    expect(googleMatchesAccount(account('invasor@gmail.com'))).toBe(false);
     // Sem conferir a conta (sem getUser), também não.
     expect(await trustLogin(fakeDb(), google())).toBe(false);
   });
 
   it('conta mudada fora do site também não vale pelo Google', async () => {
     const db = fakeDb();
-    await saveAuthStamp(db, conta('maria@x.com'));
-    const mudada = conta('maria@x.com', { tokensValidAfterTime: 'Sun, 22 Nov 2026 04:00:00 GMT' });
-    expect(await trustLogin(db, google(), undefined, LOGIN + 1_000, { getUser: async () => mudada })).toBe(false);
+    await saveAuthStamp(db, account('maria@x.com'));
+    const changed = account('maria@x.com', { tokensValidAfterTime: 'Sun, 22 Nov 2026 04:00:00 GMT' });
+    expect(await trustLogin(db, google(), undefined, LOGIN + 1_000, { getUser: async () => changed })).toBe(false);
   });
 });
 
@@ -243,21 +243,21 @@ describe('provedor que o site não usa', () => {
 describe('sair de todos os aparelhos e senha nova', () => {
   it('os logins confiáveis da conta saem; os de outras contas ficam', async () => {
     const db = fakeDb();
-    const entrar = async (uid: string, email: string, segundos: number) => {
+    const signIn = async (uid: string, email: string, seconds: number) => {
       const ticket = await issueLoginTicket(db, email, LOGIN - 5_000);
-      const t = token({ uid, email, auth_time: LOGIN / 1000 + segundos });
-      expect(await trustLogin(db, t, ticket, LOGIN + segundos * 1000 + 1_000)).toBe(true);
+      const t = token({ uid, email, auth_time: LOGIN / 1000 + seconds });
+      expect(await trustLogin(db, t, ticket, LOGIN + seconds * 1000 + 1_000)).toBe(true);
       return t;
     };
-    const celular = await entrar('u1', 'maria@x.com', 0);
-    const invasor = await entrar('u1', 'maria@x.com', 60);
-    const outra = await entrar('u2', 'joana@x.com', 0);
+    const phone = await signIn('u1', 'maria@x.com', 0);
+    const intruder = await signIn('u1', 'maria@x.com', 60);
+    const otherAccount = await signIn('u2', 'joana@x.com', 0);
 
     expect(await forgetTrustedLogins(db, 'u1')).toBe(2);
     // O token de quem entrou ainda não venceu, mas o login deixa de valer.
-    expect(await isTrustedLogin(db, invasor)).toBe(false);
-    expect(await isTrustedLogin(db, celular)).toBe(false);
-    expect(await isTrustedLogin(db, outra)).toBe(true);
+    expect(await isTrustedLogin(db, intruder)).toBe(false);
+    expect(await isTrustedLogin(db, phone)).toBe(false);
+    expect(await isTrustedLogin(db, otherAccount)).toBe(true);
     expect(await forgetTrustedLogins(db, 'u1')).toBe(0);
   });
 });

@@ -1,4 +1,4 @@
-import { CorreiosLabelCard, type PrePostagemView } from '@/components/painel/CorreiosLabelCard';
+import { CorreiosLabelCard, type PrePostingView } from '@/components/panel/CorreiosLabelCard';
 import { SwapText } from '@/components/ui/SwapText';
 import { formatKeepingCaret } from '@/lib/shared/maskInput';
 import { plural } from '@/lib/shared/plural';
@@ -109,7 +109,7 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
                     orderId={order.id}
                     user={user!}
                     onCode={setTrackingFromLabel}
-                    prePostagem={(order.delivery as { prePostagem?: PrePostagemView } | undefined)?.prePostagem}
+                    prePostagem={(order.delivery as { prePostagem?: PrePostingView } | undefined)?.prePostagem}
                   />
                   <p className="text-[15px] text-mid sm:text-[13px]">
                     Cole a etiqueta no pacote. Quando os Correios pegarem o pacote, o pedido passa para Enviado sozinho

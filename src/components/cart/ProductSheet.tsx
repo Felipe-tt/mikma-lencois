@@ -2,12 +2,12 @@
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 
-import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
+import { PillowcaseChooser, pillowcaseOptionsFrom } from '@/components/product/PillowcaseChooser';
 import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
 import { IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { MAX_SHARED_QTY } from '@/lib/cart/constants';
-import { getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/pillowcaseSwap';
 import { FABRIC_LABEL, SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import type { PackageLine } from '@/lib/shipping/packageContents';
@@ -43,7 +43,7 @@ export function ProductSheet({
   onAdd: (variantId: string, opts: SheetAddOptions) => Promise<true | string>;
   onClose: () => void;
 }) {
-  const isJogo = product.category === 'Jogos de cama';
+  const isBeddingSet = product.category === 'Jogos de cama';
   const [stock, setStock] = useState<Record<string, number> | null>(null);
   const [chosen, setChosen] = useState(product.variants.length === 1 ? product.variants[0].id : '');
   const [swapSku, setSwapSku] = useState<string | null>(null);
@@ -57,7 +57,7 @@ export function ProductSheet({
   useEffect(() => {
     const skus = [
       ...product.variants.map(v => `${product.id}_${v.id}`),
-      ...(isJogo ? fronhas.flatMap(f => f.variants.slice(0, 1).map(v => `${f.id}_${v.id}`)) : []),
+      ...(isBeddingSet ? fronhas.flatMap(f => f.variants.slice(0, 1).map(v => `${f.id}_${v.id}`)) : []),
     ]
       .slice(0, 30)
       .join(',');
@@ -65,7 +65,7 @@ export function ProductSheet({
       .then(r => (r.ok ? r.json() : {}))
       .then(setStock)
       .catch(() => setStock({}));
-  }, [product, fronhas, isJogo]);
+  }, [product, fronhas, isBeddingSet]);
 
   const free = (sku: string) => {
     const n = stock?.[sku];
@@ -75,7 +75,7 @@ export function ProductSheet({
   const variant = product.variants.find(v => v.id === chosen);
   const size = { fronhaCount: product.fronhaCount, variantSize: product.variants[0]?.size };
   const pairsPerUnit = swapPairsPerUnit(size);
-  const fronhaOptions = isJogo ? fronhaOptionsFrom(fronhas, sku => stock?.[sku] ?? 99, pairsPerUnit) : [];
+  const pillowcaseOptions = isBeddingSet ? pillowcaseOptionsFrom(fronhas, sku => stock?.[sku] ?? 99, pairsPerUnit) : [];
   // Quantos dá para levar: estoque da opção e, com a fronha trocada, quantos jogos ela cobre.
   const maxQty = Math.max(
     1,
@@ -210,12 +210,12 @@ export function ProductSheet({
 
               {measures && <SizeMeasures line={measures} note={packageNote} />}
 
-              {isJogo && fronhaOptions.length > 0 && (
-                <FronhaChooser
-                  options={fronhaOptions}
+              {isBeddingSet && pillowcaseOptions.length > 0 && (
+                <PillowcaseChooser
+                  options={pillowcaseOptions}
                   value={swapSku}
                   onChange={setSwapSku}
-                  fronhaCount={getFronhaCount(size)}
+                  fronhaCount={getPillowcaseCount(size)}
                   defaultImage={images[0]}
                 />
               )}

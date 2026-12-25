@@ -44,7 +44,7 @@ export function GoogleReviewsOptIn({
       /* sem storage: mostra mesmo assim */
     }
     // Prazo do frete mais 2 dias úteis de folga para separar e postar.
-    const entrega = addBusinessDays(new Date(), Math.max(1, Math.min(estimatedDays ?? 10, 30)) + 2);
+    const deliveryDate = addBusinessDays(new Date(), Math.max(1, Math.min(estimatedDays ?? 10, 30)) + 2);
     window.renderOptIn = () => {
       window.gapi?.load('surveyoptin', () => {
         window.gapi?.surveyoptin?.render({
@@ -52,7 +52,7 @@ export function GoogleReviewsOptIn({
           order_id: orderId,
           email,
           delivery_country: 'BR',
-          estimated_delivery_date: entrega.toISOString().slice(0, 10),
+          estimated_delivery_date: deliveryDate.toISOString().slice(0, 10),
           opt_in_style: 'BOTTOM_LEFT_DIALOG',
         });
       });

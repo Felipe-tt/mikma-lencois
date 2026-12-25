@@ -88,11 +88,13 @@ for (const m of missing) {
   plan.push({ ...m, photos });
   const d = m.data;
   const price = typeof d.price === 'number' ? `R$ ${(d.price / 100).toFixed(2).replace('.', ',')}` : '';
-  const cores = [...new Set((d.variants ?? []).map(v => `${v.size} ${v.colorName || v.color} ${v.fabric}`))].join(', ');
+  const colors = [...new Set((d.variants ?? []).map(v => `${v.size} ${v.colorName || v.color} ${v.fabric}`))].join(
+    ', ',
+  );
   const inv = m.docs.filter(x => x.p.startsWith('inventory/')).length;
   const count = s => photos.filter(p => p.state === s).length;
   console.log(
-    `- ${m.id}  ${d.name ?? '(sem nome)'}  ${price}  ${d.active === false ? 'oculto' : 'visível'}  [${cores}]`,
+    `- ${m.id}  ${d.name ?? '(sem nome)'}  ${price}  ${d.active === false ? 'oculto' : 'visível'}  [${colors}]`,
   );
   console.log(
     `    backup ${m.backup} · ${inv} variante(s) de estoque · fotos: ${count('ok')} no lugar, ${count('lixeira')} na lixeira, ${count('perdida')} perdida(s)`,

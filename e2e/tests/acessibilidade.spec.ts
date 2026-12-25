@@ -34,11 +34,11 @@ const PAGES = [
 ];
 
 /** Pedido só deste arquivo (apagado no fim), para abrir o detalhe no painel. */
-const PEDIDO = 'e2e-acessibilidade';
-const PAINEL = [
+const ORDER_ID = 'e2e-acessibilidade';
+const PANEL_PATHS = [
   '/painel',
   '/painel/pedidos',
-  `/painel/pedidos/${PEDIDO}`,
+  `/painel/pedidos/${ORDER_ID}`,
   '/painel/produtos',
   '/painel/produtos/p1',
   '/painel/produtos/novo',
@@ -55,28 +55,28 @@ const PAINEL = [
   '/painel/seguranca',
 ];
 
-type Tema = 'claro' | 'escuro';
-const COMPUTADOR = {
+type Theme = 'claro' | 'escuro';
+const DESKTOP = {
   viewport: { width: 1280, height: 800 },
   isMobile: false,
   hasTouch: false,
   deviceScaleFactor: 1,
   userAgent: devices['Desktop Chrome'].userAgent,
 };
-const VARIACOES: Array<{ nome: string; tema: Tema; tela?: typeof COMPUTADOR }> = [
+const VARIANTS: Array<{ nome: string; tema: Theme; tela?: typeof DESKTOP }> = [
   { nome: 'celular, tema claro', tema: 'claro' },
   { nome: 'celular, tema escuro', tema: 'escuro' },
-  { nome: 'computador, tema claro', tema: 'claro', tela: COMPUTADOR },
+  { nome: 'computador, tema claro', tema: 'claro', tela: DESKTOP },
 ];
 
 test.beforeAll(async () => {
   const now = new Date().toISOString();
-  const cliente = await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get();
+  const customer = await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get();
   await db()
     .collection('orders')
-    .doc(PEDIDO)
+    .doc(ORDER_ID)
     .set({
-      userId: cliente.docs[0].id,
+      userId: customer.docs[0].id,
       customerName: 'Maria Souza',
       customerEmail: 'cliente@e2e.mikma',
       status: 'paid',
@@ -112,11 +112,11 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await db().recursiveDelete(db().collection('orders').doc(PEDIDO));
+  await db().recursiveDelete(db().collection('orders').doc(ORDER_ID));
 });
 
 /** Visita cada página e devolve os problemas: violações do axe e erros. */
-async function check(page: Page, baseURL: string, paths: string[], wait: number, tema: Tema) {
+async function check(page: Page, baseURL: string, paths: string[], wait: number, theme: Theme) {
   const problems: string[] = [];
   let current = '';
   page.on('console', m => {
@@ -132,8 +132,8 @@ async function check(page: Page, baseURL: string, paths: string[], wait: number,
     current = path;
     await page.goto(path, { waitUntil: 'load' });
     await page.waitForTimeout(wait);
-    const escuro = await page.evaluate(() => document.documentElement.classList.contains('dark'));
-    if (escuro !== (tema === 'escuro')) problems.push(`${path} não abriu no tema ${tema}`);
+    const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+    if (isDark !== (theme === 'escuro')) problems.push(`${path} não abriu no tema ${theme}`);
     await page.evaluate(AXE);
     const violations = await page.evaluate(async () => {
       // @ts-expect-error axe vem do script acima
@@ -153,7 +153,7 @@ async function check(page: Page, baseURL: string, paths: string[], wait: number,
   return problems;
 }
 
-for (const { nome, tema, tela } of VARIACOES) {
+for (const { nome, tema, tela } of VARIANTS) {
   test.describe(nome, () => {
     if (tela) test.use(tela);
 
@@ -162,9 +162,9 @@ for (const { nome, tema, tela } of VARIACOES) {
       // No computador as páginas curtas já mostram o rodapé, e os selos do
       // Trustpilot e do Google carregariam: código de terceiros, fora do
       // nosso controle. Script vazio: fica o que é nosso (o link de reserva).
-      const vazio = { status: 200, contentType: 'text/javascript', body: '' };
-      await context.route('https://widget.trustpilot.com/**', route => route.fulfill(vazio));
-      await context.route('https://apis.google.com/js/platform.js*', route => route.fulfill(vazio));
+      const empty = { status: 200, contentType: 'text/javascript', body: '' };
+      await context.route('https://widget.trustpilot.com/**', route => route.fulfill(empty));
+      await context.route('https://apis.google.com/js/platform.js*', route => route.fulfill(empty));
       // Depois do prepare (que fixa o claro): este script roda por último e vale.
       if (tema === 'escuro') await context.addInitScript(() => localStorage.setItem('mikma-theme', 'dark'));
     });
@@ -182,7 +182,7 @@ for (const { nome, tema, tela } of VARIACOES) {
       await forgetPasskeys('equipe8@e2e.mikma');
       await staffLogin(page, 'equipe8@e2e.mikma', 'senha-e2e-123');
       // Com login, o Firestore mantém a conexão aberta: espera fixa, sem "rede parada".
-      const problems = await check(page, baseURL!, PAINEL, 2500, tema);
+      const problems = await check(page, baseURL!, PANEL_PATHS, 2500, tema);
       expect(problems, problems.join('\n')).toEqual([]);
     });
   });
@@ -195,24 +195,24 @@ test.describe('teclado e movimento', () => {
 
   test('lista de opções (Ordenar) funciona só com o teclado', async ({ page }) => {
     await page.goto('/produtos');
-    const botao = page.getByRole('combobox', { name: 'Ordenar produtos' });
-    await botao.focus();
+    const button = page.getByRole('combobox', { name: 'Ordenar produtos' });
+    await button.focus();
     await page.keyboard.press('Enter');
-    const lista = page.getByRole('listbox');
-    await expect(lista).toBeFocused();
+    const list = page.getByRole('listbox');
+    await expect(list).toBeFocused();
     // Esc fecha só a lista e o foco volta ao botão.
     await page.keyboard.press('Escape');
-    await expect(lista).toHaveCount(0);
-    await expect(botao).toBeFocused();
+    await expect(list).toHaveCount(0);
+    await expect(button).toBeFocused();
     // Setas escolhem a opção, Enter confirma.
     await page.keyboard.press('ArrowDown');
-    await expect(lista).toBeFocused();
+    await expect(list).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(lista).toHaveAttribute('aria-activedescendant', /opt-1$/);
+    await expect(list).toHaveAttribute('aria-activedescendant', /opt-1$/);
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/ordem=preco_asc/);
-    await expect(botao).toBeFocused();
-    await expect(botao).toHaveText(/Menor preço/);
+    await expect(button).toBeFocused();
+    await expect(button).toHaveText(/Menor preço/);
   });
 
   test.describe('movimento reduzido', () => {
@@ -220,7 +220,7 @@ test.describe('teclado e movimento', () => {
 
     test('spinner continua girando devagar e o skeleton fica parado', async ({ page }) => {
       await page.goto('/sobre');
-      const estilos = await page.evaluate(() => {
+      const styles = await page.evaluate(() => {
         document.body.insertAdjacentHTML(
           'beforeend',
           '<span id="e2e-spin" class="spinner"></span><div id="e2e-sk" class="skeleton" style="height:20px"></div>',
@@ -229,9 +229,9 @@ test.describe('teclado e movimento', () => {
         const sk = getComputedStyle(document.getElementById('e2e-sk')!, '::after');
         return { spin: spin.animationName, spinDur: spin.animationDuration, sk: sk.animationName };
       });
-      expect(estilos.spin).toBe('spin');
-      expect(estilos.spinDur).toBe('2.5s');
-      expect(estilos.sk).toBe('none');
+      expect(styles.spin).toBe('spin');
+      expect(styles.spinDur).toBe('2.5s');
+      expect(styles.sk).toBe('none');
     });
   });
 });

@@ -25,7 +25,7 @@ test('cupom de 1 uso por cliente: vale na primeira compra e depois não', async 
   await emptyCart('cliente@e2e.mikma');
   await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
 
-  async function aplicar() {
+  async function apply() {
     await page.goto('/carrinho');
     await page.getByRole('button', { name: /Adicionar cupom/ }).click();
     await page.getByPlaceholder('Código do cupom').fill(code);
@@ -34,7 +34,7 @@ test('cupom de 1 uso por cliente: vale na primeira compra e depois não', async 
 
   // Primeira vez: o cupom entra e o PIX sai com desconto.
   await addToCart(page, 'p1');
-  await aplicar();
+  await apply();
   await expect(page.getByText(code).first()).toBeVisible();
   const payPixButton = await goToPayment(page);
   await page.getByRole('radio', { name: /PIX/ }).first().check();
@@ -50,20 +50,20 @@ test('cupom de 1 uso por cliente: vale na primeira compra e depois não', async 
   expect(order.couponDiscountCents).toBeGreaterThan(0);
   const coupon = await db().collection('coupons').doc(code).get();
   expect(coupon.get('usedCount')).toBe(1);
-  const uso = await db().collection('coupons').doc(code).collection('clientes').doc(order.userId).get();
-  expect(uso.get('usos')).toBe(1);
+  const usage = await db().collection('coupons').doc(code).collection('clientes').doc(order.userId).get();
+  expect(usage.get('usos')).toBe(1);
   // O cupom usado sai do carrinho.
   expect((await db().collection('carts').doc(order.userId).get()).get('couponCode')).toBeUndefined();
 
   // Segunda compra: o mesmo cliente não consegue usar de novo.
   await addToCart(page, 'p1');
-  await aplicar();
+  await apply();
   await expect(page.getByText('Você já usou este cupom')).toBeVisible();
 });
 
 /** Cupom de 10% válido por enquanto; o teste faz ele vencer. */
-async function cupomQueVence(prefixo: string) {
-  const code = `${prefixo}${Date.now().toString(36).toUpperCase()}`;
+async function expiringCoupon(prefix: string) {
+  const code = `${prefix}${Date.now().toString(36).toUpperCase()}`;
   const ref = db().collection('coupons').doc(code);
   await ref.set({
     code,
@@ -83,7 +83,7 @@ async function cupomQueVence(prefixo: string) {
 test('cupom vencido guardado no carrinho: sai do resumo e o PIX sai sem desconto', async ({ page }) => {
   test.setTimeout(180_000);
   const email = 'cupom-vencido@e2e.mikma';
-  const { code, vence } = await cupomQueVence('VENCIDO');
+  const { code, vence } = await expiringCoupon('VENCIDO');
   await emptyCart(email);
   await login(page, email, 'senha-e2e-123');
   await addToCart(page, 'p1');
@@ -116,7 +116,7 @@ test('cupom vencido guardado no carrinho: sai do resumo e o PIX sai sem desconto
 test('cupom que vence com o carrinho aberto: o desconto sai do resumo', async ({ page }) => {
   test.setTimeout(120_000);
   const email = 'cupom-vencido@e2e.mikma';
-  const { code, vence } = await cupomQueVence('VENCE');
+  const { code, vence } = await expiringCoupon('VENCE');
   await emptyCart(email);
   await login(page, email, 'senha-e2e-123');
   await addToCart(page, 'p1');

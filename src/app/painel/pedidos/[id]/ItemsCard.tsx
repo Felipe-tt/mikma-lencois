@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-import { FronhaTrocada } from '@/components/painel/FronhaTrocada';
-import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
+import { PackagePieces } from '@/components/panel/PackagePieces';
+import { SwappedPillowcase } from '@/components/panel/SwappedPillowcase';
 import { Card } from '@/components/ui/Card';
 import { IconProducts, IconPrint } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
@@ -25,7 +25,7 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
       >
         <ul className="divide-y divide-mist">
           {order.items.map((item, i) => {
-            const detalhes = [
+            const details = [
               SIZE_LABEL[item.variant.size] ?? item.variant.size,
               item.variant.colorName || item.variant.color,
               item.variant.fabric,
@@ -37,9 +37,9 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] leading-snug font-semibold text-ink sm:text-[14px]">{item.productName}</p>
-                  {detalhes.length > 0 && (
+                  {details.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {detalhes.map(d => (
+                      {details.map(d => (
                         <span
                           key={d}
                           className="rounded-full bg-warm px-2.5 py-0.5 text-[15px] font-medium text-ink sm:text-[12px]"
@@ -52,7 +52,7 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
                   <p className="mt-1.5 text-[13px] text-faint sm:text-[12px]">
                     {formatCurrency(item.unitPrice)} cada · <span className="font-mono">{item.sku}</span>
                   </p>
-                  {(item.note || item.swapSku) && <FronhaTrocada item={item} />}
+                  {(item.note || item.swapSku) && <SwappedPillowcase item={item} />}
                 </div>
                 <span
                   aria-label={`${item.quantity} ${item.quantity === 1 ? 'unidade' : 'unidades'}`}
@@ -74,7 +74,7 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
         )}
       </Card>
 
-      <PecasDoPacote order={order} />
+      <PackagePieces order={order} />
     </>
   );
 }

@@ -1,8 +1,8 @@
 import { FieldPath, Timestamp } from 'firebase-admin/firestore';
 
 import { db } from './db';
-import { resumoVendas, STATUS_PAGOS, type PedidoRelatorio } from '../../src/lib/orders/relatorio';
-import { pedidosDoPeriodo, periodoAtual } from '../../src/lib/orders/vendasPeriodo';
+import { ordersInPeriod, currentPeriod } from '../../src/lib/orders/periodSales';
+import { salesSummary, PAID_STATUSES, type ReportOrder } from '../../src/lib/orders/report';
 
 /**
  * Vendas de mentira para o Início do painel: pedidos pagos espalhados por
@@ -13,10 +13,10 @@ import { pedidosDoPeriodo, periodoAtual } from '../../src/lib/orders/vendasPerio
  *  - poucas: 3 pedidos neste mês e alguns nos meses anteriores.
  *  - mesVazio: nada neste mês; a última venda foi há umas semanas.
  */
-export type Cenario = 'muitas' | 'poucas' | 'mesVazio';
+export type Scenario = 'muitas' | 'poucas' | 'mesVazio';
 
-const PREFIXO = 'e2e-vendas-';
-const PRODUTOS = [
+const PREFIX = 'e2e-vendas-';
+const PRODUCTS = [
   {
     productId: 'p1',
     productName: 'Lençol Casal Malha Branco',
@@ -50,7 +50,7 @@ const PRODUTOS = [
     colorName: 'Azul',
   },
 ];
-const CLIENTES = [
+const CUSTOMERS = [
   'Maria Souza',
   'Ana Prado',
   'Lúcia Ramos',
@@ -60,11 +60,11 @@ const CLIENTES = [
   'Carla Teles',
   'Marta Vidal',
 ];
-const MS_DIA = 86_400_000;
+const DAY_MS = 86_400_000;
 
 /** Sorteio com semente (mulberry32): o mesmo cenário dá os mesmos pedidos. */
-function sorteio(semente: number) {
-  let a = semente;
+function seededRandom(seed: number) {
+  let a = seed;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -74,95 +74,95 @@ function sorteio(semente: number) {
 }
 
 /** Meio-dia de Brasília do dia `dias` atrás, mais `minutos`. */
-const momento = (agora: Date, dias: number, minutos = 0) =>
+const moment = (now: Date, days: number, minutes = 0) =>
   new Date(
-    Date.parse(`${agora.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })}T09:00:00-03:00`) -
-      dias * MS_DIA +
-      minutos * 60_000,
+    Date.parse(`${now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })}T09:00:00-03:00`) -
+      days * DAY_MS +
+      minutes * 60_000,
   );
 
 /** Dias atrás de cada venda do cenário. */
-function diasDasVendas(cenario: Cenario, agora: Date, aleatorio: () => number): number[] {
-  const diaDoMes = Number(agora.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(8, 10));
-  if (cenario === 'poucas') {
+function saleDays(scenario: Scenario, now: Date, random: () => number): number[] {
+  const dayOfMonth = Number(now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(8, 10));
+  if (scenario === 'poucas') {
     return [
-      diaDoMes - 2,
-      Math.max(0, diaDoMes - 9),
-      Math.max(0, diaDoMes - 17),
-      diaDoMes + 6,
-      diaDoMes + 21,
-      diaDoMes + 40,
-      diaDoMes + 352,
-      diaDoMes + 360,
+      dayOfMonth - 2,
+      Math.max(0, dayOfMonth - 9),
+      Math.max(0, dayOfMonth - 17),
+      dayOfMonth + 6,
+      dayOfMonth + 21,
+      dayOfMonth + 40,
+      dayOfMonth + 352,
+      dayOfMonth + 360,
     ];
   }
-  if (cenario === 'mesVazio') return [diaDoMes + 9, diaDoMes + 23, diaDoMes + 47, diaDoMes + 355];
-  const dias: number[] = [];
+  if (scenario === 'mesVazio') return [dayOfMonth + 9, dayOfMonth + 23, dayOfMonth + 47, dayOfMonth + 355];
+  const days: number[] = [];
   for (let d = 0; d < 425; d++) {
-    const mes = momento(agora, d).getMonth();
-    const chance = mes >= 10 ? 0.62 : mes === 4 ? 0.5 : 0.32;
-    if (aleatorio() < chance) dias.push(d);
-    if (aleatorio() < chance / 3) dias.push(d);
+    const month = moment(now, d).getMonth();
+    const chance = month >= 10 ? 0.62 : month === 4 ? 0.5 : 0.32;
+    if (random() < chance) days.push(d);
+    if (random() < chance / 3) days.push(d);
   }
-  return dias;
+  return days;
 }
 
 /** Grava os pedidos do cenário. Devolve o total e os pedidos deste mês. */
-export async function semearVendas(
-  cenario: Cenario,
-  agora = new Date(),
+export async function seedSales(
+  scenario: Scenario,
+  now = new Date(),
 ): Promise<{ totalDoMes: number; pedidosDoMes: number }> {
-  const aleatorio = sorteio(cenario.length * 7919);
-  const cliente = await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get();
-  const userId = cliente.docs[0]?.id ?? 'e2e-cliente';
-  const mesAtual = agora.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(0, 7);
-  let totalDoMes = 0;
-  let pedidosDoMes = 0;
-  let lote = db().batch();
-  let noLote = 0;
+  const random = seededRandom(scenario.length * 7919);
+  const customer = await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get();
+  const userId = customer.docs[0]?.id ?? 'e2e-cliente';
+  const currentMonth = now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(0, 7);
+  let monthTotal = 0;
+  let monthOrders = 0;
+  let batch = db().batch();
+  let inBatch = 0;
 
-  for (const [n, dias] of diasDasVendas(cenario, agora, aleatorio).entries()) {
-    const pagoEm = momento(agora, dias, Math.floor(aleatorio() * 600));
-    if (pagoEm.getTime() > agora.getTime()) continue;
-    const itens = PRODUTOS.filter(() => aleatorio() < 0.35);
-    const escolhidos = itens.length ? itens.slice(0, 2) : [PRODUTOS[Math.floor(aleatorio() * 3)]];
-    const items = escolhidos.map(p => ({
+  for (const [n, days] of saleDays(scenario, now, random).entries()) {
+    const paidAt = moment(now, days, Math.floor(random() * 600));
+    if (paidAt.getTime() > now.getTime()) continue;
+    const picked = PRODUCTS.filter(() => random() < 0.35);
+    const chosen = picked.length ? picked.slice(0, 2) : [PRODUCTS[Math.floor(random() * 3)]];
+    const items = chosen.map(p => ({
       productId: p.productId,
       productName: p.productName,
       sku: `${p.productId}_v1`,
       unitPrice: p.unitPrice,
       image: '/hero-mikma.jpg',
-      quantity: p.productId === 'p4' ? 2 : aleatorio() < 0.15 ? 2 : 1,
+      quantity: p.productId === 'p4' ? 2 : random() < 0.15 ? 2 : 1,
       variant: { id: 'v1', size: p.size, fabric: 'Malha', color: p.color, colorName: p.colorName },
     }));
-    const frete = aleatorio() < 0.4 ? 0 : 2490;
-    const totalCents = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0) + frete;
-    const status = dias === 0 && n % 2 === 0 ? 'paid' : dias <= 2 ? 'preparing' : dias <= 6 ? 'shipped' : 'delivered';
-    const criadoEm = new Date(pagoEm.getTime() - 4 * 60_000).toISOString();
-    if (pagoEm.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).startsWith(mesAtual)) {
-      totalDoMes += totalCents;
-      pedidosDoMes += 1;
+    const shipping = random() < 0.4 ? 0 : 2490;
+    const totalCents = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0) + shipping;
+    const status = days === 0 && n % 2 === 0 ? 'paid' : days <= 2 ? 'preparing' : days <= 6 ? 'shipped' : 'delivered';
+    const createdAt = new Date(paidAt.getTime() - 4 * 60_000).toISOString();
+    if (paidAt.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).startsWith(currentMonth)) {
+      monthTotal += totalCents;
+      monthOrders += 1;
     }
-    lote.set(
+    batch.set(
       db()
         .collection('orders')
-        .doc(`${PREFIXO}${cenario}-${String(n).padStart(4, '0')}`),
+        .doc(`${PREFIX}${scenario}-${String(n).padStart(4, '0')}`),
       {
         userId,
-        customerName: CLIENTES[n % CLIENTES.length],
+        customerName: CUSTOMERS[n % CUSTOMERS.length],
         customerEmail: 'cliente@e2e.mikma',
         status,
         totalCents,
-        shippingCents: frete,
+        shippingCents: shipping,
         items,
-        createdAt: criadoEm,
-        updatedAt: criadoEm,
+        createdAt,
+        updatedAt: createdAt,
         payment: {
-          method: aleatorio() < 0.75 ? 'pix' : 'card',
-          txId: `${PREFIXO}tx-${n}`,
-          paidAt: Timestamp.fromDate(pagoEm),
+          method: random() < 0.75 ? 'pix' : 'card',
+          txId: `${PREFIX}tx-${n}`,
+          paidAt: Timestamp.fromDate(paidAt),
         },
-        delivery: { carrier: 'correios_pac', priceCents: frete, estimatedDays: 5 },
+        delivery: { carrier: 'correios_pac', priceCents: shipping, estimatedDays: 5 },
         address: {
           cep: '89010000',
           street: 'Rua XV de Novembro',
@@ -172,51 +172,51 @@ export async function semearVendas(
           state: 'SC',
         },
         timeline: [
-          { status: 'created', at: criadoEm },
-          { status: 'paid', at: pagoEm.toISOString() },
+          { status: 'created', at: createdAt },
+          { status: 'paid', at: paidAt.toISOString() },
         ],
       },
     );
-    if (++noLote === 400) {
-      await lote.commit();
-      lote = db().batch();
-      noLote = 0;
+    if (++inBatch === 400) {
+      await batch.commit();
+      batch = db().batch();
+      inBatch = 0;
     }
   }
-  await lote.commit();
-  return { totalDoMes, pedidosDoMes };
+  await batch.commit();
+  return { totalDoMes: monthTotal, pedidosDoMes: monthOrders };
 }
 
 /** Apaga todos os pedidos que semearVendas gravou. */
-export async function apagarVendas() {
+export async function deleteSales() {
   const snap = await db()
     .collection('orders')
-    .where(FieldPath.documentId(), '>=', PREFIXO)
-    .where(FieldPath.documentId(), '<', `${PREFIXO}\uf8ff`)
+    .where(FieldPath.documentId(), '>=', PREFIX)
+    .where(FieldPath.documentId(), '<', `${PREFIX}\uf8ff`)
     .get();
-  const lotes = [];
+  const batches = [];
   for (let i = 0; i < snap.docs.length; i += 400) {
-    const lote = db().batch();
-    snap.docs.slice(i, i + 400).forEach(d => lote.delete(d.ref));
-    lotes.push(lote.commit());
+    const batch = db().batch();
+    snap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+    batches.push(batch.commit());
   }
-  await Promise.all(lotes);
+  await Promise.all(batches);
 }
 
 /**
  * Total do mês como a tela calcula, lendo TODOS os pedidos pagos do banco:
  * outros testes da rodada também criam pedidos pagos hoje.
  */
-export async function totaisDoMesNoBanco(): Promise<{ totalDoMes: number; pedidosDoMes: number }> {
+export async function monthTotalsInDb(): Promise<{ totalDoMes: number; pedidosDoMes: number }> {
   const snap = await db()
     .collection('orders')
-    .where('status', 'in', [...STATUS_PAGOS])
+    .where('status', 'in', [...PAID_STATUSES])
     .get();
   // Como a tela: só pagamento com data gravada pelo servidor (Timestamp). Alguns
   // testes antigos gravam paidAt como texto, coisa que a loja nunca faz.
-  const pedidos = snap.docs
+  const orders = snap.docs
     .filter(d => d.get('payment.paidAt') instanceof Timestamp)
-    .map(d => ({ id: d.id, ...d.data() }) as unknown as PedidoRelatorio);
-  const resumo = resumoVendas(pedidosDoPeriodo(pedidos, periodoAtual(new Date())));
-  return { totalDoMes: resumo.revenue, pedidosDoMes: resumo.orders };
+    .map(d => ({ id: d.id, ...d.data() }) as unknown as ReportOrder);
+  const summary = salesSummary(ordersInPeriod(orders, currentPeriod(new Date())));
+  return { totalDoMes: summary.revenue, pedidosDoMes: summary.orders };
 }

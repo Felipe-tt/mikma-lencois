@@ -2,7 +2,7 @@ import { FieldValue, type Transaction } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
-import { donasDosCpfs } from '@/lib/orders/cpfDono';
+import { cpfOwners } from '@/lib/orders/cpfOwner';
 import { unitsOf } from '@/lib/orders/reservedUnits';
 
 /**
@@ -13,7 +13,7 @@ import { unitsOf } from '@/lib/orders/reservedUnits';
  * rodar de novo e já ver o pedido da outra. Sem dado pessoal (o id é o uid
  * ou o HMAC do CPF); expireAt deixa o TTL apagar depois.
  */
-const RESERVA_LOCKS = 'reservaCliente';
+const RESERVATION_LOCKS = 'reservaCliente';
 const LOCK_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 
 /** Ainda não pagos: reservam estoque. */
@@ -34,7 +34,7 @@ interface PendingUnits {
  * excludeOrderId: o pedido que está sendo reativado (regenerate-pix).
  * Sem tx: só a conferência prévia (fora da transação, sem trava).
  *
- * A conta dona do CPF (lib/orders/cpfDono.ts) conta só os próprios
+ * A conta dona do CPF (lib/orders/cpfOwner.ts) conta só os próprios
  * pedidos: os de outras contas com o mesmo CPF não a travam. Sem isso,
  * quem sabia o CPF dela gravava no próprio perfil e abria pedidos sem
  * pagar até o teto, e a dona ficava sem comprar por 48h. As outras contas
@@ -47,13 +47,13 @@ export async function pendingUnitsInTx(
   excludeOrderId?: string,
 ): Promise<PendingUnits> {
   const allHashes = [...new Set(cpfHashes.filter((h): h is string => typeof h === 'string' && h.length > 0))];
-  const lockRefs = [uid, ...allHashes.map(h => `cpf_${h}`)].map(id => adminDb.collection(RESERVA_LOCKS).doc(id));
+  const lockRefs = [uid, ...allHashes.map(h => `cpf_${h}`)].map(id => adminDb.collection(RESERVATION_LOCKS).doc(id));
   const orders = adminDb.collection('orders');
-  const [, donas] = await Promise.all([
+  const [, owners] = await Promise.all([
     tx ? Promise.all(lockRefs.map(ref => tx.get(ref))) : null,
-    donasDosCpfs(tx, allHashes),
+    cpfOwners(tx, allHashes),
   ]);
-  const hashes = allHashes.filter(h => donas.get(h) !== uid);
+  const hashes = allHashes.filter(h => owners.get(h) !== uid);
   // Cliente real tem 1 ou 2 pendentes; 50 por consulta sobra.
   const queries = [
     orders.where('userId', '==', uid).where('status', '==', PENDING).limit(50),

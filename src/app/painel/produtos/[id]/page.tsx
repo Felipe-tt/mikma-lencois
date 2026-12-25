@@ -9,7 +9,7 @@ import { loadInternalStorePrices } from '@/lib/catalog/productInternal.client';
 import { db } from '@/lib/firebase/db';
 import type { Product } from '@/types';
 
-export default function EditarProdutoPage({ params }: { params: Promise<{ id: string }> }) {
+export default function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);

@@ -1,5 +1,5 @@
-import { PainelDashboardSkeleton } from '@/components/painel/PainelSkeleton';
+import { PanelDashboardSkeleton } from '@/components/panel/PanelSkeleton';
 
 export default function Loading() {
-  return <PainelDashboardSkeleton />;
+  return <PanelDashboardSkeleton />;
 }

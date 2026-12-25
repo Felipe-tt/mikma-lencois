@@ -6,17 +6,17 @@ import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { avisarCliente } from '@/lib/returns/avisarCliente';
-import { custosDaColeta } from '@/lib/returns/custosTroca';
+import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import {
-  clearColetaUber,
+  clearUberPickup,
   pickupWithReturnCosts,
   getReturnSnap,
-  lockColetaUber,
-  releaseColetaLock,
-  saveColetaUber,
+  lockUberPickup,
+  releasePickupLock,
+  saveUberPickup,
 } from '@/lib/returns/repository.server';
-import type { ColetaUber } from '@/lib/returns/returnSteps';
+import { pickupCosts } from '@/lib/returns/returnCosts';
+import type { UberPickup } from '@/lib/returns/returnSteps';
 import { getSettings } from '@/lib/settings/settings';
 import { onlyDigits, toE164Phone } from '@/lib/shared/masks';
 import { productWeights } from '@/lib/shipping/productWeights';
@@ -40,9 +40,9 @@ import type { Order, ReturnRequest } from '@/types';
  * DELETE: cancela, antes de o entregador pegar o pacote.
  * O andamento chega pelo webhook da Uber (uber-webhook), como na entrega.
  * Valor da corrida e modo de teste ficam em returns/{id}/interno/custos
- * (lib/returns/custosTroca.ts), que o cliente não lê.
+ * (lib/returns/returnCosts.ts), que o cliente não lê.
  */
-type Coleta = ColetaUber & { sandbox?: boolean; feeCents?: number; status?: string };
+type Coleta = UberPickup & { sandbox?: boolean; feeCents?: number; status?: string };
 type ReturnDoc = ReturnRequest & {
   devolverPor?: string;
   coletaUber?: Coleta;
@@ -106,7 +106,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   }
 
   // Trava: dois cliques não chamam dois entregadores. Vence em 1 minuto.
-  const attempt = await lockColetaUber(returnId);
+  const attempt = await lockUberPickup(returnId);
   if (attempt === 'existe') {
     return NextResponse.json({
       coletaUber: await pickupWithReturnCosts(returnId, (await getReturnSnap(returnId)).get('coletaUber') as Coleta),
@@ -166,7 +166,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     if (created.status === 'canceled' || created.status === 'returned') {
       // Referência de uma corrida já cancelada (de antes de a referência
       // passar a mudar só no cancelamento): avança e pede para tentar de novo.
-      await releaseColetaLock(returnId, true);
+      await releasePickupLock(returnId, true);
       return NextResponse.json(
         { error: 'A corrida anterior estava cancelada. Toque de novo para chamar o entregador.' },
         { status: 409 },
@@ -178,19 +178,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       createdAt: new Date().toISOString(),
       status: created.status,
     };
-    await saveColetaUber(returnId, coletaUber, custosDaColeta(created.deliveryId, created.feeCents, sandbox));
+    await saveUberPickup(returnId, coletaUber, pickupCosts(created.deliveryId, created.feeCents, sandbox));
     try {
       await recordShippingSpent(created.feeCents);
     } catch (err) {
       console.warn('[coleta-uber] caixa de frete', err);
     }
-    await avisarCliente(returnId, 'coleta');
+    await notifyCustomer(returnId, 'coleta');
     return NextResponse.json({ coletaUber: { ...coletaUber, sandbox, feeCents: created.feeCents } });
   } catch (err) {
     // Recusa clara da Uber (4xx): nada foi criado, a próxima chamada usa
     // referência nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
     const rejection = uberCreateRejectedStatus(err);
-    await releaseColetaLock(returnId, !!rejection).catch(() => {});
+    await releasePickupLock(returnId, !!rejection).catch(() => {});
     if (rejection === 409) {
       return NextResponse.json(
         {
@@ -231,6 +231,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
   // Corrida cancelada: a próxima chamada usa uma referência nova.
   // O custo da corrida cancelada sai junto (a conta do caixa de frete
   // também não conta mais essa coleta).
-  await clearColetaUber(returnId);
+  await clearUberPickup(returnId);
   return NextResponse.json({ ok: true });
 }

@@ -13,7 +13,7 @@ vi.mock('@/lib/orders/couponUsage', () => ({
   couponCustomerUsage: async () => ({ uses: 0, hasPaidOrder: false }),
   consumeCouponUse: () => {},
 }));
-vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
+vi.mock('@/lib/inventory/revalidateStock', () => ({ revalidateStock: () => {} }));
 
 const { quoteCartCoupon, couponLimitedPerCustomer } = await import('./placeOrder');
 

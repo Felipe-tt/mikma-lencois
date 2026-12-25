@@ -3,7 +3,7 @@ import {
   computePixDiscountCents,
   computeCardTotalCents,
   cardInstallmentTotalCents,
-  semJurosParcelas,
+  noInterestInstallments,
   maxInstallments,
   effectiveMonthlyRate,
   annualRate,
@@ -74,16 +74,16 @@ export function useCheckoutTotals({
       ? pixThresholdCents - subtotal
       : 0;
   // Até 3x o total é o mesmo (sem juros); de 4x, a diferença é juros.
-  const noFeeInstall = semJurosParcelas(cardArgs);
-  const semJurosTotal = cardTotalFor(noFeeInstall);
-  const jurosFor = (n: number) => cardTotalFor(n) - semJurosTotal;
+  const noFeeInstall = noInterestInstallments(cardArgs);
+  const noInterestTotal = cardTotalFor(noFeeInstall);
+  const interestFor = (n: number) => cardTotalFor(n) - noInterestTotal;
   // Resumo: taxa do cartão (igual de 1x a 3x) e, de 4x, os juros.
-  const creditFees = jurosFor(installments);
-  const cardFeeCents = semJurosTotal - creditBase;
+  const creditFees = interestFor(installments);
+  const cardFeeCents = noInterestTotal - creditBase;
   // Taxa efetiva ao mês e ao ano dos juros do parcelamento (CDC art. 52, II).
   const pct = (v: number) => (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const rateLabel = (n: number) => {
-    const monthly = effectiveMonthlyRate(semJurosTotal, cardTotalFor(n) / n, n);
+    const monthly = effectiveMonthlyRate(noInterestTotal, cardTotalFor(n) / n, n);
     return `${pct(monthly)}% ao mês, ${pct(annualRate(monthly))}% ao ano`;
   };
 
@@ -110,8 +110,8 @@ export function useCheckoutTotals({
     pixSaves,
     pixMissing,
     noFeeInstall,
-    semJurosTotal,
-    jurosFor,
+    semJurosTotal: noInterestTotal,
+    jurosFor: interestFor,
     creditFees,
     cardFeeCents,
     pct,

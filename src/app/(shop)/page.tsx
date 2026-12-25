@@ -3,9 +3,9 @@ import { cacheLife, cacheTag } from 'next/cache';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { SnowDrift } from '@/components/christmas/ChristmasDecor';
 import { ChristmasHero } from '@/components/christmas/ChristmasHero';
-import { FimDeAno } from '@/components/christmas/FimDeAno';
-import { NeveAcumulada } from '@/components/christmas/NatalDecor';
+import { YearEnd } from '@/components/christmas/YearEnd';
 import { ProductCard } from '@/components/product/ProductCard';
 import { IconClock, IconShield, IconTruck, IconArrowRightShort } from '@/components/ui/Icon';
 import { getCatalog } from '@/lib/catalog/catalog';
@@ -180,7 +180,7 @@ export default async function HomePage() {
 
       {/* Horário de fim de ano: um aviso curto, como bilhete na porta da loja. */}
       {showHoliday && (
-        <FimDeAno
+        <YearEnd
           businessHours={s.businessHours}
           holidayHours={s.holidayHours}
           timeZone={s.businessHoursTimezone}
@@ -257,7 +257,7 @@ export default async function HomePage() {
           Fundo escuro como ponto final da página.
       ═══════════════════════════════════════════════════════════ */}
       <section className="border-mist relative border-t bg-warm">
-        {xmas && <NeveAcumulada />}
+        {xmas && <SnowDrift />}
         {/* Centralizado: alinhado à esquerda sobrava metade da faixa vazia. */}
         <div className="container-shop py-14 text-center sm:py-20">
           <p className="mb-6 text-[11px] font-semibold tracking-[0.24em] text-faint uppercase">

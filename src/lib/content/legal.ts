@@ -17,13 +17,13 @@ export const LEGAL_VERSION = '2026-12-18';
  * fronhas), concedido em 18/11/2025 e válido até 18/11/2035. Com o registro
  * em vigor a loja pode usar o ® (Lei 9.279/1996). Renovar no último ano.
  */
-export const MARCA_INPI = {
+export const INPI_TRADEMARK = {
   nome: 'Mikma Lençóis',
   processo: '932967086',
   concessao: '2025-11-18',
   vigencia: '2035-11-18',
 } as const;
-export const MARCA_AVISO = `${MARCA_INPI.nome}® é marca registrada no INPI (registro nº ${MARCA_INPI.processo}).`;
+export const TRADEMARK_NOTICE = `${INPI_TRADEMARK.nome}® é marca registrada no INPI (registro nº ${INPI_TRADEMARK.processo}).`;
 const MONTHS = [
   'janeiro',
   'fevereiro',
@@ -99,11 +99,11 @@ export function storeIdentity(s: StoreSettings): StoreIdentity {
     : '';
 
   const name = s.storeName?.trim() || 'Mikma Lençóis';
-  const razao = s.nfeRazaoSocial?.trim() ?? '';
+  const legalName = s.nfeRazaoSocial?.trim() ?? '';
   const cnpj = s.storeCnpj?.trim() || s.nfeCnpj?.trim() || '';
   return {
     name,
-    legalName: razao && razao.toLocaleLowerCase('pt-BR') !== name.toLocaleLowerCase('pt-BR') ? razao : '',
+    legalName: legalName && legalName.toLocaleLowerCase('pt-BR') !== name.toLocaleLowerCase('pt-BR') ? legalName : '',
     cnpj: cnpj ? formatCnpj(cnpj) : '',
     cityState,
     address,

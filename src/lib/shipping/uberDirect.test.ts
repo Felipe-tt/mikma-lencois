@@ -36,7 +36,7 @@ const base = {
 
 describe('uberCreateDelivery: chave por tentativa', () => {
   afterEach(() => vi.unstubAllGlobals());
-  async function corpo(attempt?: number) {
+  async function body(attempt?: number) {
     const fetchMock = vi.fn(
       async () =>
         new Response(JSON.stringify({ id: 'del_1', tracking_url: 'u', fee: 1000, status: 'pending' }), { status: 200 }),
@@ -46,14 +46,14 @@ describe('uberCreateDelivery: chave por tentativa', () => {
     return JSON.parse((fetchMock.mock.calls.at(-1) as unknown as [string, { body: string }])[1].body);
   }
   it('primeira corrida usa o id do pedido', async () => {
-    expect(await corpo()).toMatchObject({
+    expect(await body()).toMatchObject({
       idempotency_key: 'ord_1',
       external_id: 'ord_1',
       manifest_reference: 'ord_1',
     });
   });
   it('depois de cancelar, a nova corrida usa outra chave', async () => {
-    expect(await corpo(2)).toMatchObject({
+    expect(await body(2)).toMatchObject({
       idempotency_key: 'ord_1-2',
       external_id: 'ord_1-2',
       manifest_reference: 'ord_1',

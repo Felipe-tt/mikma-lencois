@@ -206,8 +206,8 @@ export function UberRefundRequest({
   const history = delivery.uberRefundRequests ?? [];
   if (!rides.length && !history.length) return null;
 
-  const reais = parseBRL(amount);
-  const cents = reais > 0 ? Math.round(reais * 100) : null;
+  const parsedAmount = parseBRL(amount);
+  const cents = parsedAmount > 0 ? Math.round(parsedAmount * 100) : null;
   const amountError =
     amount && cents === null
       ? 'Valor inválido'

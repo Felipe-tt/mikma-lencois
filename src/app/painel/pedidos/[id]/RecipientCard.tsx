@@ -4,7 +4,7 @@ import { InfoRow } from '@/components/ui/InfoRow';
 import { maskCep, maskPhone } from '@/lib/shared/masks';
 import type { Order } from '@/types';
 
-import { formatDateTime, SETA } from './orderLabels';
+import { formatDateTime, ARROW } from './orderLabels';
 import type { OrderPageModel } from './orderModel';
 
 // Para quem vai: cliente e endereço juntos, como na etiqueta do pacote.
@@ -65,7 +65,7 @@ export function RecipientCard({ f }: { f: OrderPageModel }) {
       <details className="group border-t border-warm">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[15px] font-medium text-mid sm:text-[13px]">
           Mais dados do cliente
-          <IconChevronDown size={14} strokeWidth={2} className={SETA} />
+          <IconChevronDown size={14} strokeWidth={2} className={ARROW} />
         </summary>
         {customer ? (
           <>

@@ -4,7 +4,7 @@ import type { SitePriceRule } from '@/lib/catalog/sitePrice';
 import type { Product } from '@/types';
 
 // Rolagem suave só para quem não pediu menos movimento no aparelho.
-export const suave = (): ScrollBehavior =>
+export const smoothScroll = (): ScrollBehavior =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
 // id do campo da cor: o nome do tecido tem espaços ("Percal 200 fios"), e id com espaço é inválido.
@@ -58,7 +58,7 @@ export interface DraftShape {
   savedAt: number;
 }
 
-export const defaultFronhas = (size: string) => (size === 'solteiro' || size === 'berco' ? 1 : 2);
+export const defaultPillowcases = (size: string) => (size === 'solteiro' || size === 'berco' ? 1 : 2);
 
 // Campos que mostram o erro de preenchimento junto deles.
 export type FieldKey = 'fotos' | 'nome' | 'preco' | 'peso' | 'cor';

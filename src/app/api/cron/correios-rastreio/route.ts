@@ -8,10 +8,10 @@ import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { saveOpsRun } from '@/lib/platform/repository.server';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { avisarCliente } from '@/lib/returns/avisarCliente';
+import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import { listApprovedReturns, updateReturn } from '@/lib/returns/repository.server';
-import { deliveredAt, postedAt, trackObjects } from '@/lib/shipping/correiosRastro';
-import type { ReversaInfo } from '@/lib/shipping/correiosReversa';
+import type { ReverseShipmentInfo } from '@/lib/shipping/correiosReverse';
+import { deliveredAt, postedAt, trackObjects } from '@/lib/shipping/correiosTracking';
 import type { Order, ReturnRequest } from '@/types';
 
 /**
@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
   // Devoluções com código dos Correios ainda a caminho da loja.
   const retSnap = await listApprovedReturns(200);
   const returns = retSnap.docs
-    .map(d => ({ id: d.id, ...d.data() }) as ReturnRequest & { reversa?: ReversaInfo })
+    .map(d => ({ id: d.id, ...d.data() }) as ReturnRequest & { reversa?: ReverseShipmentInfo })
     .filter(r => r.reversa?.codigoObjeto && !r.reversa.entregueEm);
   const result = { checked: tracked.length + returns.length, shipped: 0, delivered: 0, returned: 0, errors: 0 };
   // Registro da última rodada: a checagem diária (correios-cws.yml) avisa
@@ -154,7 +154,7 @@ export async function GET(req: NextRequest) {
         url: '/painel/trocas',
         data: { orderId: r.orderId, event: 'correios_return' },
       });
-      await avisarCliente(r.id, 'chegou');
+      await notifyCustomer(r.id, 'chegou');
     } catch (err) {
       result.errors++;
       console.error('[correios-rastreio] devolução %s:', r.id, err);

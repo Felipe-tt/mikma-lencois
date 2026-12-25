@@ -143,7 +143,7 @@ export function reviewReminderEmail(
   return { subject: one ? `Conte o que achou de ${links[0].productName}` : 'O que achou da sua compra?', html, text };
 }
 
-interface ItemPedido {
+interface OrderItem {
   productId?: string;
   productName?: string;
   sku?: string;
@@ -155,22 +155,22 @@ interface ItemPedido {
  * que voltaram por inteiro. Antes o lembrete pedia avaliação do lençol que o
  * cliente já tinha devolvido. Troca não conta: ele ficou com a peça nova.
  */
-function produtosComOCliente(
-  items: ItemPedido[],
-  devolucoes: Array<{ type?: string; status?: string; items?: Array<{ sku?: string; quantity?: number }> }>,
+function productsKeptByCustomer(
+  items: OrderItem[],
+  returns: Array<{ type?: string; status?: string; items?: Array<{ sku?: string; quantity?: number }> }>,
 ): Map<string, string> {
-  const voltou = new Map<string, number>();
-  for (const d of devolucoes) {
+  const returned = new Map<string, number>();
+  for (const d of returns) {
     if (d.type !== 'devolucao' || d.status === 'recusada') continue;
-    for (const i of d.items ?? []) if (i.sku) voltou.set(i.sku, (voltou.get(i.sku) ?? 0) + (i.quantity ?? 0));
+    for (const i of d.items ?? []) if (i.sku) returned.set(i.sku, (returned.get(i.sku) ?? 0) + (i.quantity ?? 0));
   }
-  const comCliente = new Map<string, string>();
+  const kept = new Map<string, string>();
   for (const it of items) {
     if (!it.productId) continue;
-    const fica = !it.sku || (voltou.get(it.sku) ?? 0) < (it.quantity ?? 1);
-    if (fica) comCliente.set(it.productId, it.productName || 'seu produto');
+    const keeps = !it.sku || (returned.get(it.sku) ?? 0) < (it.quantity ?? 1);
+    if (keeps) kept.set(it.productId, it.productName || 'seu produto');
   }
-  return comCliente;
+  return kept;
 }
 
 function toMillis(v: unknown): number {
@@ -221,7 +221,7 @@ export async function sendReviewReminders(
     const order = doc.data() as {
       userId?: string;
       reviewReminderAt?: unknown;
-      items?: ItemPedido[];
+      items?: OrderItem[];
       delivery?: { deliveredAt?: unknown };
     };
     if (order.reviewReminderAt) continue;
@@ -232,12 +232,12 @@ export async function sendReviewReminders(
       doc.ref.update({ reviewReminderAt: now.toISOString(), reviewReminderResult: reason }).catch(() => {});
 
     try {
-      const devolucoes = await adminDb.collection('returns').where('orderId', '==', doc.id).get();
-      const products = produtosComOCliente(
+      const returns = await adminDb.collection('returns').where('orderId', '==', doc.id).get();
+      const products = productsKeptByCustomer(
         order.items ?? [],
-        devolucoes.docs.map(d => d.data()),
+        returns.docs.map(d => d.data()),
       );
-      if (!products.size && devolucoes.size) {
+      if (!products.size && returns.size) {
         result.skipped++;
         await mark('devolvido');
         continue;

@@ -4,8 +4,8 @@ import { cacheLife, cacheTag } from 'next/cache';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { BeddingSetBuyBox } from '@/components/product/BeddingSetBuyBox';
 import { BuyBox } from '@/components/product/BuyBox';
-import { JogoDeCamaBuyBox } from '@/components/product/JogoDeCamaBuyBox';
 import { ProductCarousel } from '@/components/product/ProductCarousel';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductReviews } from '@/components/product/ProductReviews';
@@ -81,18 +81,18 @@ async function getReviews(productId: string): Promise<{ reviews: PublicReview[];
     // saíam só das 100 mais recentes (e o Google recebia "100 avaliações").
     if (snap.size >= REVIEWS_LIMIT) {
       try {
-        const [geral, ...porNota] = await Promise.all([
+        const [overall, ...byRating] = await Promise.all([
           base.aggregate({ n: AggregateField.count(), media: AggregateField.average('rating') }).get(),
           ...[1, 2, 3, 4, 5].map(n => base.where('rating', '==', n).count().get()),
         ]);
-        const { n, media } = geral.data();
+        const { n, media } = overall.data();
         if (n > 0 && typeof media === 'number') {
           return {
             reviews,
             summary: {
               count: n,
               average: media,
-              distribution: porNota.map(q => q.data().count) as ReviewSummary['distribution'],
+              distribution: byRating.map(q => q.data().count) as ReviewSummary['distribution'],
             },
           };
         }
@@ -109,7 +109,7 @@ async function getReviews(productId: string): Promise<{ reviews: PublicReview[];
 // Só pra produtos "Jogos de cama" (já vêm com fronha inclusa): lista as
 // Fronhas ativas do catálogo, pro cliente trocar a fronha padrão por
 // outra cor/estampa na hora de comprar.
-async function getFronhaOptions(product: Product): Promise<Product[]> {
+async function getPillowcaseOptions(product: Product): Promise<Product[]> {
   if (product.category !== 'Jogos de cama') return [];
   try {
     const snap = await adminDb
@@ -126,12 +126,12 @@ async function getFronhaOptions(product: Product): Promise<Product[]> {
 
 // Estoque de cada Fronha candidata à troca, pra não deixar escolher uma
 // que já está esgotada.
-async function getFronhaInventory(fronhaIds: string[]): Promise<InventoryItem[]> {
-  if (fronhaIds.length === 0) return [];
+async function getPillowcaseInventory(pillowcaseIds: string[]): Promise<InventoryItem[]> {
+  if (pillowcaseIds.length === 0) return [];
   try {
     const snap = await adminDb
       .collection('inventory')
-      .where('productId', 'in', fronhaIds.slice(0, 30))
+      .where('productId', 'in', pillowcaseIds.slice(0, 30))
       .select('variant', 'quantity', 'reserved', 'lowStockThreshold', 'productId')
       .get();
     return snap.docs.map(d => serialize<InventoryItem>({ sku: d.id, ...d.data() }));
@@ -145,7 +145,7 @@ async function getFronhaInventory(fronhaIds: string[]): Promise<InventoryItem[]>
  * produto ('use cache', 5 min). generateMetadata e a página usam a mesma
  * entrada. O painel limpa na hora (revalidateTag 'products' ao salvar um
  * produto, 'avaliacoes-<id>' ao moderar uma avaliação) e toda mudança de
- * estoque limpa 'produto-<id>' (lib/inventory/revalidarEstoque.ts).
+ * estoque limpa 'produto-<id>' (lib/inventory/revalidateStock.ts).
  */
 async function getProductPage(id: string) {
   'use cache';
@@ -154,16 +154,24 @@ async function getProductPage(id: string) {
   if (!isDocId(id)) return null;
   const [product, inventory] = await Promise.all([getProduct(id), getInventory(id)]);
   if (!product) return null;
-  const [related, { reviews, summary: reviewSummary }, fronhaOptions] = await Promise.all([
+  const [related, { reviews, summary: reviewSummary }, pillowcaseOptions] = await Promise.all([
     getRelated(product),
     getReviews(product.id),
-    getFronhaOptions(product),
+    getPillowcaseOptions(product),
   ]);
   // A página do Jogo de Cama mostra o estoque das fronhas para troca: a
-  // venda de uma fronha também limpa esta entrada (lib/inventory/revalidarEstoque.ts).
-  if (fronhaOptions.length) cacheTag(...fronhaOptions.map(f => `produto-${f.id}`));
-  const fronhaInventory = await getFronhaInventory(fronhaOptions.map(f => f.id));
-  return { product, inventory, related, reviews, reviewSummary, fronhaOptions, fronhaInventory };
+  // venda de uma fronha também limpa esta entrada (lib/inventory/revalidateStock.ts).
+  if (pillowcaseOptions.length) cacheTag(...pillowcaseOptions.map(f => `produto-${f.id}`));
+  const pillowcaseInventory = await getPillowcaseInventory(pillowcaseOptions.map(f => f.id));
+  return {
+    product,
+    inventory,
+    related,
+    reviews,
+    reviewSummary,
+    fronhaOptions: pillowcaseOptions,
+    fronhaInventory: pillowcaseInventory,
+  };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -377,7 +385,7 @@ export default async function ProductPage({ params }: Props) {
                 })()}
             </div>
             {product.category === 'Jogos de cama' && fronhaOptions.length > 0 ? (
-              <JogoDeCamaBuyBox
+              <BeddingSetBuyBox
                 product={product}
                 inventory={inventory}
                 pixDiscountThresholdCents={s.pixDiscountThresholdCents ?? 0}

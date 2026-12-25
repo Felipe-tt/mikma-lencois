@@ -7,7 +7,7 @@ import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout'
 import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminAuth } from '@/lib/firebase/admin';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
 import { claimCancellationWarning, cancelUnpaidOrder, listUnpaidOrders } from '@/lib/orders/repository.server';
@@ -135,7 +135,7 @@ export async function GET(req: NextRequest) {
           // de estoque, que já foram tratados em outro lugar.
           continue;
         }
-        if (cancelResult === 'release') revalidarEstoqueDoPedido(order.items);
+        if (cancelResult === 'release') revalidateOrderStock(order.items);
 
         await releaseCouponUse(order.couponCode as string | undefined, order.userId as string | undefined);
         // Página de pagamento do cartão: o produto de uso único do pedido sai

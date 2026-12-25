@@ -11,12 +11,12 @@ import { buildPixPending } from '@/lib/email/orderStatusEmails';
 import { sendEmail, emailEnabled } from '@/lib/email/send';
 import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
-import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
+import { completePayer, payerFromProfile } from '@/lib/orders/payer';
 import {
   quoteOrder,
   recentPendingOrder,
   deliveryFields,
-  custosDoFrete,
+  shippingCosts,
   pendingLimitResponse,
   reserveStockAndCreateOrder,
 } from '@/lib/orders/placeOrder';
@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
       cart,
       coupon,
       orderRef,
-      custos: custosDoFrete(shippingChoice),
+      custos: shippingCosts(shippingChoice),
       maxReservedUnits: maxReservedUnits(settings.maxReservedUnitsPerCustomer),
       order: {
         userId: uid,
@@ -177,7 +177,7 @@ export async function POST(req: NextRequest) {
     // For PIX, customer requires ALL fields (name, email, taxId, cellphone)
     // Only include customer if we have everything; otherwise omit entirely
     // Nome do mesmo jeito que no pedido; CPF e celular só se válidos.
-    const customerData = pagadorCompleto(pagadorDoCadastro(userData));
+    const customerData = completePayer(payerFromProfile(userData));
 
     const pixPayload: Record<string, unknown> = {
       method: 'PIX',

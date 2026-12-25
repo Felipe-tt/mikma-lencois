@@ -1,5 +1,5 @@
-import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { HomeSkeleton } from '@/components/panel/PanelAreaSkeletons';
 
 export default function Loading() {
-  return <InicioSkeleton />;
+  return <HomeSkeleton />;
 }

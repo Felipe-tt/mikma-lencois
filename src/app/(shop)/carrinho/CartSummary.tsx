@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
+import { BuildTogether } from '@/components/cart/BuildTogether';
 import { CartShipping } from '@/components/cart/CartShipping';
-import { MontarJunto } from '@/components/cart/MontarJunto';
 import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
 import { Rolling } from '@/components/ui/Rolling';
 import { formatCurrency } from '@/lib/utils/format';
@@ -142,7 +142,7 @@ export function CartSummary({ f }: { f: CartModel }) {
           Continuar comprando
         </Link>
       </div>
-      {user && <MontarJunto cart={cart} user={user} />}
+      {user && <BuildTogether cart={cart} user={user} />}
     </div>
   );
 }

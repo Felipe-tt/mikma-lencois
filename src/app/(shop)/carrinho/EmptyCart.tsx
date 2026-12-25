@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-import { MontarJunto } from '@/components/cart/MontarJunto';
-import { SugestoesVazio } from '@/components/cart/SugestoesVazio';
+import { BuildTogether } from '@/components/cart/BuildTogether';
+import { EmptySuggestions } from '@/components/cart/EmptySuggestions';
 import { IconProducts } from '@/components/ui/Icon';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { setReturnTo } from '@/lib/auth/returnTo';
@@ -46,8 +46,8 @@ export function EmptyCart({ f }: { f: CartModel }) {
           </button>
         </p>
       )}
-      {user && <MontarJunto cart={cart} user={user} />}
-      <SugestoesVazio />
+      {user && <BuildTogether cart={cart} user={user} />}
+      <EmptySuggestions />
       <UndoBar f={f} />
     </div>
   );

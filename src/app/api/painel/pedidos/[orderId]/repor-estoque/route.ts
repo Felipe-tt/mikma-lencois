@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 import { releaseOrderPieces } from '@/lib/inventory/pieces.server';
 import { restockReturnedPackage } from '@/lib/inventory/repository.server';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { staffName } from '@/lib/staff/staffName';
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const now = new Date().toISOString();
   try {
     const items = await restockReturnedPackage(orderId, who, now);
-    revalidarEstoqueDoPedido(items);
+    revalidateOrderStock(items);
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });

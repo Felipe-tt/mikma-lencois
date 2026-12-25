@@ -27,8 +27,8 @@ export async function deletionBlocker(uid: string): Promise<string | null> {
     if (r.status === 'solicitada' || r.status === 'aprovada') {
       return 'Você tem uma troca ou devolução em andamento. Dá para excluir a conta depois que ela terminar.';
     }
-    const devolveDinheiro = r.type === 'devolucao' || (r.saldoCents ?? 0) < 0;
-    if (r.status === 'concluida' && devolveDinheiro && r.estorno?.status !== 'feito') {
+    const refundsMoney = r.type === 'devolucao' || (r.saldoCents ?? 0) < 0;
+    if (r.status === 'concluida' && refundsMoney && r.estorno?.status !== 'feito') {
       return 'Ainda falta devolvermos o seu dinheiro de uma devolução. Dá para excluir a conta depois disso.';
     }
   }

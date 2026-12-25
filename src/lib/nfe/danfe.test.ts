@@ -103,7 +103,7 @@ function toXml(n: ReturnType<typeof invoice>): string {
 
 const pageCount = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length;
 
-describe('gerarDanfe', () => {
+describe('generateDanfe', () => {
   it('gera um PDF de uma folha a partir do objeto da nota', async () => {
     const pdf = await generateDanfe(invoice(1));
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');

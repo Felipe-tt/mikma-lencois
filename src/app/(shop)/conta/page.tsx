@@ -17,7 +17,7 @@ import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
 import { formatCurrency, formatTsDateTime, TIME_ZONE } from '@/lib/utils/format';
 import type { Address, Order, OrderStatus } from '@/types';
 
-import { ContaSkeleton } from './ContaSkeleton';
+import { AccountSkeleton } from './AccountSkeleton';
 
 const ICON = {
   width: 20,
@@ -130,7 +130,7 @@ async function signOutEverywhere(logout: () => Promise<void>) {
   }
 }
 
-export default function ContaPage() {
+export default function AccountPage() {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const { productIds, loading: wishLoading } = useWishlist();
@@ -178,7 +178,7 @@ export default function ContaPage() {
     };
   }, [user]);
 
-  if (loading || !user) return <ContaSkeleton />;
+  if (loading || !user) return <AccountSkeleton />;
 
   const firstName = user.displayName?.split(' ')[0] || 'cliente';
   const initial = (user.displayName || user.email || '?').trim().charAt(0).toUpperCase();

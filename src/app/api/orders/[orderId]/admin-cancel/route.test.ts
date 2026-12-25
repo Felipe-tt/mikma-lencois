@@ -13,14 +13,14 @@ const releaseCouponUse = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const uberCancelDelivery = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/shipping/uberDirect', () => ({ uberCancelDelivery }));
-const cancelPrePostagem = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/shipping/correiosPrepostagem', () => ({ cancelPrePostagem }));
+const cancelPrePosting = vi.fn(async (..._a: unknown[]) => {});
+vi.mock('@/lib/shipping/correiosPrePosting', () => ({ cancelPrePosting }));
 const notifyOrderCancelled = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderCancelled }));
 vi.mock('@/lib/payments/abacatepayApi', () => ({ archiveOrderProduct: vi.fn(async () => {}) }));
 const releaseOrderPieces = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/inventory/pieces.server', () => ({ releaseOrderPieces }));
-vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
+vi.mock('@/lib/inventory/revalidateStock', () => ({ revalidateOrderStock: vi.fn() }));
 const { POST } = await import('./route');
 
 const cancel = (body: unknown = {}, token: string | null = 'vendedor') =>

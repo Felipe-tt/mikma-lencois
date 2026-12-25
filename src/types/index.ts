@@ -54,7 +54,7 @@ export interface Product {
   composition?: string; // e.g. "100% Algodão"
   weightGsm?: number; // e.g. 180 g/m²
   certifications?: string[]; // e.g. ["OEKO-TEX", "Fair Trade"]
-  fronhaCount?: number; // só pra category "Jogos de cama": quantas fronhas vêm no jogo (solteiro geralmente 1, casal/queen/king geralmente 2). Ver src/lib/catalog/fronhaSwap.ts getFronhaCount() pro fallback quando ausente.
+  fronhaCount?: number; // só pra category "Jogos de cama": quantas fronhas vêm no jogo (solteiro geralmente 1, casal/queen/king geralmente 2). Ver src/lib/catalog/pillowcaseSwap.ts getFronhaCount() pro fallback quando ausente.
 }
 
 // ─── Reviews ─────────────────────────────────────────────────────────────────
@@ -111,7 +111,7 @@ export interface OrderItem {
   image?: string;
   note?: string; // ex: "Fronha trocada: Floral Rosa" — visível pro vendedor no painel
   swapSku?: string; // SKU da Fronha escolhida no lugar da padrão, teve estoque reservado junto
-  swapQtyPerUnit?: number; // fronhas por UNIDADE deste item (multiplica por quantity na hora de reservar/liberar, ver src/lib/inventory/orderStockLines.ts). Validado server-side em src/lib/catalog/fronhaSwap.ts, nunca confia no valor do carrinho.
+  swapQtyPerUnit?: number; // fronhas por UNIDADE deste item (multiplica por quantity na hora de reservar/liberar, ver src/lib/inventory/orderStockLines.ts). Validado server-side em src/lib/catalog/pillowcaseSwap.ts, nunca confia no valor do carrinho.
 }
 
 interface OrderTimelineEvent {
@@ -193,7 +193,7 @@ export interface Order {
     priceCents?: number; // valor efetivamente cobrado do cliente (pode ser 0 com frete grátis)
     // Custos abaixo marcados com [custos]: pedidos novos guardam em
     // orders/{id}/interno/custos (o cliente lê o pedido); aqui só nos antigos.
-    // Leia com comCustosInternos (lib/orders/custosInternos.ts).
+    // Leia com comCustosInternos (lib/orders/internalCosts.ts).
     realPriceCents?: number; // [custos] custo real de despacho, mesmo com frete grátis
     dispatchedAt?: string;
     deliveredAt?: string;

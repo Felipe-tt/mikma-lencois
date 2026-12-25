@@ -4,8 +4,8 @@ import { collection, onSnapshot, orderBy, query, limit } from 'firebase/firestor
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { PanelSkeleton } from '@/components/panel/PanelSkeleton';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconStar } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
@@ -15,7 +15,7 @@ import type { Review } from '@/types';
 
 const PAGE = 50;
 
-export default function AvaliacoesPage() {
+export default function ReviewsPage() {
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [pageSize, setPageSize] = useState(PAGE);
@@ -67,7 +67,7 @@ export default function AvaliacoesPage() {
       <PanelErrorState message="Não foi possível carregar as avaliações." onRetry={() => window.location.reload()} />
     );
   }
-  if (reviews === null) return <PainelSkeleton rows={4} />;
+  if (reviews === null) return <PanelSkeleton rows={4} />;
 
   return (
     <div className="mx-auto max-w-6xl">

@@ -12,7 +12,7 @@ import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/set
 import { isValidCnpj, isValidPhone, isValidCep, onlyDigits } from '@/lib/shared/masks';
 
 import { nfeSettingsError } from './nfeSettingsError';
-import { TABS, EQUIPE_TAB, FISCAL_TAB, type Tab } from './tabs';
+import { TABS, TEAM_TAB, FISCAL_TAB, type Tab } from './tabs';
 
 export type SetSetting = (field: keyof StoreSettings, value: string | number | boolean) => void;
 export type PreviewId = 'hero' | 'featured' | 'cta' | 'footer' | 'sobre' | 'trust' | 'sizeguide';
@@ -27,7 +27,7 @@ export interface ShippingLedger {
 export function useSettingsForm() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
-  const visibleTabs = isAdmin ? [...TABS, FISCAL_TAB, EQUIPE_TAB] : TABS;
+  const visibleTabs = isAdmin ? [...TABS, FISCAL_TAB, TEAM_TAB] : TABS;
   const [settings, setSettings] = useState<StoreSettings>(STORE_DEFAULTS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -38,7 +38,7 @@ export function useSettingsForm() {
   const [tab, setTab] = useState<Tab>('loja');
   const [preview, setPreview] = useState<null | PreviewId>(null);
   const [shippingLedger, setShippingLedger] = useState<ShippingLedger | null>(null);
-  const [recalculando, setRecalculando] = useState(false);
+  const [recalculating, setRecalculating] = useState(false);
 
   // Último estado salvo: o salvamento grava só o que mudou. Mandar o
   // formulário inteiro incluía valores padrão de campos que nunca foram
@@ -78,14 +78,14 @@ export function useSettingsForm() {
       })
       .catch(() => {});
   }, [user]);
-  const recalcularCaixa = () => {
-    setRecalculando(true);
+  const recalculateBox = () => {
+    setRecalculating(true);
     callApi<ShippingLedger>('/api/painel/shipping-ledger', { method: 'POST' })
       .then(({ res, data }) => {
         if (res.ok) setShippingLedger(data as ShippingLedger);
       })
       .catch(() => {})
-      .finally(() => setRecalculando(false));
+      .finally(() => setRecalculating(false));
   };
 
   // null = ainda não sabemos; só trava o teste de pagamento quando o servidor confirma que falta a chave.
@@ -101,7 +101,7 @@ export function useSettingsForm() {
 
   const [priceMsg, setPriceMsg] = useState('');
   // Acréscimo gravado mas preços do site ainda não refeitos.
-  const [precosPendentes, setPrecosPendentes] = useState(false);
+  const [pricesPending, setPricesPending] = useState(false);
   const set: SetSetting = (field, value) => setSettings(s => ({ ...s, [field]: value }));
 
   const handleSave = async () => {
@@ -132,20 +132,20 @@ export function useSettingsForm() {
       setSaveError('O NCM da nota fiscal precisa ter 8 dígitos.');
       return;
     }
-    const nfeErro = nfeSettingsError(settings);
-    if (nfeErro) {
-      setSaveError(nfeErro);
+    const nfeError = nfeSettingsError(settings);
+    if (nfeError) {
+      setSaveError(nfeError);
       return;
     }
     // Links da loja: só https e o domínio esperado (a regra do Firestore
     // confere igual). Confere só o que mudou, como a regra.
     const toSave: StoreSettings = { ...settings };
     for (const f of STORE_LINK_FIELDS) toSave[f] = normalizeStoreLink(String(settings[f] ?? ''));
-    const linkErro = storeLinksError(
+    const linkError = storeLinksError(
       Object.fromEntries(STORE_LINK_FIELDS.filter(f => toSave[f] !== savedRef.current[f]).map(f => [f, toSave[f]])),
     );
-    if (linkErro) {
-      setSaveError(linkErro);
+    if (linkError) {
+      setSaveError(linkError);
       return;
     }
     setSaveError('');
@@ -155,13 +155,13 @@ export function useSettingsForm() {
         ([k, v]) => JSON.stringify(v) !== JSON.stringify(savedRef.current[k as keyof StoreSettings]),
       ),
     );
-    const mudouAcrescimo = [
+    const surchargeChanged = [
       'sitePriceMarkupPct',
       'sitePriceRounding',
       'abacateFeePixCents',
       'abacateFeePixInPrice',
     ].some(k => k in changed);
-    if (Object.keys(changed).length === 0 && !precosPendentes) {
+    if (Object.keys(changed).length === 0 && !pricesPending) {
       flashSaved();
       return;
     }
@@ -176,12 +176,12 @@ export function useSettingsForm() {
       // falhar, o próximo "Salvar" tenta de novo: antes o acréscimo já
       // estava gravado, nada mudava no formulário e o salvar não refazia
       // os preços, apesar do aviso dizer "Salve de novo".
-      if (mudouAcrescimo || precosPendentes) {
+      if (surchargeChanged || pricesPending) {
         setPriceMsg('');
         const out = await callApi<{ products: number }>('/api/painel/precos-site', { method: 'POST' }).catch(
           () => null,
         );
-        setPrecosPendentes(!out?.res.ok);
+        setPricesPending(!out?.res.ok);
         setPriceMsg(
           out?.res.ok
             ? `Preços do site atualizados em ${out.data.products ?? 0} ${out.data.products === 1 ? 'produto' : 'produtos'}.`
@@ -218,7 +218,7 @@ export function useSettingsForm() {
   const saveShortcut = useRef<() => void>(() => {});
   useEffect(() => {
     saveShortcut.current = () => {
-      if (tab !== 'equipe' && !saving && (dirty || precosPendentes)) void handleSave();
+      if (tab !== 'equipe' && !saving && (dirty || pricesPending)) void handleSave();
     };
   });
   useEffect(() => {
@@ -246,11 +246,11 @@ export function useSettingsForm() {
     preview,
     setPreview,
     shippingLedger,
-    recalculando,
-    recalcularCaixa,
+    recalculando: recalculating,
+    recalcularCaixa: recalculateBox,
     abacateTestKey,
     priceMsg,
-    precosPendentes,
+    precosPendentes: pricesPending,
     dirty,
     handleSave,
   };

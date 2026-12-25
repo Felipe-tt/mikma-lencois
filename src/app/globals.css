@@ -2118,7 +2118,7 @@ html.dark [data-natal] {
   --c-clay: 172 32 50;
 }
 
-/* Linha de luzes embaixo do cabeçalho (components/christmas/NatalDecor).
+/* Linha de luzes embaixo do cabeçalho (components/christmas/ChristmasDecor).
    Uma linha de costura frouxa com poucas luzinhas brancas quentes. Acendem
    uma vez, uma depois da outra, e ficam acesas: nada de piscar. Só opacity
    anima (placa de vídeo, sem repintar). */
@@ -2187,7 +2187,7 @@ header:hover .natal-luz::before {
   }
 }
 
-/* Neve do banner (components/christmas/NeveDoBanner): fiapos de algodão
+/* Neve do banner (components/christmas/BannerSnow): fiapos de algodão
    que descem um pouco, balançando, e somem, uma vez só. Uma animação por
    floco, só transform e opacity, com valores fixos nos quadros (var() ali
    tira a animação da placa de vídeo). A opacidade de cada floco vem do
@@ -2359,7 +2359,7 @@ html.dark [data-card-fields] input {
 }
 
 /* ── Telas de etiqueta (painel): número e cartões que entram com um "pop".
-   O desenho da câmera fica num canvas (components/painel/leitor/cena.ts). */
+   O desenho da câmera fica num canvas (components/panel/scanner/scene.ts). */
 @keyframes leitor-pop {
   0% {
     transform: scale(0.6);

@@ -14,7 +14,7 @@ import type { Product } from '@/types';
 
 import './favoritos.css';
 
-export default function FavoritosPage() {
+export default function FavoritesPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const { productIds, loading: wishlistLoading } = useWishlist();

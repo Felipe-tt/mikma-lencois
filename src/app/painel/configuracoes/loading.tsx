@@ -1,5 +1,5 @@
-import { PainelFormSkeleton } from '@/components/painel/PainelSkeleton';
+import { PanelFormSkeleton } from '@/components/panel/PanelSkeleton';
 
 export default function Loading() {
-  return <PainelFormSkeleton />;
+  return <PanelFormSkeleton />;
 }

@@ -47,8 +47,8 @@ describe('foto do rascunho do catálogo', () => {
   });
 
   it('recusa URL de outro arquivo, de outro bucket ou de outro site (ela vira a foto do produto)', () => {
-    const outro = url('nfe/2026/nota.xml');
-    expect(CatalogDraftSchema.partial().safeParse({ images: [{ url: outro, path }] }).success).toBe(false);
+    const other = url('nfe/2026/nota.xml');
+    expect(CatalogDraftSchema.partial().safeParse({ images: [{ url: other, path }] }).success).toBe(false);
     expect(CatalogDraftSchema.partial().safeParse({ images: [{ url: url(path, 'outro'), path }] }).success).toBe(false);
     expect(
       CatalogDraftSchema.partial().safeParse({ images: [{ url: 'https://exemplo.com/a.webp', path }] }).success,
@@ -60,9 +60,9 @@ describe('PATCH parcial do rascunho do catálogo', () => {
   it('não preenche com o padrão os campos que não vieram', async () => {
     const { CatalogDraftPatchSchema } = await import('@/lib/catalog/catalogDraft');
     const path = 'products/2026/07/draft_1720000000000_ab12cd.webp';
-    const soImagens = CatalogDraftPatchSchema.safeParse({ images: [{ url: url(path), path }] });
-    expect(soImagens.success && soImagens.data).toEqual({ images: [{ url: url(path), path }] });
-    const soNome = CatalogDraftPatchSchema.safeParse({ name: 'Jogo', priceBRL: 10 });
-    expect(soNome.success && soNome.data).toEqual({ name: 'Jogo', priceBRL: 10 });
+    const onlyImages = CatalogDraftPatchSchema.safeParse({ images: [{ url: url(path), path }] });
+    expect(onlyImages.success && onlyImages.data).toEqual({ images: [{ url: url(path), path }] });
+    const onlyName = CatalogDraftPatchSchema.safeParse({ name: 'Jogo', priceBRL: 10 });
+    expect(onlyName.success && onlyName.data).toEqual({ name: 'Jogo', priceBRL: 10 });
   });
 });

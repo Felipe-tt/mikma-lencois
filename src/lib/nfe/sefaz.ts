@@ -44,11 +44,11 @@ const TRANSIENT = new Set(['108', '109', '656', '999']);
 export function isTransientRejection(cStat: string, reason: string): boolean {
   return TRANSIENT.has(cStat) || /servi[çc]o paralisado|erro n[ãa]o catalogado|consumo indevido/i.test(reason);
 }
-const rejected = (cStat: string, motivo: string): AuthorizeResult => ({
+const rejected = (cStat: string, reason: string): AuthorizeResult => ({
   kind: 'rejeitada',
   cStat,
-  motivo,
-  ...(isTransientRejection(cStat, motivo) ? { passageira: true } : {}),
+  motivo: reason,
+  ...(isTransientRejection(cStat, reason) ? { passageira: true } : {}),
 });
 
 interface Wizard {
@@ -168,7 +168,7 @@ export async function authorize(
         (first(item?.protNFe as unknown[]) as Record<string, unknown> | undefined)?.infProt as unknown[],
       ) as Record<string, unknown> | undefined;
       const cStat = text(infProt?.cStat) ?? '';
-      const motivo = text(infProt?.xMotivo) ?? '';
+      const reason = text(infProt?.xMotivo) ?? '';
       if (cStat === '100' || cStat === '150') {
         if (text(infProt?.chNFe) && text(infProt?.chNFe) !== accessKey) {
           return { kind: 'incerta', motivo: 'protocolo de outra chave' };
@@ -182,27 +182,27 @@ export async function authorize(
           proc: item,
         };
       }
-      if (DENIED.has(cStat)) return { kind: 'denegada', cStat, motivo };
-      if (cStat === '539') return { kind: 'numero_usado', chaveExistente: accessKeyInReason(motivo), motivo };
+      if (DENIED.has(cStat)) return { kind: 'denegada', cStat, motivo: reason };
+      if (cStat === '539') return { kind: 'numero_usado', chaveExistente: accessKeyInReason(reason), motivo: reason };
       if (cStat === '204') return { kind: 'duplicada' };
       if (!cStat) return { kind: 'incerta', motivo: 'resposta da SEFAZ sem protocolo' };
-      return rejected(cStat, motivo || 'sem motivo informado');
+      return rejected(cStat, reason || 'sem motivo informado');
     });
   } catch (err) {
     if (isNetworkError(err)) return { kind: 'incerta', motivo: (err as Error).message };
     const message = String((err as Error)?.message ?? err).replace(/^NFE_\w+:\s*/, '');
-    const motivo = message.slice(0, 500);
+    const reason = message.slice(0, 500);
     const code = rejectionCode(message);
     // A 539 ("Duplicidade de NF-e, com diferença na Chave de Acesso") vem antes
     // da 204: as duas começam com "Duplicidade de NF-e".
     if (code === '539' || NUMBER_ALREADY_USED.test(message)) {
-      return { kind: 'numero_usado', chaveExistente: accessKeyInReason(message), motivo };
+      return { kind: 'numero_usado', chaveExistente: accessKeyInReason(message), motivo: reason };
     }
     if (code === '204' || /duplicidade de nf-?e/i.test(message)) return { kind: 'duplicada' };
     if ((code && DENIED.has(code)) || /uso denegado|denegad/i.test(message)) {
-      return { kind: 'denegada', cStat: code && DENIED.has(code) ? code : '110', motivo };
+      return { kind: 'denegada', cStat: code && DENIED.has(code) ? code : '110', motivo: reason };
     }
-    return rejected(code ?? '?', motivo);
+    return rejected(code ?? '?', reason);
   }
 }
 
@@ -335,6 +335,6 @@ export async function voidNumberRange(
 }
 
 /** PDF da DANFE a partir do XML autorizado (nfeProc) ou do objeto NFe + protocolo. */
-export async function danfePdf(proc: unknown, _chave: string, opcoes: DanfeOptions = {}): Promise<Buffer> {
-  return generateDanfe(proc, opcoes);
+export async function danfePdf(proc: unknown, _accessKey: string, options: DanfeOptions = {}): Promise<Buffer> {
+  return generateDanfe(proc, options);
 }

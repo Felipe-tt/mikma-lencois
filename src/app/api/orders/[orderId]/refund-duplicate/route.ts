@@ -9,7 +9,7 @@ import {
 } from '@/lib/orders/repository.server';
 import { refundDuplicateSchema } from '@/lib/orders/schema';
 import { refundCharge } from '@/lib/payments/abacatepayApi';
-import { logErroPagamento } from '@/lib/payments/erroPagamento';
+import { logPaymentError } from '@/lib/payments/paymentError';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { staffName } from '@/lib/staff/staffName';
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
         { status: 502 },
       );
     }
-    logErroPagamento('refund-duplicate', result.status, result.error);
+    logPaymentError('refund-duplicate', result.status, result.error);
     return NextResponse.json(
       { error: 'O estorno não foi aceito agora. Tente de novo daqui a pouco.' },
       { status: 502 },

@@ -8,7 +8,7 @@ import { DRAFT_IMAGE_PATH_RE } from '@/lib/catalog/catalogDraft';
 import { deleteConversation } from '@/lib/email/deleteConversation';
 import { piiPatch } from '@/lib/platform/piiCrypto';
 import type { StoredFiles } from '@/lib/platform/storageFiles';
-import { custosTrocaRef } from '@/lib/returns/custosTroca';
+import { returnCostsRef } from '@/lib/returns/returnCosts';
 
 /**
  * Prazos de retenção (LGPD), os mesmos da Política de Privacidade:
@@ -354,13 +354,13 @@ export async function runRetention(
   } catch (err) {
     console.error('[retention] anexos de e-mail', err);
   }
-  const trocas = await db.collection('returns').where('createdAt', '<', supportCut).limit(BATCH).get();
-  for (const t of trocas.docs) {
-    const fotos = (t.get('fotos') as unknown[] | undefined) ?? [];
-    await Promise.all(fotos.filter((f): f is string => typeof f === 'string').map(f => files.deletePath(f)));
+  const returns = await db.collection('returns').where('createdAt', '<', supportCut).limit(BATCH).get();
+  for (const t of returns.docs) {
+    const photos = (t.get('fotos') as unknown[] | undefined) ?? [];
+    await Promise.all(photos.filter((f): f is string => typeof f === 'string').map(f => files.deletePath(f)));
     await t.ref.delete();
-    // Custo da coleta pela Uber (lib/returns/custosTroca.ts) sai junto.
-    await custosTrocaRef(t.ref).delete();
+    // Custo da coleta pela Uber (lib/returns/returnCosts.ts) sai junto.
+    await returnCostsRef(t.ref).delete();
     r.returnsDeleted++;
   }
 

@@ -5,8 +5,8 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { orderStockLines } from '@/lib/inventory/orderStockLines';
 import { orderStockLog } from '@/lib/inventory/stockHistory';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { orderDoc } from '@/lib/orders/repository.server';
+import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { COLLECTIONS } from '@/lib/platform/collections';
 import { sellerNotifications } from '@/lib/push/repository.server';
 
@@ -102,7 +102,7 @@ export function restockReturnedPackage(orderId: string, who: string, now: string
       restockPending: false,
       restockedAt: now,
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, ref, {
+      ...timelineOnOrder(tx, ref, {
         status: 'cancelled',
         at: now,
         note: `Pacote de volta na loja: peças devolvidas ao estoque por ${who}.`,

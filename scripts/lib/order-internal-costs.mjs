@@ -5,7 +5,7 @@
  * scripts/pedidos-custos-internos.mjs e testado em
  * scripts/lib/order-internal-costs.test.ts.
  *
- * Mesma precedência de comCustosInternos (src/lib/orders/custosInternos.ts):
+ * Mesma precedência de comCustosInternos (src/lib/orders/internalCosts.ts):
  * valor que já está no documento de custos vale mais; listas somam as duas
  * partes (pedido antes, custos depois) sem repetir item igual. A timeline do
  * pedido fica com o que eventoParaPedido deixaria (o cliente vê o mesmo
@@ -101,7 +101,7 @@ const dedupe = list => {
 const isValidEvent = e =>
   isObj(e) && typeof e.status === 'string' && (e.note === undefined || e.note === null || typeof e.note === 'string');
 
-/** Mesmo evento (como mesmo() de timelineInterna.ts, sem aceitar campo a mais). */
+/** Mesmo evento (como mesmo() de internalTimeline.ts, sem aceitar campo a mais). */
 const sameEvent = (a, b) =>
   Object.keys(b).every(k => k === 'status' || k === 'at' || k === 'note') &&
   a.status === b.status &&
@@ -137,9 +137,9 @@ const RETURN_FEES = ['fromShippingCostCents', 'fromFeeCents', 'feeCents'];
 export function migrateOrder(order, currentCosts) {
   const c = isObj(currentCosts) ? currentCosts : {};
   const upd = {};
-  const custos = {};
+  const costs = {};
   const fields = new Set();
-  const avisos = [];
+  const warnings = [];
   const remove = (path, label = path) => {
     upd[path] = DELETE;
     fields.add(label);
@@ -149,18 +149,18 @@ export function migrateOrder(order, currentCosts) {
   if (d) {
     for (const k of NUMERIC_SCALARS) {
       if (!hasValue(d[k])) continue;
-      if (num(c[k]) === undefined) custos[k] = d[k];
+      if (num(c[k]) === undefined) costs[k] = d[k];
       remove(`delivery.${k}`);
     }
     if (hasValue(d.uberFeeCheckedFor)) {
-      if (typeof c.uberFeeCheckedFor !== 'string') custos.uberFeeCheckedFor = d.uberFeeCheckedFor;
+      if (typeof c.uberFeeCheckedFor !== 'string') costs.uberFeeCheckedFor = d.uberFeeCheckedFor;
       remove('delivery.uberFeeCheckedFor');
     }
     for (const k of LISTS) {
       if (!Array.isArray(d[k])) continue;
       const current = Array.isArray(c[k]) ? c[k] : [];
       const merged = dedupe([...d[k], ...current]);
-      if (!Array.isArray(c[k]) || merged.length !== current.length) custos[k] = merged;
+      if (!Array.isArray(c[k]) || merged.length !== current.length) costs[k] = merged;
       remove(`delivery.${k}`);
     }
     const ret = d.uberReturn;
@@ -170,10 +170,10 @@ export function migrateOrder(order, currentCosts) {
         const current = isObj(allFees[ret.id]) ? allFees[ret.id] : {};
         const updated = { ...current };
         for (const k of RETURN_FEES) if (hasValue(ret[k]) && num(current[k]) === undefined) updated[k] = ret[k];
-        if (timeKey(updated) !== timeKey(current)) custos.uberReturnFees = { ...allFees, [ret.id]: updated };
+        if (timeKey(updated) !== timeKey(current)) costs.uberReturnFees = { ...allFees, [ret.id]: updated };
         for (const k of RETURN_FEES) if (hasValue(ret[k])) remove(`delivery.uberReturn.${k}`);
       } else {
-        avisos.push('uberReturn sem id: taxas da volta ficaram no pedido');
+        warnings.push('uberReturn sem id: taxas da volta ficaram no pedido');
       }
     }
     // Ligação para o entregador: o número do pedido é da corrida atual (a
@@ -182,7 +182,7 @@ export function migrateOrder(order, currentCosts) {
     if (hasValue(d.courierCallPhone) || hasValue(d.courierCallPin)) {
       const ride = typeof d.uberDirectDeliveryId === 'string' ? d.uberDirectDeliveryId : '';
       if (ride && c.courierCall?.deliveryId !== ride) {
-        custos.courierCall = {
+        costs.courierCall = {
           deliveryId: ride,
           ...(typeof d.courierCallPhone === 'string' && d.courierCallPhone ? { phone: d.courierCallPhone } : {}),
           ...(typeof d.courierCallPin === 'string' && d.courierCallPin ? { pin: d.courierCallPin } : {}),
@@ -201,7 +201,7 @@ export function migrateOrder(order, currentCosts) {
   if (p && (hasValue(p.confirmedManuallyBy) || hasValue(p.confirmedManuallyNote))) {
     for (const k of ['confirmedManuallyBy', 'confirmedManuallyNote']) {
       if (!hasValue(p[k])) continue;
-      if (!c[k]) custos[k] = p[k];
+      if (!c[k]) costs[k] = p[k];
       remove(`payment.${k}`);
     }
     if (p.confirmedManually !== true) {
@@ -225,16 +225,16 @@ export function migrateOrder(order, currentCosts) {
       if (pub) onOrder.push(same ? e : pub);
       if (!same) internal.push(e);
     }
-    if (irregular) avisos.push(`timeline: ${irregular} evento(s) fora do formato ficaram no pedido`);
+    if (irregular) warnings.push(`timeline: ${irregular} evento(s) fora do formato ficaram no pedido`);
     if (internal.length) {
       upd.timeline = onOrder;
       fields.add('timeline');
       const current = Array.isArray(c.timeline) ? c.timeline : [];
-      custos.timeline = dedupe([...current, ...internal]);
+      costs.timeline = dedupe([...current, ...internal]);
     }
   }
 
-  return { pedido: upd, custos, campos: [...fields], avisos };
+  return { pedido: upd, custos: costs, campos: [...fields], avisos: warnings };
 }
 
 /** true quando não há nada a mudar. */

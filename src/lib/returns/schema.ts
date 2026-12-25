@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-import { devolvidosSchema, novosSchema } from '@/lib/returns/novosSchema';
+import { returnedSchema, newItemsSchema } from '@/lib/returns/newItemsSchema';
 
 /** POST /api/orders/[orderId]/troca */
-export const trocaRequestSchema = z.object({
+export const returnRequestSchema = z.object({
   type: z.enum(['troca', 'devolucao']),
   /** Motivo pronto escolhido no pedido (MOTIVOS). */
   motivo: z.string().max(40).optional(),
@@ -18,15 +18,15 @@ export const trocaRequestSchema = z.object({
   /** Por onde as peças voltam: o jeito da entrega (Correios ou Uber) ou a loja. */
   devolverPor: z.enum(['correios', 'uber', 'loja']).optional(),
   /** Troca: a peça que o cliente quer no lugar de cada uma devolvida. */
-  novos: novosSchema.optional(),
-  items: devolvidosSchema,
+  novos: newItemsSchema.optional(),
+  items: returnedSchema,
 });
 
 /** POST /api/orders/[orderId]/troca/cotacao */
 export const returnQuoteSchema = z.object({
   defeito: z.boolean().optional(),
-  items: devolvidosSchema,
-  novos: novosSchema,
+  items: returnedSchema,
+  novos: newItemsSchema,
 });
 
 /** POST /api/painel/trocas/[returnId]/estorno */

@@ -23,11 +23,11 @@ vi.mock('@/lib/shipping/uberDeliverySync', () => ({
   applyUberReturnStatus,
   courierUpdate: () => ({ 'delivery.courierName': 'João' }),
   ensureRoutePoints: vi.fn(async () => {}),
-  gravarLigacaoEntregador: vi.fn(async () => {}),
+  saveCourierCall: vi.fn(async () => {}),
   markCourierImminent: vi.fn(async () => {}),
 }));
-const aplicarStatusColeta = vi.fn(async (..._a: unknown[]) => false);
-vi.mock('@/lib/returns/coletaUber', () => ({ aplicarStatusColeta }));
+const applyPickupStatus = vi.fn(async (..._a: unknown[]) => false);
+vi.mock('@/lib/returns/uberPickup', () => ({ applyPickupStatus }));
 const { POST } = await import('./route');
 
 function hook(body: unknown, { secret = 'seg-prod', signature }: { secret?: string; signature?: string } = {}) {
@@ -119,7 +119,7 @@ describe('POST /api/shipping/uber-webhook', () => {
   it('corrida desconhecida: 200 sem mexer em nada (procura coleta de troca)', async () => {
     expect((await hook(status('del_x'))).status).toBe(200);
     expect(applyUberStatus).not.toHaveBeenCalled();
-    expect(aplicarStatusColeta).toHaveBeenCalledWith('del_x', 'pickup_complete', undefined);
+    expect(applyPickupStatus).toHaveBeenCalledWith('del_x', 'pickup_complete', undefined);
   });
 
   it('corrida de volta (ret_): aplica o status da volta', async () => {
@@ -134,6 +134,6 @@ describe('POST /api/shipping/uber-webhook', () => {
 
   it('id numérico (resource_id): responde 200 em vez de quebrar', async () => {
     expect((await hook({ kind: 'event.delivery_status', resource_id: 12345, status: 'pickup' })).status).toBe(200);
-    expect(aplicarStatusColeta).toHaveBeenCalledWith('12345', 'pickup', undefined);
+    expect(applyPickupStatus).toHaveBeenCalledWith('12345', 'pickup', undefined);
   });
 });

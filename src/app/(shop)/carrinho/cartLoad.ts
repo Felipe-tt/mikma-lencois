@@ -104,28 +104,28 @@ export function useCartLoad({
   // do catálogo em cache (/api/products): antes era uma leitura no
   // Firestore por fronha ativa, a cada visita. Preço e "à venda" da troca o
   // servidor confere ao fechar o pedido (sanitizeSwaps).
-  const hasJogo = Object.values(productMap).some(p => p.category === 'Jogos de cama');
+  const hasBeddingSet = Object.values(productMap).some(p => p.category === 'Jogos de cama');
   useEffect(() => {
-    if (!hasJogo) return;
+    if (!hasBeddingSet) return;
     loadCatalog()
       .then(all => setFronhas(all.filter(p => p.category === 'Fronhas')))
       .catch(() => {});
-  }, [hasJogo, setFronhas]);
-  const fronhaKey = fronhas
+  }, [hasBeddingSet, setFronhas]);
+  const pillowcaseKey = fronhas
     .flatMap(f => (f.variants ?? []).slice(0, 1).map(v => `${f.id}_${v.id}`))
     .slice(0, 30)
     .join(',');
   useEffect(() => {
-    if (!fronhaKey) return;
-    fetch(`/api/stock?skus=${encodeURIComponent(fronhaKey)}`)
+    if (!pillowcaseKey) return;
+    fetch(`/api/stock?skus=${encodeURIComponent(pillowcaseKey)}`)
       .then(r => (r.ok ? r.json() : {}))
       .then(setFronhaStock)
       .catch(() => {});
-  }, [fronhaKey, cart, setFronhaStock]);
+  }, [pillowcaseKey, cart, setFronhaStock]);
 
   // Item esgotado ou com quantidade acima do estoque também trava o botão:
   // antes passava daqui e o erro só aparecia no último passo do checkout.
-  return { productKey, hasJogo, fronhaKey };
+  return { productKey, hasJogo: hasBeddingSet, fronhaKey: pillowcaseKey };
 }
 
 export type CartLoad = ReturnType<typeof useCartLoad>;

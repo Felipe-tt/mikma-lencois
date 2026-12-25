@@ -50,10 +50,10 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-const nota = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const formatRating = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function GoogleRatingBadge({ rating }: { rating: GoogleRating }) {
-  const avaliacoes = `${rating.count.toLocaleString('pt-BR')} ${rating.count === 1 ? 'avaliação' : 'avaliações'}`;
+  const reviewCount = `${rating.count.toLocaleString('pt-BR')} ${rating.count === 1 ? 'avaliação' : 'avaliações'}`;
   return (
     <a
       href={rating.url}
@@ -65,13 +65,13 @@ export function GoogleRatingBadge({ rating }: { rating: GoogleRating }) {
       <span className="flex flex-col leading-tight">
         <span className="flex items-center gap-1.5">
           <span className="text-[14px] font-medium">
-            {nota(rating.rating)}
+            {formatRating(rating.rating)}
             <span className="sr-only"> de 5,</span>
           </span>
           <Stars rating={rating.rating} />
         </span>
         <span className="text-[10.5px] text-[#5F6368]">
-          {avaliacoes} · Google Maps<span className="sr-only"> (abre o perfil da loja)</span>
+          {reviewCount} · Google Maps<span className="sr-only"> (abre o perfil da loja)</span>
         </span>
       </span>
     </a>

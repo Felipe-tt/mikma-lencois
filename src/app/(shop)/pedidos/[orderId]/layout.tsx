@@ -7,6 +7,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function PedidoLayout({ children }: { children: React.ReactNode }) {
+export default function OrderLayout({ children }: { children: React.ReactNode }) {
   return children;
 }

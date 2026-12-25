@@ -1,4 +1,4 @@
-import { DicaAtalho } from '@/components/painel/BuscaAtalho';
+import { ShortcutHint } from '@/components/panel/SearchShortcut';
 import { IconSearch } from '@/components/ui/Icon';
 
 import type { StockModel } from './stockModel';
@@ -29,7 +29,7 @@ export function StockSearchBar({ f }: { f: StockModel }) {
               spellCheck={false}
               className="border border-mist bg-paper peer w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-sm"
             />
-            <DicaAtalho />
+            <ShortcutHint />
           </div>
           {mode === 'dia' && lowCount > 0 && (
             <label className="border border-mist bg-paper flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2.5 text-[15px] text-mid select-none sm:text-[12px]">

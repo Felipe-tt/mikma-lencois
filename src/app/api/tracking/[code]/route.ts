@@ -7,7 +7,7 @@ import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, extractBearer } from '@/lib/platform/security';
 import { normalizeTrackingCode, isCorreiosTrackingCode, carrierName, trackingUrl } from '@/lib/shipping/carriers';
-import { expectedDelivery, timelineEvents, trackObjects } from '@/lib/shipping/correiosRastro';
+import { expectedDelivery, timelineEvents, trackObjects } from '@/lib/shipping/correiosTracking';
 import { getTrackingCacheSnap, saveTrackingCache } from '@/lib/shipping/repository.server';
 import { effectiveRole } from '@/lib/staff/staffMfa';
 

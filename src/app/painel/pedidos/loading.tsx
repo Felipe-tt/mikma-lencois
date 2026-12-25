@@ -1,5 +1,5 @@
-import { PedidosSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { OrdersSkeleton } from '@/components/panel/PanelAreaSkeletons';
 
 export default function Loading() {
-  return <PedidosSkeleton />;
+  return <OrdersSkeleton />;
 }

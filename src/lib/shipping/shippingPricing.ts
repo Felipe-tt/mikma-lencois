@@ -12,7 +12,7 @@ import { nextDispatchWindow, parseBusinessHours } from '@/lib/content/businessHo
 import { adminDb } from '@/lib/firebase/admin';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { onlyDigits } from '@/lib/shared/masks';
-import { quoteCorreiosContrato, correiosContratoConfigured } from '@/lib/shipping/correiosContrato';
+import { quoteCorreiosContract, correiosContractConfigured } from '@/lib/shipping/correiosContract';
 import { businessDaysUntil } from '@/lib/shipping/deliveryDate';
 import { freeShippingSuspended } from '@/lib/shipping/shippingLedger';
 import { cachedCarrierQuote } from '@/lib/shipping/shippingQuoteCache';
@@ -297,14 +297,14 @@ async function quoteJadlog(
       });
       if (!res.ok) continue;
       const data = await res.json();
-      const valor = parseFloat(data?.frete?.vlfrete ?? '0');
-      const prazo = parseInt(data?.frete?.prazo ?? '7', 10);
-      if (valor <= 0) continue;
+      const value = parseFloat(data?.frete?.vlfrete ?? '0');
+      const deadline = parseInt(data?.frete?.prazo ?? '7', 10);
+      if (value <= 0) continue;
       results.push({
         carrier: svc.modalidade === 3 ? 'jadlog_package' : 'jadlog_expresso',
         label: svc.label,
-        priceCents: Math.round(valor * 100),
-        estimatedDays: prazo,
+        priceCents: Math.round(value * 100),
+        estimatedDays: deadline,
         available: true,
         tag: svc.tag,
       });
@@ -334,7 +334,7 @@ async function quoteJadlog(
 // frete, prazo de postagem e Uber são aplicados depois, a cada cotação.
 
 function quoteCarriersCorreios(fromCep: string, toCep: string, pkg: PackageDimensions): Promise<ShippingOption[]> {
-  if (!correiosContratoConfigured()) return quoteCorreiosContrato(fromCep, toCep, pkg);
+  if (!correiosContractConfigured()) return quoteCorreiosContract(fromCep, toCep, pkg);
   return cachedCarrierQuote(
     {
       carrier: 'correios',
@@ -345,7 +345,7 @@ function quoteCarriersCorreios(fromCep: string, toCep: string, pkg: PackageDimen
       services: '03298,03220',
       account: process.env.CORREIOS_CARTAO,
     },
-    () => quoteCorreiosContrato(fromCep, toCep, pkg),
+    () => quoteCorreiosContract(fromCep, toCep, pkg),
     // PAC e SEDEX juntos: se um falhou, o Melhor Envio cobre agora e o
     // contrato é tentado de novo na próxima cotação.
     { cacheable: o => o.length === 2 },
@@ -483,33 +483,34 @@ export async function computeShippingOptions(
   const sameRegion = !!fromCep && onlyDigits(destCep).slice(0, 3) === onlyDigits(fromCep).slice(0, 3);
   // Retirada e entrega local saem no horário da loja: de noite, no domingo ou
   // perto de fechar, só no próximo dia aberto (antes prometia "hoje").
-  const agora = new Date();
-  const janela = nextDispatchWindow(
+  const now = new Date();
+  const dispatchWindow = nextDispatchWindow(
     parseBusinessHours(settings.businessHours, settings.holidayHours),
-    agora,
+    now,
     settings.businessHoursTimezone || TIME_ZONE,
   );
   // Dias úteis até sair (prazo do pedido e do e-mail). Antes era sempre 1:
   // pedido de sábado à tarde ou nas férias coletivas saía com prazo de um
   // dia. Pelo menos 1 quando não sai hoje (a loja pode abrir num domingo).
-  const diasAteSair = !janela || janela.today ? 0 : Math.max(1, businessDaysUntil(janela.date, agora));
-  const quando = (hoje: string, depois: string) =>
-    !janela
+  const daysUntilDispatch =
+    !dispatchWindow || dispatchWindow.today ? 0 : Math.max(1, businessDaysUntil(dispatchWindow.date, now));
+  const whenText = (today: string, later: string) =>
+    !dispatchWindow
       ? undefined
-      : janela.today
-        ? janela.from
-          ? `${hoje}, a partir das ${janela.from}`
-          : hoje
-        : `${depois} ${janela.dayLabel}, a partir das ${janela.from}`;
+      : dispatchWindow.today
+        ? dispatchWindow.from
+          ? `${today}, a partir das ${dispatchWindow.from}`
+          : today
+        : `${later} ${dispatchWindow.dayLabel}, a partir das ${dispatchWindow.from}`;
   if (isLocal || sameRegion) {
     options.push({
       carrier: 'pickup',
       label: 'Retirar na loja',
       priceCents: 0,
-      estimatedDays: diasAteSair,
+      estimatedDays: daysUntilDispatch,
       available: true,
       tag: 'local',
-      whenLabel: quando('Pronto para retirar hoje', 'Pronto para retirar'),
+      whenLabel: whenText('Pronto para retirar hoje', 'Pronto para retirar'),
     });
   }
 
@@ -534,10 +535,10 @@ export async function computeShippingOptions(
         const quote = await uberQuote(pickupAddr, dropoffAddr, uberSandbox);
         options.push({
           carrier: 'uber_direct',
-          label: !janela || janela.today ? 'Entrega hoje · Entrega expressa' : 'Entrega expressa',
+          label: !dispatchWindow || dispatchWindow.today ? 'Entrega hoje · Entrega expressa' : 'Entrega expressa',
           priceCents: quote.feeCents,
-          estimatedDays: diasAteSair,
-          whenLabel: quando('Chega hoje', 'Chega'),
+          estimatedDays: daysUntilDispatch,
+          whenLabel: whenText('Chega hoje', 'Chega'),
           available: true,
           tag: 'local',
           quoteId: quote.quoteId,
@@ -563,14 +564,14 @@ export async function computeShippingOptions(
   // PAC e SEDEX vêm do contrato da loja (é o que ela paga na agência). O
   // Melhor Envio cota a Jadlog e cobre os Correios se o contrato falhar.
   if (fromCep) {
-    const [contrato, others] = await Promise.all([
+    const [contract, others] = await Promise.all([
       quoteCarriersCorreios(fromCep, destCep, pkg),
       meToken
         ? quoteCarriersMelhorEnvio(fromCep, destCep, pkg, productValueCents, meToken, sandbox)
         : quoteCarriersJadlog(fromCep, destCep, pkg, productValueCents),
     ]);
-    const fromContract = new Set(contrato.map(o => o.carrier));
-    options.push(...contrato, ...others.filter(o => !fromContract.has(o.carrier)));
+    const fromContract = new Set(contract.map(o => o.carrier));
+    options.push(...contract, ...others.filter(o => !fromContract.has(o.carrier)));
   }
 
   // Remove duplicatas (mesmo carrier), mantém o mais barato

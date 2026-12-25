@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { avisarCliente, avisoDoStatus } from '@/lib/returns/avisarCliente';
+import { notifyCustomer, statusNotice } from '@/lib/returns/notifyCustomer';
 import { getReturnSnap } from '@/lib/returns/repository.server';
 
 /**
@@ -22,8 +22,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
   const snap = await getReturnSnap(returnId);
   if (!snap.exists) return NextResponse.json({ error: 'Troca não encontrada' }, { status: 404 });
-  const kind = avisoDoStatus({ status: snap.get('status'), recebidaEm: snap.get('recebidaEm') });
+  const kind = statusNotice({ status: snap.get('status'), recebidaEm: snap.get('recebidaEm') });
   if (!kind) return NextResponse.json({ result: 'nada-a-avisar' });
-  const result = await avisarCliente(returnId, kind);
+  const result = await notifyCustomer(returnId, kind);
   return NextResponse.json({ result }, { status: result === 'erro' ? 502 : 200 });
 }

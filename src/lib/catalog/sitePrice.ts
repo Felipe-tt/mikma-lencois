@@ -32,8 +32,8 @@ export function sitePriceCents(storeCents: number, rule: Partial<SitePriceRule> 
   const exact = Math.round(storeCents * (1 + pct / 100)) + feeCents;
   if (rounding === 'exato') return exact;
   // Próximo preço terminado em ,90 (nunca abaixo do valor com acréscimo).
-  const reais = Math.floor(exact / 100);
-  return exact % 100 <= 90 ? reais * 100 + 90 : (reais + 1) * 100 + 90;
+  const wholeReais = Math.floor(exact / 100);
+  return exact % 100 <= 90 ? wholeReais * 100 + 90 : (wholeReais + 1) * 100 + 90;
 }
 
 /** Os campos das Configurações que formam a regra do preço do site. */

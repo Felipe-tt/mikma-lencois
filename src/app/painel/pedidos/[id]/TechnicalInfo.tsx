@@ -1,7 +1,7 @@
 import { IconMaintenance, IconChevronDown } from '@/components/ui/Icon';
 import { InfoRow } from '@/components/ui/InfoRow';
 
-import { formatDateTime, SETA } from './orderLabels';
+import { formatDateTime, ARROW } from './orderLabels';
 import type { OrderPageModel } from './orderModel';
 
 // Informações técnicas do pedido.
@@ -12,7 +12,7 @@ export function TechnicalInfo({ f }: { f: OrderPageModel }) {
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-5 py-3 select-none">
         <IconMaintenance size={15} className="shrink-0 text-faint" />
         <span className="text-[15px] font-medium text-mid sm:text-[13px]">Informações técnicas</span>
-        <IconChevronDown size={14} strokeWidth={2} className={`${SETA} ml-auto`} />
+        <IconChevronDown size={14} strokeWidth={2} className={`${ARROW} ml-auto`} />
       </summary>
       <div className="px-5 py-1">
         <InfoRow label="ID do pedido" value={order.id} mono />

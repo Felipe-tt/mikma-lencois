@@ -156,7 +156,7 @@ export function CheckoutSkeleton() {
 }
 
 /* ─── Perfil Skeleton ───────────────────────────────────────────── */
-export function PerfilSkeleton() {
+export function ProfileSkeleton() {
   return (
     <div>
       <div className="border-mist border-b bg-warm/60">

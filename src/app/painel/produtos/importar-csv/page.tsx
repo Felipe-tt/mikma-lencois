@@ -8,7 +8,7 @@ import { DraftsStep } from './DraftsStep';
 import { ImportHeader } from './ImportHeader';
 import { PublishedDrafts } from './PublishedDrafts';
 
-export default function ImportarCsvPage() {
+export default function ImportCsvPage() {
   const staging = useCsvStaging();
   const actions = useDraftActions(staging);
   const f: CsvImportModel = { ...staging, ...actions };

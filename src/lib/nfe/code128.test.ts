@@ -18,10 +18,10 @@ function decode(mods: string): string {
     if (v === -1) break;
     symbols.push(v);
   }
-  const [start, ...resto] = symbols;
+  const [start, ...rest] = symbols;
   expect(start).toBe(105);
-  const data = resto.slice(0, -1);
-  const check = resto[resto.length - 1];
+  const data = rest.slice(0, -1);
+  const check = rest[rest.length - 1];
   const sum = [start, ...data].reduce((a, v, i) => a + v * (i === 0 ? 1 : i), 0);
   expect(check).toBe(sum % 103);
   expect(widths.slice(-7).join('')).toBe('2331112');

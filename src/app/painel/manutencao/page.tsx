@@ -35,7 +35,7 @@ interface Status {
   updatedBy?: string;
 }
 
-export default function ManutencaoPage() {
+export default function MaintenancePage() {
   const { user } = useAuth();
   const [status, setStatus] = useState<Status>({ active: false });
   const [queue, setQueue] = useState<QueueEntry[]>([]);

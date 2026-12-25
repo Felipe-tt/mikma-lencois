@@ -8,31 +8,31 @@ type Client = InstanceType<Lib['NiimbotBluetoothClient']>;
 
 let lib: Lib | null = null;
 let client: Client | null = null;
-let nome = '';
+let printerName = '';
 
-export function bluetoothDisponivel(): boolean {
+export function bluetoothAvailable(): boolean {
   return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
 }
 
-async function carregar(): Promise<Lib> {
+async function loadLib(): Promise<Lib> {
   lib ??= await import('@mmote/niimbluelib');
   return lib;
 }
 
 /** Conecta (o navegador mostra a lista para escolher a impressora). */
-async function conectarImpressora(): Promise<string> {
-  const l = await carregar();
+async function connectPrinter(): Promise<string> {
+  const l = await loadLib();
   if (!client?.isConnected()) {
     client = new l.NiimbotBluetoothClient();
     const info = await client.connect();
-    nome = info.deviceName ?? 'Impressora';
+    printerName = info.deviceName ?? 'Impressora';
   }
-  return nome;
+  return printerName;
 }
 
 /** Nome da impressora conectada, ou vazio. */
-export function impressoraConectada(): string {
-  return client?.isConnected() ? nome : '';
+export function connectedPrinter(): string {
+  return client?.isConnected() ? printerName : '';
 }
 
 /**
@@ -40,29 +40,29 @@ export function impressoraConectada(): string {
  * Densidade de 1 a 5 (quanto mais alta, mais escuro). O padrão 4 deixa o
  * QR bem preto sem borrar no papel térmico.
  */
-export async function imprimirEtiquetas(
+export async function printLabels(
   canvases: HTMLCanvasElement[],
-  onPagina?: (n: number) => void,
-  densidade = 4,
+  onPage?: (n: number) => void,
+  density = 4,
 ): Promise<void> {
-  const l = await carregar();
-  if (!client?.isConnected()) await conectarImpressora();
+  const l = await loadLib();
+  if (!client?.isConnected()) await connectPrinter();
   const c = client!;
-  const tipo = c.getPrintTaskType() ?? 'B1';
-  const tarefa = c.protocol.newPrintTask(tipo, {
+  const taskType = c.getPrintTaskType() ?? 'B1';
+  const task = c.protocol.newPrintTask(taskType, {
     totalPages: canvases.length,
-    density: Math.min(5, Math.max(1, Math.round(densidade))),
+    density: Math.min(5, Math.max(1, Math.round(density))),
     labelType: l.LabelType.WithGaps,
   });
   try {
-    await tarefa.printInit();
+    await task.printInit();
     for (let i = 0; i < canvases.length; i++) {
-      const imagem = l.ImageEncoder.encodeCanvas(canvases[i], l.PageColorType.SingleColor, 'top');
-      await tarefa.printPage(imagem, 1);
-      await tarefa.waitForPageFinished();
-      onPagina?.(i + 1);
+      const image = l.ImageEncoder.encodeCanvas(canvases[i], l.PageColorType.SingleColor, 'top');
+      await task.printPage(image, 1);
+      await task.waitForPageFinished();
+      onPage?.(i + 1);
     }
-    await tarefa.waitForFinished();
+    await task.waitForFinished();
   } finally {
     await c.protocol.printEnd().catch(() => undefined);
   }

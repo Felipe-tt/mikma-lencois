@@ -7,7 +7,7 @@ import { siteRuleFrom, type SitePriceRule } from '@/lib/catalog/sitePrice';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { centsToInput } from '@/lib/shared/parseBRL';
 
-import { NO_SITE_MARKUP, defaultFronhas } from './shared';
+import { NO_SITE_MARKUP, defaultPillowcases } from './shared';
 import type { Props } from './shared';
 
 // Campos principais do produto: nome, preço, categoria, tamanho e fronhas.
@@ -47,12 +47,12 @@ export function useProductBasics(initial: Props['initial']) {
 
   // Fronhas do Jogo de Cama: segue o tamanho (berço e solteiro vêm com 1,
   // o resto com 2) até alguém mudar à mão em "Mudar".
-  const [fronhaOverride, setFronhaOverride] = useState<number | null>(
-    initial?.fronhaCount && initial.fronhaCount !== defaultFronhas(size) ? initial.fronhaCount : null,
+  const [pillowcaseOverride, setPillowcaseOverride] = useState<number | null>(
+    initial?.fronhaCount && initial.fronhaCount !== defaultPillowcases(size) ? initial.fronhaCount : null,
   );
-  const fronhaCount = fronhaOverride ?? defaultFronhas(size);
-  const setFronhaCount = (n: number) => setFronhaOverride(n);
-  const [fronhaOpen, setFronhaOpen] = useState(fronhaOverride !== null);
+  const pillowcaseCount = pillowcaseOverride ?? defaultPillowcases(size);
+  const setPillowcaseCount = (n: number) => setPillowcaseOverride(n);
+  const [pillowcaseOpen, setPillowcaseOpen] = useState(pillowcaseOverride !== null);
 
   return {
     initial,
@@ -82,12 +82,12 @@ export function useProductBasics(initial: Props['initial']) {
     size,
     setSize,
     hasMixedLegacySizes,
-    fronhaOverride,
-    setFronhaOverride,
-    fronhaCount,
-    setFronhaCount,
-    fronhaOpen,
-    setFronhaOpen,
+    fronhaOverride: pillowcaseOverride,
+    setFronhaOverride: setPillowcaseOverride,
+    fronhaCount: pillowcaseCount,
+    setFronhaCount: setPillowcaseCount,
+    fronhaOpen: pillowcaseOpen,
+    setFronhaOpen: setPillowcaseOpen,
   };
 }
 

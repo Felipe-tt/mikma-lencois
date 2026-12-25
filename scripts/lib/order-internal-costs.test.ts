@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 
-import { customerCancelReason, customerTimeline, eventoParaPedido } from '@/lib/orders/customerTimeline';
-import { comCustosInternos, pagoPorFora } from '@/lib/orders/custosInternos';
-import { juntarTimeline, type EventoTimeline } from '@/lib/orders/timelineInterna';
-import type { CustosInternos } from '@/lib/orders/types';
+import { customerCancelReason, customerTimeline, entryForOrder } from '@/lib/orders/customerTimeline';
+import { withInternalCosts, paidOutside } from '@/lib/orders/internalCosts';
+import { mergeTimeline, type TimelineEvent } from '@/lib/orders/internalTimeline';
+import type { InternalCosts } from '@/lib/orders/types';
 
 import { DELETE, publicEvent as copia, migrateOrder, isUnchanged } from './order-internal-costs.mjs';
 
@@ -26,7 +26,7 @@ function apply(order: Doc, costs: Doc | null) {
   return { pedido: p, custos: c, m };
 }
 
-const tl = (status: string, note?: string, at = '2026-05-01T10:00:00.000Z'): EventoTimeline => ({
+const tl = (status: string, note?: string, at = '2026-05-01T10:00:00.000Z'): TimelineEvent => ({
   status,
   at,
   ...(note !== undefined ? { note } : {}),
@@ -95,7 +95,7 @@ const OLD_ORDER: Doc = {
 };
 
 // Pedido do meio da transição: custos já tem parte dos dados, mais novos.
-const PARTIAL_COSTS: CustosInternos = {
+const PARTIAL_COSTS: InternalCosts = {
   uberFinalFeeCents: 1900,
   uberReturnFees: { ret_1: { feeCents: 950 }, ret_0: { feeCents: 100 } },
   uberRefunds: [{ deliveryId: 'del_2', cents: 1900 } as never],
@@ -161,14 +161,14 @@ function withoutMoved(p: Doc) {
 
 /** Visão do painel (igual a painel/pedidos/[id]/page.tsx). */
 function panelView(p: Doc, c: Doc | null) {
-  const costs = c as CustosInternos | null;
+  const costs = c as InternalCosts | null;
   const pay = p.payment as Record<string, unknown> | undefined;
-  const delivery = comCustosInternos(p.delivery as object, costs) as Record<string, unknown>;
+  const delivery = withInternalCosts(p.delivery as object, costs) as Record<string, unknown>;
   delete delivery.uberQuoteId;
   return {
-    timeline: juntarTimeline(p.timeline as EventoTimeline[], costs?.timeline),
+    timeline: mergeTimeline(p.timeline as TimelineEvent[], costs?.timeline),
     delivery,
-    pagoPorFora: pagoPorFora(pay),
+    pagoPorFora: paidOutside(pay),
     by: costs?.confirmedManuallyBy || pay?.confirmedManuallyBy || undefined,
     note: costs?.confirmedManuallyNote || pay?.confirmedManuallyNote || undefined,
   };
@@ -189,15 +189,15 @@ describe('migração dos custos internos dos pedidos antigos', () => {
     ).toBe(false);
 
     // Mesmo histórico para o cliente.
-    expect(customerTimeline(after.timeline as EventoTimeline[])).toEqual(
-      customerTimeline(before.timeline as EventoTimeline[]),
+    expect(customerTimeline(after.timeline as TimelineEvent[])).toEqual(
+      customerTimeline(before.timeline as TimelineEvent[]),
     );
-    expect(customerCancelReason(after.timeline as EventoTimeline[])).toEqual(
-      customerCancelReason(before.timeline as EventoTimeline[]),
+    expect(customerCancelReason(after.timeline as TimelineEvent[])).toEqual(
+      customerCancelReason(before.timeline as TimelineEvent[]),
     );
     // No pedido só sobra o que eventoParaPedido deixaria.
-    for (const e of after.timeline as EventoTimeline[]) {
-      expect(eventoParaPedido(e)).toEqual({ status: e.status, at: e.at, ...(e.note ? { note: e.note } : {}) });
+    for (const e of after.timeline as TimelineEvent[]) {
+      expect(entryForOrder(e)).toEqual({ status: e.status, at: e.at, ...(e.note ? { note: e.note } : {}) });
     }
 
     // Painel: mesma entrega com custos, mesmo histórico completo, mesmo "pago por fora".
@@ -217,7 +217,7 @@ describe('migração dos custos internos dos pedidos antigos', () => {
 
   it('custos já gravados valem mais; listas somam sem repetir', () => {
     const { custos } = apply(OLD_ORDER, PARTIAL_COSTS as Doc);
-    const c = custos as CustosInternos;
+    const c = custos as InternalCosts;
     expect(c.uberFinalFeeCents).toBe(1900);
     expect(c.realPriceCents).toBe(1800);
     expect(c.confirmedManuallyBy).toBe('uid_outro');
@@ -292,7 +292,7 @@ describe('migração dos custos internos dos pedidos antigos', () => {
     for (const status of ['created', 'paid', 'cancelled', 'shipped', 'refunded', 'desconhecido']) {
       for (const note of notes) {
         const e = { status, at: '2026-01-01T00:00:00.000Z', note };
-        expect(copia(e)).toEqual(eventoParaPedido(e));
+        expect(copia(e)).toEqual(entryForOrder(e));
       }
     }
   });

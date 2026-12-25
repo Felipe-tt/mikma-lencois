@@ -1,6 +1,6 @@
 import ProductForm from '@/components/seller/ProductForm';
 
-export default function NovoProdutoPage() {
+export default function NewProductPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <div className="mb-7">

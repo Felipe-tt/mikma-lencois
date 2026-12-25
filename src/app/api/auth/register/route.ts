@@ -7,12 +7,12 @@ import { createUserProfile, deleteEmailVerification, getEmailVerificationSnap } 
 import { registerSchema } from '@/lib/auth/schema';
 import { LEGAL_VERSION } from '@/lib/content/legal';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { CPF_EM_OUTRA_CONTA, CPF_EM_OUTRA_CONTA_CODE, cpfDeOutraConta } from '@/lib/orders/cpfDono';
+import { CPF_IN_OTHER_ACCOUNT, CPF_IN_OTHER_ACCOUNT_CODE, cpfInOtherAccount } from '@/lib/orders/cpfOwner';
 import { readJson } from '@/lib/platform/body';
+import { waitMinimumResponse } from '@/lib/platform/minimumResponse';
 import { piiPatch } from '@/lib/platform/piiCrypto';
 import { rateLimit } from '@/lib/platform/rateLimit';
 import { verifyRecaptcha } from '@/lib/platform/recaptcha';
-import { esperarRespostaMinima } from '@/lib/platform/respostaMinima';
 import { sameSecret } from '@/lib/platform/sameSecret';
 import { getClientIp, tooManyWaitMinutes } from '@/lib/platform/security';
 import { sanitizeDisplayName } from '@/lib/shared/html';
@@ -80,15 +80,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: passwordReport.error }, { status: 400 });
   }
 
-  // CPF que já é de outra conta com compra paga (lib/orders/cpfDono.ts):
+  // CPF que já é de outra conta com compra paga (lib/orders/cpfOwner.ts):
   // não entra numa conta nova. Sem dizer de quem é.
   if (cpf) {
     const started = Date.now();
-    const takenByOther = await cpfDeOutraConta(cpf, '');
-    await esperarRespostaMinima(started, CPF_CHECK_MIN_MS);
+    const takenByOther = await cpfInOtherAccount(cpf, '');
+    await waitMinimumResponse(started, CPF_CHECK_MIN_MS);
     if (takenByOther) {
       return NextResponse.json(
-        { error: CPF_EM_OUTRA_CONTA, field: 'cpf', code: CPF_EM_OUTRA_CONTA_CODE },
+        { error: CPF_IN_OTHER_ACCOUNT, field: 'cpf', code: CPF_IN_OTHER_ACCOUNT_CODE },
         { status: 409 },
       );
     }

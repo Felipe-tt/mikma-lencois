@@ -21,8 +21,8 @@ import { appendFileSync } from 'node:fs';
 
 const BASE = process.env.SITE_URL || 'https://mikma.com.br';
 const SECRET = process.env.CRON_SECRET || '';
-const tentativas = Number(process.env.TENTATIVAS || 3);
-const pausaMs = Number(process.env.PAUSA_S || 30) * 1000;
+const attempts = Number(process.env.TENTATIVAS || 3);
+const pauseMs = Number(process.env.PAUSA_S || 30) * 1000;
 const EXTRA = process.env.HEALTH_EXTRA_HEADER?.match(/^([^:]+):\s*(.*)$/);
 const reais = cents => `R$ ${(cents / 100).toFixed(2).replace('.', ',')}`;
 
@@ -49,7 +49,7 @@ function finish(verdict, detail) {
 }
 
 /** Uma rodada: devolve [veredito, detalhe]. */
-async function rodada() {
+async function round() {
   let res;
   let data = {};
   try {
@@ -93,11 +93,11 @@ async function rodada() {
   // Sem registro nenhum (versão recém-publicada) ainda não dá para dizer.
   if (c.rastreioAt === null) return ['inconclusive', 'a rotina do rastreio ainda não registrou nenhuma rodada'];
   if (c.rastreioAt) {
-    const horas = (Date.now() - Date.parse(c.rastreioAt)) / 3_600_000;
-    if (!(horas <= 3)) {
+    const hours = (Date.now() - Date.parse(c.rastreioAt)) / 3_600_000;
+    if (!(hours <= 3)) {
       return [
         'fail',
-        `a rotina que muda o pedido para Enviado e Entregue não roda há ${Math.floor(horas)} h (Worker de rotinas da Cloudflare)`,
+        `a rotina que muda o pedido para Enviado e Entregue não roda há ${Math.floor(hours)} h (Worker de rotinas da Cloudflare)`,
       ];
     }
   }
@@ -110,10 +110,10 @@ async function rodada() {
 if (!SECRET) finish('inconclusive', 'CRON_SECRET ausente');
 
 let result = ['inconclusive', ''];
-for (let i = 1; i <= tentativas; i++) {
-  result = await rodada();
-  say(`Tentativa ${i} de ${tentativas}: ${result[0]} · ${result[1]}`);
+for (let i = 1; i <= attempts; i++) {
+  result = await round();
+  say(`Tentativa ${i} de ${attempts}: ${result[0]} · ${result[1]}`);
   if (result[0] === 'ok') break;
-  if (i < tentativas) await new Promise(r => setTimeout(r, pausaMs));
+  if (i < attempts) await new Promise(r => setTimeout(r, pauseMs));
 }
 finish(result[0], result[1]);

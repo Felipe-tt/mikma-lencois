@@ -9,32 +9,41 @@ export function orderView({ order, customer }: { order: Order; customer: User | 
   const customerPhone =
     onlyDigits((customer as (User & { phone?: string }) | null)?.phone ?? '').replace(/^55(?=\d{10,11}$)/, '') || null;
   const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
-  const nomeCliente = (customer?.name || (order as Order & { customerName?: string }).customerName || '')
+  const customerName = (customer?.name || (order as Order & { customerName?: string }).customerName || '')
     .trim()
     .split(/\s+/)
     .slice(0, 2)
     .join(' ');
-  const pecas = order.items.reduce((s, i) => s + i.quantity, 0);
-  const carrierPedido =
+  const pieceCount = order.items.reduce((s, i) => s + i.quantity, 0);
+  const orderCarrier =
     order.delivery?.carrier ??
     (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
-  const envioCurto = !carrierPedido
+  const shortShipping = !orderCarrier
     ? '-'
-    : carrierPedido === 'pickup'
+    : orderCarrier === 'pickup'
       ? 'Retirada'
-      : carrierPedido === 'uber_direct'
+      : orderCarrier === 'uber_direct'
         ? 'Motoboy'
-        : carrierPedido.startsWith('correios_sedex')
+        : orderCarrier.startsWith('correios_sedex')
           ? 'SEDEX'
-          : carrierPedido.startsWith('correios_pac')
+          : orderCarrier.startsWith('correios_pac')
             ? 'PAC'
-            : carrierPedido.startsWith('jadlog')
+            : orderCarrier.startsWith('jadlog')
               ? 'Jadlog'
-              : carrierNameVendor(carrierPedido);
+              : carrierNameVendor(orderCarrier);
   const isPickupOrder =
     (order.delivery?.carrier ??
       (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier) === 'pickup';
-  return { timeline, customerPhone, subtotal, nomeCliente, pecas, carrierPedido, envioCurto, isPickupOrder };
+  return {
+    timeline,
+    customerPhone,
+    subtotal,
+    nomeCliente: customerName,
+    pecas: pieceCount,
+    carrierPedido: orderCarrier,
+    envioCurto: shortShipping,
+    isPickupOrder,
+  };
 }
 
 export type OrderView = ReturnType<typeof orderView>;

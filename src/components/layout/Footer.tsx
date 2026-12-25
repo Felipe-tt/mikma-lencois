@@ -1,13 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { NeveAcumulada, PontoCruz } from '@/components/christmas/NatalDecor';
+import { SnowDrift, CrossStitch } from '@/components/christmas/ChristmasDecor';
 import { CookiePreferencesButton } from '@/components/layout/CookiePreferencesButton';
 import { CurrentYear } from '@/components/layout/CurrentYear';
 import { FooterByRoute } from '@/components/layout/FooterByRoute';
 import { FooterTrust } from '@/components/layout/FooterTrust';
 import { OpenNowStatus } from '@/components/layout/OpenNowStatus';
-import { MARCA_AVISO } from '@/lib/content/legal';
+import { TRADEMARK_NOTICE } from '@/lib/content/legal';
 import type { GoogleRating } from '@/lib/content/types';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { displayPhone } from '@/lib/shared/masks';
@@ -130,7 +130,7 @@ export function Footer({
 
   const full = (
     <footer className="theme-locked relative mt-auto overflow-hidden bg-ink text-paper">
-      {christmas && <NeveAcumulada />}
+      {christmas && <SnowDrift />}
 
       {/* ── Corpo ── */}
       <div className="container-shop py-14">
@@ -299,7 +299,7 @@ export function Footer({
           <div className="text-[11px] leading-relaxed text-paper/55">
             {christmas && (
               <p className="mb-2 flex items-center gap-2 text-[12.5px] text-paper/80">
-                <PontoCruz desenho="floco" className="h-3 w-3 shrink-0 text-paper/55" />
+                <CrossStitch desenho="floco" className="h-3 w-3 shrink-0 text-paper/55" />
                 Boas festas da família Mikma
               </p>
             )}
@@ -307,7 +307,7 @@ export function Footer({
               © <CurrentYear /> {storeName}
               {legal} · Todos os direitos reservados
             </p>
-            <p>{MARCA_AVISO}</p>
+            <p>{TRADEMARK_NOTICE}</p>
             {address && <p>{address}</p>}
           </div>
           <div className="flex items-center gap-4">

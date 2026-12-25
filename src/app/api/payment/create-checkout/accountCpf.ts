@@ -1,4 +1,4 @@
-import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
+import { payerFromProfile, type Payer } from '@/lib/orders/payer';
 import { isValidCpf, onlyDigits } from '@/lib/shared/masks';
 
 type AccountCpf =
@@ -33,7 +33,7 @@ export function accountCpf(saved: unknown, entered: string): AccountCpf {
 }
 
 type AccountPayer =
-  | { ok: true; pagador: Pagador }
+  | { ok: true; pagador: Payer }
   | { ok: false; status: 400 | 409; code: 'CPF_REQUIRED' | 'CPF_MISMATCH' | 'PROFILE_INCOMPLETE'; error: string };
 
 /**
@@ -49,7 +49,7 @@ export function accountPayer(
 ): AccountPayer {
   const cpf = accountCpf(profile.cpf, enteredCpf);
   if (!cpf.ok) return cpf;
-  const payer = pagadorDoCadastro(profile, fallbackEmail);
+  const payer = payerFromProfile(profile, fallbackEmail);
   if (!payer.name || !payer.cellphone) {
     return {
       ok: false,

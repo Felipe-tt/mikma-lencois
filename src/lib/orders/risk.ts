@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/nextjs';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { assessRisk, type OrderRisk, type RiskAssessment } from '@/lib/payments/fraudSignals';
 import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 import { notifySeller } from '@/lib/push/notifySeller';
@@ -166,7 +166,7 @@ export async function releaseOrderRisk(orderId: string, by: string): Promise<boo
     tx.update(ref, {
       // releasedAt: o cron da NF-e acha o pedido liberado depois dos 3 dias.
       risk: { hold: false, releasedAt: at },
-      ...timelineNoPedido(tx, ref, {
+      ...timelineOnOrder(tx, ref, {
         status: snap.get('status'),
         at,
         note: 'Pedido conferido pela equipe: envio liberado',

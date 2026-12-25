@@ -3,15 +3,15 @@ import { NextResponse } from 'next/server';
 
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { releaseOrderPieces } from '@/lib/inventory/pieces.server';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { handleNfeOnOrderCancel } from '@/lib/nfe/service';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
-import { anotarTimeline } from '@/lib/orders/gravarTimeline';
 import { cancelOrderByStaff, orderDoc, type StaffCancelResult } from '@/lib/orders/repository.server';
+import { addTimeline } from '@/lib/orders/writeTimeline';
 import { archiveOrderProduct } from '@/lib/payments/abacatepayApi';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, validateBody, limitPerMinute } from '@/lib/platform/security';
-import { cancelPrePostagem } from '@/lib/shipping/correiosPrepostagem';
+import { cancelPrePosting } from '@/lib/shipping/correiosPrePosting';
 import { recordShippingCollected } from '@/lib/shipping/shippingLedger';
 import { uberCancelDelivery } from '@/lib/shipping/uberDirect';
 
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     pecasDeVolta,
   } = result;
 
-  revalidarEstoqueDoPedido(cancelled?.items);
+  revalidateOrderStock(cancelled?.items);
   if (pecasDeVolta) await releaseOrderPieces(orderId);
   await releaseCouponUse(unpaidCouponCode, cancelled?.userId);
   await archiveOrderProduct(unpaidPayment);
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     } catch (err) {
       uberCancelFailed = true;
       console.error('[admin-cancel] uberCancelDelivery falhou:', err);
-      await anotarTimeline(ref, {
+      await addTimeline(ref, {
         status: 'cancelled',
         at: new Date().toISOString(),
         note: 'Não foi possível cancelar a corrida na Uber automaticamente. Cancele pelo app da Uber.',
@@ -108,11 +108,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   let prePostingCancelFailed = false;
   if (pre) {
     try {
-      await cancelPrePostagem(pre.id);
+      await cancelPrePosting(pre.id);
     } catch (err) {
       prePostingCancelFailed = true;
       console.error('[admin-cancel] cancelPrePostagem falhou:', err);
-      await anotarTimeline(ref, {
+      await addTimeline(ref, {
         status: 'cancelled',
         at: new Date().toISOString(),
         note: `Não foi possível cancelar a etiqueta ${pre.codigoObjeto} nos Correios. Se a coleta passar, recuse o pacote.`,

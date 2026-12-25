@@ -21,8 +21,8 @@ vi.mock('@/lib/shipping/uberProof', () => ({ retryPendingUberProofs: vi.fn(async
 vi.mock('@/lib/shipping/shippingLedger', () => ({ recomputeShippingLedger: vi.fn(async () => {}) }));
 const notifyRestockRequests = vi.fn(async () => ({ sent: 0 }));
 vi.mock('@/lib/inventory/restockRequests', () => ({ notifyRestockRequests }));
-const confirmarTrocasPendentes = vi.fn(async () => ({ enviados: 1, erros: 0 }));
-vi.mock('@/lib/returns/avisarCliente', () => ({ confirmarTrocasPendentes }));
+const confirmPendingReturns = vi.fn(async () => ({ enviados: 1, erros: 0 }));
+vi.mock('@/lib/returns/notifyCustomer', () => ({ confirmPendingReturns }));
 const sendReviewReminders = vi.fn(async () => ({ sent: 0 }));
 vi.mock('@/lib/catalog/reviewReminders', () => ({ sendReviewReminders }));
 vi.mock('@/lib/settings/settings', () => ({ getSettings: vi.fn(async () => ({})) }));
@@ -30,7 +30,7 @@ vi.mock('@/lib/nfe/config', () => ({ nfeConfigFrom: () => ({}) }));
 const runAccounting = vi.fn(async (..._a: unknown[]) => 'nada');
 vi.mock('@/lib/nfe/accounting', () => ({ runAccounting }));
 vi.mock('@/lib/auth/passwordCheck', () => ({ checkPasswordServerSide: vi.fn(async () => 'wrong') }));
-vi.mock('@/lib/shipping/correiosContrato', () => ({ checkCorreiosContrato: vi.fn() }));
+vi.mock('@/lib/shipping/correiosContract', () => ({ checkCorreiosContract: vi.fn() }));
 const retention = await import('@/app/api/cron/retention/route');
 const restock = await import('@/app/api/cron/restock-requests/route');
 const reviews = await import('@/app/api/cron/review-reminders/route');
@@ -116,7 +116,7 @@ describe('rotinas: uma parte que falha não pula as outras', () => {
     notifyRestockRequests.mockRejectedValueOnce(new Error('firestore fora'));
     const res = await restock.GET(req('/api/cron/restock-requests', SECRET));
     expect(res.status).toBe(500);
-    expect(confirmarTrocasPendentes).toHaveBeenCalledTimes(1);
+    expect(confirmPendingReturns).toHaveBeenCalledTimes(1);
     expect(await res.json()).toMatchObject({ ok: false, trocas: { enviados: 1 } });
   });
 

@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 
 import { forgetPasskeys } from './db';
 import { prepare, staffLogin } from './helpers';
-import { apagarVendas, semearVendas, totaisDoMesNoBanco } from './vendas';
+import { deleteSales, seedSales, monthTotalsInDb } from './vendas';
 
 /**
  * Vendas no Início do painel com muitos pedidos pagos em vários meses: o
@@ -13,7 +13,7 @@ import { apagarVendas, semearVendas, totaisDoMesNoBanco } from './vendas';
  * tela cheia passa no axe nos dois temas.
  */
 const AXE = readFileSync(`${process.cwd()}/node_modules/axe-core/axe.min.js`, 'utf8');
-const MESES = [
+const MONTHS = [
   'janeiro',
   'fevereiro',
   'março',
@@ -27,16 +27,16 @@ const MESES = [
   'novembro',
   'dezembro',
 ];
-const hojeBr = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const todayBr = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const reais = (c: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(c / 100).replace(/\s/g, ' ');
 
 test.beforeAll(async () => {
-  await apagarVendas();
-  await semearVendas('muitas');
+  await deleteSales();
+  await seedSales('muitas');
 });
 test.afterAll(async () => {
-  await apagarVendas();
+  await deleteSales();
 });
 
 test.beforeEach(async ({ context }) => {
@@ -52,42 +52,42 @@ test('Início mostra as vendas do mês, anda pelos meses e pelo ano', async ({ p
   test.setTimeout(180_000);
   await forgetPasskeys('equipe9@e2e.mikma');
   await staffLogin(page, 'equipe9@e2e.mikma', 'senha-e2e-123');
-  const vendas = page.getByRole('region', { name: 'Vendas' });
-  const [ano, mes] = hojeBr().split('-').map(Number);
-  const nomeMes = MESES[mes - 1];
-  const mesAnterior = MESES[(mes + 10) % 12];
-  const anoDoAnterior = mes === 1 ? ano - 1 : ano;
+  const sales = page.getByRole('region', { name: 'Vendas' });
+  const [year, month] = todayBr().split('-').map(Number);
+  const monthName = MONTHS[month - 1];
+  const previousMonth = MONTHS[(month + 10) % 12];
+  const previousMonthYear = month === 1 ? year - 1 : year;
 
-  await expect(vendas.getByText(new RegExp(`^${nomeMes} até agora$`, 'i'))).toBeVisible();
-  const { totalDoMes, pedidosDoMes } = await totaisDoMesNoBanco();
-  await expect.poll(async () => (await vendas.textContent())?.replace(/\s/g, ' ')).toContain(reais(totalDoMes));
-  await expect(vendas).toContainText(`${pedidosDoMes} pedidos pagos.`);
-  await expect(vendas.getByRole('complementary', { name: new RegExp(`Destaques de ${nomeMes}`, 'i') })).toContainText(
+  await expect(sales.getByText(new RegExp(`^${monthName} até agora$`, 'i'))).toBeVisible();
+  const { totalDoMes, pedidosDoMes } = await monthTotalsInDb();
+  await expect.poll(async () => (await sales.textContent())?.replace(/\s/g, ' ')).toContain(reais(totalDoMes));
+  await expect(sales).toContainText(`${pedidosDoMes} pedidos pagos.`);
+  await expect(sales.getByRole('complementary', { name: new RegExp(`Destaques de ${monthName}`, 'i') })).toContainText(
     'A peça que mais saiu',
   );
 
   // Gráfico: as setas do teclado andam pelos dias.
-  const grafico = vendas.getByRole('slider', { name: `Vendas de ${nomeMes}, dia a dia` });
-  await grafico.focus();
+  const chart = sales.getByRole('slider', { name: `Vendas de ${monthName}, dia a dia` });
+  await chart.focus();
   await page.keyboard.press('Home');
-  await expect(grafico).toHaveAttribute('aria-valuetext', new RegExp(`^\\S+, 1 de ${nomeMes}:`, 'i'));
+  await expect(chart).toHaveAttribute('aria-valuetext', new RegExp(`^\\S+, 1 de ${monthName}:`, 'i'));
 
-  await vendas.getByRole('button', { name: `Ver ${mesAnterior} de ${anoDoAnterior}` }).click();
-  await expect(vendas.getByText(`Em ${mesAnterior} de ${anoDoAnterior}`, { exact: true })).toBeVisible();
-  await vendas.getByRole('button', { name: /Voltar para este mês/ }).click();
-  await expect(vendas.getByText(new RegExp(`^${nomeMes} até agora$`, 'i'))).toBeVisible();
+  await sales.getByRole('button', { name: `Ver ${previousMonth} de ${previousMonthYear}` }).click();
+  await expect(sales.getByText(`Em ${previousMonth} de ${previousMonthYear}`, { exact: true })).toBeVisible();
+  await sales.getByRole('button', { name: /Voltar para este mês/ }).click();
+  await expect(sales.getByText(new RegExp(`^${monthName} até agora$`, 'i'))).toBeVisible();
 
-  await vendas.getByRole('button', { name: 'Ano', exact: true }).click();
-  await expect(vendas.getByText(`${ano} até agora`, { exact: true })).toBeVisible();
-  await vendas.getByRole('button', { name: new RegExp(`^${MESES[0]} de ${ano}: .*Abrir o mês`, 'i') }).click();
-  await expect(vendas.getByText(`Em ${MESES[0]} de ${ano}`, { exact: true })).toBeVisible();
+  await sales.getByRole('button', { name: 'Ano', exact: true }).click();
+  await expect(sales.getByText(`${year} até agora`, { exact: true })).toBeVisible();
+  await sales.getByRole('button', { name: new RegExp(`^${MONTHS[0]} de ${year}: .*Abrir o mês`, 'i') }).click();
+  await expect(sales.getByText(`Em ${MONTHS[0]} de ${year}`, { exact: true })).toBeVisible();
 
-  for (const tema of ['light', 'dark']) {
-    await page.evaluate(t => sessionStorage.setItem('e2e-tema', t), tema);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(t => sessionStorage.setItem('e2e-tema', t), theme);
     await page.reload();
-    await expect(vendas.getByText(new RegExp(`^${nomeMes} até agora$`, 'i'))).toBeVisible();
+    await expect(sales.getByText(new RegExp(`^${monthName} até agora$`, 'i'))).toBeVisible();
     // O axe mede o contraste na hora: espera os dados chegarem e as entradas terminarem.
-    await expect(vendas.locator('[aria-busy="true"]')).toHaveCount(0);
+    await expect(sales.locator('[aria-busy="true"]')).toHaveCount(0);
     await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'));
     await page.evaluate(AXE);
     const violations = await page.evaluate(async () => {
@@ -103,6 +103,6 @@ test('Início mostra as vendas do mês, anda pelos meses e pelo ano', async ({ p
             .join(' | ')})`,
       );
     });
-    expect(violations, `${tema}\n${violations.join('\n')}`).toEqual([]);
+    expect(violations, `${theme}\n${violations.join('\n')}`).toEqual([]);
   }
 });

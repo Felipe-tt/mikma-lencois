@@ -62,11 +62,11 @@ export function MaintenancePoll() {
     function join() {
       if (joined || document.visibilityState !== 'visible') return;
       joined = true;
-      const de = new URLSearchParams(window.location.search).get('de') ?? '';
+      const from = new URLSearchParams(window.location.search).get('de') ?? '';
       fetch('/api/maintenance/queue', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ waitedMs: Math.round(performance.now() - openedAt), path: de }),
+        body: JSON.stringify({ waitedMs: Math.round(performance.now() - openedAt), path: from }),
         keepalive: true,
       }).catch(() => {
         /* fila é só informativa */

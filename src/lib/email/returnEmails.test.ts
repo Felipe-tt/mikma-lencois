@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildTrocaEmail } from './returnEmails';
+import { buildReturnEmail } from './returnEmails';
 
 const base = { type: 'troca' as const, orderId: 'ord_abc12345xyz98765', name: 'Ana' };
 
-describe('buildTrocaEmail', () => {
+describe('buildReturnEmail', () => {
   it('aprovada com código: mostra o código e o prazo para postar', () => {
-    const m = buildTrocaEmail({
+    const m = buildReturnEmail({
       ...base,
       kind: 'aprovada',
       reversa: { codigoObjeto: 'LR123456789BR', validade: '2026-11-26' },
@@ -18,48 +18,48 @@ describe('buildTrocaEmail', () => {
   });
 
   it('aprovada sem código: avisa que o código vem em seguida', () => {
-    const m = buildTrocaEmail({ ...base, kind: 'aprovada' });
+    const m = buildReturnEmail({ ...base, kind: 'aprovada' });
     expect(m.text).toMatch(/em seguida/i);
     expect(m.html).not.toContain('Código de postagem');
   });
 
   it('devolução recusada e concluída usam a palavra certa', () => {
-    expect(buildTrocaEmail({ ...base, type: 'devolucao', kind: 'recusada' }).subject).toMatch(/sua devolução/);
-    expect(buildTrocaEmail({ ...base, type: 'devolucao', kind: 'concluida' }).html).toMatch(/mesmo meio de pagamento/);
+    expect(buildReturnEmail({ ...base, type: 'devolucao', kind: 'recusada' }).subject).toMatch(/sua devolução/);
+    expect(buildReturnEmail({ ...base, type: 'devolucao', kind: 'concluida' }).html).toMatch(/mesmo meio de pagamento/);
   });
 
   it('chegou: avisa que a loja vai conferir', () => {
-    const m = buildTrocaEmail({ ...base, kind: 'chegou' });
+    const m = buildReturnEmail({ ...base, kind: 'chegou' });
     expect(m.subject).toMatch(/^Recebemos as peças da sua troca/);
     expect(m.text).toMatch(/conferir/);
   });
 
   it('escapa o nome do cliente', () => {
-    expect(buildTrocaEmail({ ...base, name: '<b>x', kind: 'concluida' }).html).not.toContain('<b>x');
+    expect(buildReturnEmail({ ...base, name: '<b>x', kind: 'concluida' }).html).not.toContain('<b>x');
   });
 
   it('Uber: aprovada fala do entregador, sem código dos Correios', () => {
-    const m = buildTrocaEmail({ ...base, kind: 'aprovada', devolverPor: 'uber' });
+    const m = buildReturnEmail({ ...base, kind: 'aprovada', devolverPor: 'uber' });
     expect(m.text).toMatch(/entregador da Uber/);
     expect(m.html).not.toContain('Correios');
   });
 
   it('coleta: leva ao rastreio da Uber', () => {
-    const m = buildTrocaEmail({ ...base, kind: 'coleta', devolverPor: 'uber', coletaUrl: 'https://track.uber.com/x' });
+    const m = buildReturnEmail({ ...base, kind: 'coleta', devolverPor: 'uber', coletaUrl: 'https://track.uber.com/x' });
     expect(m.subject).toMatch(/^Entregador a caminho/);
     expect(m.html).toContain('https://track.uber.com/x');
     expect(m.text).toContain('https://track.uber.com/x');
   });
 
   it('devolução: botão diz devolução e o texto explica como o dinheiro volta', () => {
-    const m = buildTrocaEmail({ ...base, type: 'devolucao', kind: 'chegou' });
+    const m = buildReturnEmail({ ...base, type: 'devolucao', kind: 'chegou' });
     expect(m.html).toContain('Acompanhar devolução');
     expect(m.html).not.toContain('Acompanhar troca');
-    expect(buildTrocaEmail({ ...base, type: 'devolucao', kind: 'concluida' }).text).toMatch(/mesmo meio de pagamento/);
+    expect(buildReturnEmail({ ...base, type: 'devolucao', kind: 'concluida' }).text).toMatch(/mesmo meio de pagamento/);
   });
 
   it('loja: aprovada traz o endereço da loja', () => {
-    const m = buildTrocaEmail({
+    const m = buildReturnEmail({
       ...base,
       kind: 'aprovada',
       devolverPor: 'loja',
@@ -70,7 +70,7 @@ describe('buildTrocaEmail', () => {
   });
 
   it('recusada leva o motivo da loja', () => {
-    const m = buildTrocaEmail({
+    const m = buildReturnEmail({
       ...base,
       kind: 'recusada',
       motivoRecusa: 'Fora do prazo de 7 dias. Entregue em 02/11.',
@@ -80,17 +80,17 @@ describe('buildTrocaEmail', () => {
   });
 
   it('recebida: confirma na hora que o pedido chegou (Decreto 7.962, art. 5º, § 4º)', () => {
-    const troca = buildTrocaEmail({ ...base, kind: 'recebida' });
-    expect(troca.subject).toMatch(/^Recebemos seu pedido de troca, pedido #XYZ98765/);
-    expect(troca.text).toContain('Recebemos o seu pedido de troca');
-    const refundEmail = buildTrocaEmail({ ...base, type: 'devolucao', kind: 'recebida' });
+    const exchange = buildReturnEmail({ ...base, kind: 'recebida' });
+    expect(exchange.subject).toMatch(/^Recebemos seu pedido de troca, pedido #XYZ98765/);
+    expect(exchange.text).toContain('Recebemos o seu pedido de troca');
+    const refundEmail = buildReturnEmail({ ...base, type: 'devolucao', kind: 'recebida' });
     expect(refundEmail.subject).toMatch(/^Recebemos seu pedido de devolução/);
     // Devolução parcial volta por PIX no CPF: o e-mail não promete o mesmo meio de pagamento sempre.
     expect(refundEmail.html).toContain('por PIX no CPF');
   });
 
   it('cliente com conta: botão e texto levam à página da troca', () => {
-    const m = buildTrocaEmail({ ...base, kind: 'recebida' });
+    const m = buildReturnEmail({ ...base, kind: 'recebida' });
     expect(m.html).toContain(`/pedidos/${base.orderId}/troca"`);
     expect(m.text).toMatch(new RegExp(`/pedidos/${base.orderId}/troca$`));
   });
@@ -98,7 +98,7 @@ describe('buildTrocaEmail', () => {
   it('convidado: todo aviso usa o link com acesso', () => {
     const link = `https://loja.example/pedidos/${base.orderId}/troca?acesso=abc.def`;
     for (const kind of ['recebida', 'aprovada', 'codigo', 'chegou', 'recusada', 'concluida'] as const) {
-      const m = buildTrocaEmail({ ...base, kind, link, reversa: { codigoObjeto: 'LR1BR', validade: '2026-11-26' } });
+      const m = buildReturnEmail({ ...base, kind, link, reversa: { codigoObjeto: 'LR1BR', validade: '2026-11-26' } });
       expect(m.html).toContain(link);
       expect(m.text).toContain(link);
     }

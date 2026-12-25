@@ -1,5 +1,5 @@
-import { MontarSkeleton } from '@/components/cart/MontarSkeleton';
+import { BuildSkeleton } from '@/components/cart/BuildSkeleton';
 
 export default function Loading() {
-  return <MontarSkeleton />;
+  return <BuildSkeleton />;
 }

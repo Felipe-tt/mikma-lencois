@@ -1,7 +1,7 @@
 import { Skeleton, ProductGridSkeleton } from '@/components/ui/Skeleton';
 
 // Mesmo cabeçalho da página (faixa clara, link de volta, título) + grade.
-export default function FavoritosLoading() {
+export default function FavoritesLoading() {
   return (
     <div aria-busy="true" aria-label="Carregando favoritos">
       <div className="border-mist border-b bg-warm/60">

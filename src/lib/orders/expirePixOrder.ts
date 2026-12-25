@@ -6,10 +6,10 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixExpired } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { cancelReplaced, paidReplacement } from '@/lib/orders/replacedOrder';
+import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 
 /**
  * PIX venceu sem pagamento: pedido vai para payment_expired e a reserva de
@@ -37,13 +37,13 @@ export async function expirePixOrder(orderId: string, txId: string | undefined, 
     tx.update(orderRef, {
       status: 'payment_expired',
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, orderRef, { status: 'payment_expired', at: new Date().toISOString(), note }),
+      ...timelineOnOrder(tx, orderRef, { status: 'payment_expired', at: new Date().toISOString(), note }),
     });
     release();
     return data;
   });
   if (!order) return false;
-  revalidarEstoqueDoPedido(order.items);
+  revalidateOrderStock(order.items);
 
   // O cliente já refez a compra e pagou o pedido novo: este sai sem o
   // "PIX expirou" (lib/orders/replacedOrder.ts).

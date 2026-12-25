@@ -22,8 +22,8 @@ vi.mock('@/lib/validation/password', async orig => ({
 }));
 vi.mock('@/lib/auth/authStamp', () => ({ saveAuthStamp: async () => undefined }));
 vi.mock('@/lib/auth/loginTicket', () => ({ issueLoginTicket: async () => 'ticket-novo' }));
-const esperarRespostaMinima = vi.fn(async (_started: number, _ms: number) => {});
-vi.mock('@/lib/platform/respostaMinima', () => ({ esperarRespostaMinima }));
+const waitMinimumResponse = vi.fn(async (_started: number, _ms: number) => {});
+vi.mock('@/lib/platform/minimumResponse', () => ({ waitMinimumResponse }));
 
 const { POST } = await import('./route');
 const { cpfBlindIndex } = await import('@/lib/platform/piiCrypto');
@@ -84,7 +84,7 @@ describe('POST /api/auth/register', () => {
     expect(createUser).not.toHaveBeenCalled();
     // CPF livre: cria, e as duas respostas passam pelo mesmo piso de tempo.
     expect((await call({ token: TOKEN, cpf: '111.444.777-35' })).status).toBe(201);
-    expect(esperarRespostaMinima).toHaveBeenCalledTimes(2);
+    expect(waitMinimumResponse).toHaveBeenCalledTimes(2);
     vi.unstubAllEnvs();
   });
 });

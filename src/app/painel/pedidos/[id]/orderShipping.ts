@@ -1,5 +1,5 @@
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { pagoPorFora } from '@/lib/orders/custosInternos';
+import { paidOutside } from '@/lib/orders/internalCosts';
 import { callApi } from '@/lib/platform/callApi';
 import { carrierNameVendor, isManualDispatch } from '@/lib/shipping/carriers';
 import { formatCurrency } from '@/lib/utils/format';
@@ -135,24 +135,24 @@ export function useOrderShipping({
     if (!order || order.status === 'cancelled' || order.status === 'delivered') return;
     // Só pedido já pago teve o estoque debitado (pending_payment/payment_expired não).
     // Já com os Correios/Jadlog: o estoque volta quando o pacote voltar.
-    const emTransito = order.status === 'shipped' && isManualDispatch(order.delivery?.carrier ?? '');
-    const willReturnStock = order.status !== 'pending_payment' && order.status !== 'payment_expired' && !emTransito;
+    const inTransit = order.status === 'shipped' && isManualDispatch(order.delivery?.carrier ?? '');
+    const willReturnStock = order.status !== 'pending_payment' && order.status !== 'payment_expired' && !inTransit;
     // Pago pela AbacatePay: confirmar o cancelamento já devolve o dinheiro.
-    const pago = !!order.payment.paidAt;
-    const estornaAqui = pago && !pagoPorFora(order.payment);
+    const paid = !!order.payment.paidAt;
+    const refundsHere = paid && !paidOutside(order.payment);
     const total = formatCurrency(order.totalCents);
     const { confirmed, value: reason } = await confirmDialog({
-      message: estornaAqui ? `Cancelar e estornar ${total}?` : 'Cancelar este pedido?',
-      detail: `${willReturnStock ? 'O estoque será devolvido. ' : ''}${emTransito ? 'O pacote já está com a transportadora: as peças voltam ao estoque quando você marcar que ele chegou de volta. ' : ''}${
-        estornaAqui
+      message: refundsHere ? `Cancelar e estornar ${total}?` : 'Cancelar este pedido?',
+      detail: `${willReturnStock ? 'O estoque será devolvido. ' : ''}${inTransit ? 'O pacote já está com a transportadora: as peças voltam ao estoque quando você marcar que ele chegou de volta. ' : ''}${
+        refundsHere
           ? `Os ${total} voltam para o cliente pela AbacatePay, no mesmo meio do pagamento. `
-          : pago
+          : paid
             ? `O cliente pagou ${total} por fora: devolva pelo mesmo meio e marque como devolvido. `
             : ''
-      }${pago ? 'O cliente recebe um e-mail avisando. ' : ''}Esta ação não tem como desfazer.`,
+      }${paid ? 'O cliente recebe um e-mail avisando. ' : ''}Esta ação não tem como desfazer.`,
       withInput: true,
       inputPlaceholder: 'Motivo, o cliente vai ver (opcional)',
-      confirmLabel: estornaAqui ? 'Cancelar e estornar' : 'Cancelar pedido',
+      confirmLabel: refundsHere ? 'Cancelar e estornar' : 'Cancelar pedido',
       variant: 'danger',
     });
     if (!confirmed) return;
@@ -168,7 +168,7 @@ export function useOrderShipping({
         return;
       }
       setOrder(prev => (prev ? { ...prev, status: 'cancelled' } : prev));
-      if (estornaAqui) await estornar();
+      if (refundsHere) await estornar();
       if (data.uberCancelFailed) {
         setCancelOrderError(
           'Pedido cancelado, mas a corrida na Uber não pôde ser cancelada automaticamente. Cancele pelo app da Uber.',

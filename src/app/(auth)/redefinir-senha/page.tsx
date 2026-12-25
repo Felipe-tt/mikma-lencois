@@ -247,7 +247,7 @@ function ResetForm() {
   );
 }
 
-export default function RedefinirSenhaPage() {
+export default function ResetPasswordPage() {
   return (
     <div className="bg-paper flex min-h-screen">
       <div className="border-mist hidden w-[42%] flex-col justify-between border-r bg-warm p-12 lg:flex xl:p-16">

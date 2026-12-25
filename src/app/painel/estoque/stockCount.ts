@@ -15,7 +15,7 @@ import { useMemo, useRef } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
+import { notifyStock } from '@/lib/inventory/notifyStock';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 
 import type { StockMovements } from './stockMovements';
@@ -150,13 +150,13 @@ export function useStockCount({
     try {
       const batch = writeBatch(db);
       let changed = 0;
-      const produtos: string[] = [];
+      const products: string[] = [];
       for (const item of items) {
         const newQty = target(item);
         if (newQty === undefined || newQty === item.quantity) continue;
         const diff = newQty - item.quantity;
         changed++;
-        produtos.push(item.productId);
+        products.push(item.productId);
         // Diferença, não valor absoluto: um pagamento confirmado entre a
         // leitura dos pedidos e o commit já debitou a peça; gravar newQty
         // apagava esse débito e criava estoque fantasma.
@@ -168,7 +168,7 @@ export function useStockCount({
       }
       if (changed > 0) {
         await batch.commit();
-        avisarEstoque(produtos);
+        notifyStock(products);
       }
       showToast(
         changed > 0

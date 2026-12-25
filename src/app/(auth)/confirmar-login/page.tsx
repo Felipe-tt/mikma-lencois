@@ -204,7 +204,7 @@ function ConfirmContent() {
   );
 }
 
-export default function ConfirmarLoginPage() {
+export default function ConfirmLoginPage() {
   return (
     <div className="bg-paper flex min-h-screen items-center justify-center p-6">
       <Suspense fallback={<div className="spinner-dark mx-auto" />}>

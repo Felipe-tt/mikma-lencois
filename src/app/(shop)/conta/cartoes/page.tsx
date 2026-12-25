@@ -18,7 +18,7 @@ import { formatDate } from '@/lib/utils/format';
  * cartão nunca passa pela loja (fica com a AbacatePay); por isso não dá
  * para "editar" o cartão em si: para trocar, salva-se outro no checkout.
  */
-export default function CartoesPage() {
+export default function CardsPage() {
   const { user, isGuest, loading } = useAuth();
   const router = useRouter();
   const [cards, setCards] = useState<SavedCard[] | null>(null);

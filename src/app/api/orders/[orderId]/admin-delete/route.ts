@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { releaseOrderPieces } from '@/lib/inventory/pieces.server';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { deleteOrderTrail, deleteOrderWithStock, type DeletedOrder } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // Pedido apagado antes de entregar: as peças bipadas no pacote voltam ao estoque.
   const { couponCode, couponUid, uberToCancel: uber, pecasDeVolta, items } = deleted;
-  revalidarEstoqueDoPedido(items);
+  revalidateOrderStock(items);
   if (pecasDeVolta) await releaseOrderPieces(orderId);
   await releaseCouponUse(couponCode, couponUid);
 
