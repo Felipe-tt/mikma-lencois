@@ -78,12 +78,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   } catch (err) {
     ok = false;
     const status = (err instanceof Error ? err.message : '').match(/refund falhou: (\d{3})/)?.[1];
-    message =
-      status === '403'
-        ? 'A Uber não liberou pedidos de reembolso pela API nesta conta (precisa de acordo com a Uber). Peça pelo painel da Uber Direct.'
-        : status === '409'
-          ? 'A Uber já tem um pedido de reembolso para esta corrida.'
-          : `A Uber recusou o pedido: ${uberErrorMessage(err)}.`;
+    if (status === '403') {
+      message =
+        'A Uber não liberou pedidos de reembolso pela API nesta conta (precisa de acordo com a Uber). Peça pelo painel da Uber Direct.';
+    } else if (status === '409') message = 'A Uber já tem um pedido de reembolso para esta corrida.';
+    else message = `A Uber recusou o pedido: ${uberErrorMessage(err)}.`;
     console.error('[uber-reembolso]', err);
   }
 

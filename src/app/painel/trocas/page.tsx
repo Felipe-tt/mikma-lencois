@@ -16,18 +16,12 @@ import {
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { ReturnPhotos } from '@/components/order/ReturnPhotos';
 import { ReturnsListSkeleton } from '@/components/panel/PanelAreaSkeletons';
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
-import { UberPickupCard, StoreCard, type UberPickupView } from '@/components/panel/PickupCards';
-import { RefundCard, requestRefund, type RefundView } from '@/components/panel/RefundCard';
-import { METHOD_NAME } from '@/components/panel/RegisterReturnModal';
-import { RejectionForm } from '@/components/panel/RejectionForm';
-import { ReverseLogisticsCard, type ReverseLogisticsView } from '@/components/panel/ReverseLogisticsCard';
+import { requestRefund } from '@/components/panel/RefundCard';
 import { useAuth } from '@/components/providers/AuthContext';
-import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconExchange, IconCheck, IconX, IconBox } from '@/components/ui/Icon';
+import { IconExchange } from '@/components/ui/Icon';
 import { Toast } from '@/components/ui/Toast';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
@@ -37,41 +31,10 @@ import { callApi } from '@/lib/platform/callApi';
 import { returnStatusBlock } from '@/lib/returns/returnStatus';
 import { plural } from '@/lib/shared/plural';
 import { staffActor } from '@/lib/staff/staffActor';
-import { formatCurrency, formatDateTime } from '@/lib/utils/format';
 import type { ReturnRequest, ReturnStatus } from '@/types';
 
-const STATUS_LABEL: Record<ReturnStatus, string> = {
-  solicitada: 'Nova, falta responder',
-  aprovada: 'Aprovada',
-  recusada: 'Recusada',
-  concluida: 'Concluída',
-};
-/**
- * O que fazer agora, em uma frase, para cada situação: antes o cartão
- * mostrava só o selo e os botões, e quem não conhece o fluxo não sabia se
- * era a vez da loja ou do cliente.
- */
-function nextStep(r: ReturnRequest & Extras): string {
-  const action = r.type === 'troca' ? 'trocar' : 'devolver';
-  if (r.status === 'solicitada') return `O cliente quer ${action}. Leia o motivo e toque em Aprovar ou Recusar.`;
-  if (r.status === 'aprovada') {
-    if (r.devolverPor === 'loja' && !r.recebidaEm) {
-      return 'Esperando o cliente trazer as peças na loja. Quando chegarem, toque em "Recebi as peças na loja".';
-    }
-    if (r.recebidaEm) return 'As peças chegaram. Confira se estão boas e conclua aqui embaixo.';
-    return 'Esperando as peças voltarem. Quando chegarem, confira e conclua aqui embaixo.';
-  }
-  if (r.status === 'recusada') return 'Você recusou. O cliente já foi avisado, não precisa fazer mais nada.';
-  return r.type === 'devolucao'
-    ? 'Concluída. Confira abaixo se o dinheiro já voltou para o cliente.'
-    : 'Concluída. Não precisa fazer mais nada.';
-}
-const STATUS_BADGE: Record<ReturnStatus, string> = {
-  solicitada: 'bg-amber-50 text-amber-700 border-amber-200',
-  aprovada: 'bg-blue-50 text-blue-700 border-blue-200',
-  recusada: 'bg-red-50 text-red-700 border-red-200',
-  concluida: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-};
+import { ReturnCard, STATUS_LABEL, extras } from './ReturnCard';
+
 const FILTERS: Array<{ key: ReturnStatus | 'todas'; label: string }> = [
   { key: 'todas', label: 'Todas' },
   { key: 'solicitada', label: 'Para responder' },
@@ -79,35 +42,6 @@ const FILTERS: Array<{ key: ReturnStatus | 'todas'; label: string }> = [
   { key: 'concluida', label: 'Concluídas' },
   { key: 'recusada', label: 'Recusadas' },
 ];
-
-interface Extras {
-  devolverPor?: 'correios' | 'uber' | 'loja';
-  reversa?: ReverseLogisticsView;
-  coletaUber?: UberPickupView;
-  recebidaEm?: string;
-  estorno?: RefundView;
-  novos?: Array<{
-    productName: string;
-    quantity: number;
-    variant: { size: string; colorName?: string; color?: string };
-  }>;
-  saldoCents?: number;
-  freteCents?: number;
-  reenvioOrderId?: string;
-}
-const extras = (r: ReturnRequest) => r as ReturnRequest & Extras;
-const RETURN_METHOD: Record<string, string> = {
-  correios: 'volta pelos Correios',
-  uber: 'Uber busca no cliente',
-  loja: 'cliente entrega na loja',
-};
-
-/** Antes de a devolução começar (sem código, sem corrida, sem recebimento), o caminho ainda pode mudar. */
-const canChangeMethod = (r: ReturnRequest) =>
-  (r.status === 'solicitada' || r.status === 'aprovada') &&
-  !extras(r).reversa &&
-  !extras(r).coletaUber &&
-  !extras(r).recebidaEm;
 
 const PAGE = 30;
 const OPEN_STATUSES: ReturnStatus[] = ['solicitada', 'aprovada'];
@@ -431,241 +365,28 @@ export default function ReturnsPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {filtered.map(r => (
-            <div key={r.id} className="border border-mist bg-paper rounded-xl p-4">
-              <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`border rounded-full px-2.5 py-0.5 text-[15px] font-semibold sm:text-[12px] ${STATUS_BADGE[r.status]}`}
-                    >
-                      {STATUS_LABEL[r.status]}
-                    </span>
-                    <span className="text-[15px] font-bold text-ink sm:text-[14px]">
-                      {r.type === 'troca' ? 'Troca' : 'Devolução'}
-                    </span>
-                    {r.createdBy === 'cliente' && (
-                      <span className="text-[15px] text-mid sm:text-[13px]">pedida pelo site</span>
-                    )}
-                    {/* Enquanto dá para mudar o caminho, os botões abaixo já mostram qual é. */}
-                    {extras(r).devolverPor && !canChangeMethod(r) && r.status !== 'recusada' && (
-                      <span className="text-[15px] text-mid sm:text-[13px]">
-                        · {RETURN_METHOD[extras(r).devolverPor!]}
-                      </span>
-                    )}
-                    {r.restocked && (
-                      <span className="flex items-center gap-1 text-[15px] text-emerald-700 sm:text-[13px] dark:text-emerald-400">
-                        <IconBox size={13} /> repôs estoque
-                      </span>
-                    )}
-                  </div>
-                  <Link
-                    href={`/painel/pedidos/${r.orderId}`}
-                    className="relative mt-1 inline-block text-[15px] font-semibold text-clay after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:text-clay-d sm:text-[14px]"
-                  >
-                    Pedido #{r.orderId.slice(-8).toUpperCase()}
-                  </Link>
-                  {r.customerName && <span className="text-[15px] text-mid sm:text-[14px]">, {r.customerName}</span>}
-                </div>
-                <span className="shrink-0 text-[15px] text-mid sm:text-[13px]">{formatDateTime(r.createdAt)}</span>
-              </div>
-
-              <p className="mb-3 text-[15px] leading-snug font-semibold text-ink">{nextStep(extras(r))}</p>
-              <p className="mb-2 text-[15px] leading-snug text-ink">
-                <span className="text-mid">O cliente disse:</span> {r.reason}
-              </p>
-              {(r as { fotos?: string[] }).fotos?.length ? (
-                <div className="mb-3">
-                  <ReturnPhotos paths={(r as { fotos?: string[] }).fotos} size={72} />
-                </div>
-              ) : null}
-
-              <ul className="mb-3 text-[15px] text-mid sm:text-[14px]">
-                {r.items.map((it, i) => (
-                  <li key={i}>
-                    {it.quantity}× {it.productName}, {it.variant.size} · {it.variant.fabric}
-                    {it.variant.colorName ? ` · ${it.variant.colorName}` : ''}
-                  </li>
-                ))}
-              </ul>
-
-              {r.status === 'solicitada' && (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => setStatus(r, 'aprovada')}
-                    disabled={busyId === r.id}
-                    aria-busy={busyId === r.id || undefined}
-                    className="flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 py-2 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.97] disabled:opacity-50"
-                  >
-                    <BusyLabel
-                      busy={busyId === r.id && rejecting !== r.id}
-                      idle={
-                        <>
-                          <IconCheck size={16} /> Aprovar
-                        </>
-                      }
-                      busyText="Aprovando…"
-                      spinner="none"
-                    />
-                  </button>
-                  <button
-                    id={`recusar-${r.id}`}
-                    onClick={() => setRejecting(r.id)}
-                    disabled={busyId === r.id || rejecting === r.id}
-                    className="border flex min-h-12 items-center gap-2 rounded-full border-mist-d px-5 py-2 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50"
-                  >
-                    <IconX size={16} /> Recusar
-                  </button>
-                </div>
-              )}
-              {r.status === 'solicitada' && rejecting === r.id && (
-                <RejectionForm
-                  defeito={!!(r as { defeito?: boolean }).defeito}
-                  busy={busyId === r.id}
-                  onCancel={() => {
-                    setRejecting(null);
-                    // A caixa some com o foco dentro: volta para o Recusar (antes ia para o topo da página).
-                    requestAnimationFrame(() =>
-                      document.getElementById(`recusar-${r.id}`)?.focus({ preventScroll: true }),
-                    );
-                  }}
-                  onConfirm={reason => setStatus(r, 'recusada', reason)}
-                />
-              )}
-              {r.status === 'recusada' && (r as { motivoRecusa?: string }).motivoRecusa && (
-                <p className="mt-1 text-[15px] text-mid sm:text-[14px]">
-                  <span className="font-semibold text-ink">Motivo da recusa:</span>{' '}
-                  {(r as { motivoRecusa?: string }).motivoRecusa}
-                </p>
-              )}
-
-              {canChangeMethod(r) && (
-                <div
-                  role="radiogroup"
-                  aria-label="Como as peças voltam"
-                  className="mb-3 flex flex-wrap items-center gap-2"
-                >
-                  <span className="w-full text-[15px] font-semibold text-ink sm:text-[14px]">
-                    Como as peças voltam para a loja:
-                  </span>
-                  {(['correios', 'uber', 'loja'] as const).map(v => {
-                    const currentSnap = (extras(r).devolverPor ?? 'correios') === v;
-                    return (
-                      <button
-                        key={v}
-                        type="button"
-                        role="radio"
-                        aria-checked={currentSnap}
-                        disabled={busyId === r.id}
-                        onClick={() => {
-                          if (!currentSnap) {
-                            void updateDoc(doc(db, 'returns', r.id), {
-                              devolverPor: v,
-                              updatedAt: serverTimestamp(),
-                            }).catch(() => showToast('Não deu pra mudar agora.'));
-                          }
-                        }}
-                        className={`border min-h-11 rounded-full px-4 text-[15px] transition-colors sm:text-[14px] ${currentSnap ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist-d text-ink hover:border-ink'}`}
-                      >
-                        {METHOD_NAME[v]}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {(r.status === 'aprovada' || extras(r).reversa || extras(r).coletaUber) && (
-                <div className="-mt-1 mb-3">
-                  {extras(r).devolverPor === 'uber' ? (
-                    <UberPickupCard returnId={r.id} coleta={extras(r).coletaUber} saving={busyId === r.id} />
-                  ) : extras(r).devolverPor === 'loja' ? (
-                    (r.status === 'aprovada' || extras(r).recebidaEm) && (
-                      <StoreCard
-                        recebidaEm={extras(r).recebidaEm}
-                        onReceber={() => receiveInStore(r)}
-                        busy={busyId === r.id}
-                      />
-                    )
-                  ) : (
-                    <ReverseLogisticsCard returnId={r.id} reversa={extras(r).reversa} saving={busyId === r.id} />
-                  )}
-                </div>
-              )}
-
-              {extras(r).novos?.length ? (
-                <div className="border border-mist mb-3 flex flex-col gap-1 rounded-xl px-4 py-3 text-[15px] text-mid sm:text-[12.5px]">
-                  <p className="text-[15px] font-bold text-ink sm:text-[14px]">Peça nova</p>
-                  {extras(r).novos!.map((n, i) => (
-                    <p key={i} className="text-ink">
-                      {n.quantity}× {n.productName}, {n.variant.size}
-                      {n.variant.colorName ? ` · ${n.variant.colorName}` : ''}
-                    </p>
-                  ))}
-                  <p>
-                    {(extras(r).saldoCents ?? 0) > 0
-                      ? `Cliente paga ${formatCurrency(extras(r).saldoCents!)} (diferença e frete)`
-                      : (extras(r).saldoCents ?? 0) < 0
-                        ? `Loja devolve ${formatCurrency(-extras(r).saldoCents!)} ao concluir`
-                        : 'Nada a pagar'}
-                    {extras(r).reenvioOrderId && (
-                      <>
-                        {' '}
-                        ·{' '}
-                        <Link
-                          href={`/painel/pedidos/${extras(r).reenvioOrderId}`}
-                          className="text-clay underline underline-offset-2"
-                        >
-                          pedido da peça nova
-                        </Link>
-                      </>
-                    )}
-                  </p>
-                </div>
-              ) : null}
-
-              {r.status === 'concluida' && (r.type === 'devolucao' || (extras(r).saldoCents ?? 0) < 0) && (
-                <RefundCard
-                  returnId={r.id}
-                  orderId={r.orderId}
-                  items={r.items}
-                  estorno={extras(r).estorno}
-                  diferencaCents={r.type === 'troca' ? -(extras(r).saldoCents ?? 0) : undefined}
-                />
-              )}
-
-              {r.status === 'aprovada' && r.type === 'devolucao' && (
-                <p className="mb-2 text-[15px] leading-snug text-mid sm:text-[14px]">
-                  Só conclua depois de conferir as peças: ao concluir, o dinheiro volta para o cliente.
-                </p>
-              )}
-              {r.status === 'aprovada' && (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => concludeAndRestock(r, true)}
-                    disabled={busyId === r.id}
-                    aria-busy={busyId === r.id || undefined}
-                    className="flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 py-2 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.97] disabled:opacity-50"
-                  >
-                    <BusyLabel
-                      busy={busyId === r.id}
-                      idle={
-                        <>
-                          <IconBox size={16} /> Concluir e repor estoque
-                        </>
-                      }
-                      busyText="Concluindo…"
-                      spinner="none"
-                    />
-                  </button>
-                  <button
-                    onClick={() => concludeAndRestock(r, false)}
-                    disabled={busyId === r.id}
-                    className="border min-h-12 rounded-full border-mist-d px-5 py-2 text-left text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50"
-                  >
-                    Concluir sem repor (item com defeito)
-                  </button>
-                </div>
-              )}
-            </div>
+            <ReturnCard
+              key={r.id}
+              r={r}
+              busy={busyId === r.id}
+              rejecting={rejecting === r.id}
+              onApprove={() => setStatus(r, 'aprovada')}
+              onStartReject={() => setRejecting(r.id)}
+              onCancelReject={() => {
+                setRejecting(null);
+                // A caixa some com o foco dentro: volta para o Recusar (antes ia para o topo da página).
+                requestAnimationFrame(() => document.getElementById(`recusar-${r.id}`)?.focus({ preventScroll: true }));
+              }}
+              onReject={reason => setStatus(r, 'recusada', reason)}
+              onChangeMethod={v =>
+                void updateDoc(doc(db, 'returns', r.id), {
+                  devolverPor: v,
+                  updatedAt: serverTimestamp(),
+                }).catch(() => showToast('Não deu pra mudar agora.'))
+              }
+              onReceive={() => receiveInStore(r)}
+              onConclude={restock => concludeAndRestock(r, restock)}
+            />
           ))}
         </div>
       )}

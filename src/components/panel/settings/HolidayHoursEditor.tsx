@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 
 import { F, TA, Toggle } from '@/components/panel/settings/SettingsFields';
-import { IconChevronLeft, IconClose } from '@/components/ui/Icon';
+import { IconChevronLeft } from '@/components/ui/Icon';
 import {
   addDays,
   dateIn,
@@ -11,7 +11,6 @@ import {
   parseBusinessHours,
   parseHolidayHours,
   serializeHolidayHours,
-  shortTime,
   weekdayOf,
   HOLIDAY_TITLE,
   type DayHours,
@@ -19,54 +18,25 @@ import {
   type TimeRange,
 } from '@/lib/content/businessHours';
 
+import {
+  HolidayDayCell,
+  HolidayDraftEditor,
+  MONTHS,
+  WEEK,
+  WEEK_HEAD,
+  dm,
+  monthOf,
+  rangesText,
+  sameHours,
+  shiftMonth,
+} from './HolidayParts';
+
 /**
  * Horário de fim de ano (card "Modo Natal" do painel). Um calendário do mês:
  * toca nos dias (um por um, ou o primeiro e o último de um período) e diz
  * como ficam: fechado, horário especial ou o normal de volta. A lista embaixo
  * resume o que está marcado. Salva junto com o resto das configurações.
  */
-
-const WEEK_HEAD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-const MONTHS = [
-  'Janeiro',
-  'Fevereiro',
-  'Março',
-  'Abril',
-  'Maio',
-  'Junho',
-  'Julho',
-  'Agosto',
-  'Setembro',
-  'Outubro',
-  'Novembro',
-  'Dezembro',
-];
-
-const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-const monthOf = (d: string) => d.slice(0, 7);
-const sameHours = (a: DayHours, b: DayHours) => JSON.stringify(a) === JSON.stringify(b);
-const rangesText = (h: DayHours) =>
-  h.closed ? 'Fechado' : h.ranges.map(r => `${shortTime(r.open)} às ${shortTime(r.close)}`).join(' e ');
-
-function shiftMonth(month: string, n: number): string {
-  const [y, m] = month.split('-').map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + n, 1));
-  return d.toISOString().slice(0, 7);
-}
-
-function rangesError(ranges: TimeRange[]): string {
-  if (!ranges.length) return 'Coloque pelo menos um horário.';
-  const sorted = [...ranges].sort((a, b) => a.open.localeCompare(b.open));
-  for (const r of sorted) {
-    if (!r.open || !r.close) return 'Preencha a hora de abrir e de fechar.';
-    if (r.open >= r.close) return 'A hora de fechar precisa ser depois da de abrir.';
-  }
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i].open < sorted[i - 1].close) return 'Os horários estão se sobrepondo.';
-  }
-  return '';
-}
 
 interface Props {
   value: string;
@@ -147,8 +117,6 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
     }
     return out;
   }, [h.days]);
-
-  const draftError = draft ? rangesError(draft) : '';
 
   return (
     <div className="flex flex-col gap-4">
@@ -257,52 +225,16 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
               ))}
               {cells.map((d, i) => {
                 if (!d) return <span key={`v${i}`} />;
-                const r = resolved(d);
-                const closed = r.closed || !r.ranges.length;
-                const sel = selected.includes(d);
-                const isAnchor = anchor === d;
-                const past = d < today;
-                const ink = past ? 'text-faint' : 'text-ink';
-                const label = `${WEEK[weekdayOf(d)]} ${dm(d)}: ${rangesText({ closed, ranges: r.ranges })}${r.special ? ' (marcado)' : ''}`;
                 return (
-                  <button
+                  <HolidayDayCell
                     key={d}
-                    type="button"
-                    aria-pressed={sel}
-                    onClick={() => tap(d)}
-                    className={`border relative flex min-h-[52px] flex-col items-center justify-start overflow-hidden rounded-lg pt-1.5 pb-1 transition-[background-color,border-color,transform] duration-150 active:scale-95 sm:min-h-[60px] ${
-                      sel
-                        ? 'border-ink bg-ink text-paper'
-                        : r.special && closed
-                          ? `fda-pausa border-clay/30 ${ink}`
-                          : r.special
-                            ? `border-clay/40 bg-clay/[0.07] ${ink}`
-                            : `border-transparent hover:border-mist hover:bg-paper ${ink}`
-                    } ${isAnchor ? 'ring-2 ring-clay ring-offset-1' : ''}`}
-                  >
-                    <span className="sr-only">{label}</span>
-                    <span
-                      aria-hidden="true"
-                      className={`tabular-nums text-[15px] leading-none font-semibold sm:text-[14px] ${d === today && !sel ? 'text-clay underline decoration-2 underline-offset-4' : ''}`}
-                    >
-                      {Number(d.slice(8, 10))}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`tabular-nums mt-1 px-0.5 text-[13px] leading-tight font-medium sm:text-[12px] ${sel ? 'text-paper/80' : r.special ? 'text-clay' : 'text-faint'}`}
-                    >
-                      {closed ? (
-                        r.special ? (
-                          <span className="hidden sm:inline">Fechado</span>
-                        ) : (
-                          ''
-                        )
-                      ) : (
-                        shortTime(r.ranges[0].open)
-                      )}
-                      {!closed && r.special && r.ranges.length > 1 && <span className="hidden sm:inline">+</span>}
-                    </span>
-                  </button>
+                    d={d}
+                    hours={resolved(d)}
+                    selected={selected.includes(d)}
+                    isAnchor={anchor === d}
+                    today={today}
+                    onTap={() => tap(d)}
+                  />
                 );
               })}
             </div>
@@ -377,70 +309,12 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                     </button>
                   </div>
                 ) : (
-                  <div className="mt-2.5 flex flex-col gap-2">
-                    {draft.map((r, i) => (
-                      <div key={i} className="flex items-center gap-1.5 sm:gap-2">
-                        <input
-                          type="time"
-                          value={r.open}
-                          aria-label={`Abre${draft.length > 1 ? ` (horário ${i + 1})` : ''}`}
-                          onChange={e =>
-                            setDraft(dr => dr!.map((x, j) => (j === i ? { ...x, open: e.target.value } : x)))
-                          }
-                          className="border-mist border bg-white tabular-nums min-w-0 flex-1 rounded-xl px-2.5 py-2.5 text-[15px] sm:max-w-[9rem] dark:bg-warm"
-                        />
-                        <span className="text-[13px] text-faint sm:text-[12px]">até</span>
-                        <input
-                          type="time"
-                          value={r.close}
-                          aria-label={`Fecha${draft.length > 1 ? ` (horário ${i + 1})` : ''}`}
-                          onChange={e =>
-                            setDraft(dr => dr!.map((x, j) => (j === i ? { ...x, close: e.target.value } : x)))
-                          }
-                          className="border-mist border bg-white tabular-nums min-w-0 flex-1 rounded-xl px-2.5 py-2.5 text-[15px] sm:max-w-[9rem] dark:bg-warm"
-                        />
-                        {draft.length > 1 && (
-                          <button
-                            type="button"
-                            aria-label="Tirar esse horário"
-                            onClick={() => setDraft(dr => dr!.filter((_, j) => j !== i))}
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:text-red-600"
-                          >
-                            <IconClose size={13} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    {draft.length < 3 && (
-                      <button
-                        type="button"
-                        onClick={() => setDraft(dr => [...dr!, { open: '13:00', close: '18:00' }])}
-                        className="min-h-9 self-start text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:text-[12px]"
-                      >
-                        + Adicionar pausa (ex.: almoço)
-                      </button>
-                    )}
-                    {draftError && <p className="text-[15px] text-red-700 sm:text-[12px]">{draftError}</p>}
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <button
-                        type="button"
-                        disabled={!!draftError}
-                        onClick={() =>
-                          apply({ closed: false, ranges: [...draft].sort((a, b) => a.open.localeCompare(b.open)) })
-                        }
-                        className="h-10 rounded-full bg-ink px-4 text-[15px] font-semibold text-paper transition-opacity hover:opacity-90 disabled:opacity-40 sm:text-[13px]"
-                      >
-                        Usar {selected.length === 1 ? 'nesse dia' : `nos ${selected.length} dias`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDraft(null)}
-                        className="h-10 px-2 text-[15px] font-medium text-faint transition-colors hover:text-ink sm:text-[13px]"
-                      >
-                        Voltar
-                      </button>
-                    </div>
-                  </div>
+                  <HolidayDraftEditor
+                    draft={draft}
+                    setDraft={setDraft}
+                    selectedCount={selected.length}
+                    onUse={ranges => apply({ closed: false, ranges })}
+                  />
                 )}
               </div>
             )}

@@ -34,13 +34,8 @@ const say = s => {
 
 function finish(verdict, detail) {
   say('');
-  say(
-    verdict === 'ok'
-      ? `## Site publicado: ${detail}`
-      : verdict === 'fail'
-        ? `## Falhou no site publicado: ${detail}`
-        : `## Sem conclusão: ${detail}`,
-  );
+  const headline = { ok: 'Site publicado', fail: 'Falhou no site publicado' }[verdict] ?? 'Sem conclusão';
+  say(`## ${headline}: ${detail}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join('\n') + '\n');
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(process.env.GITHUB_OUTPUT, `verdict=${verdict}\ndetail=${String(detail).replace(/\s+/g, ' ')}\n`);

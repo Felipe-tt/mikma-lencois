@@ -16,6 +16,7 @@ import {
   webhookDeliverySeen,
 } from '@/lib/payments/repository.server';
 import { readBodyText } from '@/lib/platform/body';
+import { logInfo } from '@/lib/platform/log';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 import { notifySeller } from '@/lib/push/notifySeller';
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, duplicate: true });
   }
 
-  console.log('Webhook received:', eventType);
+  logInfo('Webhook received:', eventType);
 
   // Confirmação de pagamento (transação + estoque + notificações + email)
   // vive em src/lib/orders/confirmPayment.ts, compartilhada com a
@@ -319,14 +320,14 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
 // Status ausente ou desconhecido conta como aberta: antes virava "a favor da
 // loja", sem o aviso de não enviar, com o cliente contestando a compra.
 async function recordDispute(orderId: string, chargeStatus: string, reason: string | undefined, chargeId: string) {
-  const state =
-    chargeStatus === 'REFUNDED' ? 'lost' : chargeStatus === 'PAID' || chargeStatus === 'APPROVED' ? 'won' : 'open';
-  const label =
-    state === 'open'
-      ? 'Contestação aberta pelo cliente'
-      : state === 'lost'
-        ? 'Contestação perdida: valor devolvido ao cliente'
-        : 'Contestação encerrada a favor da loja';
+  let state: 'lost' | 'won' | 'open' = 'open';
+  if (chargeStatus === 'REFUNDED') state = 'lost';
+  else if (chargeStatus === 'PAID' || chargeStatus === 'APPROVED') state = 'won';
+  const label = {
+    open: 'Contestação aberta pelo cliente',
+    lost: 'Contestação perdida: valor devolvido ao cliente',
+    won: 'Contestação encerrada a favor da loja',
+  }[state];
   const order = await recordDisputeState(orderId, state, label, reason, chargeId);
   if (!order) return;
   const code = orderId.slice(-8).toUpperCase();

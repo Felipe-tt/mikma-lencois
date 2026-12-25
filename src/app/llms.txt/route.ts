@@ -27,11 +27,8 @@ export async function GET() {
       ...list.map(p => {
         // Compras pausadas no painel: nada disponível, como no feed do Google.
         const sizes = paused ? [] : [...new Set(p.variants.filter(v => v.inStock).map(v => v.size))];
-        const stock = paused
-          ? 'compras pausadas no momento'
-          : sizes.length > 0
-            ? `tamanhos disponíveis: ${sizes.join(', ')}`
-            : 'esgotado no momento';
+        let stock = 'compras pausadas no momento';
+        if (!paused) stock = sizes.length > 0 ? `tamanhos disponíveis: ${sizes.join(', ')}` : 'esgotado no momento';
         return `- [${p.name}](${p.url}): ${prices(p.priceCents)}, ${stock}`;
       }),
     ].join('\n'),

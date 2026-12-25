@@ -8,6 +8,7 @@ import { SIZE_LABEL } from '@/lib/catalog/productOptions';
  */
 export function variantLabel(variant: { size?: string; fabric?: string; color?: string; colorName?: string }): string {
   const { size, fabric, color, colorName } = variant;
-  const colorLabel = colorName ? formatColorName(colorName) : color?.startsWith('#') ? hexToColorName(color) : color;
+  let colorLabel = color?.startsWith('#') ? hexToColorName(color) : color;
+  if (colorName) colorLabel = formatColorName(colorName);
   return [size ? (SIZE_LABEL[size] ?? size) : undefined, fabric, colorLabel].filter(Boolean).join(' · ');
 }

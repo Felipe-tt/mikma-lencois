@@ -1,6 +1,7 @@
 import { PreviewButton } from '@/components/panel/PreviewModal';
 import { GatewayFeesCard } from '@/components/panel/settings/GatewayFeesCard';
-import { Info, F, Num, TableEditor } from '@/components/panel/settings/SettingsFields';
+import { TableEditor } from '@/components/panel/settings/SettingsEditors';
+import { Info, F, Num } from '@/components/panel/settings/SettingsFields';
 import { Card } from '@/components/ui/Card';
 import { IconReceipt, IconRuler, IconShield } from '@/components/ui/Icon';
 import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';

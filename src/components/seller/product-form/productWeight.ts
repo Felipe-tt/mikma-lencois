@@ -22,7 +22,7 @@ export function useProductWeight({ initial, isEdit, storeSettings, size }: Produ
   const [weightEditedManually, setWeightEditedManually] = useState(isEdit || !!initial?.weightKg);
   const [weightTypedByHand, setWeightTypedByHand] = useState(false);
   const [justAutoUpdatedWeight, setJustAutoUpdatedWeight] = useState(false);
-  // Memo explícito: o efeito do peso automático depende deste objeto.
+  // Memo explícito: o preenchimento automático compara este objeto.
   const savedWeights = storeSettings?.defaultWeightsBySize;
   const defaultWeightsBySize = useMemo<StoreSettings['defaultWeightsBySize']>(
     () => ({ ...STORE_DEFAULTS.defaultWeightsBySize, ...savedWeights }),
@@ -33,25 +33,41 @@ export function useProductWeight({ initial, isEdit, storeSettings, size }: Produ
   // digitado), destrava o auto-preenchimento pro tamanho novo — sem isso,
   // duplicar um produto ou editar um já existente e depois mudar o
   // tamanho deixava o peso preso pra sempre no valor antigo.
-  useEffect(() => {
+  // Ajuste durante o render (sem effect), na troca de tamanho.
+  const [sizeSeen, setSizeSeen] = useState<Size | null>(null);
+  if (sizeSeen !== size) {
+    setSizeSeen(size);
     if (weightEditedManually && !weightTypedByHand && size !== initialSizeForWeight) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- tamanho trocado destrava o peso automático
       setWeightEditedManually(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size]);
+  }
+  // Preenchimento automático com destaque de 900 ms, também no render: roda
+  // quando muda o tamanho, a trava ou a tabela de pesos padrão.
+  const [weightSeen, setWeightSeen] = useState<{
+    size: string;
+    locked: boolean;
+    table: StoreSettings['defaultWeightsBySize'];
+  } | null>(null);
+  if (
+    !weightSeen ||
+    weightSeen.size !== size ||
+    weightSeen.locked !== weightEditedManually ||
+    weightSeen.table !== defaultWeightsBySize
+  ) {
+    setWeightSeen({ size, locked: weightEditedManually, table: defaultWeightsBySize });
+    const suggested = weightEditedManually
+      ? undefined
+      : defaultWeightsBySize[size as keyof typeof defaultWeightsBySize];
+    if (suggested) {
+      setWeightKg(String(suggested));
+      setJustAutoUpdatedWeight(true);
+    }
+  }
   useEffect(() => {
-    if (weightEditedManually) return;
-    const suggested = defaultWeightsBySize[size as keyof typeof defaultWeightsBySize];
-    if (!suggested) return;
-    // Preenchimento automático com destaque de 900 ms, encadeado com o
-    // effect acima (tamanho trocado destrava o peso): fica no effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setWeightKg(String(suggested));
-    setJustAutoUpdatedWeight(true);
+    if (!justAutoUpdatedWeight) return;
     const t = setTimeout(() => setJustAutoUpdatedWeight(false), 900);
     return () => clearTimeout(t);
-  }, [size, weightEditedManually, defaultWeightsBySize]);
+  }, [justAutoUpdatedWeight, weightSeen]);
 
   return {
     initialSizeForWeight,

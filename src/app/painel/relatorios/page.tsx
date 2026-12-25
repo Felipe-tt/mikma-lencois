@@ -150,7 +150,7 @@ export default function ReportsPage() {
 
   // Busca os dados ao abrir (e quando o filtro muda): carregar do servidor é o uso certo de um effect.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega o relatório do servidor
     load();
   }, [load]);
 

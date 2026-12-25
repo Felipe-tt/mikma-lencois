@@ -86,7 +86,8 @@ export async function notifyOrderRefunded(
     const contact = await customerContact(order.userId);
     if (!contact) return;
     const { email, firstName } = contact;
-    const method = !viaGateway ? 'outro' : order.payment?.method === 'card' ? 'card' : 'pix';
+    let method: 'pix' | 'card' | 'outro' = order.payment?.method === 'card' ? 'card' : 'pix';
+    if (!viaGateway) method = 'outro';
     const payload = buildRefunded(
       { id: orderId, totalCents: order.totalCents ?? 0 },
       firstName,

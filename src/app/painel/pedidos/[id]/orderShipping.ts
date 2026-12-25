@@ -141,15 +141,12 @@ export function useOrderShipping({
     const paid = !!order.payment.paidAt;
     const refundsHere = paid && !paidOutside(order.payment);
     const total = formatCurrency(order.totalCents);
+    let refundText = '';
+    if (refundsHere) refundText = `Os ${total} voltam para o cliente pela AbacatePay, no mesmo meio do pagamento. `;
+    else if (paid) refundText = `O cliente pagou ${total} por fora: devolva pelo mesmo meio e marque como devolvido. `;
     const { confirmed, value: reason } = await confirmDialog({
       message: refundsHere ? `Cancelar e estornar ${total}?` : 'Cancelar este pedido?',
-      detail: `${willReturnStock ? 'O estoque será devolvido. ' : ''}${inTransit ? 'O pacote já está com a transportadora: as peças voltam ao estoque quando você marcar que ele chegou de volta. ' : ''}${
-        refundsHere
-          ? `Os ${total} voltam para o cliente pela AbacatePay, no mesmo meio do pagamento. `
-          : paid
-            ? `O cliente pagou ${total} por fora: devolva pelo mesmo meio e marque como devolvido. `
-            : ''
-      }${paid ? 'O cliente recebe um e-mail avisando. ' : ''}Esta ação não tem como desfazer.`,
+      detail: `${willReturnStock ? 'O estoque será devolvido. ' : ''}${inTransit ? 'O pacote já está com a transportadora: as peças voltam ao estoque quando você marcar que ele chegou de volta. ' : ''}${refundText}${paid ? 'O cliente recebe um e-mail avisando. ' : ''}Esta ação não tem como desfazer.`,
       withInput: true,
       inputPlaceholder: 'Motivo, o cliente vai ver (opcional)',
       confirmLabel: refundsHere ? 'Cancelar e estornar' : 'Cancelar pedido',

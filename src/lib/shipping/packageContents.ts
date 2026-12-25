@@ -131,7 +131,9 @@ export function linesForProduct(
 
   const wanted = new Set(product.sizes.map(norm));
   const bySize = lines.filter(l => hasSheet(l) && wanted.has(norm(l.size)));
-  const chosen = bySize.length ? bySize : lines.filter(hasSheet).length ? lines.filter(hasSheet) : lines;
+  const withSheet = lines.filter(hasSheet);
+  let chosen = withSheet.length ? withSheet : lines;
+  if (bySize.length) chosen = bySize;
 
   // Como no cartão: "Jogo Box Casal". Lençol avulso vem sem fronha.
   if (category.startsWith('jogo')) {

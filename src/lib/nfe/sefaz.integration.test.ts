@@ -4,7 +4,8 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import { readCertificate } from './certificate';
 import { nfeConfigFrom } from './config';
-import { buildNfe, buildReturnNfe, ibsCbsFromInvoice } from './payload';
+import { buildNfe, ibsCbsFromInvoice } from './payload';
+import { buildReturnNfe } from './returnPayload';
 import { authorize, consult, cancel, danfePdf } from './sefaz';
 
 /**

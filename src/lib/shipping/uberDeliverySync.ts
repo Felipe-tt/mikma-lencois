@@ -16,122 +16,32 @@ import { adminDb } from '@/lib/firebase/admin';
 import { withInternalCosts, costsRef } from '@/lib/orders/internalCosts';
 import type { InternalCosts } from '@/lib/orders/types';
 import { timelineOnOrder } from '@/lib/orders/writeTimeline';
+import { logInfo } from '@/lib/platform/log';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { getSettings } from '@/lib/settings/settings';
 import { fetchRoute, type RoutePoint } from '@/lib/shipping/routing';
-import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import { geocodeCep } from '@/lib/shipping/shippingPricing';
 import { uberGetDelivery, uberPincode, uberReturnId } from '@/lib/shipping/uberDirect';
 import { saveUberProof } from '@/lib/shipping/uberProof';
 import { clearUberRide } from '@/lib/shipping/uberRideReset';
-import { formatCurrency } from '@/lib/utils/format';
-import type { Order } from '@/types';
+
+import { reconcileUberFees } from './uberFees';
+import {
+  STATUS_MAP,
+  STATUS_NOTE,
+  PUSH_ON_STATUS,
+  IN_APP_TYPE,
+  ACTIVE_STATUSES,
+  isRegression,
+  type CourierInfo,
+  text,
+  isCoord,
+} from './uberStatusMaps';
 
 type DocRef = FirebaseFirestore.DocumentReference;
 type DocData = FirebaseFirestore.DocumentData;
-
-// Status Uber Direct → status interno do pedido
-const STATUS_MAP: Record<string, string> = {
-  pending: 'shipped', // criado, procurando entregador
-  pickup: 'shipped', // entregador a caminho da loja
-  pickup_complete: 'shipped', // entregador saiu com o pacote
-  dropoff: 'shipped', // entregador a caminho do cliente
-  delivered: 'delivered',
-  canceled: 'preparing', // cancelado: volta para "preparando"
-  returned: 'preparing', // devolvido: volta para "preparando"
-};
-
-const STATUS_NOTE: Record<string, string> = {
-  pending: 'Procurando entregador (Uber Direct)',
-  pickup: 'Entregador a caminho da loja',
-  pickup_complete: 'Entregador saiu com o pacote',
-  dropoff: 'Entregador a caminho do cliente',
-  delivered: 'Entregue via Uber Direct',
-  canceled: 'Entrega Uber Direct cancelada',
-  returned: 'Entrega não feita, pacote voltando para a loja (Uber Direct)',
-};
-
-// Nem todo status vira notificação, só os que exigem atenção/ação do
-// seller (chegou pra coletar, terminou, ou deu problema). "pickup_complete"
-// e "dropoff" ficam só no histórico pra não empilhar push demais no
-// celular pra cada micro-atualização da corrida.
-// Map, não objeto: o status vem do webhook da Uber, e num objeto comum
-// "constructor" ou "toString" achariam um método herdado e o chamariam.
-const PUSH_ON_STATUS = new Map<string, (itemsSummary: string) => { title: string; body: string }>(
-  Object.entries({
-    pickup: (itemsSummary: string) => ({
-      title: 'Motoboy a caminho da loja 🛵',
-      body: `Uber Direct já está indo buscar: ${itemsSummary}. Deixa separado!`,
-    }),
-    delivered: (itemsSummary: string) => ({
-      title: 'Entrega concluída ✅',
-      body: `${itemsSummary} foi entregue pelo Uber Direct.`,
-    }),
-    canceled: (itemsSummary: string) => ({
-      title: 'Entrega Uber Direct cancelada ⚠️',
-      body: `Precisa despachar de novo: ${itemsSummary}`,
-    }),
-    returned: (itemsSummary: string) => ({
-      title: 'Entrega não feita: pacote voltando ⚠️',
-      body: `Ninguém recebeu ${itemsSummary}. A Uber está trazendo de volta para a loja.`,
-    }),
-  }),
-);
-
-const IN_APP_TYPE = new Map<string, 'uber_pickup' | 'uber_delivered' | 'uber_problem'>([
-  ['pickup', 'uber_pickup'],
-  ['delivered', 'uber_delivered'],
-  ['canceled', 'uber_problem'],
-  ['returned', 'uber_problem'],
-]);
-
-const ACTIVE_STATUSES = new Set(['pending', 'pickup', 'pickup_complete', 'dropoff']);
-
-// Ordem da corrida em andamento. Antes da coleta a Uber pode voltar para
-// "pending" (troca de entregador), então só conta depois que o pacote saiu.
-const STAGE = new Map([
-  ['pending', 0],
-  ['pickup', 1],
-  ['pickup_complete', 2],
-  ['dropoff', 3],
-]);
-
-/** Status que voltaria a corrida para antes da coleta já feita. */
-export function isRegression(previous: unknown, next: string): boolean {
-  const a = typeof previous === 'string' ? STAGE.get(previous) : undefined;
-  const n = STAGE.get(next);
-  return a !== undefined && n !== undefined && a >= 2 && n < a;
-}
-
-export interface CourierInfo {
-  name?: string;
-  phone_number?: string;
-  img_href?: string;
-  vehicle_type?: string;
-  vehicle_make?: string;
-  vehicle_model?: string;
-  vehicle_color?: string;
-  vehicle_license_plate?: string;
-  rating?: number | string;
-  /** Onde o entregador diz que parou ("parei ao lado da árvore"). */
-  unmarked_location_description?: string;
-  /** Número anônimo da Uber e o código que liga ao entregador (doc: FAQ). */
-  public_phone_info?: { phone_number?: string; pin_code?: string; formatted_phone_number?: string };
-}
-
-const text = (v: unknown, max = 60) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
-
-function isCoord(p?: { lat?: number; lng?: number } | null): p is RoutePoint {
-  return (
-    typeof p?.lat === 'number' &&
-    typeof p?.lng === 'number' &&
-    Number.isFinite(p.lat) &&
-    Number.isFinite(p.lng) &&
-    !(p.lat === 0 && p.lng === 0)
-  );
-}
 
 // Uma tentativa de rota a cada 10 min no máximo: a sincronização roda a
 // cada ~20s e geocodificação/ORS têm cota.
@@ -145,22 +55,20 @@ const ROUTE_RETRY_MS = 10 * 60_000;
  * linha reta loja→cliente: o mapa aparece do mesmo jeito.
  * Best-effort, nunca lança.
  */
+/** O primeiro ponto com coordenadas válidas (o informado agora, senão o salvo). */
+function firstCoord(a?: { lat?: number; lng?: number } | null, b?: { lat?: number; lng?: number } | null) {
+  if (isCoord(a)) return a;
+  return isCoord(b) ? b : null;
+}
+
 export async function ensureRoutePoints(
   orderRef: DocRef,
   orderData: DocData,
   opts: { vehicleType?: string; pickup?: RoutePoint | null; dropoff?: RoutePoint | null } = {},
 ): Promise<void> {
   const delivery = orderData.delivery ?? {};
-  const pickup = isCoord(opts.pickup)
-    ? opts.pickup
-    : isCoord(delivery.pickupPoint)
-      ? (delivery.pickupPoint as RoutePoint)
-      : null;
-  const dropoff = isCoord(opts.dropoff)
-    ? opts.dropoff
-    : isCoord(delivery.dropoffPoint)
-      ? (delivery.dropoffPoint as RoutePoint)
-      : null;
+  const pickup = firstCoord(opts.pickup, delivery.pickupPoint);
+  const dropoff = firstCoord(opts.dropoff, delivery.dropoffPoint);
   // Rota feita pelo CEP (aproximado) é refeita quando chegam as coordenadas
   // exatas da Uber; a feita com elas pelas ruas não muda mais.
   if (delivery.routePoints?.length > 1 && (delivery.routeExact || !(pickup && dropoff))) return;
@@ -319,7 +227,7 @@ export async function applyUberStatus(
   if (!before) return false;
 
   const { order, newStatus } = before;
-  console.log(`[uber] ${orderRef.id}: ${uberStatus} -> ${newStatus}`);
+  logInfo(`[uber] ${orderRef.id}: ${uberStatus} -> ${newStatus}`);
 
   if (uberStatus === 'pickup') {
     await ensureRoutePoints(orderRef, order, { vehicleType: extra.courier?.vehicle_type });
@@ -492,89 +400,6 @@ export async function syncUberDelivery(orderId: string): Promise<string | null> 
   return status || null;
 }
 
-const cents = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
-
-/** Reembolso que a Uber registrou na corrida (event.refund_request), já resumido. */
-interface UberRefund {
-  id: string;
-  at: string;
-  currency?: string;
-  /** O que a Uber devolve para a loja (frete e itens), em centavos. */
-  uberCents: number;
-  /** O que fica por conta da loja devolver ao cliente, em centavos. */
-  partnerCents: number;
-  reasons: Array<{ reason: string; faultOf?: string; items: string[] }>;
-}
-
-export function parseUberRefund(data: Record<string, unknown> | undefined): UberRefund | null {
-  const id = typeof data?.id === 'string' ? data.id.slice(0, 80) : '';
-  if (!id) return null;
-  const rows = Array.isArray(data?.refund_order_items)
-    ? (data.refund_order_items as Array<Record<string, unknown>>)
-    : [];
-  return {
-    id,
-    at: typeof data?.created_at === 'string' ? data.created_at.slice(0, 40) : new Date().toISOString(),
-    ...(typeof data?.currency_code === 'string' ? { currency: data.currency_code.slice(0, 3) } : {}),
-    uberCents: cents(data?.total_uber_refund),
-    partnerCents: cents(data?.total_partner_refund),
-    reasons: rows.slice(0, 20).map(r => ({
-      reason: text(r?.reason, 60) ?? 'desconhecido',
-      ...(text(r?.party_at_fault, 30) ? { faultOf: text(r?.party_at_fault, 30) } : {}),
-      items: (Array.isArray(r?.refund_items) ? (r.refund_items as Array<{ name?: unknown; quantity?: unknown }>) : [])
-        .slice(0, 20)
-        .map(i => `${cents(i?.quantity) || 1}x ${text(i?.name, 80) ?? 'item'}`),
-    })),
-  };
-}
-
-/**
- * Guarda no pedido o reembolso que a Uber registrou (item danificado,
- * extraviado...) e avisa a equipe, uma vez por reembolso. Devolve true se
- * era novo.
- */
-export async function recordUberRefund(orderRef: DocRef, data: Record<string, unknown> | undefined): Promise<boolean> {
-  const refund = parseUberRefund(data);
-  if (!refund) return false;
-  const costsDocRef = costsRef(orderRef);
-  const fresh = await adminDb.runTransaction(async tx => {
-    const [orderSnap, costsSnap] = await Promise.all([tx.get(orderRef), tx.get(costsDocRef)]);
-    const order = orderSnap.data();
-    if (!order) return false;
-    const saved = costsSnap.data() as InternalCosts | undefined;
-    // Pedido antigo pode ter reembolsos no próprio pedido: confere os dois.
-    if (
-      (withInternalCosts(order.delivery as Order['delivery'] | undefined, saved).uberRefunds ?? []).some(
-        r => r.id === refund.id,
-      )
-    ) {
-      return false;
-    }
-    tx.set(costsDocRef, { uberRefunds: [...(saved?.uberRefunds ?? []), refund].slice(-10) }, { merge: true });
-    return true;
-  });
-  if (!fresh) return false;
-
-  const why = refund.reasons.map(r => r.reason).join(', ') || 'sem motivo informado';
-  const title = 'Reembolso registrado pela Uber ⚠️';
-  const body =
-    `Pedido ${orderRef.id.slice(0, 8)}: ${why}. Uber devolve ${formatCurrency(refund.uberCents)}` +
-    (refund.partnerCents ? `, loja devolve ${formatCurrency(refund.partnerCents)} ao cliente.` : '.');
-  await notifySeller({
-    title,
-    body,
-    url: `/painel/pedidos/${orderRef.id}`,
-    data: { orderId: orderRef.id, event: 'uber_refund' },
-  });
-  await notifyInApp({
-    type: 'uber_problem',
-    message: `${title}: ${body}`,
-    orderId: orderRef.id,
-    url: `/painel/pedidos/${orderRef.id}`,
-  });
-  return true;
-}
-
 /**
  * A Uber marca courier_imminent quando o entregador está a 1 minuto da loja
  * (status pickup) ou do cliente (status dropoff). Guarda a hora no pedido e,
@@ -582,7 +407,9 @@ export async function recordUberRefund(orderRef: DocRef, data: Record<string, un
  * e por parada. Devolve true se era novo.
  */
 export async function markCourierImminent(orderRef: DocRef, deliveryId: string, uberStatus: string): Promise<boolean> {
-  const field = uberStatus === 'pickup' ? 'pickupImminentAt' : uberStatus === 'dropoff' ? 'dropoffImminentAt' : null;
+  let field: 'pickupImminentAt' | 'dropoffImminentAt' | null = null;
+  if (uberStatus === 'pickup') field = 'pickupImminentAt';
+  else if (uberStatus === 'dropoff') field = 'dropoffImminentAt';
   if (!field) return false;
   const order = await adminDb.runTransaction(async tx => {
     const cur = (await tx.get(orderRef)).data();
@@ -606,135 +433,9 @@ export async function markCourierImminent(orderRef: DocRef, deliveryId: string, 
   return true;
 }
 
-const RETURN_NOTE: Record<string, string> = {
-  pickup: 'Volta do pacote: entregador indo buscar com o cliente',
-  pickup_complete: 'Volta do pacote: entregador pegou o pacote',
-  dropoff: 'Volta do pacote: a caminho da loja',
-  delivered: 'Pacote de volta na loja (Uber Direct)',
-  canceled: 'Volta do pacote cancelada pela Uber',
-};
-
-/**
- * Andamento da corrida de volta (ret_...). Grava o status no pedido, uma vez
- * por status, e avisa a equipe quando o pacote chega na loja ou quando a volta
- * é cancelada (aí é preciso falar com a Uber). Devolve true se aplicou.
- */
-export async function applyUberReturnStatus(
-  orderRef: DocRef,
-  returnId: string,
-  uberStatus: string,
-  trackingUrl?: string,
-): Promise<boolean> {
-  if (!Object.hasOwn(RETURN_NOTE, uberStatus)) return false;
-  const order = await adminDb.runTransaction(async tx => {
-    const cur = (await tx.get(orderRef)).data();
-    const ret = cur?.delivery?.uberReturn;
-    if (!cur || ret?.id !== returnId || ret.status === uberStatus || ret.status === 'delivered') return null;
-    const update: Record<string, unknown> = {
-      'delivery.uberReturn.status': uberStatus,
-      'delivery.uberReturn.updatedAt': new Date().toISOString(),
-      updatedAt: FieldValue.serverTimestamp(),
-      ...timelineOnOrder(tx, orderRef, {
-        status: cur.status,
-        at: new Date().toISOString(),
-        note: RETURN_NOTE[uberStatus],
-      }),
-    };
-    if (trackingUrl && /^https:\/\//.test(trackingUrl)) {
-      update['delivery.uberReturn.trackingUrl'] = trackingUrl.slice(0, 300);
-    }
-    if (uberStatus === 'delivered') update['delivery.uberReturn.deliveredAt'] = new Date().toISOString();
-    tx.update(orderRef, update);
-    return cur;
-  });
-  if (!order) return false;
-
-  if (uberStatus === 'delivered' || uberStatus === 'canceled') {
-    const items = summarizeOrderItems((order.items ?? []) as Array<{ productName: string; quantity: number }>);
-    const title = uberStatus === 'delivered' ? 'Pacote voltou para a loja 📦' : 'Volta do pacote cancelada ⚠️';
-    const body =
-      uberStatus === 'delivered'
-        ? `${items} chegou de volta. Combine uma nova entrega com o cliente.`
-        : `A Uber cancelou a volta de ${items}. Fale com o suporte da Uber para saber onde está o pacote.`;
-    await notifySeller({
-      title,
-      body,
-      url: `/painel/pedidos/${orderRef.id}`,
-      data: { orderId: orderRef.id, event: `uber_return_${uberStatus}` },
-    });
-    await notifyInApp({
-      type: 'uber_problem',
-      message: `${title}: ${body}`,
-      orderId: orderRef.id,
-      url: `/painel/pedidos/${orderRef.id}`,
-    });
-  }
-  if (uberStatus === 'delivered') await reconcileUberFees(orderRef);
-  return true;
-}
-
-/**
- * Custo final da Uber. A corrida é cotada no despacho, mas o valor cobrado
- * pode mudar (espera, volta do pacote). Depois de concluída, lê o "fee" da
- * corrida e da volta e acerta a diferença no caixa de frete, uma vez cada.
- * Best-effort, nunca lança.
- */
-export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
-  try {
-    const costsDocRef = costsRef(orderRef);
-    const [orderSnap, costsSnap] = await Promise.all([orderRef.get(), costsDocRef.get()]);
-    const d = withInternalCosts(orderSnap.data()?.delivery, costsSnap.data() as InternalCosts | undefined);
-    const sandbox = !!d.uberSandbox;
-    const update: Record<string, unknown> = {};
-    let extraSpent = 0;
-
-    // Corrida entregue: uma conferência por corrida.
-    const mainId = d.uberDirectDeliveryId as string | undefined;
-    if (mainId && d.uberFeeCheckedFor !== mainId && d.uberLastStatus === 'delivered') {
-      const main = await uberGetDelivery(mainId, sandbox);
-      if (main.status === 'delivered' && typeof main.fee === 'number' && main.fee >= 0) {
-        update.uberFinalFeeCents = main.fee;
-        update.uberFeeCheckedFor = mainId;
-        extraSpent += main.fee - (Number(d.shippingCostCents) || 0);
-      }
-    }
-    // Volta do pacote concluída: a ida (devolvida) e a volta, uma vez.
-    const ret = d.uberReturn;
-    const returnFees: { feeCents?: number; fromFeeCents?: number } = {};
-    if (ret?.id && ret.status === 'delivered' && typeof ret.feeCents !== 'number') {
-      const back = await uberGetDelivery(ret.id, sandbox);
-      if (typeof back.fee === 'number' && back.fee >= 0) {
-        returnFees.feeCents = back.fee;
-        extraSpent += back.fee;
-        if (ret.fromDeliveryId) {
-          const first = await uberGetDelivery(ret.fromDeliveryId, sandbox).catch(() => null);
-          if (typeof first?.fee === 'number' && first.fee >= 0) {
-            returnFees.fromFeeCents = first.fee;
-            extraSpent += first.fee - (Number(ret.fromShippingCostCents) || 0);
-          }
-        }
-      }
-    }
-    if (ret?.id && returnFees.feeCents !== undefined) update.uberReturnFees = { [ret.id]: returnFees };
-    if (!Object.keys(update).length) return;
-    // Webhook e sincronização podem rodar juntos: só grava (e soma no caixa)
-    // quem ainda encontra a corrida sem conferência.
-    const claimed = await adminDb.runTransaction(async tx => {
-      const [o, c] = await Promise.all([tx.get(orderRef), tx.get(costsDocRef)]);
-      const cur = withInternalCosts(o.data()?.delivery, c.data() as InternalCosts | undefined);
-      if ('uberFeeCheckedFor' in update && cur.uberFeeCheckedFor === mainId) return false;
-      if (
-        'uberReturnFees' in update &&
-        (cur.uberReturn?.id !== ret?.id || typeof cur.uberReturn?.feeCents === 'number')
-      ) {
-        return false;
-      }
-      // Custos ficam fora do pedido, que o cliente lê (lib/orders/internalCosts.ts).
-      tx.set(costsDocRef, update, { merge: true });
-      return true;
-    });
-    if (claimed && extraSpent !== 0) await recordShippingSpent(extraSpent);
-  } catch (err) {
-    console.warn(`[uber] custo final de ${orderRef.id} não conferido (best-effort):`, err);
-  }
-}
+// Leitura do reembolso da Uber e tabelas de status: em arquivos próprios, os
+// mesmos nomes continuam saindo daqui.
+export { parseUberRefund, recordUberRefund } from './uberRefunds';
+export { applyUberReturnStatus } from './uberReturnSync';
+export { reconcileUberFees } from './uberFees';
+export { isRegression, type CourierInfo } from './uberStatusMaps';

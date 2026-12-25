@@ -81,7 +81,7 @@ function formatCnpj(v: string): string {
 export function storeIdentity(s: StoreSettings): StoreIdentity {
   const city = s.storeCity?.trim() ?? '';
   const state = s.storeState?.trim() ?? '';
-  const cityState = city ? (state ? `${city}/${state}` : city) : 'Blumenau/SC';
+  const cityState = city ? [city, state].filter(Boolean).join('/') : 'Blumenau/SC';
 
   const street = [s.storeAddress, s.storeNumber]
     .map(v => v?.trim())

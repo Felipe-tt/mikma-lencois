@@ -108,7 +108,8 @@ const int = (v: unknown, fallback: number) => {
 };
 /** Percentual com até 4 casas ("2,5" ou 2.5); vazio ou inválido = null. */
 export function percent(v: unknown): number | null {
-  const s = typeof v === 'number' ? String(v) : typeof v === 'string' ? v.trim().replace(',', '.') : '';
+  let s = typeof v === 'string' ? v.trim().replace(',', '.') : '';
+  if (typeof v === 'number') s = String(v);
   if (!/^\d{1,3}(\.\d{1,4})?$/.test(s)) return null;
   const n = Number(s);
   return n < 100 ? n : null;

@@ -14,6 +14,7 @@ import { claimCancellationWarning, cancelUnpaidOrder, listUnpaidOrders } from '@
 import { syncOrderPayment } from '@/lib/orders/syncPayment';
 import { archiveOrderProduct } from '@/lib/payments/abacatepayApi';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
+import { logInfo } from '@/lib/platform/log';
 
 // ── Timings ────────────────────────────────────────────────────────────────────
 // Pedido sem pagamento por WARN_AFTER_MS → envia aviso "vai cancelar em 24h"
@@ -219,6 +220,6 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  console.log('[expire-orders] resultado:', results);
+  logInfo('[expire-orders] resultado:', results);
   return NextResponse.json({ ok: true, ...results });
 }

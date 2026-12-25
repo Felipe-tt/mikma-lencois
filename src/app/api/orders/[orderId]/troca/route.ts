@@ -162,7 +162,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return NextResponse.json({ error: 'Já existe um pedido de troca em andamento para esta compra.' }, { status: 409 });
   }
   const short = orderId.slice(-8).toUpperCase();
-  const label = defective ? 'troca por defeito' : body.type === 'troca' ? 'troca' : 'devolução';
+  let label = body.type === 'troca' ? 'troca' : 'devolução';
+  if (defective) label = 'troca por defeito';
   await notifyInApp({
     type: 'new_order',
     message: `${order.customerName || 'Cliente'} pediu ${label} do pedido ${short}: "${reason.reason.slice(0, 80)}"`,

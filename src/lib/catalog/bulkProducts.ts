@@ -54,12 +54,10 @@ export function currentStorePrice(p: { price?: unknown; storePrice?: unknown }):
 
 /** Novo preço da loja física, ou null se ficaria inválido (zero, negativo ou acima do teto). */
 export function applyPriceChange(storeCents: number, change: PriceChange): number | null {
-  const next =
-    change.mode === 'set'
-      ? change.cents
-      : change.mode === 'pct'
-        ? Math.round(storeCents * (1 + change.pct / 100))
-        : storeCents + change.cents;
+  let next: number;
+  if (change.mode === 'set') next = change.cents;
+  else if (change.mode === 'pct') next = Math.round(storeCents * (1 + change.pct / 100));
+  else next = storeCents + change.cents;
   return next > 0 && next <= MAX_PRICE_CENTS ? next : null;
 }
 

@@ -110,8 +110,9 @@ export async function POST(req: NextRequest) {
         { status: 403 },
       );
     }
-    let reason: LoginChallengeInfo['reason'] | null =
-      account?.status === 'changed' ? 'changed' : outcome === 'challenge' ? (leaked ? 'leaked' : 'suspicious') : null;
+    let reason: LoginChallengeInfo['reason'] | null = null;
+    if (account?.status === 'changed') reason = 'changed';
+    else if (outcome === 'challenge') reason = leaked ? 'leaked' : 'suspicious';
     // Aparelho que a conta não usa, de um país de onde ela nunca entrou (ou
     // pela rede Tor): confirma por e-mail antes de entrar (lib/auth/userDevices.ts).
     if (!reason && account) {

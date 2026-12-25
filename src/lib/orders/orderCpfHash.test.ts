@@ -46,7 +46,8 @@ vi.mock('@/lib/orders/couponUsage', () => ({
 }));
 vi.mock('@/lib/inventory/revalidateStock', () => ({ revalidateStock: () => {} }));
 
-const { orderCpfHash, reserveStockAndCreateOrder, deliveryFields, shippingCosts } = await import('./placeOrder');
+const { reserveStockAndCreateOrder, deliveryFields, shippingCosts } = await import('./placeOrder');
+const { orderCpfHash } = await import('./pendingOrders');
 const { customerCouponKeys } = await import('@/lib/orders/couponUsage');
 
 const cart = {

@@ -1,13 +1,27 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-import { IconArrowRight, IconCamera } from '@/components/ui/Icon';
+import { IconCamera } from '@/components/ui/Icon';
 import { readCode } from '@/lib/inventory/pieceCodes';
 
+import { startDebugOverlay } from './scanner/debugOverlay';
 import { createScanner, type Scanner } from './scanner/detector';
-import { stepBelow, deviceTier, profileFor } from './scanner/device';
+import { deviceTier, profileFor } from './scanner/device';
+import { fingerDistance, isTap } from './scanner/gestures';
 import { watchLight } from './scanner/light';
-import { Scene, type FeedbackKind } from './scanner/scene';
+import {
+  cameraPolicy,
+  focusCamera,
+  stepDownCamera,
+  TorchButton,
+  TypedCodeForm,
+  ZoomButton,
+  nextZoomStep,
+  trackCaps,
+  tuneTrack,
+} from './scanner/ScannerControls';
+import { Scene } from './scanner/scene';
+import type { FeedbackKind } from './scanner/sceneDraw';
 
 /** A mesma etiqueta só conta de novo depois de sair da frente da câmera e voltar, e não antes disso. */
 const REPEAT_MS = 2500;
@@ -25,33 +39,6 @@ export interface ScanResult {
   n: number;
   texto?: string;
   codigo?: string;
-}
-
-interface FocusRestore {
-  current: ReturnType<typeof setTimeout> | undefined;
-}
-
-/** Foca a câmera num ponto (fração do vídeo) e, 2,5 s depois, volta ao foco contínuo. */
-function focusCamera(t: MediaStreamTrack, p: { x: number; y: number }, restore: FocusRestore) {
-  const caps = (t.getCapabilities?.() ?? {}) as { focusMode?: string[] };
-  const mode = caps.focusMode?.includes('single-shot')
-    ? 'single-shot'
-    : caps.focusMode?.includes('continuous')
-      ? 'continuous'
-      : undefined;
-  t.applyConstraints({
-    advanced: [{ pointsOfInterest: [p], ...(mode ? { focusMode: mode } : {}) } as MediaTrackConstraintSet],
-  }).catch(() => undefined);
-  if (mode === 'single-shot' && caps.focusMode?.includes('continuous')) {
-    clearTimeout(restore.current);
-    restore.current = setTimeout(() => {
-      t.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => undefined);
-    }, 2500);
-  }
-}
-
-function zoomFactor(z: { min: number; atual: number }) {
-  return `${(z.atual / z.min).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}×`;
 }
 
 /**
@@ -156,29 +143,12 @@ export function LabelScanner({
         setError('Este navegador não abre a câmera. Digite o código abaixo.');
         return;
       }
-      // A política de câmera vale para a página aberta primeiro. Quem chegou
-      // ao painel navegando pela loja precisa recarregar uma vez.
-      const fp = (document as Document & { featurePolicy?: { allowsFeature(f: string): boolean } }).featurePolicy;
-      if (fp?.allowsFeature('camera')) {
-        try {
-          sessionStorage.removeItem('leitor-recarregou');
-        } catch {
-          /* ok */
-        }
+      const policy = cameraPolicy();
+      if (policy === 'reload') {
+        window.location.reload();
+        return;
       }
-      if (fp && !fp.allowsFeature('camera')) {
-        // Uma vez só: se nem recarregando liberar, mostra o aviso.
-        let reloaded = false;
-        try {
-          reloaded = sessionStorage.getItem('leitor-recarregou') === '1';
-          sessionStorage.setItem('leitor-recarregou', '1');
-        } catch {
-          reloaded = true;
-        }
-        if (!reloaded) {
-          window.location.reload();
-          return;
-        }
+      if (policy === 'blocked') {
         setError('A câmera está bloqueada nesta página. Feche e abra o painel de novo.');
         return;
       }
@@ -217,36 +187,12 @@ export function LabelScanner({
         return;
       }
       const t = stream.getVideoTracks()[0];
-      if (!scanner?.nativo) {
-        // Tinha o BarcodeDetector mas sem QR: o jsQR fica com a imagem menor.
-        if (hasNative) {
-          await t
-            .applyConstraints({ width: { ideal: resJsqr.w }, height: { ideal: resJsqr.h }, frameRate: { ideal: 30 } })
-            .catch(() => undefined);
-        }
-      } else {
-        // Pouca luz: a câmera alonga a exposição e cai para 15 quadros por
-        // segundo. Pedir no mínimo 24 deixa o vídeo fluido (a lanterna e a
-        // compensação de exposição cuidam do resto).
-        await t
-          .applyConstraints({ width: { ideal: res.w }, height: { ideal: res.h }, frameRate: { min: 24, ideal: 30 } })
-          .catch(() => undefined);
-      }
+      await tuneTrack(t, !!scanner?.nativo, hasNative, res, resJsqr);
       track.current = t;
-      const caps = (t.getCapabilities?.() ?? {}) as MediaTrackCapabilities & {
-        torch?: boolean;
-        focusMode?: string[];
-        zoom?: { min: number; max: number; step?: number };
-      };
+      const caps = trackCaps(t);
       setHasTorch(!!caps.torch);
       if (caps.zoom && caps.zoom.max > caps.zoom.min) {
         setZoom({ min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || 0.1, atual: caps.zoom.min });
-      }
-      // Foco contínuo: etiqueta pequena perto da lente fica nítida.
-      if (caps.focusMode?.includes('continuous')) {
-        t.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(
-          () => undefined,
-        );
       }
       const v = video.current!;
       v.srcObject = stream;
@@ -291,17 +237,7 @@ export function LabelScanner({
         },
         {
           // Leitura lenta demais para este celular: a câmera desce um degrau.
-          baixar: () => {
-            const st = t.getSettings?.() ?? {};
-            const d = stepBelow(st.width ?? v.videoWidth, st.height ?? v.videoHeight);
-            if (d) {
-              t.applyConstraints({
-                width: { ideal: d.w },
-                height: { ideal: d.h },
-                frameRate: { min: 24, ideal: 30 },
-              }).catch(() => undefined);
-            }
-          },
+          baixar: () => stepDownCamera(t, v),
           // O motor viu cara de QR que não lê: foca ali, sem ninguém tocar.
           aoFocar: p => focusCamera(t, p, focusRestore),
           // Nem focando leu: zoom da câmera por 3 s (ou até ler), só se ninguém mexeu no zoom.
@@ -348,46 +284,7 @@ export function LabelScanner({
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('leitor') !== 'debug') return;
-    // Quadros que o <video> mostra por segundo: diz se o lento é a câmera ou a tela.
-    let videoFrames = 0,
-      rv = 0,
-      vivo = true;
-    const countFrames = () => {
-      const v = video.current as (HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }) | null;
-      if (!vivo || !v?.requestVideoFrameCallback) return;
-      rv = v.requestVideoFrameCallback(() => {
-        videoFrames++;
-        countFrames();
-      });
-    };
-    countFrames();
-    let t0 = performance.now();
-    const id = setInterval(() => {
-      const now = performance.now();
-      const cam = (videoFrames * 1000) / (now - t0);
-      videoFrames = 0;
-      t0 = now;
-      if (!rv) countFrames();
-      const tr = track.current;
-      const cp = tr?.getCapabilities?.();
-      const fr = tr?.getSettings?.().frameRate;
-      const fps = `câmera ${cam.toFixed(0)} fps (pede ${fr ? fr.toFixed(0) : '?'}) · tela ${(scene.current?.fps ?? 0).toFixed(0)} fps\nmáx ${cp?.width?.max ?? '?'}x${cp?.height?.max ?? '?'}`;
-      const e = scannerRef.current?.estatistica();
-      if (!e) {
-        setDiag(`${scannerRef.current ? 'leitor no worker do jsQR' : 'abrindo…'}\n${fps}`);
-        return;
-      }
-      const where = Object.entries(e.janelas)
-        .map(([k, n]) => `${k} ${n}`)
-        .join(' · ');
-      setDiag(
-        `${fps}\n${e.porSegundo.toFixed(0)}/s · ${e.mediaMs.toFixed(0)} ms · ${e.leitores} leitores\nvídeo ${e.video} · inteiro ${e.inteiro}${e.movendo ? ' · mexendo' : ''}\nfocos ${e.focos} · nitidez ${(e.nitidez * 100).toFixed(0)}\n${where}`,
-      );
-    }, 1000);
-    return () => {
-      vivo = false;
-      clearInterval(id);
-    };
+    return startDebugOverlay({ video, track, scene, scanner: scannerRef }, setDiag);
   }, []);
 
   async function toggleTorch() {
@@ -433,25 +330,19 @@ export function LabelScanner({
     send();
   }
   function nextZoom() {
-    if (!zoom) return;
-    const steps = [1, 2, 3].map(f => zoom.min * f).filter(z => z <= zoom.max + 0.01);
-    const i = steps.findIndex(z => z > zoom.atual + 0.05);
-    applyZoom(i === -1 ? steps[0] : steps[i]);
+    if (zoom) applyZoom(nextZoomStep(zoom));
   }
 
   // Pinça para o zoom; toque simples para focar naquele ponto.
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ d0: number; z0: number } | null>(null);
   const tap = useRef<{ x: number; y: number; t: number } | null>(null);
-  function fingerDistance() {
-    const [a, b] = [...fingers.current.values()];
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  }
+
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if ((e.target as HTMLElement).closest('button')) return;
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (fingers.current.size === 2 && zoom) {
-      pinch.current = { d0: fingerDistance(), z0: zoom.atual };
+      pinch.current = { d0: fingerDistance(fingers.current), z0: zoom.atual };
       tap.current = null;
     } else if (fingers.current.size === 1) tap.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
   }
@@ -459,7 +350,7 @@ export function LabelScanner({
     if (!fingers.current.has(e.pointerId)) return;
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch.current && fingers.current.size === 2) {
-      applyZoom((pinch.current.z0 * fingerDistance()) / Math.max(1, pinch.current.d0));
+      applyZoom((pinch.current.z0 * fingerDistance(fingers.current)) / Math.max(1, pinch.current.d0));
     }
   }
   function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
@@ -467,14 +358,7 @@ export function LabelScanner({
     if (fingers.current.size < 2) pinch.current = null;
     const tq = tap.current;
     tap.current = null;
-    if (
-      !tq ||
-      fingers.current.size ||
-      e.timeStamp - tq.t > 350 ||
-      Math.hypot(e.clientX - tq.x, e.clientY - tq.y) > 12
-    ) {
-      return;
-    }
+    if (!isTap(tq, fingers.current.size, e)) return;
     focusAt(e.currentTarget, e.clientX, e.clientY);
   }
   function focusAt(el: HTMLElement, cx: number, cy: number) {
@@ -535,43 +419,9 @@ export function LabelScanner({
             </pre>
           )}
 
-          {zoom && (
-            <button
-              type="button"
-              onClick={nextZoom}
-              aria-label={`Zoom da câmera: ${zoomFactor(zoom)}. Toque para mudar, ou abra dois dedos na imagem.`}
-              className={`tabular-nums absolute right-3 flex h-12 min-w-12 items-center justify-center rounded-full bg-black/50 px-3 text-[15px] font-semibold text-white backdrop-blur-sm sm:text-[14px] ${hasTorch ? 'bottom-[4.25rem]' : 'bottom-3'}`}
-            >
-              {zoomFactor(zoom)}
-            </button>
-          )}
+          {zoom && <ZoomButton zoom={zoom} raised={hasTorch} onNext={nextZoom} />}
 
-          {hasTorch && (
-            <button
-              type="button"
-              onClick={toggleTorch}
-              aria-pressed={torch}
-              aria-label={torch ? 'Apagar a luz' : 'Acender a luz'}
-              className={`absolute right-3 bottom-3 flex h-12 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-semibold backdrop-blur-sm transition-colors sm:text-[14px] ${torch ? 'bg-white text-ink' : 'bg-black/50 text-white'}`}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" />
-                <line x1="6" y1="6" x2="18" y2="6" />
-                <line x1="12" y1="12" x2="12" y2="12" />
-              </svg>
-              <span aria-hidden="true">Luz</span>
-            </button>
-          )}
+          {hasTorch && <TorchButton on={torch} onToggle={toggleTorch} />}
         </div>
       )}
 
@@ -584,36 +434,17 @@ export function LabelScanner({
           Não leu? Digite o código
         </button>
       ) : (
-        <form
-          className="flex gap-2"
-          onSubmit={e => {
-            e.preventDefault();
+        <TypedCodeForm
+          typed={typed}
+          setTyped={setTyped}
+          typing={typing}
+          onSubmit={() => {
             if (deliver(typed, true)) {
               setTyped('');
               setTypedError('');
             } else setTypedError('Código inválido. São 8 letras e números, como 7H3K-9QXA.');
           }}
-        >
-          <input
-            value={typed}
-            onChange={e => setTyped(e.target.value)}
-            placeholder="Código da etiqueta"
-            autoFocus={typing}
-            aria-label="Código da etiqueta"
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            className="border border-mist bg-paper h-14 min-w-0 flex-1 rounded-2xl px-4 font-mono !text-[18px] tracking-wider text-ink uppercase placeholder:font-sans placeholder:text-[15.5px] placeholder:tracking-normal placeholder:text-faint placeholder:normal-case focus:border-ink focus:outline-none"
-          />
-          <button
-            type="submit"
-            aria-label="Conferir o código"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-ink text-paper transition-colors hover:bg-ink/80"
-          >
-            <IconArrowRight size={22} />
-          </button>
-        </form>
+        />
       )}
       {typedError && (
         <p role="alert" className="-mt-1 text-[15px] font-medium text-red-700 sm:text-[14px]">

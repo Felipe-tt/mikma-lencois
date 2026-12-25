@@ -12,14 +12,8 @@ import { sendEmail, emailEnabled } from '@/lib/email/send';
 import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { completePayer, payerFromProfile } from '@/lib/orders/payer';
-import {
-  quoteOrder,
-  recentPendingOrder,
-  deliveryFields,
-  shippingCosts,
-  pendingLimitResponse,
-  reserveStockAndCreateOrder,
-} from '@/lib/orders/placeOrder';
+import { recentPendingOrder, pendingLimitResponse } from '@/lib/orders/pendingOrders';
+import { quoteOrder, deliveryFields, shippingCosts, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
@@ -28,6 +22,7 @@ import { sanitizePixDescription } from '@/lib/payments/abacatepay';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/payments/abacatepayApi';
 import { normalizeAddressKey } from '@/lib/payments/fraudSignals';
 import { computePixDiscountCents, computePixTotalCents } from '@/lib/payments/orderPricing';
+import { logInfo } from '@/lib/platform/log';
 import { validateBody, getClientIp } from '@/lib/platform/security';
 import { providerErrorBody } from '@/lib/platform/sentryPrivacy';
 import { notifyInApp } from '@/lib/push/notifyInApp';
@@ -212,7 +207,7 @@ export async function POST(req: NextRequest) {
     const pixText = await pixRes.text();
     // Só o status: o corpo traz o código PIX e dados do cliente, que não
     // devem ir pro log (em erro ele vai pro Sentry, logo abaixo).
-    console.log('AbacatePay status:', pixRes.status);
+    logInfo('AbacatePay status:', pixRes.status);
 
     if (!pixRes.ok) {
       // Sem isso, o motivo real (o que a AbacatePay respondeu) só ia pro

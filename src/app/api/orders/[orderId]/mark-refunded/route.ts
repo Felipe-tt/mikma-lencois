@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
-import { markOrderRefunded } from '@/lib/orders/repository.server';
+import { markOrderRefunded } from '@/lib/orders/refunds.server';
 import { markRefundedSchema } from '@/lib/orders/schema';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';

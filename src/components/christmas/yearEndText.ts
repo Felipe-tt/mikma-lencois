@@ -40,12 +40,10 @@ const MONTH = [
 const weekday = (d: string) => WEEK[new Date(`${d}T12:00:00Z`).getUTCDay()];
 const dayMonth = (d: string) => `${Number(d.slice(8, 10))} de ${MONTH[Number(d.slice(5, 7)) - 1]}`;
 /** "amanhã, 4 de janeiro" perto de hoje; senão "segunda, 4 de janeiro". */
-const when = (d: string, today: string) =>
-  d === today
-    ? `hoje, ${dayMonth(d)}`
-    : d === addDays(today, 1)
-      ? `amanhã, ${dayMonth(d)}`
-      : `${weekday(d)}, ${dayMonth(d)}`;
+const when = (d: string, today: string) => {
+  if (d === today) return `hoje, ${dayMonth(d)}`;
+  return d === addDays(today, 1) ? `amanhã, ${dayMonth(d)}` : `${weekday(d)}, ${dayMonth(d)}`;
+};
 /** "de 25 a 27 de dezembro" ou "de 25 de dezembro a 3 de janeiro". */
 const span = (a: string, b: string) =>
   a.slice(0, 7) === b.slice(0, 7)
@@ -106,21 +104,21 @@ export function holidayNotice(
     const label = status.nextChangeLabel;
     // Só abre de novo depois das férias: a frase da volta já diz quando.
     const opensAfterBreak = !!pause?.back && !label.includes('hoje') && nextOpenDay(hours, today) === pause.back;
-    nowText = status.isOpen
-      ? after
-        ? `Estamos abertos agora até as ${shortTime(closeAt)} e voltamos às ${shortTime(after.open)}.`
-        : `Estamos abertos agora até as ${shortTime(closeAt)}.`
-      : label && label !== 'Fechado' && !opensAfterBreak
-        ? `Agora estamos fechados. ${shortTimes(label).replace(/^Abre/, 'Abrimos')}.`
-        : 'Agora estamos fechados.';
+    if (status.isOpen) {
+      const back = after ? ` e voltamos às ${shortTime(after.open)}` : '';
+      nowText = `Estamos abertos agora até as ${shortTime(closeAt)}${back}.`;
+    } else if (label && label !== 'Fechado' && !opensAfterBreak) {
+      nowText = `Agora estamos fechados. ${shortTimes(label).replace(/^Abre/, 'Abrimos')}.`;
+    } else nowText = 'Agora estamos fechados.';
   }
 
   // Até quando fica fechada e quando volta.
-  const breakText = !pause
-    ? ''
-    : onBreak
-      ? `${longBreak ? 'Estamos de férias coletivas' : 'A loja está fechada'} até ${when(pause.to, today)}.`
-      : `${longBreak ? 'Vamos sair de férias coletivas' : 'A loja fecha'} ${span(pause.from, pause.to)}.`;
+  let breakText = '';
+  if (pause && onBreak) {
+    breakText = `${longBreak ? 'Estamos de férias coletivas' : 'A loja está fechada'} até ${when(pause.to, today)}.`;
+  } else if (pause) {
+    breakText = `${longBreak ? 'Vamos sair de férias coletivas' : 'A loja fecha'} ${span(pause.from, pause.to)}.`;
+  }
   const backHours = pause?.back ? hoursOn(hours, pause.back) : null;
   const backText =
     pause?.back && backHours && !backHours.closed
@@ -130,11 +128,12 @@ export function holidayNotice(
   // Pedidos do site: continuam entrando (a não ser que as compras estejam
   // pausadas no painel) e saem no primeiro dia aberto, o mesmo dia que a
   // retirada e a entrega expressa já calculam no checkout.
-  const orders = salesPaused
-    ? 'As compras pelo site estão pausadas neste período.'
-    : pause
-      ? `O site continua recebendo pedidos. Os feitos ${onBreak ? 'agora' : 'durante as férias'} saem ${pause.back ? `a partir de ${when(pause.back, today)}` : 'quando voltarmos'}.`
-      : 'Os pedidos pelo site seguem normalmente. Retirada na loja e entrega expressa respeitam esse horário.';
+  let orders = 'Os pedidos pelo site seguem normalmente. Retirada na loja e entrega expressa respeitam esse horário.';
+  if (salesPaused) orders = 'As compras pelo site estão pausadas neste período.';
+  else if (pause) {
+    const back = pause.back ? `a partir de ${when(pause.back, today)}` : 'quando voltarmos';
+    orders = `O site continua recebendo pedidos. Os feitos ${onBreak ? 'agora' : 'durante as férias'} saem ${back}.`;
+  }
 
   const days = tiles
     .filter((t): t is Day => t.kind === 'day' && t.special && t.date >= today)

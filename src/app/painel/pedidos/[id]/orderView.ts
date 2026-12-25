@@ -3,6 +3,17 @@ import { carrierNameVendor } from '@/lib/shipping/carriers';
 import type { Order, User } from '@/types';
 
 // Contas e rótulos da tela, feitos com o pedido já carregado.
+/** Nome curto da entrega (resumo do topo do pedido). */
+function shortCarrierName(carrier: string | null | undefined): string {
+  if (!carrier) return '-';
+  if (carrier === 'pickup') return 'Retirada';
+  if (carrier === 'uber_direct') return 'Motoboy';
+  if (carrier.startsWith('correios_sedex')) return 'SEDEX';
+  if (carrier.startsWith('correios_pac')) return 'PAC';
+  if (carrier.startsWith('jadlog')) return 'Jadlog';
+  return carrierNameVendor(carrier);
+}
+
 export function orderView({ order, customer }: { order: Order; customer: User | null }) {
   const timeline = [...(order.timeline ?? [])].reverse();
   // Só dígitos, sem o 55 (o cadastro guarda o celular com DDD).
@@ -18,19 +29,7 @@ export function orderView({ order, customer }: { order: Order; customer: User | 
   const orderCarrier =
     order.delivery?.carrier ??
     (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
-  const shortShipping = !orderCarrier
-    ? '-'
-    : orderCarrier === 'pickup'
-      ? 'Retirada'
-      : orderCarrier === 'uber_direct'
-        ? 'Motoboy'
-        : orderCarrier.startsWith('correios_sedex')
-          ? 'SEDEX'
-          : orderCarrier.startsWith('correios_pac')
-            ? 'PAC'
-            : orderCarrier.startsWith('jadlog')
-              ? 'Jadlog'
-              : carrierNameVendor(orderCarrier);
+  const shortShipping = shortCarrierName(orderCarrier);
   const isPickupOrder =
     (order.delivery?.carrier ??
       (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier) === 'pickup';

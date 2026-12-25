@@ -4,43 +4,23 @@ import { useEffect, useState } from 'react';
 
 import { IconArrowUpRight } from '@/components/ui/Icon';
 import { displayPhone } from '@/lib/shared/masks';
-import { courierCarColor, courierVehicleLabel } from '@/lib/shipping/carriers';
-import { TIME_ZONE } from '@/lib/utils/format';
-import type { Order } from '@/types';
+import { courierVehicleLabel } from '@/lib/shipping/carriers';
 
-import type { DeliveryPhase } from './LiveDeliveryMap';
+import {
+  callInfo,
+  etaText,
+  nearText,
+  progressStep,
+  trackingTitle,
+  uberPhase,
+  vehicleInfo,
+  type Delivery,
+} from './uberTrackingText';
 
 const LiveDeliveryMap = dynamic(() => import('./LiveDeliveryMap').then(m => m.LiveDeliveryMap), {
   ssr: false,
   loading: () => <div className="border border-mist h-72 animate-pulse rounded-2xl bg-[#EEF0F2] sm:h-80" />,
 });
-
-type Delivery = Order['delivery'];
-
-/** Fase da corrida a partir do último status da Uber. */
-function uberPhase(d: Delivery): DeliveryPhase {
-  const s = d.uberLastStatus;
-  if (s === 'pickup_complete' || s === 'dropoff') return 'to_customer';
-  if (s === 'pickup' || d.courierName) return 'to_store';
-  return 'searching';
-}
-
-// Barra de 5 partes como a da Uber: procurando, indo à loja, coletado,
-// a caminho, entregue. A parte atual fica pulsando.
-function progressStep(d: Delivery): number {
-  switch (d.uberLastStatus) {
-    case 'pickup':
-      return 1;
-    case 'pickup_complete':
-      return 2;
-    case 'dropoff':
-      return 3;
-    case 'delivered':
-      return 5;
-    default:
-      return d.courierName ? 1 : 0;
-  }
-}
 
 const UBER_GREEN = '#06C167';
 
@@ -57,9 +37,6 @@ function useNow(ms: number) {
   }, [ms]);
   return now;
 }
-
-const hhmm = (iso: string) =>
-  new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE });
 
 /** Carro de lado, pintado com a cor que a Uber informa; pacote no teto depois da coleta. */
 function CarArt({ color, loaded }: { color: string; loaded: boolean }) {
@@ -157,17 +134,8 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
   const etaValid = !!etaIso && !Number.isNaN(Date.parse(etaIso));
   const minutes = etaValid && now !== null ? Math.max(0, Math.round((Date.parse(etaIso!) - now) / 60_000)) : null;
 
-  let title: string;
-  if (phase === 'searching') title = 'Procurando entregador…';
-  else if (phase === 'to_store') title = audience === 'loja' ? 'Entregador a caminho da loja' : 'Retirando seu pedido…';
-  else if (audience === 'cliente' && delivery.dropoffImminentAt) title = 'Seu pedido está chegando';
-  else if (minutes !== null && minutes <= 2) title = 'Chegando…';
-  else title = audience === 'loja' ? 'A caminho do cliente' : 'A caminho';
-  const etaLine = etaValid
-    ? `${audience === 'loja' && phase === 'to_store' ? 'Chegada na loja' : 'Chegada'}: ${hhmm(etaIso!)}${minutes !== null && phase === 'to_customer' && minutes > 2 ? ` · ${minutes} min` : ''}`
-    : phase === 'searching'
-      ? 'Costuma levar poucos minutos'
-      : null;
+  const title = trackingTitle(delivery, phase, audience, minutes);
+  const etaLine = etaText(etaValid ? etaIso! : null, phase, audience, minutes);
 
   const hasCourierPos = typeof delivery.courierLat === 'number' && typeof delivery.courierLng === 'number';
   const stale =
@@ -175,33 +143,10 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
     delivery.courierLocationAt &&
     now !== null &&
     now - Date.parse(delivery.courierLocationAt) > 5 * 60_000;
-  const color = courierCarColor(delivery.courierCarColor);
-  const vehicle = (delivery.courierVehicle ?? 'car').toLowerCase();
-  const isMotorcycle = ['motorcycle', 'scooter', 'moto'].includes(vehicle);
-  const isCar = !isMotorcycle && !['bicycle', 'walker'].includes(vehicle);
-  // A moto: concorda a cor no feminino ("Vermelha", "Branca").
-  const colorLabel =
-    color && isMotorcycle && /o$/.test(color.label) && color.label !== 'Vinho'
-      ? color.label.replace(/o$/, 'a')
-      : color?.label;
-  const carName = [delivery.courierCar, colorLabel].filter(Boolean).join(' ');
+  const { color, isMotorcycle, isCar, carName } = vehicleInfo(delivery);
 
-  // A Uber avisa quando o entregador está a 1 minuto (courier_imminent): da
-  // loja, para a equipe, e do cliente, para quem vai receber.
-  const near =
-    audience === 'loja'
-      ? phase === 'to_store' && !!delivery.pickupImminentAt
-        ? 'Motoboy chegando na loja · 1 min'
-        : null
-      : phase === 'to_customer' && !!delivery.dropoffImminentAt
-        ? 'O entregador está a 1 minuto'
-        : null;
-  // Ligação da loja: número anônimo da Uber, que pede um código para chegar
-  // ao entregador. A vírgula no tel: faz o celular digitar o código sozinho.
-  const callPin =
-    audience === 'loja' && delivery.courierCallPhone && delivery.courierCallPin ? delivery.courierCallPin : null;
-  const callPhone = callPin ? delivery.courierCallPhone! : delivery.courierPhone;
-  const callHref = callPhone ? `tel:${callPhone.replace(/[^\d+]/g, '')}${callPin ? `,${callPin}` : ''}` : null;
+  const near = nearText(delivery, phase, audience);
+  const { callPin, callPhone, callHref } = callInfo(delivery, audience);
 
   return (
     <div className="border border-mist bg-paper overflow-hidden rounded-2xl">

@@ -70,7 +70,9 @@ function matchQuality(term: string, token: string): number {
   }
   if (term.length >= 2 && token.startsWith(term)) return 3;
   // Palavra curta ("kng") só aceita erro se começar com a mesma letra.
-  const max = term.length >= 8 ? 2 : term.length >= 4 ? 1 : term.length === 3 && token[0] === term[0] ? 1 : 0;
+  let max = term.length === 3 && token[0] === term[0] ? 1 : 0;
+  if (term.length >= 8) max = 2;
+  else if (term.length >= 4) max = 1;
   if (!max) return 0;
   if (editDistance(term, token, max) <= max) return 1;
   // Palavra ainda sendo digitada com erro: compara com o começo do mesmo tamanho.

@@ -28,7 +28,9 @@ export function uploadPhotos(images: ImgEntry[]) {
     images.map(async (img, i) => {
       if (img.url) return img.url;
       if (!img.blob) return null;
-      const ext = img.blob.type === 'image/webp' ? 'webp' : img.blob.type === 'image/avif' ? 'avif' : 'jpg';
+      let ext = 'jpg';
+      if (img.blob.type === 'image/webp') ext = 'webp';
+      else if (img.blob.type === 'image/avif') ext = 'avif';
       const fname = `${Date.now()}_${i}.${ext}`;
       const storageRef = ref(storage, `products/${folder}/${fname}`);
       await uploadBytes(storageRef, img.blob, {

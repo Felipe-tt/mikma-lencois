@@ -68,7 +68,7 @@ export function NewPieces({
 
   // Cotação no servidor: preço da peça nova e frete até o endereço do pedido.
   // Mostra "calculando" na hora e busca depois de 350 ms sem mudança.
-  /* eslint-disable react-hooks/set-state-in-effect */
+  /* eslint-disable react-hooks/set-state-in-effect -- cotação no servidor com debounce */
   useEffect(() => {
     if (defeito) {
       onChange({

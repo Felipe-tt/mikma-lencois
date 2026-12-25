@@ -35,6 +35,11 @@ async function get(path, headers = {}) {
 }
 
 const blocked = s => s === 403 || s === 429;
+/** Bloqueio do WAF não conclui nada; senão vale o teste. */
+const verdictOf = (status, ok) => {
+  if (blocked(status)) return 'inconclusive';
+  return ok ? 'ok' : 'fail';
+};
 
 async function round() {
   const checks = [];
@@ -71,11 +76,7 @@ async function round() {
         );
       }
     } else {
-      add(
-        'asset',
-        blocked(js.status) ? 'inconclusive' : js.status === 200 ? 'ok' : 'fail',
-        `${chunk} HTTP ${js.status}`,
-      );
+      add('asset', verdictOf(js.status, js.status === 200), `${chunk} HTTP ${js.status}`);
     }
   }
 
@@ -91,11 +92,7 @@ async function round() {
           }
         })()
       : true;
-    add(
-      path,
-      blocked(r.status) ? 'inconclusive' : r.status === 200 && okJson ? 'ok' : 'fail',
-      `HTTP ${r.status} ${r.ms}ms`,
-    );
+    add(path, verdictOf(r.status, r.status === 200 && okJson), `HTTP ${r.status} ${r.ms}ms`);
   }
 
   // Cache do HTML na Cloudflare: a segunda visita à home deve vir da borda.
@@ -145,11 +142,9 @@ async function round() {
     }
   }
 
-  const verdict = checks.some(c => c.verdict === 'fail')
-    ? 'fail'
-    : checks.some(c => c.verdict === 'inconclusive')
-      ? 'inconclusive'
-      : 'ok';
+  let verdict = 'ok';
+  if (checks.some(c => c.verdict === 'fail')) verdict = 'fail';
+  else if (checks.some(c => c.verdict === 'inconclusive')) verdict = 'inconclusive';
   return { verdict, checks };
 }
 
@@ -162,14 +157,12 @@ for (let i = 0; i < rounds; i++) {
   if (r.verdict !== 'fail') break; // só insiste quando está falhando
   if (i < rounds - 1) await new Promise(res => setTimeout(res, gapMs));
 }
-const final =
-  results.every(r => r.verdict === 'fail') && results.length === rounds
-    ? 'fail'
-    : results.at(-1).verdict === 'ok'
-      ? 'ok'
-      : results.at(-1).verdict === 'fail'
-        ? 'inconclusive'
-        : results.at(-1).verdict;
+function finalVerdict() {
+  if (results.every(r => r.verdict === 'fail') && results.length === rounds) return 'fail';
+  const last = results.at(-1).verdict;
+  return last === 'fail' ? 'inconclusive' : last;
+}
+const final = finalVerdict();
 console.log(`resultado: ${final}`);
 // Anotações do run: aparecem na tela do Actions e na API de checks, sem
 // precisar abrir o log (que a ferramenta de proteção do runner enche).
@@ -184,4 +177,4 @@ if (process.env.GITHUB_OUTPUT) {
   const { appendFileSync } = await import('node:fs');
   appendFileSync(process.env.GITHUB_OUTPUT, `verdict=${final}\n`);
 }
-process.exit(final === 'ok' ? 0 : final === 'fail' ? 1 : 2);
+process.exit({ ok: 0, fail: 1 }[final] ?? 2);

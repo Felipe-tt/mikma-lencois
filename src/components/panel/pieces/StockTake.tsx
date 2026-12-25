@@ -3,11 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { LabelScanner, type ScanResult } from '@/components/panel/LabelScanner';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
+import { IconCheck, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { beep } from '@/lib/inventory/beep';
-import { failureNotice, sendInBatches } from '@/lib/inventory/pieceBatches';
+import { failureNotice } from '@/lib/inventory/pieceBatches';
 import { readableCode, type Piece } from '@/lib/inventory/pieceCodes';
 import { callApi } from '@/lib/platform/callApi';
 import { plural } from '@/lib/shared/plural';
@@ -17,12 +17,13 @@ import {
   VariantCard,
   ChooseVariant,
   ProductPhoto,
-  PieceRow,
   variantParts,
   SizeBadge,
   type VariantItem,
 } from './PiecesUi';
 import { STATUS_LABEL } from './ScanOut';
+import { Block, PieceList } from './StockTakeBlocks';
+import { readDraft, saveDraft, inBatches } from './stockTakeDraft';
 import { primaryButton, secondaryButton, boxClass, stepTitle } from './styles';
 
 type Item = VariantItem & { quantity: number };
@@ -32,37 +33,6 @@ interface Summary {
   desconhecidos: string[];
   semEtiqueta: Array<{ sku: string; produto: string; variacao: string; quantidade: number }>;
   lidas: number;
-}
-interface Draft {
-  escopo: string;
-  codigos: string[];
-}
-
-/** O bipado fica no aparelho: recarregar a página no meio não perde a contagem. */
-const DRAFT_KEY = 'inventario-pecas';
-
-function readDraft(): Draft {
-  try {
-    const r = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '') as Draft;
-    if (Array.isArray(r.codigos) && typeof r.escopo === 'string') return r;
-  } catch {
-    /* sem rascunho */
-  }
-  return { escopo: '', codigos: [] };
-}
-function saveDraft(r: Draft) {
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(r));
-  } catch {
-    /* só conveniência */
-  }
-}
-
-function inBatches(url: string, codes: string[]) {
-  return sendInBatches(codes, async chunk => {
-    const { res, data } = await callApi<{ baixa: number }>(url, { method: 'POST', body: { codigos: chunk } });
-    return { ok: res.ok, erro: data.error, baixa: data.baixa };
-  });
 }
 
 /**
@@ -435,50 +405,5 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
         </button>
       </div>
     </div>
-  );
-}
-
-const BLOCK_TONES = {
-  erro: { icone: IconAlert, cor: 'bg-red-600' },
-  ok: { icone: IconCheck, cor: 'bg-emerald-600' },
-  atencao: { icone: IconAlert, cor: 'bg-amber-500' },
-  info: { icone: IconInfo, cor: 'bg-ink' },
-} as const;
-
-function Block({
-  tom,
-  titulo,
-  texto,
-  children,
-}: {
-  tom: keyof typeof BLOCK_TONES;
-  titulo: string;
-  texto: string;
-  children: React.ReactNode;
-}) {
-  const { icone: BlockIcon, cor } = BLOCK_TONES[tom];
-  return (
-    <section className={boxClass}>
-      <div className="flex items-start gap-3">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white ${cor}`}>
-          <BlockIcon size={20} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="font-display text-[20px] leading-tight text-ink">{titulo}</h2>
-          <p className="mt-1 text-[15px] leading-snug text-mid">{texto}</p>
-        </div>
-      </div>
-      <div className="mt-2">{children}</div>
-    </section>
-  );
-}
-
-function PieceList({ pecas, detalhe }: { pecas: Piece[]; detalhe?: (p: Piece) => string }) {
-  return (
-    <ul className="max-h-80 divide-y divide-mist overflow-y-auto">
-      {pecas.map(p => (
-        <PieceRow key={p.codigo} peca={p} detalhe={detalhe?.(p)} />
-      ))}
-    </ul>
   );
 }

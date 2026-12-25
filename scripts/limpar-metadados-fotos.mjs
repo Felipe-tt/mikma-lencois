@@ -50,7 +50,7 @@ for (const file of files) {
   if (!apply) continue;
   // rotate() aplica a orientação do EXIF antes de descartá-lo; sem
   // withMetadata(), o sharp não copia EXIF, XMP nem IPTC para a saída.
-  const format = meta.format === 'jpeg' ? 'jpeg' : meta.format === 'png' ? 'png' : 'webp';
+  const format = ['jpeg', 'png'].includes(meta.format) ? meta.format : 'webp';
   const clean = await sharp(buf).rotate().toFormat(format, { quality: 85 }).toBuffer();
   await file.save(clean, {
     resumable: false,

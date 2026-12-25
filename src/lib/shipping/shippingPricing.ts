@@ -12,13 +12,19 @@ import { nextDispatchWindow, parseBusinessHours } from '@/lib/content/businessHo
 import { adminDb } from '@/lib/firebase/admin';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { onlyDigits } from '@/lib/shared/masks';
-import { quoteCorreiosContract, correiosContractConfigured } from '@/lib/shipping/correiosContract';
 import { businessDaysUntil } from '@/lib/shipping/deliveryDate';
 import { freeShippingSuspended } from '@/lib/shipping/shippingLedger';
-import { cachedCarrierQuote } from '@/lib/shipping/shippingQuoteCache';
 import type { PackageDimensions, ShippingOption } from '@/lib/shipping/types';
 import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/shipping/uberDirect';
 import { TIME_ZONE } from '@/lib/utils/format';
+
+import {
+  PLACEHOLDER,
+  cepNotFound,
+  quoteCarriersCorreios,
+  quoteCarriersJadlog,
+  quoteCarriersMelhorEnvio,
+} from './carrierQuotes';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -116,296 +122,6 @@ async function buildDropoffAddress(cep: string): Promise<string> {
   }
 }
 
-// ── Melhor Envio, só cotação (PAC + SEDEX Correios + Jadlog, sem saldo) ─────
-
-interface MEShipment {
-  id: number | string;
-  name: string;
-  price: string;
-  custom_price: string;
-  delivery_time: number;
-  custom_delivery_time: number;
-  error?: string;
-}
-
-async function quoteMelhorEnvio(
-  fromCep: string,
-  toCep: string,
-  pkg: PackageDimensions,
-  productValueCents: number,
-  token: string,
-  sandbox: boolean,
-): Promise<ShippingOption[]> {
-  const base = sandbox ? 'https://sandbox.melhorenvio.com.br' : 'https://melhorenvio.com.br';
-
-  const body = {
-    from: { postal_code: onlyDigits(fromCep) },
-    to: { postal_code: onlyDigits(toCep) },
-    package: {
-      height: pkg.heightCm,
-      width: pkg.widthCm,
-      length: pkg.lengthCm,
-      weight: Math.max(0.3, pkg.weightKg),
-    },
-    options: {
-      receipt: false,
-      own_hand: false,
-      insurance_value: productValueCents / 100,
-    },
-    services: '1,2,7,18', // 1=PAC, 2=SEDEX, 7=Jadlog Package, 18=Jadlog Expresso
-  };
-
-  try {
-    const res = await fetch(`${base}/api/v2/me/shipment/calculate`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-        'User-Agent': 'MikmaLencois/1.0 (contato@mikma.com.br)',
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(8000),
-    });
-
-    if (!res.ok) {
-      console.warn('[MelhorEnvio] quote failed:', res.status, await res.text().catch(() => ''));
-      return [];
-    }
-
-    const data: MEShipment[] = await res.json();
-
-    for (const s of data) {
-      if (s.error) {
-        console.warn(`[MelhorEnvio] serviço ${s.id} (${s.name ?? '?'}) indisponível: ${s.error}`);
-      }
-    }
-
-    return data
-      .filter(s => !s.error && parseFloat(s.custom_price ?? s.price ?? '0') > 0)
-      .map(s => {
-        const price = parseFloat(s.custom_price ?? s.price);
-        const days = s.custom_delivery_time ?? s.delivery_time ?? 7;
-        const id = String(s.id);
-        const isPac = id === '1';
-        const isSedex = id === '2';
-        const isJadPkg = id === '7';
-        const isJadExp = id === '18';
-        return {
-          carrier: isPac
-            ? 'correios_pac'
-            : isSedex
-              ? 'correios_sedex'
-              : isJadPkg
-                ? 'jadlog_package'
-                : isJadExp
-                  ? 'jadlog_expresso'
-                  : `melhor_envio_${id}`,
-          label: isPac
-            ? 'Correios PAC'
-            : isSedex
-              ? 'Correios SEDEX'
-              : isJadPkg
-                ? 'Jadlog Package'
-                : isJadExp
-                  ? 'Jadlog Expresso'
-                  : s.name,
-          priceCents: Math.round(price * 100),
-          estimatedDays: days,
-          available: true,
-          tag: isPac || isJadPkg ? 'economico' : isSedex || isJadExp ? 'rapido' : undefined,
-        } satisfies ShippingOption;
-      });
-  } catch (e) {
-    console.warn('[MelhorEnvio] erro de rede/timeout, transportadora omitida:', e instanceof Error ? e.message : e);
-    return [];
-  }
-}
-
-// Preço fixo de reserva (sem cotação de verdade da transportadora).
-const PLACEHOLDER = new WeakSet<ShippingOption>();
-const placeholder = (o: ShippingOption) => {
-  PLACEHOLDER.add(o);
-  return o;
-};
-
-/**
- * True só quando o ViaCEP responde que o CEP não existe. Fora do ar ou
- * lento conta como "não sei" (false), para a venda não parar.
- */
-async function cepNotFound(cep: string): Promise<boolean> {
-  const clean = onlyDigits(cep);
-  if (clean.length !== 8) return true;
-  try {
-    const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`, { signal: AbortSignal.timeout(3000) });
-    if (!res.ok) return false;
-    const d = await res.json();
-    return !!d?.erro;
-  } catch {
-    return false;
-  }
-}
-
-// ── Jadlog (fallback direto sem Melhor Envio) ────────────────────────────────
-
-async function quoteJadlog(
-  fromCep: string,
-  toCep: string,
-  pkg: PackageDimensions,
-  productValueCents: number,
-): Promise<ShippingOption[]> {
-  const token = process.env.JADLOG_TOKEN;
-  const account = process.env.JADLOG_ACCOUNT;
-  if (!token || !account) {
-    return [
-      placeholder({
-        carrier: 'jadlog_package',
-        label: 'Jadlog Package',
-        priceCents: 3200,
-        estimatedDays: 5,
-        available: true,
-        tag: 'economico' as const,
-      }),
-    ];
-  }
-
-  const services = [
-    { modalidade: 3, label: 'Jadlog Package', tag: 'economico' as const },
-    { modalidade: 0, label: 'Jadlog Expresso', tag: 'rapido' as const },
-  ];
-
-  const results: ShippingOption[] = [];
-  for (const svc of services) {
-    try {
-      const res = await fetch('https://www.jadlog.com.br/embarcador/api/frete/valor', {
-        method: 'POST',
-        // Sem timeout, transportadora lenta segurava a requisição (e a vaga no servidor).
-        signal: AbortSignal.timeout(8000),
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          frete: {
-            modalidade: svc.modalidade,
-            tipoFrete: 'C',
-            cepOrigem: onlyDigits(fromCep),
-            cepDestino: onlyDigits(toCep),
-            valor: (productValueCents / 100).toFixed(2),
-            peso: Math.max(0.3, pkg.weightKg),
-            conta: account,
-            contaCorrente: account,
-            vlColeta: 0,
-          },
-        }),
-      });
-      if (!res.ok) continue;
-      const data = await res.json();
-      const value = parseFloat(data?.frete?.vlfrete ?? '0');
-      const deadline = parseInt(data?.frete?.prazo ?? '7', 10);
-      if (value <= 0) continue;
-      results.push({
-        carrier: svc.modalidade === 3 ? 'jadlog_package' : 'jadlog_expresso',
-        label: svc.label,
-        priceCents: Math.round(value * 100),
-        estimatedDays: deadline,
-        available: true,
-        tag: svc.tag,
-      });
-    } catch {
-      /* serviço indisponível */
-    }
-  }
-
-  if (results.length === 0) {
-    results.push(
-      placeholder({
-        carrier: 'jadlog_package',
-        label: 'Jadlog Package',
-        priceCents: 3200,
-        estimatedDays: 5,
-        available: true,
-        tag: 'economico',
-      }),
-    );
-  }
-
-  return results;
-}
-
-// ── Cotações das transportadoras pelo cache (src/lib/shipping/shippingQuoteCache.ts) ──
-// Só o preço e o prazo crus da transportadora. Frete grátis, cupom, caixa de
-// frete, prazo de postagem e Uber são aplicados depois, a cada cotação.
-
-function quoteCarriersCorreios(fromCep: string, toCep: string, pkg: PackageDimensions): Promise<ShippingOption[]> {
-  if (!correiosContractConfigured()) return quoteCorreiosContract(fromCep, toCep, pkg);
-  return cachedCarrierQuote(
-    {
-      carrier: 'correios',
-      sandbox: false,
-      fromCep,
-      toCep,
-      pkg,
-      services: '03298,03220',
-      account: process.env.CORREIOS_CARTAO,
-    },
-    () => quoteCorreiosContract(fromCep, toCep, pkg),
-    // PAC e SEDEX juntos: se um falhou, o Melhor Envio cobre agora e o
-    // contrato é tentado de novo na próxima cotação.
-    { cacheable: o => o.length === 2 },
-  );
-}
-
-function quoteCarriersMelhorEnvio(
-  fromCep: string,
-  toCep: string,
-  pkg: PackageDimensions,
-  productValueCents: number,
-  token: string,
-  sandbox: boolean,
-): Promise<ShippingOption[]> {
-  return cachedCarrierQuote(
-    {
-      carrier: 'melhorenvio',
-      sandbox,
-      fromCep,
-      toCep,
-      pkg,
-      declaredValueCents: productValueCents,
-      services: '1,2,7,18',
-      account: token,
-    },
-    () => quoteMelhorEnvio(fromCep, toCep, pkg, productValueCents, token, sandbox),
-    { cacheable: () => true },
-  );
-}
-
-function quoteCarriersJadlog(
-  fromCep: string,
-  toCep: string,
-  pkg: PackageDimensions,
-  productValueCents: number,
-): Promise<ShippingOption[]> {
-  const token = process.env.JADLOG_TOKEN;
-  const account = process.env.JADLOG_ACCOUNT;
-  // Sem conta é sempre o preço de reserva: nem gasta comando do Redis.
-  if (!token || !account) return quoteJadlog(fromCep, toCep, pkg, productValueCents);
-  return cachedCarrierQuote(
-    {
-      carrier: 'jadlog',
-      sandbox: false,
-      fromCep,
-      toCep,
-      pkg,
-      declaredValueCents: productValueCents,
-      services: '3,0',
-      account: `${account}:${token}`,
-    },
-    () => quoteJadlog(fromCep, toCep, pkg, productValueCents),
-    // Preço de reserva não é cotação: não guarda, e a cópia continua marcada.
-    {
-      cacheable: o => !o.some(x => PLACEHOLDER.has(x)),
-      copy: o => (PLACEHOLDER.has(o) ? placeholder({ ...o }) : { ...o }),
-    },
-  );
-}
-
 /**
  * Peso de uma unidade para o frete: o do cadastro, senão o padrão das
  * Configurações, senão 0,8 kg. Mesma regra na página do produto, no
@@ -426,7 +142,9 @@ export function unitWeightKg(weightKg: unknown, defaultKg?: number): number {
  * peso dela, então o frete sai pelo peso real.
  */
 export function packageFor(weightKg: number): PackageDimensions {
-  const box = weightKg <= 2 ? [30, 25, 10] : weightKg <= 4 ? [40, 30, 15] : [50, 40, 20];
+  let box = [50, 40, 20];
+  if (weightKg <= 2) box = [30, 25, 10];
+  else if (weightKg <= 4) box = [40, 30, 15];
   return { weightKg, lengthCm: box[0], widthCm: box[1], heightCm: box[2] };
 }
 
@@ -494,14 +212,11 @@ export async function computeShippingOptions(
   // dia. Pelo menos 1 quando não sai hoje (a loja pode abrir num domingo).
   const daysUntilDispatch =
     !dispatchWindow || dispatchWindow.today ? 0 : Math.max(1, businessDaysUntil(dispatchWindow.date, now));
-  const whenText = (today: string, later: string) =>
-    !dispatchWindow
-      ? undefined
-      : dispatchWindow.today
-        ? dispatchWindow.from
-          ? `${today}, a partir das ${dispatchWindow.from}`
-          : today
-        : `${later} ${dispatchWindow.dayLabel}, a partir das ${dispatchWindow.from}`;
+  const whenText = (today: string, later: string) => {
+    if (!dispatchWindow) return undefined;
+    if (!dispatchWindow.today) return `${later} ${dispatchWindow.dayLabel}, a partir das ${dispatchWindow.from}`;
+    return dispatchWindow.from ? `${today}, a partir das ${dispatchWindow.from}` : today;
+  };
   if (isLocal || sameRegion) {
     options.push({
       carrier: 'pickup',

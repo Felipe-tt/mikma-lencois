@@ -159,6 +159,32 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    // Teto de tamanho e de complexidade, sem exceção por arquivo: o que passar
+    // é dividido (componente, helper ou módulo próprio). Os testes e o e2e
+    // ficam de fora por inteiro (roteiros longos de propósito).
+    files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
+    ignores: ['e2e/**', '**/*.test.*', '**/*.spec.*'],
+    rules: {
+      'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 360, skipBlankLines: true, skipComments: true }],
+      complexity: ['error', 65],
+    },
+  },
+  {
+    // Ternário dentro de ternário só no JSX (onde a alternativa seria um
+    // componente a mais por condição); na lógica vira if ou helper.
+    files: ['**/*.{js,mjs,cjs,ts,mts,cts}'],
+    ignores: ['e2e/**', '**/*.test.*', '**/*.spec.*'],
+    rules: { 'no-nested-ternary': 'error' },
+  },
+  {
+    // No app, log informativo passa por logInfo (src/lib/platform/log.ts);
+    // console.error e console.warn seguem liberados para erro e aviso.
+    files: ['src/**/*.{ts,tsx,mjs}'],
+    ignores: ['**/*.test.*', '**/*.spec.*'],
+    rules: { 'no-console': ['error', { allow: ['error', 'warn'] }] },
+  },
   // Por último: desliga as regras de estilo que o Prettier já decide.
   prettier,
   {

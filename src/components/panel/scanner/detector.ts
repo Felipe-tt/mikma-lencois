@@ -1,6 +1,7 @@
 import { sleep, Budget, profileFor, type DeviceProfile } from './device';
 import { watchMotion } from './motion';
-import { warmUp, videoSource, startEngine, type Stats, type NativeCtor } from './motor';
+import { warmUp, startEngine, type Stats, type NativeCtor } from './motor';
+import { videoSource } from './videoSource';
 import { jsqrWindow, toVideo, type ScanWindow } from './windows';
 
 /**

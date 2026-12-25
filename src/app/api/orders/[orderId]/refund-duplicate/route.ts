@@ -2,11 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { notifyDuplicateRefunded } from '@/lib/email/cancelledEmail';
-import {
-  claimDuplicateRefund,
-  closeDuplicateRefund,
-  releaseDuplicateRefundClaim,
-} from '@/lib/orders/repository.server';
+import { claimDuplicateRefund, closeDuplicateRefund, releaseDuplicateRefundClaim } from '@/lib/orders/refunds.server';
 import { refundDuplicateSchema } from '@/lib/orders/schema';
 import { refundCharge } from '@/lib/payments/abacatepayApi';
 import { logPaymentError } from '@/lib/payments/paymentError';

@@ -182,5 +182,7 @@ export function assessRisk(order: OrderLike, ctx: RiskContext): RiskAssessment {
   }
 
   const score = signals.reduce((a, s) => a + s.points, 0);
-  return { score, level: score >= RISK_HIGH ? 'alto' : score >= RISK_ATTENTION ? 'atencao' : 'baixo', signals };
+  let level: 'alto' | 'atencao' | 'baixo' = score >= RISK_ATTENTION ? 'atencao' : 'baixo';
+  if (score >= RISK_HIGH) level = 'alto';
+  return { score, level, signals };
 }

@@ -36,6 +36,13 @@ import { formatCurrency } from '@/lib/utils/format';
  * POST modo "fora": a equipe já devolveu por conta própria e só registra.
  * GET: confere se o PIX enviado não foi recusado depois pelo banco.
  */
+/** Linha do histórico do pedido com o caminho do dinheiro de volta. */
+function refundNote(via: string, valor: string, quem: string): string {
+  if (via === 'abacatepay') return `Devolução: ${valor} estornados pela AbacatePay por ${quem}`;
+  if (via === 'pix') return `Devolução: ${valor} enviados por PIX ao CPF do cliente pela AbacatePay (${quem})`;
+  return `Devolução: ${valor} devolvidos por fora, registrado por ${quem}`;
+}
+
 async function staff(req: NextRequest): Promise<{ uid: string; quem: string } | NextResponse> {
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
@@ -167,21 +174,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     via,
     extra,
     at,
-    note:
-      via === 'abacatepay'
-        ? `Devolução: ${formatCurrency(valor.cents)} estornados pela AbacatePay por ${quem}`
-        : via === 'pix'
-          ? `Devolução: ${formatCurrency(valor.cents)} enviados por PIX ao CPF do cliente pela AbacatePay (${quem})`
-          : `Devolução: ${formatCurrency(valor.cents)} devolvidos por fora, registrado por ${quem}`,
+    note: refundNote(via, formatCurrency(valor.cents), quem),
   });
   if (notify) await notifyOrderRefunded(d.orderId, { ...order, totalCents: valor.cents }, via !== 'fora');
   // A equipe vê no sino e no celular quanto voltou para o cliente.
-  const method =
-    via === 'abacatepay'
-      ? 'estorno pela AbacatePay'
-      : via === 'pix'
-        ? 'PIX no CPF do cliente'
-        : 'registrado como devolvido por fora';
+  let method = 'registrado como devolvido por fora';
+  if (via === 'abacatepay') method = 'estorno pela AbacatePay';
+  else if (via === 'pix') method = 'PIX no CPF do cliente';
   const msg = `${formatCurrency(valor.cents)} devolvidos ao cliente do pedido #${short} (${method})`;
   await notifyInApp({
     type: 'refund_done',
