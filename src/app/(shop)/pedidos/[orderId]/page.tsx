@@ -33,6 +33,7 @@ import {
   IconCheckDraw,
   IconCube,
   IconPackage,
+  IconDot,
 } from '@/components/ui/Icon';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
@@ -131,11 +132,7 @@ function TimelineIcon({ status }: { status: string }) {
   if (status === 'cancelled') {
     return <IconX className={cls} {...base} />;
   }
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={cls} fill="currentColor">
-      <circle cx="12" cy="12" r="4" />
-    </svg>
-  );
+  return <IconDot className={cls} />;
 }
 
 // Mesma paleta usada na timeline do painel (TIMELINE_TONE em

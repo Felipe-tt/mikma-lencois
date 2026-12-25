@@ -2,6 +2,8 @@
 
 import { useId, useState } from 'react';
 
+import { IconAlertSolid } from '@/components/ui/Icon';
+
 /**
  * Rótulo + campo com associação de verdade.
  *
@@ -114,13 +116,7 @@ export function FieldError({ msg, id }: { msg?: string; id?: string }) {
     >
       <div className="min-h-0 overflow-hidden">
         <p id={msg ? id : undefined} className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-red-600">
-          <svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor">
-            <path
-              fillRule="evenodd"
-              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-              clipRule="evenodd"
-            />
-          </svg>
+          <IconAlertSolid size={10} />
           {last}
         </p>
       </div>

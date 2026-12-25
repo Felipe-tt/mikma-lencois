@@ -3,7 +3,16 @@
 import { useEffect, useState, useCallback } from 'react';
 
 import type { TrackingResult } from '@/app/api/tracking/[code]/route';
-import { IconAlert, IconArrowRight, IconCheck, IconClock, IconPin, IconTruck, IconPackage } from '@/components/ui/Icon';
+import {
+  IconAlert,
+  IconArrowRight,
+  IconCheck,
+  IconClock,
+  IconPin,
+  IconTruck,
+  IconPackage,
+  IconDot,
+} from '@/components/ui/Icon';
 import { auth } from '@/lib/firebase/client';
 import { userMessage } from '@/lib/platform/userMessage';
 import { TIME_ZONE } from '@/lib/utils/format';
@@ -65,11 +74,7 @@ function StatusIcon({ status, active }: { status: string; active: boolean }) {
     );
   }
   // default dot
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={cls} fill={active ? 'white' : '#B09C8C'}>
-      <circle cx="12" cy="12" r="4" />
-    </svg>
-  );
+  return <IconDot fill={active ? 'white' : '#B09C8C'} className={cls} />;
 }
 
 function statusColor(status: string, isFirst: boolean): string {

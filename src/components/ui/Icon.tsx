@@ -23,6 +23,24 @@ const base = (paths: React.ReactNode, size = 16) => {
   return Icon;
 };
 
+/** Ícone cheio (fill, sem traço), na grade do viewBox dado. */
+const solid = (paths: React.ReactNode, viewBox = '0 0 24 24') => {
+  const Icon = ({ size: s = 16, ...props }: IconProps) => (
+    <svg
+      width={s}
+      height={s}
+      viewBox={viewBox}
+      fill="currentColor"
+      aria-hidden={props['aria-label'] ? undefined : true}
+      {...props}
+    >
+      {paths}
+    </svg>
+  );
+  Icon.displayName = 'Icon';
+  return Icon;
+};
+
 // Navigation
 export const IconHome = base(
   <>
@@ -393,4 +411,18 @@ export const IconFile = base(
 );
 export const IconHeart = base(
   <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z" />,
+);
+
+// Cheios: pintados com fill, sem traço.
+export const IconAlertSolid = solid(
+  <path
+    fillRule="evenodd"
+    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+    clipRule="evenodd"
+  />,
+  '0 0 20 20',
+);
+export const IconDot = solid(<circle cx="12" cy="12" r="4" />);
+export const IconStarSolid = solid(
+  <path d="M12 2.5l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.8 7.1-.7z" />,
 );
