@@ -11,8 +11,8 @@
  */
 
 /** Intensidade: 'leve' é a escolhida; 'media' fica para comparar. */
-const INTENSIDADE: 'leve' | 'media' = 'leve';
-const QUANTOS = { leve: { celular: 7, computador: 12 }, media: { celular: 10, computador: 18 } }[INTENSIDADE];
+const INTENSITY: 'leve' | 'media' = 'leve';
+const FLAKE_COUNTS = { leve: { celular: 7, computador: 12 }, media: { celular: 10, computador: 18 } }[INTENSITY];
 
 /**
  * Posições escolhidas à mão (o mesmo desenho no servidor e no navegador).
@@ -20,7 +20,7 @@ const QUANTOS = { leve: { celular: 7, computador: 12 }, media: { celular: 10, co
  * ponto: x de ponto-cruz em vez de fiapo.
  * Os primeiros (os que o celular mostra) ficam espalhados pelas bordas.
  */
-const FLOCOS = [
+const FLAKES = [
   { x: 8, y: 14, tam: 3, a: 0.55, dur: 9.5, atraso: 0.6 },
   { x: 91, y: 22, tam: 4, a: 0.5, dur: 10, atraso: 1.4, ponto: true },
   { x: 22, y: 58, tam: 2.5, a: 0.5, dur: 8.5, atraso: 2.1 },
@@ -41,13 +41,13 @@ const FLOCOS = [
   { x: 40, y: 18, tam: 2, a: 0.45, dur: 9.5, atraso: 5.1 },
 ];
 
-export function NeveDoBanner() {
+export function BannerSnow() {
   return (
     <div aria-hidden="true" className="natal-neve pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      {FLOCOS.slice(0, QUANTOS.computador).map((f, i) => (
+      {FLAKES.slice(0, FLAKE_COUNTS.computador).map((f, i) => (
         <span
           key={i}
-          className={i >= QUANTOS.celular ? 'max-sm:hidden' : undefined}
+          className={i >= FLAKE_COUNTS.celular ? 'max-sm:hidden' : undefined}
           style={
             {
               left: `${f.x}%`,

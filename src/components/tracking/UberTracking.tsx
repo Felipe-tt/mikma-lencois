@@ -92,7 +92,7 @@ function CarArt({ color, loaded }: { color: string; loaded: boolean }) {
 }
 
 /** Moto de lado, com o baú no bagageiro (verde, com o pacote, depois da coleta). */
-function MotoArt({ color, loaded }: { color: string; loaded: boolean }) {
+function MotorcycleArt({ color, loaded }: { color: string; loaded: boolean }) {
   return (
     <svg viewBox="0 0 120 52" className="h-auto w-full" aria-hidden="true">
       <ellipse cx="60" cy="47.5" rx="48" ry="2.6" fill="#000" opacity=".12" />
@@ -177,11 +177,11 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
     now - Date.parse(delivery.courierLocationAt) > 5 * 60_000;
   const color = courierCarColor(delivery.courierCarColor);
   const vehicle = (delivery.courierVehicle ?? 'car').toLowerCase();
-  const isMoto = ['motorcycle', 'scooter', 'moto'].includes(vehicle);
-  const isCar = !isMoto && !['bicycle', 'walker'].includes(vehicle);
+  const isMotorcycle = ['motorcycle', 'scooter', 'moto'].includes(vehicle);
+  const isCar = !isMotorcycle && !['bicycle', 'walker'].includes(vehicle);
   // A moto: concorda a cor no feminino ("Vermelha", "Branca").
   const colorLabel =
-    color && isMoto && /o$/.test(color.label) && color.label !== 'Vinho'
+    color && isMotorcycle && /o$/.test(color.label) && color.label !== 'Vinho'
       ? color.label.replace(/o$/, 'a')
       : color?.label;
   const carName = [delivery.courierCar, colorLabel].filter(Boolean).join(' ');
@@ -277,8 +277,8 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
           <div className="relative w-[104px] shrink-0">
             {isCar ? (
               <CarArt color={color?.hex ?? '#C3C7CC'} loaded={phase === 'to_customer'} />
-            ) : isMoto ? (
-              <MotoArt color={color?.hex ?? '#C0392B'} loaded={phase === 'to_customer'} />
+            ) : isMotorcycle ? (
+              <MotorcycleArt color={color?.hex ?? '#C0392B'} loaded={phase === 'to_customer'} />
             ) : (
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-mist text-[11px] font-semibold text-mid">
                 {courierVehicleLabel(delivery.courierVehicle!)}

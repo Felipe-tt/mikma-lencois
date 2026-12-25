@@ -8,7 +8,7 @@ import type { PackageLine } from '@/lib/shipping/packageContents';
 import type { Product, InventoryItem } from '@/types';
 
 import { BuyBox } from './BuyBox';
-import { FronhaChooser, fronhaOptionsFrom } from './FronhaChooser';
+import { PillowcaseChooser, pillowcaseOptionsFrom } from './FronhaChooser';
 
 interface Props {
   product: Product; // o Jogo de Cama sendo visto
@@ -36,7 +36,7 @@ interface Props {
 // que rejeita qualquer swapQtyPerUnit diferente do esperado pra ESSE
 // produto específico. O carrinho é escrito direto pelo client SDK,
 // então nada aqui é confiável sozinho.
-export function JogoDeCamaBuyBox({
+export function BeddingSetBuyBox({
   product,
   inventory,
   pixDiscountThresholdCents,
@@ -49,7 +49,7 @@ export function JogoDeCamaBuyBox({
 }: Props) {
   const [swapSku, setSwapSku] = useState<string | null>(null);
 
-  const fronhaCount = getFronhaCount({ fronhaCount: product.fronhaCount, variantSize: product.variants[0]?.size });
+  const pillowcaseCount = getFronhaCount({ fronhaCount: product.fronhaCount, variantSize: product.variants[0]?.size });
   // Estoque da fronha em pares: solteiro usa meio par, casal usa 1.
   const pairsPerUnit = swapPairsPerUnit({ fronhaCount: product.fronhaCount, variantSize: product.variants[0]?.size });
 
@@ -59,10 +59,10 @@ export function JogoDeCamaBuyBox({
     return Math.max(0, inv.quantity - inv.reserved);
   }
 
-  const options = fronhaOptionsFrom(fronhaOptions, freeStock, pairsPerUnit);
-  const chosenFronha = swapSku ? fronhaOptions.find(f => swapSku.startsWith(`${f.id}_`)) : undefined;
+  const options = pillowcaseOptionsFrom(fronhaOptions, freeStock, pairsPerUnit);
+  const chosenPillowcase = swapSku ? fronhaOptions.find(f => swapSku.startsWith(`${f.id}_`)) : undefined;
   // note e swapSku sempre juntos ou nenhum dos dois.
-  const note = chosenFronha ? `Fronha trocada: ${fronhaLabel(chosenFronha, fronhaCount)}` : undefined;
+  const note = chosenPillowcase ? `Fronha trocada: ${pillowcaseLabel(chosenPillowcase, pillowcaseCount)}` : undefined;
   // Quantos jogos a fronha escolhida cobre: com 2 fronhas por jogo e 3 em
   // estoque, dá pra levar 1 jogo com essa troca.
   const swapMaxQty = swapSku ? Math.floor(freeStock(swapSku) / pairsPerUnit) : undefined;
@@ -70,11 +70,11 @@ export function JogoDeCamaBuyBox({
   return (
     <div className="flex flex-col gap-4">
       {options.length > 0 && (
-        <FronhaChooser
+        <PillowcaseChooser
           options={options}
-          value={chosenFronha ? swapSku : null}
+          value={chosenPillowcase ? swapSku : null}
           onChange={setSwapSku}
-          fronhaCount={fronhaCount}
+          fronhaCount={pillowcaseCount}
           defaultImage={product.images[0]}
         />
       )}
@@ -86,10 +86,10 @@ export function JogoDeCamaBuyBox({
         pixDiscountPct={pixDiscountPct}
         cardFees={cardFees}
         note={note}
-        swapSku={chosenFronha ? (swapSku ?? undefined) : undefined}
-        swapImage={chosenFronha ? chosenFronha.images[0] : undefined}
-        swapQtyPerUnit={chosenFronha ? pairsPerUnit : undefined}
-        maxQty={chosenFronha ? swapMaxQty : undefined}
+        swapSku={chosenPillowcase ? (swapSku ?? undefined) : undefined}
+        swapImage={chosenPillowcase ? chosenPillowcase.images[0] : undefined}
+        swapQtyPerUnit={chosenPillowcase ? pairsPerUnit : undefined}
+        maxQty={chosenPillowcase ? swapMaxQty : undefined}
         packageLines={packageLines}
         packageNote={packageNote}
       />
@@ -98,6 +98,6 @@ export function JogoDeCamaBuyBox({
 }
 
 /** "Par de Fronhas Azul" no solteiro (1 fronha) vira "Fronha Azul". */
-export function fronhaLabel(f: Product, fronhaCount: number): string {
-  return fronhaDisplayName({ name: f.name, colorName: f.variants[0]?.colorName }, fronhaCount);
+export function pillowcaseLabel(f: Product, pillowcaseCount: number): string {
+  return fronhaDisplayName({ name: f.name, colorName: f.variants[0]?.colorName }, pillowcaseCount);
 }

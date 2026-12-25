@@ -17,7 +17,7 @@ import type { Cart } from '@/types';
  * ao vivo (ver src/lib/cart/sharedCart.ts). Discreto: um link de texto que abre
  * o painel com o endereço, copiar/compartilhar e desligar.
  */
-export function MontarJunto({
+export function BuildTogether({
   cart,
   user,
 }: {

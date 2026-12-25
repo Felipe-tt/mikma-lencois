@@ -20,9 +20,9 @@ import {
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order, ReturnRequest } from '@/types';
 
-import { NovasPecas, type Cotacao, type NovaEscolhida } from './NovasPecas';
+import { NewPieces, type Quote, type NewChoice } from './NovasPecas';
 
-type Devolucao = ReturnRequest & {
+type ReturnWithDetails = ReturnRequest & {
   defeito?: boolean;
   devolverPor?: DevolverPor;
   reversa?: { codigoObjeto: string; validade: string; entregueEm?: string };
@@ -32,11 +32,11 @@ type Devolucao = ReturnRequest & {
   reenvioOrderId?: string;
   motivoRecusa?: string;
 };
-type Tipo = 'troca' | 'devolucao' | 'defeito';
+type ReturnKind = 'troca' | 'devolucao' | 'defeito';
 // Prazo vai até 23:59 de Brasília: a data é a de lá, em qualquer fuso.
 const ddmm = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: TIME_ZONE });
 
-const COMO: Record<DevolverPor, { titulo: string; texto: string; depois: string }> = {
+const METHOD_INFO: Record<DevolverPor, { titulo: string; texto: string; depois: string }> = {
   correios: {
     titulo: 'Pelos Correios',
     texto: 'Em qualquer agência, sem pagar.',
@@ -54,7 +54,7 @@ const COMO: Record<DevolverPor, { titulo: string; texto: string; depois: string 
   },
 };
 
-const dia = (iso: string) =>
+const formatDay = (iso: string) =>
   new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
@@ -73,45 +73,45 @@ export function ReturnRequestCard({
   order: Order;
   user: { uid: string; getIdToken: () => Promise<string> };
 }) {
-  const [requests, setRequests] = useState<Devolucao[] | null>(null);
+  const [requests, setRequests] = useState<ReturnWithDetails[] | null>(null);
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<Tipo>('troca');
+  const [type, setType] = useState<ReturnKind>('troca');
   const [reason, setReason] = useState('');
-  const [motivo, setMotivo] = useState('');
+  const [reasonCode, setReasonCode] = useState('');
   const [qty, setQty] = useState<Record<string, number>>(() =>
     Object.fromEntries(order.items.map(i => [i.sku, order.items.length === 1 ? i.quantity : 0])),
   );
   const [sending, setSending] = useState(false);
   const formRef = useRef<HTMLElement>(null);
   const [error, setError] = useState('');
-  const [semUso, setSemUso] = useState(false);
+  const [unused, setUnused] = useState(false);
   // path: já enviada (um novo envio depois de um erro não sobe de novo).
-  const [fotos, setFotos] = useState<Array<{ blob: Blob; url: string; path?: string }>>([]);
-  const [lendoFoto, setLendoFoto] = useState(false);
-  const [por, setPor] = useState<DevolverPor>(() => devolucaoPadrao(order));
-  const [troca, setTroca] = useState<{ novos: NovaEscolhida[]; cotacao: Cotacao | null; pronto: boolean }>({
+  const [photos, setPhotos] = useState<Array<{ blob: Blob; url: string; path?: string }>>([]);
+  const [readingPhoto, setReadingPhoto] = useState(false);
+  const [method, setMethod] = useState<DevolverPor>(() => devolucaoPadrao(order));
+  const [exchange, setExchange] = useState<{ novos: NewChoice[]; cotacao: Quote | null; pronto: boolean }>({
     novos: [],
     cotacao: null,
     pronto: false,
   });
 
-  async function addFotos(files: File[]) {
+  async function addPhotos(files: File[]) {
     if (!files.length) return;
-    setLendoFoto(true);
+    setReadingPhoto(true);
     setError('');
     try {
       const { compressPhoto } = await import('@/lib/images/compressPhoto');
-      const novas: Array<{ blob: Blob; url: string }> = [];
-      for (const f of files.slice(0, 4 - fotos.length)) {
+      const added: Array<{ blob: Blob; url: string }> = [];
+      for (const f of files.slice(0, 4 - photos.length)) {
         if (!f.type.startsWith('image/')) continue;
         const blob = await compressPhoto(f);
-        novas.push({ blob, url: URL.createObjectURL(blob) });
+        added.push({ blob, url: URL.createObjectURL(blob) });
       }
-      setFotos(prev => [...prev, ...novas].slice(0, 4));
+      setPhotos(prev => [...prev, ...added].slice(0, 4));
     } catch {
       setError('Não deu para ler uma das fotos. Tente outra.');
     } finally {
-      setLendoFoto(false);
+      setReadingPhoto(false);
     }
   }
 
@@ -119,11 +119,11 @@ export function ReturnRequestCard({
    * Sobe as fotos pelo servidor, que confere o pedido e conta quantas o
    * cliente já mandou no dia, e devolve os caminhos no Storage.
    */
-  async function enviarFotos(): Promise<string[]> {
-    if (!fotos.length) return [];
+  async function uploadPhotos(): Promise<string[]> {
+    if (!photos.length) return [];
     const token = await user.getIdToken();
-    const enviadas = await Promise.allSettled(
-      fotos.map(async (f, i) => {
+    const uploads = await Promise.allSettled(
+      photos.map(async (f, i) => {
         if (f.path) return f;
         const res = await fetch(`/api/orders/${order.id}/troca/fotos?n=${i}`, {
           method: 'POST',
@@ -138,15 +138,15 @@ export function ReturnRequestCard({
       }),
     );
     // Guarda as que subiram, mesmo se alguma falhou: o próximo envio só manda o resto.
-    setFotos(
-      fotos.map((f, i) => {
-        const r = enviadas[i];
+    setPhotos(
+      photos.map((f, i) => {
+        const r = uploads[i];
         return r.status === 'fulfilled' ? r.value : f;
       }),
     );
-    const falha = enviadas.find(r => r.status === 'rejected');
-    if (falha) throw falha.reason;
-    return enviadas.map(r => (r as PromiseFulfilledResult<{ path?: string }>).value.path!);
+    const failure = uploads.find(r => r.status === 'rejected');
+    if (failure) throw failure.reason;
+    return uploads.map(r => (r as PromiseFulfilledResult<{ path?: string }>).value.path!);
   }
 
   useEffect(
@@ -156,7 +156,7 @@ export function ReturnRequestCard({
         snap =>
           setRequests(
             snap.docs
-              .map(d => ({ id: d.id, ...d.data() }) as Devolucao)
+              .map(d => ({ id: d.id, ...d.data() }) as ReturnWithDetails)
               .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
           ),
         () => setRequests([]),
@@ -166,21 +166,21 @@ export function ReturnRequestCard({
 
   if (requests === null) return null;
   const current = requests[0];
-  const ativa = current && (current.status === 'solicitada' || current.status === 'aprovada');
-  const janela = returnWindow(order);
-  const noPrazo = janela.ok;
-  const trocaOk = janela.ok && janela.troca;
+  const active = current && (current.status === 'solicitada' || current.status === 'aprovada');
+  const windowInfo = returnWindow(order);
+  const withinWindow = windowInfo.ok;
+  const exchangeOk = windowInfo.ok && windowInfo.troca;
   // Passados os 7 dias, só sobra defeito.
-  const tipo: Tipo = trocaOk ? type : 'defeito';
+  const kind: ReturnKind = exchangeOk ? type : 'defeito';
   // Quanto de cada peça ainda pode voltar: o que já foi trocado ou devolvido
   // (pedido não recusado) não volta de novo (o servidor confere também).
-  const jaVoltou = new Map<string, number>();
+  const alreadyReturned = new Map<string, number>();
   for (const r of requests) {
     if (r.status === 'recusada') continue;
-    for (const i of r.items ?? []) jaVoltou.set(i.sku, (jaVoltou.get(i.sku) ?? 0) + i.quantity);
+    for (const i of r.items ?? []) alreadyReturned.set(i.sku, (alreadyReturned.get(i.sku) ?? 0) + i.quantity);
   }
-  const resta = (sku: string, comprado: number) => Math.max(0, comprado - (jaVoltou.get(sku) ?? 0));
-  const pecasQueRestam = order.items.filter(i => resta(i.sku, i.quantity) > 0);
+  const remainingQty = (sku: string, bought: number) => Math.max(0, bought - (alreadyReturned.get(sku) ?? 0));
+  const remainingItems = order.items.filter(i => remainingQty(i.sku, i.quantity) > 0);
 
   // Faltou algo: o foco (e a tela) vai até o que falta, não só o aviso
   // vermelho perto do botão. No celular o formulário é longo e o campo
@@ -201,35 +201,35 @@ export function ReturnRequestCard({
   }
 
   async function send() {
-    const items = pecasQueRestam
-      .map(i => ({ sku: i.sku, quantity: Math.min(qty[i.sku] ?? 0, resta(i.sku, i.quantity)) }))
+    const items = remainingItems
+      .map(i => ({ sku: i.sku, quantity: Math.min(qty[i.sku] ?? 0, remainingQty(i.sku, i.quantity)) }))
       .filter(i => i.quantity > 0);
     if (!items.length) {
       setError('Escolha pelo menos uma peça.');
       focusField('pecas');
       return;
     }
-    const conferido = motivoFinal(tipo, motivo || undefined, reason);
-    if (!conferido.ok) {
-      setError(conferido.error);
-      focusField(motivo ? 'texto' : 'motivo');
+    const finalReason = motivoFinal(kind, reasonCode || undefined, reason);
+    if (!finalReason.ok) {
+      setError(finalReason.error);
+      focusField(reasonCode ? 'texto' : 'motivo');
       return;
     }
-    if (tipo !== 'defeito' && !semUso) {
+    if (kind !== 'defeito' && !unused) {
       setError('Confirme que as peças não foram lavadas nem usadas.');
       focusField('semuso');
       return;
     }
-    if (tipo !== 'devolucao' && !troca.pronto) {
+    if (kind !== 'devolucao' && !exchange.pronto) {
       setError('Escolha a peça nova e espere o valor ser calculado.');
       return;
     }
     setSending(true);
     setError('');
     try {
-      let caminhos: string[];
+      let paths: string[];
       try {
-        caminhos = await enviarFotos();
+        paths = await uploadPhotos();
       } catch (e) {
         setError(
           e instanceof TypeError || !(e instanceof Error)
@@ -241,15 +241,15 @@ export function ReturnRequestCard({
       const { res, data } = await callApi(`/api/orders/${order.id}/troca`, {
         method: 'POST',
         body: {
-          type: tipo === 'devolucao' ? 'devolucao' : 'troca',
-          defeito: tipo === 'defeito',
-          semUso: tipo !== 'defeito' && semUso,
-          motivo,
+          type: kind === 'devolucao' ? 'devolucao' : 'troca',
+          defeito: kind === 'defeito',
+          semUso: kind !== 'defeito' && unused,
+          motivo: reasonCode,
           reason: reason.trim(),
-          devolverPor: por,
+          devolverPor: method,
           items,
-          ...(tipo !== 'devolucao' ? { novos: troca.novos } : {}),
-          ...(caminhos.length ? { fotos: caminhos } : {}),
+          ...(kind !== 'devolucao' ? { novos: exchange.novos } : {}),
+          ...(paths.length ? { fotos: paths } : {}),
         },
       });
       if (!res.ok) setError(data.error ?? 'Não foi possível enviar agora. Tente de novo.');
@@ -261,26 +261,26 @@ export function ReturnRequestCard({
     }
   }
 
-  if (current && (ativa || ((current.status === 'concluida' || current.status === 'recusada') && !open))) {
+  if (current && (active || ((current.status === 'concluida' || current.status === 'recusada') && !open))) {
     const r = current.reversa;
-    const porAtual = current.devolverPor ?? 'correios';
-    const chegou = !!(r?.entregueEm || current.coletaUber?.entregueEm || current.recebidaEm);
-    const texto =
+    const currentMethod = current.devolverPor ?? 'correios';
+    const arrived = !!(r?.entregueEm || current.coletaUber?.entregueEm || current.recebidaEm);
+    const text =
       current.status === 'solicitada'
         ? 'Recebemos seu pedido. A loja responde em até 1 dia útil.'
         : current.status === 'aprovada'
-          ? chegou
+          ? arrived
             ? 'As peças chegaram na loja. Estamos conferindo e já te avisamos.'
-            : porAtual === 'uber'
+            : currentMethod === 'uber'
               ? current.coletaUber
                 ? current.coletaUber.coletadoEm
                   ? 'O entregador já pegou o pacote e está levando para a loja.'
                   : 'Um entregador da Uber está indo buscar as peças. Deixe o pacote pronto.'
                 : 'Aprovado! A loja vai combinar o horário com você e mandar um entregador da Uber buscar as peças, sem custo.'
-              : porAtual === 'loja'
+              : currentMethod === 'loja'
                 ? 'Aprovado! Leve as peças na loja quando puder, no horário de funcionamento.'
                 : r
-                  ? `Leve o pacote a qualquer agência dos Correios até ${dia(r.validade)} e informe o código abaixo. O envio é por nossa conta.`
+                  ? `Leve o pacote a qualquer agência dos Correios até ${formatDay(r.validade)} e informe o código abaixo. O envio é por nossa conta.`
                   : 'Aprovado! A loja vai gerar o código para você enviar pelos Correios sem custo.'
           : current.status === 'concluida'
             ? 'Concluído. Obrigado pela paciência.'
@@ -292,7 +292,7 @@ export function ReturnRequestCard({
         <p className="text-[10.5px] font-bold tracking-[0.14em] text-faint uppercase">
           {current.defeito ? 'Troca por defeito' : current.type === 'troca' ? 'Troca' : 'Devolução'}
         </p>
-        <p className="mt-1 text-[14px] leading-relaxed text-ink">{texto}</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-ink">{text}</p>
         {current.status === 'aprovada' && r && !r.entregueEm && (
           <p className="mt-3 rounded-xl bg-warm px-3 py-2.5">
             <span className="block text-[11px] text-faint">Código de postagem dos Correios</span>
@@ -314,7 +314,7 @@ export function ReturnRequestCard({
         >
           {current.status === 'aprovada' && r && !r.entregueEm ? 'Ver código e como enviar' : 'Acompanhar troca'}
         </Link>
-        {current.status === 'recusada' && noPrazo && (
+        {current.status === 'recusada' && withinWindow && (
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -325,7 +325,7 @@ export function ReturnRequestCard({
         )}
         {/* Concluída e ainda no prazo: outra peça do pedido pode ter problema
             (antes só pelo WhatsApp). Só as peças que ainda não voltaram. */}
-        {current.status === 'concluida' && noPrazo && pecasQueRestam.length > 0 && (
+        {current.status === 'concluida' && withinWindow && remainingItems.length > 0 && (
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -339,11 +339,11 @@ export function ReturnRequestCard({
   }
 
   // Fora de qualquer prazo: nada aparece (dúvidas seguem pelo WhatsApp do pedido).
-  if (!janela.ok) return null;
+  if (!windowInfo.ok) return null;
 
   if (!open) {
     // Depois dos 7 dias só sobra defeito (CDC art. 26): fica disponível, mas discreto.
-    if (!trocaOk) {
+    if (!exchangeOk) {
       return (
         <button
           type="button"
@@ -362,7 +362,7 @@ export function ReturnRequestCard({
       >
         <span className="block text-[14px] font-semibold text-ink">Pedir troca ou devolução</span>
         <span className="mt-0.5 block text-[12.5px] text-mid">
-          Até {ddmm(janela.trocaAte)}, com as peças sem lavar e sem usar.
+          Até {ddmm(windowInfo.trocaAte)}, com as peças sem lavar e sem usar.
         </span>
       </button>
     );
@@ -375,9 +375,9 @@ export function ReturnRequestCard({
       aria-label="Pedir troca ou devolução"
     >
       <h2 className="font-display text-[1.15rem] leading-tight font-normal text-ink">
-        {tipo === 'defeito' ? 'Problema com o produto' : 'Pedir troca ou devolução'}
+        {kind === 'defeito' ? 'Problema com o produto' : 'Pedir troca ou devolução'}
       </h2>
-      {trocaOk && tipo !== 'defeito' && (
+      {exchangeOk && kind !== 'defeito' && (
         <div role="radiogroup" aria-label="O que você prefere" className="grid grid-cols-2 gap-2">
           {(
             [
@@ -389,27 +389,27 @@ export function ReturnRequestCard({
               key={v}
               type="button"
               role="radio"
-              aria-checked={tipo === v}
+              aria-checked={kind === v}
               onClick={() => {
                 setType(v);
-                setMotivo('');
+                setReasonCode('');
               }}
-              className={`border h-11 rounded-xl text-[13px] font-semibold transition-colors ${tipo === v ? 'border-ink bg-ink text-paper' : 'border-mist text-ink hover:border-ink'}`}
+              className={`border h-11 rounded-xl text-[13px] font-semibold transition-colors ${kind === v ? 'border-ink bg-ink text-paper' : 'border-mist text-ink hover:border-ink'}`}
             >
               {label}
             </button>
           ))}
         </div>
       )}
-      {tipo === 'defeito' && (
+      {kind === 'defeito' && (
         <p className="text-[12.5px] leading-relaxed text-mid">
           Conte o que aconteceu e, se puder, mande fotos do problema.
         </p>
       )}
       <fieldset data-campo="pecas" className="flex flex-col gap-2">
         <legend className="mb-1 text-[12px] font-semibold text-mid">Quais peças?</legend>
-        {pecasQueRestam.map(i => {
-          const max = resta(i.sku, i.quantity);
+        {remainingItems.map(i => {
+          const max = remainingQty(i.sku, i.quantity);
           return (
             <label key={i.sku} className="flex items-center justify-between gap-3 text-[13px] text-ink">
               <span className="min-w-0">{i.productName}</span>
@@ -429,37 +429,37 @@ export function ReturnRequestCard({
           );
         })}
       </fieldset>
-      {tipo !== 'devolucao' && (
-        <NovasPecas
+      {kind !== 'devolucao' && (
+        <NewPieces
           order={order}
           qty={qty}
-          defeito={tipo === 'defeito'}
+          defeito={kind === 'defeito'}
           getToken={() => user.getIdToken()}
-          onChange={setTroca}
+          onChange={setExchange}
         />
       )}
       <div className="flex flex-col gap-2">
         <span id="motivo-label" className="text-[12px] font-semibold text-mid">
-          {tipo === 'defeito' ? 'Qual é o problema?' : 'Qual o motivo?'}
+          {kind === 'defeito' ? 'Qual é o problema?' : 'Qual o motivo?'}
         </span>
         <div role="radiogroup" aria-labelledby="motivo-label" data-campo="motivo" className="flex flex-wrap gap-2">
-          {MOTIVOS[tipo].map(m => (
+          {MOTIVOS[kind].map(m => (
             <button
               key={m}
               type="button"
               role="radio"
-              aria-checked={motivo === m}
+              aria-checked={reasonCode === m}
               onClick={() => {
-                setMotivo(m);
+                setReasonCode(m);
                 setError('');
               }}
-              className={`border h-11 rounded-full px-3.5 text-[12.5px] transition-colors ${motivo === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-ink hover:border-ink'}`}
+              className={`border h-11 rounded-full px-3.5 text-[12.5px] transition-colors ${reasonCode === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-ink hover:border-ink'}`}
             >
               {m}
             </button>
           ))}
         </div>
-        {motivo === 'Não coube no colchão' && (
+        {reasonCode === 'Não coube no colchão' && (
           <p className="text-[12px] leading-relaxed text-mid">
             Dica: meça a altura do colchão e confira no{' '}
             <Link href="/guia-de-tamanhos" className="text-clay underline underline-offset-2">
@@ -471,8 +471,8 @@ export function ReturnRequestCard({
       </div>
       <label className="flex flex-col gap-1.5">
         <span className="text-[12px] font-semibold text-mid">
-          {motivo && motivoPedeTexto(motivo)
-            ? tipo === 'defeito'
+          {reasonCode && motivoPedeTexto(reasonCode)
+            ? kind === 'defeito'
               ? 'Conte qual é o defeito'
               : 'Conte o que aconteceu'
             : 'Quer contar mais? (opcional)'}
@@ -484,22 +484,22 @@ export function ReturnRequestCard({
           rows={3}
           maxLength={600}
           placeholder={
-            tipo === 'defeito'
+            kind === 'defeito'
               ? 'Ex.: o furo fica perto da barra'
-              : motivo === 'Não coube no colchão'
+              : reasonCode === 'Não coube no colchão'
                 ? 'Ex.: o colchão tem 30 cm de altura, quero o de elástico maior'
                 : 'Ex.: quero trocar pelo tamanho queen'
           }
           className="border border-mist bg-paper rounded-xl px-3 py-2.5 text-[14px] text-ink focus:border-ink focus:outline-none"
         />
       </label>
-      {tipo !== 'devolucao' && (
+      {kind !== 'devolucao' && (
         <div className="flex flex-col gap-2">
           <span className="text-[12px] font-semibold text-mid">
-            Fotos {tipo === 'defeito' ? '(ajudam a resolver mais rápido)' : '(opcional)'}
+            Fotos {kind === 'defeito' ? '(ajudam a resolver mais rápido)' : '(opcional)'}
           </span>
           <div className="flex flex-wrap gap-2">
-            {fotos.map((f, i) => (
+            {photos.map((f, i) => (
               <div key={f.url} className="relative h-16 w-16">
                 <img
                   src={f.url}
@@ -511,7 +511,7 @@ export function ReturnRequestCard({
                   aria-label={`Tirar a foto ${i + 1}`}
                   onClick={() => {
                     URL.revokeObjectURL(f.url);
-                    setFotos(prev => prev.filter(x => x !== f));
+                    setPhotos(prev => prev.filter(x => x !== f));
                   }}
                   className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-ink text-[11px] leading-none text-paper after:absolute after:-inset-3"
                 >
@@ -519,22 +519,22 @@ export function ReturnRequestCard({
                 </button>
               </div>
             ))}
-            {fotos.length < 4 && (
+            {photos.length < 4 && (
               <label className="border grid h-16 w-16 cursor-pointer place-items-center rounded-lg border-dashed border-mist-d text-faint transition-colors hover:border-ink hover:text-ink">
                 <input
                   type="file"
                   accept="image/*"
                   multiple
                   className="sr-only"
-                  disabled={lendoFoto}
+                  disabled={readingPhoto}
                   onChange={e => {
-                    const lista = [...(e.target.files ?? [])];
+                    const files = [...(e.target.files ?? [])];
                     e.target.value = '';
-                    void addFotos(lista);
+                    void addPhotos(files);
                   }}
                   aria-label="Adicionar fotos"
                 />
-                {lendoFoto ? (
+                {readingPhoto ? (
                   <>
                     <span className="spinner h-4 w-4 text-ink" aria-hidden="true" />
                     <span className="sr-only" role="status">
@@ -550,13 +550,13 @@ export function ReturnRequestCard({
           <span className="text-[11px] text-faint">Até 4 fotos.</span>
         </div>
       )}
-      {tipo !== 'defeito' && (
+      {kind !== 'defeito' && (
         <label className="-my-3 flex items-start gap-2.5 py-3 text-[13px] leading-snug text-ink">
           <input
             data-campo="semuso"
             type="checkbox"
-            checked={semUso}
-            onChange={e => setSemUso(e.target.checked)}
+            checked={unused}
+            onChange={e => setUnused(e.target.checked)}
             className="mt-0.5 h-4 w-4 accent-ink"
           />
           <span>As peças não foram lavadas nem usadas.</span>
@@ -573,12 +573,12 @@ export function ReturnRequestCard({
                 key={v}
                 type="button"
                 role="radio"
-                aria-checked={por === v}
-                onClick={() => setPor(v)}
-                className={`border rounded-xl px-3 py-2.5 text-left transition-colors ${por === v ? 'border-ink bg-warm/60' : 'border-mist hover:border-ink'}`}
+                aria-checked={method === v}
+                onClick={() => setMethod(v)}
+                className={`border rounded-xl px-3 py-2.5 text-left transition-colors ${method === v ? 'border-ink bg-warm/60' : 'border-mist hover:border-ink'}`}
               >
-                <span className="block text-[13px] font-semibold text-ink">{COMO[v].titulo}</span>
-                <span className="mt-0.5 block text-[11.5px] leading-snug text-mid">{COMO[v].texto}</span>
+                <span className="block text-[13px] font-semibold text-ink">{METHOD_INFO[v].titulo}</span>
+                <span className="mt-0.5 block text-[11.5px] leading-snug text-mid">{METHOD_INFO[v].texto}</span>
               </button>
             ))}
           </div>
@@ -609,18 +609,18 @@ export function ReturnRequestCard({
           <BusyLabel busy={sending} idle="Enviar pedido" busyText="Enviando…" />
         </button>
       </div>
-      <p className="text-[11.5px] text-faint">{COMO[por].depois}</p>
-      {trocaOk && (
+      <p className="text-[11.5px] text-faint">{METHOD_INFO[method].depois}</p>
+      {exchangeOk && (
         <button
           type="button"
           onClick={() => {
-            setType(tipo === 'defeito' ? 'troca' : 'defeito');
-            setMotivo('');
+            setType(kind === 'defeito' ? 'troca' : 'defeito');
+            setReasonCode('');
             setError('');
           }}
           className="relative self-start text-[11.5px] text-faint underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-mid"
         >
-          {tipo === 'defeito' ? 'Voltar para troca ou devolução' : 'O produto veio com defeito?'}
+          {kind === 'defeito' ? 'Voltar para troca ou devolução' : 'O produto veio com defeito?'}
         </button>
       )}
     </section>

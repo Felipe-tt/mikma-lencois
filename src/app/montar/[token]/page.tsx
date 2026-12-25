@@ -3,11 +3,11 @@ import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import Image from 'next/image';
 import { use, useEffect, useMemo, useState } from 'react';
 
-import { MontarSkeleton } from '@/components/cart/MontarSkeleton';
+import { BuildSkeleton } from '@/components/cart/MontarSkeleton';
 import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/components/cart/MontarUi';
 import { ProductSheet } from '@/components/cart/ProductSheet';
 import { SwapNote } from '@/components/cart/SwapNote';
-import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
+import { PillowcaseChooser, pillowcaseOptionsFrom } from '@/components/product/FronhaChooser';
 import { useAuth } from '@/components/providers/AuthContext';
 import { IconCheck, IconPlus } from '@/components/ui/Icon';
 import { Toast } from '@/components/ui/Toast';
@@ -367,7 +367,7 @@ export default function BuildTogetherPage({ params }: { params: Promise<{ token:
     </header>
   );
 
-  if (status === 'loading') return <MontarSkeleton />;
+  if (status === 'loading') return <BuildSkeleton />;
   if (status === 'off') {
     return (
       <>
@@ -632,14 +632,14 @@ export default function BuildTogetherPage({ params }: { params: Promise<{ token:
                         const size = { fronhaCount: product.fronhaCount, variantSize: product.variants[0]?.size };
                         // A fronha precisa cobrir todos os jogos da linha (mesma conta do servidor).
                         const perUnit = swapPairsPerUnit(size);
-                        const options = fronhaOptionsFrom(
+                        const options = pillowcaseOptionsFrom(
                           pillowcases,
                           sku => (pillowcaseStock[sku] ?? 99) - (item.quantity - 1) * perUnit,
                           perUnit,
                         );
                         return (
                           <div className="mt-2.5">
-                            <FronhaChooser
+                            <PillowcaseChooser
                               compact
                               options={options}
                               value={item.swapSku ?? null}

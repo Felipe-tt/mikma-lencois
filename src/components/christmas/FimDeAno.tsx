@@ -25,7 +25,7 @@ interface Props {
   salesPaused?: boolean;
 }
 
-export function FimDeAno({
+export function YearEnd({
   businessHours,
   holidayHours,
   timeZone = TIME_ZONE,

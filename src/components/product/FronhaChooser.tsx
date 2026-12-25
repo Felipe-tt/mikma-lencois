@@ -14,7 +14,7 @@ import { Overlay } from '@/components/ui/Overlay';
  * não dá para entender.
  */
 
-interface FronhaOption {
+interface PillowcaseOption {
   /** SKU da fronha avulsa (produto_variação), o que vai no carrinho. */
   sku: string;
   /** "Floral Rosa", "Verde": o que diferencia uma fronha da outra. */
@@ -25,7 +25,7 @@ interface FronhaOption {
 }
 
 interface Props {
-  options: FronhaOption[];
+  options: PillowcaseOption[];
   /** SKU escolhido, ou null para a fronha que já vem no jogo. */
   value: string | null;
   onChange: (sku: string | null) => void | Promise<void>;
@@ -38,7 +38,7 @@ interface Props {
   compact?: boolean;
 }
 
-export function FronhaChooser({ options, value, onChange, fronhaCount, defaultImage, disabled, compact }: Props) {
+export function PillowcaseChooser({ options, value, onChange, fronhaCount, defaultImage, disabled, compact }: Props) {
   const [open, setOpen] = useState(false);
   const chosen = options.find(o => o.sku === value);
   const one = fronhaCount === 1;
@@ -47,7 +47,7 @@ export function FronhaChooser({ options, value, onChange, fronhaCount, defaultIm
   return (
     <>
       <div className={`flex items-center gap-3 ${compact ? '' : 'border border-mist bg-paper rounded-2xl p-3'}`}>
-        <FronhaSwatch option={chosen} fallback={defaultImage} size={thumb} />
+        <PillowcaseSwatch option={chosen} fallback={defaultImage} size={thumb} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[10.5px] font-semibold tracking-[0.14em] text-faint uppercase">
             {one ? 'Fronha do jogo' : `${fronhaCount} fronhas do jogo`}
@@ -69,7 +69,7 @@ export function FronhaChooser({ options, value, onChange, fronhaCount, defaultIm
       </div>
 
       {open && (
-        <FronhaDialog
+        <PillowcaseDialog
           options={options}
           value={value}
           one={one}
@@ -85,7 +85,7 @@ export function FronhaChooser({ options, value, onChange, fronhaCount, defaultIm
 }
 
 /** Quadradinho da fronha: a foto da estampa ou, sem foto, a cor dela. */
-function FronhaSwatch({ option, fallback, size }: { option?: FronhaOption; fallback?: string; size: number }) {
+function PillowcaseSwatch({ option, fallback, size }: { option?: PillowcaseOption; fallback?: string; size: number }) {
   const src = option?.image ?? (option ? undefined : fallback);
   return (
     <span
@@ -101,7 +101,7 @@ function FronhaSwatch({ option, fallback, size }: { option?: FronhaOption; fallb
   );
 }
 
-function FronhaDialog({
+function PillowcaseDialog({
   options,
   value,
   one,
@@ -109,7 +109,7 @@ function FronhaDialog({
   onClose,
   onPick,
 }: {
-  options: FronhaOption[];
+  options: PillowcaseOption[];
   value: string | null;
   one: boolean;
   defaultImage?: string;
@@ -117,7 +117,7 @@ function FronhaDialog({
   onPick: (sku: string | null) => Promise<void>;
 }) {
   // Estampa aberta em tamanho grande (lupa), antes de escolher.
-  const [zoom, setZoom] = useState<FronhaOption | null>(null);
+  const [zoom, setZoom] = useState<PillowcaseOption | null>(null);
   const [saving, setSaving] = useState(false);
   const title = one ? 'Escolha a estampa da fronha' : 'Escolha a estampa das fronhas';
 
@@ -310,8 +310,8 @@ function Tile({
  * mesmo nome de cor ("Estampado"): as repetidas ganham número, para dar
  * para dizer qual é qual (a foto mostra a diferença).
  */
-export function fronhaOptionsFrom(
-  fronhas: Array<{
+export function pillowcaseOptionsFrom(
+  pillowcases: Array<{
     id: string;
     name: string;
     images?: string[];
@@ -319,8 +319,8 @@ export function fronhaOptionsFrom(
   }>,
   freeStock: (sku: string) => number,
   pairsPerUnit: number,
-): FronhaOption[] {
-  const base = fronhas.flatMap(f =>
+): PillowcaseOption[] {
+  const base = pillowcases.flatMap(f =>
     f.variants.slice(0, 1).map(v => ({
       sku: `${f.id}_${v.id}`,
       label: (v.colorName || f.name.replace(/^\s*(par\s+de\s+)?fronhas?\s*/i, '') || f.name).trim(),

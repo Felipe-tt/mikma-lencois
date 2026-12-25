@@ -15,16 +15,16 @@
  * - 'respira': depois de acender, cada uma respira devagar e fora de
  *   compasso com as outras. Nunca apaga, nunca pisca.
  */
-const LUZES: 'fixa' | 'respira' = 'fixa';
+const LIGHTS: 'fixa' | 'respira' = 'fixa';
 
 /**
  * Fundo de cada trecho da linha (0 a 1), um diferente do outro: linha
  * pendurada à mão não cai igual em todo vão.
  */
-const CELULAR = [0.75, 1, 0.82, 0.95, 0.78];
-const COMPUTADOR = [0.78, 1, 0.86, 0.74, 0.96, 0.82, 1, 0.76, 0.9];
+const MOBILE = [0.75, 1, 0.82, 0.95, 0.78];
+const DESKTOP = [0.78, 1, 0.86, 0.74, 0.96, 0.82, 1, 0.76, 0.9];
 
-function Linha({ vaos, className }: { vaos: number[]; className: string }) {
+function LightRow({ vaos, className }: { vaos: number[]; className: string }) {
   const n = vaos.length;
   // viewBox de 100 por vão e 12 de altura; o fundo de cada vão é onde a luz fica.
   const d = `M0 0 ${vaos.map((f, i) => `Q${i * 100 + 50} ${(f * 2 * 12).toFixed(1)} ${(i + 1) * 100} 0`).join(' ')}`;
@@ -58,15 +58,15 @@ function Linha({ vaos, className }: { vaos: number[]; className: string }) {
 }
 
 /** Linha com luzinhas pendurada embaixo do cabeçalho (5 no celular, 9 no computador). */
-export function LinhaDeLuzes() {
+export function LightString() {
   return (
     <div
       aria-hidden="true"
-      data-luzes={LUZES}
+      data-luzes={LIGHTS}
       className="natal-linha pointer-events-none absolute inset-x-0 top-full h-[20px]"
     >
-      <Linha vaos={CELULAR} className="sm:hidden" />
-      <Linha vaos={COMPUTADOR} className="max-sm:hidden" />
+      <LightRow vaos={MOBILE} className="sm:hidden" />
+      <LightRow vaos={DESKTOP} className="max-sm:hidden" />
     </div>
   );
 }
@@ -75,16 +75,16 @@ export function LinhaDeLuzes() {
  * Desenhos em ponto-cruz: cada "x" é um ponto na grade, como no bordado
  * de enxoval. Linha a linha, X é ponto e . é tecido.
  */
-const DESENHOS = {
+const PATTERNS = {
   pinheiro: ['...x...', '..xxx..', '.xxxxx.', '..xxx..', '.xxxxx.', 'xxxxxxx', '...x...'],
   floco: ['..x..', '.x.x.', 'x.x.x', '.x.x.', '..x..'],
 } as const;
 
-export function PontoCruz({ desenho, className = '' }: { desenho: keyof typeof DESENHOS; className?: string }) {
-  const linhas = DESENHOS[desenho];
-  const w = linhas[0].length * 4;
-  const h = linhas.length * 4;
-  const d = linhas
+export function CrossStitch({ desenho, className = '' }: { desenho: keyof typeof PATTERNS; className?: string }) {
+  const rows = PATTERNS[desenho];
+  const w = rows[0].length * 4;
+  const h = rows.length * 4;
+  const d = rows
     .flatMap((l, y) =>
       [...l].flatMap((c, x) => {
         if (c !== 'x') return [];
@@ -104,14 +104,14 @@ export function PontoCruz({ desenho, className = '' }: { desenho: keyof typeof D
 
 // Borda de neve acumulada: cada vão cai numa profundidade diferente, como
 // neve que escorregou de um beiral. Mais baixa que a antiga (só um lábio).
-const NEVE_FUNDOS = [9, 15, 7, 18, 11, 6, 16, 9, 13, 19, 8, 14, 7, 16, 10, 17];
-const NEVE_BORDA = NEVE_FUNDOS.map((d, i) => {
-  const w = 1200 / NEVE_FUNDOS.length;
+const SNOW_DEPTHS = [9, 15, 7, 18, 11, 6, 16, 9, 13, 19, 8, 14, 7, 16, 10, 17];
+const SNOW_EDGE = SNOW_DEPTHS.map((d, i) => {
+  const w = 1200 / SNOW_DEPTHS.length;
   return `Q${(i + 0.5) * w} ${8 + d} ${(i + 1) * w} 8`;
 }).join(' ');
 
 /** Neve acumulada pendurada na borda de cima de uma seção. Estática. */
-export function NeveAcumulada({ className = '' }: { className?: string }) {
+export function SnowDrift({ className = '' }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
@@ -119,9 +119,9 @@ export function NeveAcumulada({ className = '' }: { className?: string }) {
       preserveAspectRatio="none"
       className={`natal-neve-acumulada pointer-events-none absolute inset-x-0 top-0 block h-[14px] w-full sm:h-[22px] ${className}`}
     >
-      <path d={`M0 0V8 ${NEVE_BORDA} V0z`} fill="#FBFAF8" />
+      <path d={`M0 0V8 ${SNOW_EDGE} V0z`} fill="#FBFAF8" />
       <path
-        d={`M0 8 ${NEVE_BORDA}`}
+        d={`M0 8 ${SNOW_EDGE}`}
         fill="none"
         stroke="#D5DEEA"
         strokeOpacity=".7"

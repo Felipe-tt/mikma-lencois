@@ -12,7 +12,7 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Card } from '@/components/ui/Card';
 import { IconCheck, IconLock, IconLogOut, IconPin } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
-import { PerfilSkeleton } from '@/components/ui/Skeleton';
+import { ProfileSkeleton } from '@/components/ui/Skeleton';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
@@ -98,7 +98,7 @@ export default function ProfilePage() {
     };
   }, [user]);
 
-  if (loading || !user) return <PerfilSkeleton />;
+  if (loading || !user) return <ProfileSkeleton />;
 
   const handleSave = async () => {
     const clean = name.trim();

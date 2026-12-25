@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 /** Mesmo desenho da tela do "Montar junto" (cabeçalho, catálogo e carrinho) enquanto ela abre. */
-export function MontarSkeleton() {
+export function BuildSkeleton() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden" aria-busy="true" aria-label="Abrindo o carrinho">
       <header className="border-mist bg-paper shrink-0 border-b">

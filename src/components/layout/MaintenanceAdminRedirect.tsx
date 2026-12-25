@@ -18,12 +18,12 @@ export function MaintenanceAdminRedirect() {
     if (loading || !user || (user.role !== 'seller' && user.role !== 'admin')) return;
     let cancelled = false;
     (async () => {
-      const de = new URLSearchParams(window.location.search).get('de');
+      const from = new URLSearchParams(window.location.search).get('de');
       let target = '/';
       // Só caminho do próprio site: "/\\evil.com" o navegador lê como //evil.com.
-      if (de) {
+      if (from) {
         try {
-          const u = new URL(de, window.location.origin);
+          const u = new URL(from, window.location.origin);
           if (u.origin === window.location.origin) target = u.pathname + u.search + u.hash;
         } catch {
           /* inválido: vai pra home */

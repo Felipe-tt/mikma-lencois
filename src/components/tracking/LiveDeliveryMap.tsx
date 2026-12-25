@@ -78,7 +78,7 @@ const CAR_ICON = (loaded: boolean) => `<svg viewBox="0 0 24 44" width="21" heigh
 </svg>`;
 
 // Moto: roda da frente, guidão, banco e roda de trás; o baú vai na traseira.
-const MOTO_ICON = (loaded: boolean) => `<svg viewBox="0 0 24 44" width="19" height="35" aria-hidden="true">
+const MOTORCYCLE_ICON = (loaded: boolean) => `<svg viewBox="0 0 24 44" width="19" height="35" aria-hidden="true">
   <rect x="9.5" y="2" width="5" height="9" rx="2.5" fill="${INK}"/>
   <path d="M4 12.5h16" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
   <rect x="7.5" y="11" width="9" height="19" rx="4.5" fill="#fff" stroke="${INK}" stroke-width="1.6"/>
@@ -99,7 +99,7 @@ const BIKE_ICON = (loaded: boolean) => `<svg viewBox="0 0 24 44" width="18" heig
 
 function courierIcon(vehicle: string | undefined, loaded: boolean): string {
   const v = (vehicle ?? 'car').toLowerCase();
-  if (v === 'motorcycle' || v === 'scooter' || v === 'moto') return MOTO_ICON(loaded);
+  if (v === 'motorcycle' || v === 'scooter' || v === 'moto') return MOTORCYCLE_ICON(loaded);
   if (v === 'bicycle' || v === 'walker') return BIKE_ICON(loaded);
   return CAR_ICON(loaded);
 }

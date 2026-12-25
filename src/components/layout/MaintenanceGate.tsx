@@ -36,8 +36,8 @@ export function MaintenanceGate() {
         if (cancelled) return;
         if (data.active && !data.released) {
           // Leva o caminho junto, como o proxy: staff logado volta pra ele.
-          const de = window.location.pathname;
-          window.location.href = de && de !== '/' ? `/manutencao?de=${encodeURIComponent(de)}` : '/manutencao';
+          const from = window.location.pathname;
+          window.location.href = from && from !== '/' ? `/manutencao?de=${encodeURIComponent(from)}` : '/manutencao';
         }
       })
       .catch(() => {

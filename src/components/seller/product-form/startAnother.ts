@@ -1,7 +1,7 @@
 import type { FormStatus } from './formStatus';
 import type { ProductBasics } from './productBasics';
 import type { ProductVariants } from './productVariants';
-import { suave } from './shared';
+import { smoothScroll } from './shared';
 
 export function useStartAnother({
   setName,
@@ -33,7 +33,7 @@ export function useStartAnother({
     setTags('');
     setCreated(null);
     setWizardStep(1);
-    window.scrollTo({ top: 0, behavior: suave() });
+    window.scrollTo({ top: 0, behavior: smoothScroll() });
   }
 
   return { startAnother };

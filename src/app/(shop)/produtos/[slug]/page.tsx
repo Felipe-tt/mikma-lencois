@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { BuyBox } from '@/components/product/BuyBox';
-import { JogoDeCamaBuyBox } from '@/components/product/JogoDeCamaBuyBox';
+import { BeddingSetBuyBox } from '@/components/product/JogoDeCamaBuyBox';
 import { ProductCarousel } from '@/components/product/ProductCarousel';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductReviews } from '@/components/product/ProductReviews';
@@ -385,7 +385,7 @@ export default async function ProductPage({ params }: Props) {
                 })()}
             </div>
             {product.category === 'Jogos de cama' && fronhaOptions.length > 0 ? (
-              <JogoDeCamaBuyBox
+              <BeddingSetBuyBox
                 product={product}
                 inventory={inventory}
                 pixDiscountThresholdCents={s.pixDiscountThresholdCents ?? 0}

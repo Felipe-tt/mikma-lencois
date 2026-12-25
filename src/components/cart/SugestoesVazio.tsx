@@ -12,28 +12,28 @@ import type { Product } from '@/types';
  * Carrinho vazio: as mesmas escolhas da semana da home, para a pessoa já
  * escolher dali em vez de só ver um botão. Sem produto, não aparece nada.
  */
-export function SugestoesVazio() {
+export function EmptySuggestions() {
   // null enquanto carrega: o espaço já fica reservado (senão o rodapé pulava).
-  const [produtos, setProdutos] = useState<Product[] | null>(null);
+  const [products, setProducts] = useState<Product[] | null>(null);
 
   useEffect(() => {
     let vivo = true;
     loadCatalog()
-      .then(catalogo => {
+      .then(catalog => {
         if (!vivo) return;
         // Mais novos primeiro, como o catálogo da home (pickFeatured conta com isso).
-        const todos = [...catalogo].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
-        setProdutos(pickFeatured(todos, 4));
+        const sorted = [...catalog].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
+        setProducts(pickFeatured(sorted, 4));
       })
       .catch(() => {
-        if (vivo) setProdutos([]); /* sem sugestões: o botão de ver produtos continua */
+        if (vivo) setProducts([]); /* sem sugestões: o botão de ver produtos continua */
       });
     return () => {
       vivo = false;
     };
   }, []);
 
-  if (produtos?.length === 0) return null;
+  if (products?.length === 0) return null;
 
   return (
     <section aria-labelledby="sugestoes-vazio" className="mt-12 w-full max-w-5xl text-left">
@@ -41,8 +41,8 @@ export function SugestoesVazio() {
         Escolhas da semana
       </h2>
       <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 lg:grid-cols-4">
-        {produtos
-          ? produtos.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />)
+        {products
+          ? products.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />)
           : Array.from({ length: 4 }, (_, i) => <ProductCardSkeleton key={i} />)}
       </div>
     </section>

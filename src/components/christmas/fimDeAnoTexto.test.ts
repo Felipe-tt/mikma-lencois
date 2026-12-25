@@ -92,7 +92,7 @@ describe('aviso de fim de ano', () => {
   });
 
   it('pausa de almoço: diz quando volta no mesmo dia', () => {
-    const almoco = parseBusinessHours(
+    const lunch = parseBusinessHours(
       JSON.stringify(
         Object.fromEntries(
           ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map(k => [
@@ -109,7 +109,7 @@ describe('aviso de fim de ano', () => {
       ),
       JSON.stringify({ on: true, days: { '2026-12-31': { closed: true, ranges: [] } } }),
     );
-    expect(holidayNotice(almoco, at('2026-12-30T09:00:00-03:00'))!.now).toBe(
+    expect(holidayNotice(lunch, at('2026-12-30T09:00:00-03:00'))!.now).toBe(
       'Estamos abertos agora até as 11h45 e voltamos às 13h.',
     );
   });

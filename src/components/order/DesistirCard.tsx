@@ -13,14 +13,14 @@ import type { Order } from '@/types';
  * Decreto 7.962/2013, art. 5º). O cliente pede aqui, recebe a confirmação
  * por e-mail na hora, e a equipe cancela e devolve o dinheiro.
  */
-export function DesistirCard({ order }: { order: Order }) {
+export function CancelCard({ order }: { order: Order }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-  const saiu = order.status === 'shipped';
+  const shipped = order.status === 'shipped';
   const total = formatCurrency(order.totalCents);
 
   // Desistiu por engano: tira o pedido de desistência (antes de cancelar).
-  async function manter() {
+  async function keepOrder() {
     const { confirmed } = await confirmDialog({
       message: 'Manter o pedido?',
       detail: 'O pedido segue normalmente para a entrega.',
@@ -39,10 +39,10 @@ export function DesistirCard({ order }: { order: Order }) {
     }
   }
 
-  async function desistir() {
+  async function cancelOrder() {
     const { confirmed } = await confirmDialog({
       message: 'Desistir da compra?',
-      detail: `Vamos cancelar o pedido e devolver ${total}, frete incluso, pelo mesmo meio de pagamento.${saiu ? ' O pedido já saiu: se ele chegar, você pode recusar o recebimento.' : ''}`,
+      detail: `Vamos cancelar o pedido e devolver ${total}, frete incluso, pelo mesmo meio de pagamento.${shipped ? ' O pedido já saiu: se ele chegar, você pode recusar o recebimento.' : ''}`,
       confirmLabel: 'Desistir da compra',
       // "Cancelar" aqui parecia cancelar o pedido (o texto fala em cancelar).
       cancelLabel: 'Manter o pedido',
@@ -71,10 +71,10 @@ export function DesistirCard({ order }: { order: Order }) {
         <p className="text-[13px] leading-relaxed text-mid">
           Recebemos o pedido em {formatTsDateTime(order.cancelRequest.at)}. Vamos cancelar e devolver {total}; você
           recebe um e-mail quando o cancelamento for feito.
-          {saiu && ' O pedido já saiu: se ele chegar, você pode recusar o recebimento.'}
+          {shipped && ' O pedido já saiu: se ele chegar, você pode recusar o recebimento.'}
         </p>
         <button
-          onClick={manter}
+          onClick={keepOrder}
           disabled={sending}
           className="mt-2 inline-flex min-h-11 items-center text-[12.5px] font-semibold text-clay underline underline-offset-2 transition-colors hover:text-clay-d disabled:opacity-50"
         >
@@ -96,7 +96,7 @@ export function DesistirCard({ order }: { order: Order }) {
         Você pode desistir da compra, sem custo, até 7 dias depois de receber. Se ainda não chegou, é só pedir aqui.
       </p>
       <button
-        onClick={desistir}
+        onClick={cancelOrder}
         disabled={sending}
         className="border border-mist inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.98] disabled:opacity-60"
       >

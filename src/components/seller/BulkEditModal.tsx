@@ -36,8 +36,8 @@ const parseNumber = (raw: string) => {
 /** O que o formulário pede, ou null se ainda não está completo. */
 function priceChangeFrom(mode: PriceMode, raw: string): PriceChange | null {
   if (mode === 'set') {
-    const reais = parseBRL(raw);
-    return reais > 0 ? { mode, cents: Math.round(reais * 100) } : null;
+    const amount = parseBRL(raw);
+    return amount > 0 ? { mode, cents: Math.round(amount * 100) } : null;
   }
   const n = parseNumber(raw);
   if (n === null || n === 0) return null;

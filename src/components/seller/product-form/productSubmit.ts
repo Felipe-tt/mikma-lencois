@@ -120,14 +120,14 @@ export function useProductSubmit({
     // não pode deixar nada pela metade. Com o estoque lido agora, não o
     // carregado ao abrir: aquela leitura pode ter falhado ou estar velha, e
     // aí a variação saía do produto sem confirmação, com o estoque fantasma.
-    let skusSalvos = new Set<string>();
-    let removidasAgora: string[] = [];
+    let savedSkus = new Set<string>();
+    let removedNow: string[] = [];
     if (isEdit) {
       const productId = initial!.id!;
-      const estoqueAgora: Record<string, EstoqueVariacao> = {};
+      const stockNow: Record<string, EstoqueVariacao> = {};
       try {
         (await getDocs(query(collection(db, 'inventory'), where('productId', '==', productId)))).forEach(d => {
-          estoqueAgora[d.id] = { quantity: d.data().quantity ?? 0, reserved: d.data().reserved ?? 0 };
+          stockNow[d.id] = { quantity: d.data().quantity ?? 0, reserved: d.data().reserved ?? 0 };
         });
       } catch (e) {
         console.error(e);
@@ -138,26 +138,26 @@ export function useProductSubmit({
         );
         return;
       }
-      skusSalvos = new Set(Object.keys(estoqueAgora));
-      const atuais = variacoesRemovidas(
+      savedSkus = new Set(Object.keys(stockNow));
+      const current = variacoesRemovidas(
         productId,
-        estoqueAgora,
+        stockNow,
         rows.map(r => variantIdFor(size, r.fabric)),
       );
       // Pedido aguardando pagamento segura essa variação: a regra não deixa
       // apagar o estoque, e tirar a variação do produto escondia esse
       // estoque quando o pedido fosse cancelado.
-      if (atuais.reservadas.length > 0) {
+      if (current.reservadas.length > 0) {
         setError(
-          atuais.reservadas.length === 1
+          current.reservadas.length === 1
             ? 'Uma variação que você tirou tem pedido aguardando pagamento. Mantenha a variação até o pedido ser pago ou cancelado.'
-            : `${atuais.reservadas.length} variações que você tirou têm pedido aguardando pagamento. Mantenha as variações até os pedidos serem pagos ou cancelados.`,
+            : `${current.reservadas.length} variações que você tirou têm pedido aguardando pagamento. Mantenha as variações até os pedidos serem pagos ou cancelados.`,
         );
         return;
       }
-      removidasAgora = atuais.removidas;
-      if (atuais.comEstoque.length > 0) {
-        const count = atuais.comEstoque.length;
+      removedNow = current.removidas;
+      if (current.comEstoque.length > 0) {
+        const count = current.comEstoque.length;
         const { confirmed: ok } = await confirmDialog({
           message: `${count === 1 ? 'Uma variação removida ainda tem' : `${count} variações removidas ainda têm`} estoque cadastrado.`,
           detail: 'Se continuar, esse estoque será apagado permanentemente.',
@@ -240,7 +240,7 @@ export function useProductSubmit({
         priceBatch.set(doc(db, productInternalPath(productId)), internalData, { merge: true });
         await Promise.all([
           priceBatch.commit(),
-          ...removidasAgora.map(sku =>
+          ...removedNow.map(sku =>
             deleteDoc(doc(db, 'inventory', sku)).catch(err => {
               // Reserva que chegou depois da leitura acima: a regra recusa.
               console.warn('[ProductForm] não foi possível apagar o estoque da variação removida', sku, err);
@@ -248,7 +248,7 @@ export function useProductSubmit({
           ),
           ...rows
             .map(r => ({ variantId: variantIdFor(size, r.fabric), r }))
-            .filter(({ variantId }) => !skusSalvos.has(`${productId}_${variantId}`))
+            .filter(({ variantId }) => !savedSkus.has(`${productId}_${variantId}`))
             .map(({ variantId, r }) =>
               setDoc(doc(db, 'inventory', `${productId}_${variantId}`), {
                 productId,
