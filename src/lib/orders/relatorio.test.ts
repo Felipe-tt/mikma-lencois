@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvCell, estornadoInteiro, inicioDoPeriodoBr, msDaVenda, partesDoPedido, resumoVendas, vendasHojeEMes } from './relatorio';
+import { csvCell, estornadoInteiro, inicioDoPeriodoBr, intervaloDoPeriodoBr, nomeDoMesBr, msDaVenda, partesDoPedido, resumoVendas, vendasHojeEMes } from './relatorio';
 
 const item = (productId: string, unitPrice: number, quantity = 1) => ({ productId, productName: `Lençol ${productId}`, unitPrice, quantity });
 
@@ -129,6 +129,28 @@ describe('inicioDoPeriodoBr', () => {
   });
   it('às 22h de Brasília (já é o dia seguinte em UTC) usa o dia de Brasília', () => {
     expect(inicioDoPeriodoBr(7, new Date('2026-12-18T01:00:00Z'))).toBe('2026-12-11T03:00:00.000Z');
+  });
+});
+
+describe('intervaloDoPeriodoBr', () => {
+  it('este mês: do dia 1 à meia-noite de Brasília, sem fim', () => {
+    expect(intervaloDoPeriodoBr('mes', new Date('2026-12-17T13:00:00Z'))).toEqual({ inicio: '2026-12-01T03:00:00.000Z' });
+  });
+  it('na última noite do mês em Brasília (já dia 1º em UTC) ainda é o mês de Brasília', () => {
+    expect(intervaloDoPeriodoBr('mes', new Date('2026-12-01T01:00:00Z'))).toEqual({ inicio: '2026-11-01T03:00:00.000Z' });
+  });
+  it('mês passado: do dia 1 do mês anterior até o dia 1 deste, virando o ano', () => {
+    expect(intervaloDoPeriodoBr('mesPassado', new Date('2026-12-17T13:00:00Z'))).toEqual({ inicio: '2026-11-01T03:00:00.000Z', fim: '2026-12-01T03:00:00.000Z' });
+    expect(intervaloDoPeriodoBr('mesPassado', new Date('2027-01-01T12:00:00Z'))).toEqual({ inicio: '2026-12-01T03:00:00.000Z', fim: '2027-01-01T03:00:00.000Z' });
+    expect(intervaloDoPeriodoBr('mesPassado', new Date('2026-03-10T12:00:00Z'))).toEqual({ inicio: '2026-02-01T03:00:00.000Z', fim: '2026-03-01T03:00:00.000Z' });
+  });
+  it('últimos N dias continuam iguais', () => {
+    const agora = new Date('2026-12-17T13:00:00Z');
+    expect(intervaloDoPeriodoBr('7d', agora)).toEqual({ inicio: inicioDoPeriodoBr(7, agora) });
+    expect(intervaloDoPeriodoBr('90d', agora)).toEqual({ inicio: inicioDoPeriodoBr(90, agora) });
+  });
+  it('nome do mês no fuso de Brasília', () => {
+    expect(nomeDoMesBr('2026-11-01T03:00:00.000Z')).toBe('novembro');
   });
 });
 

@@ -71,7 +71,8 @@ export async function POST(req: NextRequest) {
     const order = { id: orderSnap.id, ...orderSnap.data() } as Order;
 
     if (!['paid', 'preparing'].includes(order.status)) {
-      return NextResponse.json({ error: `Pedido não pode ser despachado no status "${order.status}"` }, { status: 409 });
+      // Sem o status em inglês ("paid", "shipped") na tela da vendedora.
+      return NextResponse.json({ error: 'Este pedido não está esperando envio. Atualize a página para ver em que pé ele está.' }, { status: 409 });
     }
     const blocked = shippingBlockReason(order, { nfeProducao: settings.nfeEnvironment === 'producao' });
     if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
@@ -139,14 +140,11 @@ export async function POST(req: NextRequest) {
     if (carrier === 'uber_direct') {
       const uberSandbox = !!settings.uberDirectSandboxMode;
       if (!uberDirectConfigured(uberSandbox)) {
-        return NextResponse.json(
-          {
-            error: uberSandbox
-              ? 'UBER_DIRECT_SANDBOX_CLIENT_ID / SECRET / CUSTOMER_ID não configurados.'
-              : 'UBER_DIRECT_CLIENT_ID / SECRET / CUSTOMER_ID não configurados.',
-          },
-          { status: 500 }
-        );
+        // Os nomes das variáveis ficam só no log do servidor.
+        console.error(uberSandbox
+          ? '[delivery] Uber desligada: UBER_DIRECT_SANDBOX_CLIENT_ID / SECRET / CUSTOMER_ID ausentes'
+          : '[delivery] Uber desligada: UBER_DIRECT_CLIENT_ID / SECRET / CUSTOMER_ID ausentes');
+        return NextResponse.json({ error: 'A entrega pela Uber não está ligada na loja. Avise quem cuida do site.' }, { status: 503 });
       }
 
       const addr = order.address;
@@ -415,7 +413,7 @@ export async function DELETE(req: NextRequest) {
 
     if (order.status !== 'shipped') {
       return NextResponse.json(
-        { error: `Só é possível cancelar entregas com status "shipped" (atual: "${order.status}")` },
+        { error: 'Só dá para cancelar a entrega de um pedido que já saiu para entrega. Atualize a página para ver em que pé ele está.' },
         { status: 409 }
       );
     }
