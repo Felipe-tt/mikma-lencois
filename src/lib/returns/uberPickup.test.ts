@@ -7,7 +7,7 @@ vi.mock('./notifyCustomer', () => ({ notifyCustomer: vi.fn() }));
 const { pickupEffect } = await import('./uberPickup');
 const now = '2026-11-12T10:00:00.000Z';
 
-describe('efeitoDaColeta', () => {
+describe('pickupEffect', () => {
   it('entregador pegou o pacote: grava a coleta e avisa a loja', () => {
     expect(pickupEffect('pickup_complete', {}, now)).toMatchObject({
       tipo: 'atualiza',

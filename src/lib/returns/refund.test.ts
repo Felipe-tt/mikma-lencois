@@ -12,7 +12,7 @@ const order = {
   delivery: { priceCents: 2190 },
 };
 
-describe('valorDaDevolucao', () => {
+describe('refundAmount', () => {
   it('pedido todo: o total pago, com frete', () => {
     expect(
       refundAmount(order, [
@@ -27,7 +27,7 @@ describe('valorDaDevolucao', () => {
   });
 });
 
-describe('cobrancaAbacate', () => {
+describe('abacateCharge', () => {
   it('PIX e cartão no site são transparentes; cartão na página da AbacatePay é checkout', () => {
     expect(abacateCharge({ method: 'pix', txId: 'pix_1', paidAt: 'x' })).toMatchObject({
       ok: true,
@@ -51,7 +51,7 @@ describe('cobrancaAbacate', () => {
   });
 });
 
-describe('tetoDoPedido', () => {
+describe('orderCap', () => {
   it('cabe no que ainda não voltou', () => {
     expect(orderCap(38190, [], 38190)).toEqual({ ok: true });
     expect(orderCap(38190, [{ estorno: { status: 'feito', cents: 18000 } }], 9000)).toEqual({ ok: true });
@@ -71,7 +71,7 @@ describe('tetoDoPedido', () => {
   });
 });
 
-describe('estornoTotalAnterior', () => {
+describe('previousFullRefund', () => {
   it('sem estorno feito: segue', () => {
     expect(previousFullRefund(undefined, 'r1')).toBeNull();
     expect(previousFullRefund({ refundStatus: 'processing', refundForReturn: 'r1' }, 'r1')).toBeNull();

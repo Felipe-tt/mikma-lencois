@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { removedVariants } from './removedVariants';
 
-describe('variacoesRemovidas', () => {
+describe('removedVariants', () => {
   const stock = {
     p1_casal_malha: { quantity: 3, reserved: 0 },
     p1_casal_cetim: { quantity: 0, reserved: 1 },

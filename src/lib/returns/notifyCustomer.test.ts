@@ -27,7 +27,7 @@ const { notifyCustomer, statusNotice, returnsWithoutConfirmation } = await impor
 const { sendEmail } = await import('@/lib/email/send');
 const { readGuestAccessToken } = await import('@/lib/auth/guestAccess');
 
-describe('avisoDoStatus', () => {
+describe('statusNotice', () => {
   it('cada status pede o seu e-mail', () => {
     expect(statusNotice({ status: 'aprovada' })).toBe('aprovada');
     expect(statusNotice({ status: 'recusada' })).toBe('recusada');
@@ -39,7 +39,7 @@ describe('avisoDoStatus', () => {
   });
 });
 
-describe('trocasSemConfirmacao', () => {
+describe('returnsWithoutConfirmation', () => {
   const now = Date.parse('2026-12-05T12:00:00Z');
   const min = (n: number) => new Date(now - n * 60_000).toISOString();
 

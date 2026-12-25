@@ -4,7 +4,7 @@ import { failureNotice, sendInBatches } from './pieceBatches';
 
 const codes = Array.from({ length: 5 }, (_, i) => `ABCD000${i}`);
 
-describe('enviarEmLotes', () => {
+describe('sendInBatches', () => {
   it('tudo certo: soma a baixa e não lista falhas', async () => {
     const send = vi.fn(async (c: string[]) => ({ ok: true, baixa: c.length }));
     const r = await sendInBatches(codes, send, 2);

@@ -9,7 +9,7 @@ const { addTimeline, timelineOnOrder } = await import('./writeTimeline');
 const ref = () => adminDb.collection('orders').doc('o1') as unknown as FirebaseFirestore.DocumentReference;
 const AT = '2026-12-17T10:00:00.000Z';
 
-describe('gravarTimeline', () => {
+describe('timelineOnOrder', () => {
   beforeEach(() => {
     resetDb();
     seed('orders/o1', { userId: 'c1', status: 'cancelled', timeline: [] });

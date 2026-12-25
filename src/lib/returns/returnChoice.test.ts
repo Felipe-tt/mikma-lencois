@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { initialChoice, variantOnProductChange, effectiveVariant } from './returnChoice';
 
-describe('escolhaInicial', () => {
+describe('initialChoice', () => {
   it('mesmo produto, sem variação: o cliente escolhe', () => {
     expect(initialChoice([{ sku: 'p1_casal', productId: 'p1' }])).toEqual({
       p1_casal: { productId: 'p1', variantId: '' },
@@ -10,7 +10,7 @@ describe('escolhaInicial', () => {
   });
 });
 
-describe('variacaoAoTrocarProduto', () => {
+describe('variantOnProductChange', () => {
   it('uma variação só já vem escolhida; várias, nenhuma', () => {
     expect(variantOnProductChange([{ id: 'unica' }])).toBe('unica');
     expect(variantOnProductChange([{ id: 'a' }, { id: 'b' }])).toBe('');
@@ -18,7 +18,7 @@ describe('variacaoAoTrocarProduto', () => {
   });
 });
 
-describe('variacaoEfetiva', () => {
+describe('effectiveVariant', () => {
   const variants = [{ id: 'casal' }, { id: 'queen' }];
   it('usa a escolhida quando existe no produto', () => {
     expect(effectiveVariant({ productId: 'p1', variantId: 'queen' }, variants)).toBe('queen');

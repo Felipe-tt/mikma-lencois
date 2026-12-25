@@ -6,7 +6,7 @@ vi.mock('@sentry/nextjs', () => ({ captureMessage: vi.fn() }));
 
 const { HONEY_LOGIN_EMAILS, honeyApiKey, isHoneyApiKey } = await import('./honeytoken');
 
-describe('armadilhas', () => {
+describe('honeytokens', () => {
   it('a chave falsa é estável para o mesmo segredo e muda com outro', () => {
     expect(honeyApiKey('segredo-a')).toBe(honeyApiKey('segredo-a'));
     expect(honeyApiKey('segredo-a')).not.toBe(honeyApiKey('segredo-b'));

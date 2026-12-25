@@ -78,7 +78,7 @@ const sampleOrder = {
   ],
 } as unknown as Order;
 
-describe('buildPrePostagem', () => {
+describe('buildPrePosting', () => {
   it('monta remetente (loja), destinatário, serviço, caixa pelo peso e declaração de conteúdo', () => {
     const body = buildPrePosting(sampleOrder, store, { weightKg: 1.5, coleta: true });
     expect(body.remetente).toEqual({
@@ -162,7 +162,7 @@ describe('buildPrePostagem', () => {
   });
 });
 
-describe('prePostagemProblems', () => {
+describe('prePostingProblems', () => {
   it('pedido e loja completos: nada falta', () => {
     expect(prePostingProblems(sampleOrder, store)).toEqual([]);
   });
@@ -336,7 +336,7 @@ describe('chamadas à API de pré-postagem', () => {
   });
 });
 
-describe('declaracaoItens', () => {
+describe('declarationItems', () => {
   it('mesmo nome com preços diferentes: valor unitário é a média do que foi pago', () => {
     expect(
       declarationItems([

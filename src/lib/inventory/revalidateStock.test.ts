@@ -131,7 +131,7 @@ describe('conferirVitrine', () => {
   });
 });
 
-describe('revalidarEstoqueDoPedido', () => {
+describe('revalidateOrderStock', () => {
   beforeEach(() => revalidateTag.mockReset());
 
   it('inclui a fronha trocada do Jogo de Cama', () => {

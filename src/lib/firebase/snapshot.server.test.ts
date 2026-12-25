@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { awaitsServer, WAIT_FOR_SERVER } from './snapshot.server';
 
-describe('aguardaServidor', () => {
+describe('awaitsServer', () => {
   it('vazio do cache espera; vazio confirmado pelo servidor é a resposta', () => {
     expect(awaitsServer(true, { metadata: { fromCache: true } })).toBe(true);
     expect(awaitsServer(true, { metadata: { fromCache: false } })).toBe(false);

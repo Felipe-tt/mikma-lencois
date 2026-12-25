@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { completePayer, payerFromProfile } from './payer';
 
-describe('pagadorDoCadastro', () => {
+describe('payerFromProfile', () => {
   it('usa o name do checkout antes do displayName, como o pedido', () => {
     const p = payerFromProfile({
       name: 'Ana Souza',

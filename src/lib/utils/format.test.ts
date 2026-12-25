@@ -29,7 +29,7 @@ describe('datas no horário de Brasília', () => {
   });
 });
 
-describe('formatQuando', () => {
+describe('formatWhen', () => {
   // 14/12/2026 15:00 em Brasília (18:00 UTC).
   const now = new Date('2026-12-14T18:00:00Z');
   it('hoje e ontem no horário de Brasília', () => {

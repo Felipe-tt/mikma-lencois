@@ -72,7 +72,7 @@ describe('períodos', () => {
   });
 });
 
-describe('vendasPorFatia', () => {
+describe('salesBySlice', () => {
   const orders = [
     paidAt('2026-12-01T00:10:00-03:00', 10000),
     // 31/12 às 23h em Brasília (já 2027 em UTC): ainda é dezembro.
@@ -118,7 +118,7 @@ describe('vendasPorFatia', () => {
   });
 });
 
-describe('destaques', () => {
+describe('highlights', () => {
   it('peça mais vendida em unidades, sem troca nem pedido devolvido', () => {
     const p = findTopPiece([
       paidAt('2026-12-02T10:00:00-03:00', 30000, {}, 'caro'),

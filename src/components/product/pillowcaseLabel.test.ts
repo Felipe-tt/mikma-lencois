@@ -6,7 +6,7 @@ const { pillowcaseLabel } = await import('./BeddingSetBuyBox');
 const f = (name: string, colorName?: string) =>
   ({ name, variants: [{ id: 'v1', size: 'unico', fabric: 'Malha', color: '#fff', colorName }] }) as never;
 
-describe('fronhaLabel', () => {
+describe('pillowcaseLabel', () => {
   it('"Par de Fronhas" mostra a cor; no solteiro fica no singular', () => {
     expect(pillowcaseLabel(f('Par de Fronhas', 'Azul'), 1)).toBe('Fronha Azul');
     expect(pillowcaseLabel(f('Par de Fronhas', 'Azul'), 2)).toBe('Fronhas Azul');

@@ -4,7 +4,7 @@ import { daysToPost, returnSteps } from './returnSteps';
 
 const base = { createdAt: '2026-11-10T12:00:00Z' };
 
-describe('etapasDaTroca', () => {
+describe('returnSteps', () => {
   it('solicitada: só a primeira etapa feita', () => {
     const { etapas, atual } = returnSteps({ ...base, status: 'solicitada' });
     expect(atual).toBe('solicitada');
@@ -46,7 +46,7 @@ describe('etapasDaTroca', () => {
   });
 });
 
-describe('diasParaPostar', () => {
+describe('daysToPost', () => {
   it('conta os dias até o fim do último dia', () => {
     expect(daysToPost('2026-11-25', new Date('2026-11-20T15:00:00-03:00'))).toBe(5);
     expect(daysToPost('2026-11-25', new Date('2026-11-25T10:00:00-03:00'))).toBe(0);

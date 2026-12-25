@@ -15,7 +15,7 @@ const november: Slice[] = Array.from({ length: 30 }, (_, i) => ({
 }));
 const base = { periodo: '2026-12', ehAtual: true, hoje: '2026-12-25', anterior: november, anoPassado: null };
 
-describe('fraseDeComparacao', () => {
+describe('comparisonPhrase', () => {
   it('mês de hoje que já passou o anterior inteiro', () => {
     expect(clean(comparisonPhrase({ ...base, total: 90000 }))).toBe(
       'Já passou novembro inteiro, que fechou em R$ 800,00.',

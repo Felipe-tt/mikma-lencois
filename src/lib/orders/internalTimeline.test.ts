@@ -36,7 +36,7 @@ const ENTRIES = [
   { status: 'delivered', at: at(12), note: 'toString' },
 ];
 
-describe('separarTimeline', () => {
+describe('splitTimeline', () => {
   const { pedido, interno } = splitTimeline(ENTRIES);
 
   it('o cliente vê exatamente o mesmo histórico com a parte do pedido', () => {
@@ -60,7 +60,7 @@ describe('separarTimeline', () => {
   });
 });
 
-describe('juntarTimeline', () => {
+describe('mergeTimeline', () => {
   it('painel vê todos os eventos completos, na ordem, uma vez cada', () => {
     const { pedido, interno } = splitTimeline(ENTRIES);
     expect(mergeTimeline(pedido, interno)).toEqual(ENTRIES);

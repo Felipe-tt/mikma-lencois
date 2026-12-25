@@ -50,7 +50,7 @@ const returnRequest = {
 } as unknown as ReturnRequest;
 const order = { items: [{ sku: 'p3_v1', unitPrice: 39990 }] } as unknown as Order;
 
-describe('buildReversa', () => {
+describe('buildReverseShipment', () => {
   it('cliente remete para a loja pelo PAC reverso, com validade em dd/MM/yyyy', () => {
     const { body, validade } = buildReverseShipment(returnRequest, order, customer, store, {
       weightKg: 1.5,
@@ -93,7 +93,7 @@ describe('buildReversa', () => {
   });
 });
 
-describe('reversaProblems', () => {
+describe('reverseShipmentProblems', () => {
   it('tudo certo', () => {
     expect(reverseShipmentProblems(customer, store)).toEqual([]);
   });

@@ -28,7 +28,7 @@ vi.mock('@/lib/shipping/shippingPricing', async importOriginal => ({
 const { exchangeBalance, calculateExchange } = await import('./reship');
 const { computeShippingOptions } = await import('@/lib/shipping/shippingPricing');
 
-describe('saldoDaTroca', () => {
+describe('exchangeBalance', () => {
   it('mesmo preço: o cliente paga só o frete do novo envio', () => {
     expect(exchangeBalance(39990, 39990, 2190)).toBe(2190);
   });

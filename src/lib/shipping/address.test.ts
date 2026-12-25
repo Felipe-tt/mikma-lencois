@@ -25,7 +25,7 @@ describe('toAddress', () => {
   });
 });
 
-describe('linhas', () => {
+describe('address lines', () => {
   it('não deixa vírgula ou barra sobrando', () => {
     expect(streetLine({ street: 'Rua X', number: '' })).toBe('Rua X');
     expect(streetLine({ street: 'Rua X', number: '10' })).toBe('Rua X, 10');

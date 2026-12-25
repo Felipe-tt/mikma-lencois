@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { waitMinimumResponse } from './minimumResponse';
 
-describe('esperarRespostaMinima', () => {
+describe('waitMinimumResponse', () => {
   afterEach(() => {
     vi.useRealTimers();
   });

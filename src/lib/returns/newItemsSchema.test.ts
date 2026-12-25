@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import { returnedSchema, newItemsSchema } from './newItemsSchema';
 
-describe('devolvidosSchema', () => {
+describe('returnedSchema', () => {
   it('aceita SKUs diferentes', () => {
     expect(
       returnedSchema.safeParse([
@@ -21,7 +21,7 @@ describe('devolvidosSchema', () => {
   });
 });
 
-describe('novosSchema', () => {
+describe('newItemsSchema', () => {
   const newItem = (no: string) => ({ no, productId: 'p1', variantId: 'v1', quantity: 1 });
   it('uma peça nova por devolvida', () => {
     expect(newItemsSchema.safeParse([newItem('a'), newItem('b')]).success).toBe(true);

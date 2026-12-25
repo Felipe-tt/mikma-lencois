@@ -76,7 +76,7 @@ describe('returnWindow', () => {
   });
 });
 
-describe('motivoFinal', () => {
+describe('buildFinalReason', () => {
   it('motivo pronto basta, texto é opcional', () => {
     expect(buildFinalReason('troca', 'Não coube no colchão', '')).toEqual({ ok: true, reason: 'Não coube no colchão' });
     expect(buildFinalReason('troca', 'Não coube no colchão', 'era king, quero queen')).toEqual({

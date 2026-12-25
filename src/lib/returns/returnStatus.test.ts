@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { returnStatusBlock } from './returnStatus';
 
-describe('bloqueioStatusTroca', () => {
+describe('returnStatusBlock', () => {
   it('aprova ou recusa só a solicitada', () => {
     expect(returnStatusBlock('solicitada', 'aprovada')).toBeNull();
     expect(returnStatusBlock('solicitada', 'recusada')).toBeNull();

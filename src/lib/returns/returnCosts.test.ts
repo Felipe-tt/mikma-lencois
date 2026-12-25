@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { pickupWithCosts, pickupCosts } from './returnCosts';
 
-describe('custosDaColeta', () => {
+describe('pickupCosts', () => {
   it('guarda a corrida, o valor e o modo de teste', () => {
     expect(pickupCosts('c1', 1500, false)).toEqual({
       coletaDeliveryId: 'c1',

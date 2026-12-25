@@ -6,7 +6,7 @@ const pkg = { weightKg: 1.5, heightCm: 20, widthCm: 40, lengthCm: 50 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-describe('parseReais', () => {
+describe('parseReaisAmount', () => {
   it('lê vírgula decimal e milhar', () => {
     expect(parseReaisAmount('24,07')).toBe(2407);
     expect(parseReaisAmount('1.024,50')).toBe(102450);
@@ -16,7 +16,7 @@ describe('parseReais', () => {
   });
 });
 
-describe('quoteCorreiosContrato', () => {
+describe('quoteCorreiosContract', () => {
   beforeEach(() => {
     resetCorreiosToken();
     vi.stubEnv('CORREIOS_CWS', 'loja:codigo');

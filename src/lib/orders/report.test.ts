@@ -19,7 +19,7 @@ const item = (productId: string, unitPrice: number, quantity = 1) => ({
   quantity,
 });
 
-describe('resumoVendas', () => {
+describe('salesSummary', () => {
   it('soma em centavos e desconta devoluções', () => {
     const r = salesSummary([
       { items: [item('a', 20000)], totalCents: 22000, payment: { partialRefundCents: 5000 } },
@@ -87,7 +87,7 @@ describe('devolução total', () => {
   });
 });
 
-describe('msDaVenda', () => {
+describe('saleMs', () => {
   const paidAt = Date.parse('2026-12-01T03:10:00Z');
   it('usa o pagamento (Timestamp), não a criação', () => {
     const ts = { seconds: paidAt / 1000, nanoseconds: 0, toMillis: () => paidAt };
@@ -100,7 +100,7 @@ describe('msDaVenda', () => {
   });
 });
 
-describe('partesDoPedido', () => {
+describe('orderParts', () => {
   it('taxa do cartão não entra como frete', () => {
     // R$ 200 de produtos, R$ 20 de frete, R$ 9 de taxa do cartão.
     const o = { items: [item('a', 20000)], totalCents: 22900, payment: { method: 'card', cardFeeCents: 900 } };
@@ -142,7 +142,7 @@ describe('csvCell', () => {
   });
 });
 
-describe('inicioDoPeriodoBr', () => {
+describe('periodStartBr', () => {
   it('começa à meia-noite de Brasília, contando hoje como um dos dias', () => {
     // 17/12 às 10h em Brasília.
     const now = new Date('2026-12-17T13:00:00Z');
@@ -155,7 +155,7 @@ describe('inicioDoPeriodoBr', () => {
   });
 });
 
-describe('intervaloDoPeriodoBr', () => {
+describe('periodRangeBr', () => {
   it('este mês: do dia 1 à meia-noite de Brasília, sem fim', () => {
     expect(periodRangeBr('mes', new Date('2026-12-17T13:00:00Z'))).toEqual({
       inicio: '2026-12-01T03:00:00.000Z',
@@ -190,7 +190,7 @@ describe('intervaloDoPeriodoBr', () => {
   });
 });
 
-describe('vendasHojeEMes', () => {
+describe('salesTodayAndMonth', () => {
   const paidAt = (iso: string, totalCents: number) => ({
     items: [item('a', totalCents)],
     totalCents,

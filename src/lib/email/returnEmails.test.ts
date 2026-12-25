@@ -4,7 +4,7 @@ import { buildReturnEmail } from './returnEmails';
 
 const base = { type: 'troca' as const, orderId: 'ord_abc12345xyz98765', name: 'Ana' };
 
-describe('buildTrocaEmail', () => {
+describe('buildReturnEmail', () => {
   it('aprovada com código: mostra o código e o prazo para postar', () => {
     const m = buildReturnEmail({
       ...base,

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { logPaymentError } from './paymentError';
 
-describe('logErroPagamento', () => {
+describe('logPaymentError', () => {
   it('guarda o motivo e mascara CPF, telefone e e-mail', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     logPaymentError('estorno-pix', 400, 'Chave 123.456.789-09 de maria@x.com (47) 99999-1234 inválida');
