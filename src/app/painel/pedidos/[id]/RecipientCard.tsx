@@ -36,13 +36,13 @@ export function RecipientCard({ f }: { f: OrderPageModel }) {
               href={`https://wa.me/55${customerPhone}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center rounded-full bg-emerald-50 px-4 text-[15px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 sm:text-[13px] dark:bg-emerald-500/10 dark:text-emerald-300"
+              className="inline-flex min-h-12 items-center rounded-full bg-emerald-50 px-4 text-[15px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 sm:text-[13px] dark:bg-emerald-500/10 dark:text-emerald-300"
             >
               WhatsApp
             </a>
             <a
               href={`tel:+55${customerPhone}`}
-              className="border border-mist inline-flex min-h-10 items-center rounded-full px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+              className="border border-mist inline-flex min-h-12 items-center rounded-full px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
             >
               Ligar {maskPhone(customerPhone)}
             </a>
@@ -56,7 +56,7 @@ export function RecipientCard({ f }: { f: OrderPageModel }) {
                 'address',
               )
             }
-            className="border border-mist inline-flex min-h-10 items-center rounded-full px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+            className="border border-mist inline-flex min-h-12 items-center rounded-full px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
           >
             {copied === 'address' ? 'Endereço copiado!' : 'Copiar endereço'}
           </button>

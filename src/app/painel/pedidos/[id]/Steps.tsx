@@ -36,8 +36,10 @@ export function Steps({ status }: { status: Order['status'] }) {
             >
               {done ? <IconCheck size={13} /> : i + 1}
             </span>
+            {/* 14px no celular: com 15px, "Separando" e "A caminho" em negrito
+                não cabiam em 1/4 da tela e encostavam um no outro. */}
             <span
-              className={`text-center text-[15px] leading-tight sm:text-[12px] ${isNow ? 'font-bold text-ink' : done ? 'font-medium text-mid' : 'text-faint'}`}
+              className={`px-0.5 text-center text-[14px] leading-tight sm:text-[12px] ${isNow ? 'font-bold text-ink' : done ? 'font-medium text-mid' : 'text-faint'}`}
             >
               {p.label}
             </span>

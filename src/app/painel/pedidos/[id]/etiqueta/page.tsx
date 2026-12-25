@@ -101,19 +101,21 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
 
   return (
     <div className="max-w-2xl">
-      <div data-no-print className="mb-6 flex items-center justify-between">
+      {/* A parte da tela (fora do papel) segue o resto do painel: letra de
+          ler sem óculos e botão de imprimir grande, sem caixa alta. */}
+      <div data-no-print className="mb-6 flex items-center justify-between gap-3">
         <Link
           href={`/painel/pedidos/${order.id}`}
-          className="flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-mid transition-colors hover:text-ink"
+          className="-ml-2 flex min-h-12 items-center gap-2 px-2 text-[15px] font-semibold text-mid transition-colors hover:text-ink"
         >
-          <IconArrowRight size={13} className="rotate-180" /> Voltar pro pedido
+          <IconArrowRight size={15} className="rotate-180" /> Voltar ao pedido
         </Link>
         <button
           onClick={() => window.print()}
           type="button"
-          className="flex min-h-11 items-center gap-1.5 rounded-[var(--panel-radius-sm)] bg-ink px-5 py-2.5 text-[11px] font-bold tracking-[0.08em] text-paper uppercase transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97]"
+          className="flex min-h-12 items-center gap-2 rounded-[var(--panel-radius-sm)] bg-ink px-5 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97]"
         >
-          <IconPrint size={13} /> Imprimir
+          <IconPrint size={16} /> Imprimir
         </button>
       </div>
 
