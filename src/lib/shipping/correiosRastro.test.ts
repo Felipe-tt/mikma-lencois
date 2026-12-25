@@ -8,14 +8,19 @@ import {
   sroDate,
   timelineEvents,
   trackObjects,
-  type SroObjeto,
+  type SroObject,
 } from './correiosRastro';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-const obj = (...eventos: Array<[string, string, string?]>): SroObjeto => ({
+const obj = (...events: Array<[string, string, string?]>): SroObject => ({
   codObjeto: 'AB123456789BR',
-  eventos: eventos.map(([codigo, tipo, dtHrCriado]) => ({ codigo, tipo, dtHrCriado, descricao: `${codigo} ${tipo}` })),
+  eventos: events.map(([code, type, createdAt]) => ({
+    codigo: code,
+    tipo: type,
+    dtHrCriado: createdAt,
+    descricao: `${code} ${type}`,
+  })),
 });
 
 describe('situação do objeto', () => {
@@ -66,7 +71,7 @@ describe('expectedDelivery', () => {
 
 describe('timelineEvents', () => {
   it('mais novo primeiro, sem o "etiqueta emitida", com cidade e destino', () => {
-    const o: SroObjeto = {
+    const o: SroObject = {
       codObjeto: 'AB123456789BR',
       eventos: [
         { codigo: 'FC', tipo: '82', dtHrCriado: '2026-11-10T21:00:00', descricao: 'Etiqueta emitida' },

@@ -13,7 +13,7 @@ import { TIME_ZONE } from '@/lib/utils/format';
 
 const API = 'https://api.correios.com.br/srorastro/v1/objetos';
 
-export interface SroEvento {
+export interface SroEvent {
   codigo: string;
   tipo: string;
   dtHrCriado?: string;
@@ -23,19 +23,19 @@ export interface SroEvento {
   unidadeDestino?: { nome?: string; endereco?: { cidade?: string; uf?: string } };
 }
 
-export interface SroObjeto {
+export interface SroObject {
   codObjeto: string;
   mensagem?: string;
   /** Previsão de entrega dos Correios (horário de Brasília, sem fuso). */
   dtPrevista?: string;
-  eventos?: SroEvento[];
+  eventos?: SroEvent[];
 }
 
 // Eventos de quem já pegou o pacote: postagem, coleta, trânsito, entrega.
-const MANUSEIO = new Set(['PO', 'CO', 'RO', 'DO', 'OEC', 'LDI', 'LDE', 'BDE', 'BDI', 'BDR', 'PAR', 'TRI', 'CMT']);
+const HANDLING = new Set(['PO', 'CO', 'RO', 'DO', 'OEC', 'LDI', 'LDE', 'BDE', 'BDI', 'BDR', 'PAR', 'TRI', 'CMT']);
 // Entregue ao destinatário (BDE/BDI/BDR tipo 01). Outros tipos desses
 // códigos são tentativa, ausência ou devolução.
-const ENTREGUE = new Set(['BDE', 'BDI', 'BDR']);
+const DELIVERED = new Set(['BDE', 'BDI', 'BDR']);
 
 /** Data dos Correios: vem no horário de Brasília, sem fuso. */
 export function sroDate(v: string | undefined): Date | null {
@@ -45,8 +45,8 @@ export function sroDate(v: string | undefined): Date | null {
 }
 
 /** Os Correios já estão com o pacote? Devolve a data do primeiro manuseio. */
-export function postedAt(o: SroObjeto | undefined): string | null {
-  const evs = (o?.eventos ?? []).filter(e => MANUSEIO.has(e.codigo));
+export function postedAt(o: SroObject | undefined): string | null {
+  const evs = (o?.eventos ?? []).filter(e => HANDLING.has(e.codigo));
   if (!evs.length) return null;
   const first = evs
     .map(e => e.dtHrCriado ?? '')
@@ -56,20 +56,20 @@ export function postedAt(o: SroObjeto | undefined): string | null {
 }
 
 /** Entregue ao destinatário? Devolve a data da entrega. */
-export function deliveredAt(o: SroObjeto | undefined): string | null {
-  const e = (o?.eventos ?? []).find(ev => ENTREGUE.has(ev.codigo) && ev.tipo === '01');
+export function deliveredAt(o: SroObject | undefined): string | null {
+  const e = (o?.eventos ?? []).find(ev => DELIVERED.has(ev.codigo) && ev.tipo === '01');
   return e ? (sroDate(e.dtHrCriado) ?? new Date()).toISOString() : null;
 }
 
 /** Previsão de entrega para mostrar ao cliente: só enquanto não foi entregue. */
-export function expectedDelivery(o: SroObjeto | undefined): string | null {
+export function expectedDelivery(o: SroObject | undefined): string | null {
   if (!o?.dtPrevista || deliveredAt(o)) return null;
   return sroDate(o.dtPrevista)?.toISOString() ?? null;
 }
 
 /** Até 50 códigos por chamada. Objetos não encontrados vêm com `mensagem`. */
-export async function trackObjects(codes: string[]): Promise<Map<string, SroObjeto>> {
-  const out = new Map<string, SroObjeto>();
+export async function trackObjects(codes: string[]): Promise<Map<string, SroObject>> {
+  const out = new Map<string, SroObject>();
   const unique = [...new Set(codes.map(c => c.trim().toUpperCase()).filter(c => /^[A-Z]{2}\d{9}[A-Z]{2}$/.test(c)))];
   for (let i = 0; i < unique.length; i += 50) {
     const chunk = unique.slice(i, i + 50);
@@ -87,7 +87,7 @@ export async function trackObjects(codes: string[]): Promise<Map<string, SroObje
         continue;
       }
       if (!res.ok) throw new Error(`rastreio dos Correios: HTTP ${res.status}`);
-      const data = (await res.json()) as { objetos?: SroObjeto[] };
+      const data = (await res.json()) as { objetos?: SroObject[] };
       for (const o of data.objetos ?? []) if (o.codObjeto) out.set(o.codObjeto, o);
       break;
     }
@@ -96,22 +96,22 @@ export async function trackObjects(codes: string[]): Promise<Map<string, SroObje
 }
 
 /** Eventos no formato da linha do tempo do site, do mais novo pro mais antigo. */
-export function timelineEvents(o: SroObjeto | undefined) {
+export function timelineEvents(o: SroObject | undefined) {
   return [...(o?.eventos ?? [])]
     .filter(e => !(e.codigo === 'FC' && e.tipo === '82'))
     .sort((a, b) => (b.dtHrCriado ?? '').localeCompare(a.dtHrCriado ?? ''))
     .map(e => {
       const d = sroDate(e.dtHrCriado);
       const ok = !!d;
-      const lugar = (u?: SroEvento['unidade']) =>
+      const place = (u?: SroEvent['unidade']) =>
         [u?.endereco?.cidade, u?.endereco?.uf].filter(Boolean).join(' - ') || u?.nome || '';
-      const destino = lugar(e.unidadeDestino);
+      const destination = place(e.unidadeDestino);
       return {
         date: ok ? d!.toLocaleDateString('pt-BR', { timeZone: TIME_ZONE }) : '',
         time: ok ? d!.toLocaleTimeString('pt-BR', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' }) : '',
-        location: lugar(e.unidade),
+        location: place(e.unidade),
         status: e.descricao ?? '',
-        subStatus: [e.detalhe, destino ? `Para ${destino}` : ''].filter(Boolean) as string[],
+        subStatus: [e.detalhe, destination ? `Para ${destination}` : ''].filter(Boolean) as string[],
       };
     });
 }

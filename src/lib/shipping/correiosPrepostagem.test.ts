@@ -5,15 +5,15 @@ import type { Order } from '@/types';
 
 import { resetCorreiosToken } from './correiosContrato';
 import {
-  buildPrePostagem,
-  cancelPrePostagem,
-  declaracaoItens,
-  createPrePostagem,
+  buildPrePosting,
+  cancelPrePosting,
+  declarationItems,
+  createPrePosting,
   labelPdf,
-  prePostagemProblems,
-  remetenteFrom,
-  remetenteProblems,
-  type Remetente,
+  prePostingProblems,
+  senderFrom,
+  senderProblems,
+  type Sender,
 } from './correiosPrepostagem';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
@@ -22,7 +22,7 @@ vi.mock('@/lib/shipping/uberDirect', () => ({}));
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-const loja: Remetente = {
+const store: Sender = {
   nome: 'GPM Textil Ltda',
   cnpj: '05.338.341/0001-95',
   telefone: '(47) 99999-0000',
@@ -36,7 +36,7 @@ const loja: Remetente = {
     state: 'sc',
   },
 };
-const pedido = {
+const sampleOrder = {
   id: 'ord_abc123def456',
   customerName: 'Ana Prado',
   customerEmail: 'ana@exemplo.com',
@@ -80,7 +80,7 @@ const pedido = {
 
 describe('buildPrePostagem', () => {
   it('monta remetente (loja), destinatário, serviço, caixa pelo peso e declaração de conteúdo', () => {
-    const body = buildPrePostagem(pedido, loja, { weightKg: 1.5, coleta: true });
+    const body = buildPrePosting(sampleOrder, store, { weightKg: 1.5, coleta: true });
     expect(body.remetente).toEqual({
       nome: 'GPM Textil Ltda',
       cpfCnpj: '05338341000195',
@@ -130,11 +130,11 @@ describe('buildPrePostagem', () => {
 
   it('PAC, sem coleta, peso mínimo de 300 g e chave da NF-e autorizada', () => {
     const order = {
-      ...pedido,
+      ...sampleOrder,
       delivery: { carrier: 'correios_pac' },
       nfe: { status: 'autorizada', chave: '4'.repeat(44) },
     } as unknown as Order;
-    const body = buildPrePostagem(order, loja, { weightKg: 0.1, coleta: false });
+    const body = buildPrePosting(order, store, { weightKg: 0.1, coleta: false });
     expect(body).toMatchObject({
       codigoServico: '03298',
       pesoInformado: '300',
@@ -144,17 +144,17 @@ describe('buildPrePostagem', () => {
   });
 
   it('NF-e que não foi autorizada não vai', () => {
-    const order = { ...pedido, nfe: { status: 'erro', chave: '4'.repeat(44) } } as unknown as Order;
-    expect(buildPrePostagem(order, loja, { weightKg: 1, coleta: true })).not.toHaveProperty('chaveNFe');
+    const order = { ...sampleOrder, nfe: { status: 'erro', chave: '4'.repeat(44) } } as unknown as Order;
+    expect(buildPrePosting(order, store, { weightKg: 1, coleta: true })).not.toHaveProperty('chaveNFe');
   });
 
   it('corta textos no tamanho que os Correios aceitam', () => {
     const order = {
-      ...pedido,
+      ...sampleOrder,
       customerName: 'N'.repeat(80),
-      address: { ...pedido.address, street: 'R'.repeat(80), neighborhood: 'B'.repeat(40), number: '1234567' },
+      address: { ...sampleOrder.address, street: 'R'.repeat(80), neighborhood: 'B'.repeat(40), number: '1234567' },
     } as unknown as Order;
-    const body = buildPrePostagem(order, loja, { weightKg: 1, coleta: true });
+    const body = buildPrePosting(order, store, { weightKg: 1, coleta: true });
     expect(body.destinatario.nome).toHaveLength(50);
     expect(body.destinatario.endereco.logradouro).toHaveLength(50);
     expect(body.destinatario.endereco.bairro).toHaveLength(30);
@@ -164,12 +164,12 @@ describe('buildPrePostagem', () => {
 
 describe('prePostagemProblems', () => {
   it('pedido e loja completos: nada falta', () => {
-    expect(prePostagemProblems(pedido, loja)).toEqual([]);
+    expect(prePostingProblems(sampleOrder, store)).toEqual([]);
   });
   it('aponta o que falta para gerar', () => {
-    const order = { ...pedido, delivery: { carrier: 'jadlog_package' }, customerName: '' } as unknown as Order;
-    const semLoja = { ...loja, cnpj: '', endereco: { ...loja.endereco, street: '' } };
-    const problems = prePostagemProblems(order, semLoja);
+    const order = { ...sampleOrder, delivery: { carrier: 'jadlog_package' }, customerName: '' } as unknown as Order;
+    const noStore = { ...store, cnpj: '', endereco: { ...store.endereco, street: '' } };
+    const problems = prePostingProblems(order, noStore);
     expect(problems).toEqual([
       'Este pedido não é por PAC ou SEDEX.',
       'Falta o CNPJ da loja (Configurações > Loja).',
@@ -181,7 +181,7 @@ describe('prePostagemProblems', () => {
 
 describe('remetente das Configurações', () => {
   it('usa razão social e CNPJ da NF-e quando tem, e o endereço da loja', () => {
-    const r = remetenteFrom(
+    const r = senderFrom(
       withStoreDefaults({
         storeName: 'Mikma Lençóis',
         storeCnpj: '11.111.111/0001-11',
@@ -200,12 +200,12 @@ describe('remetente das Configurações', () => {
       cnpj: '05338341000195',
       endereco: { cep: '89042-300', street: 'Rua A', city: 'Blumenau' },
     });
-    expect(remetenteProblems(r)).toEqual([]);
+    expect(senderProblems(r)).toEqual([]);
   });
   it('sem CEP da loja, usa o CEP de origem do frete; loja vazia aponta tudo', () => {
-    const r = remetenteFrom(withStoreDefaults({ originCep: '89042300' }));
+    const r = senderFrom(withStoreDefaults({ originCep: '89042300' }));
     expect(r.endereco.cep).toBe('89042300');
-    expect(remetenteProblems(r)).toHaveLength(3);
+    expect(senderProblems(r)).toHaveLength(3);
   });
 });
 
@@ -231,7 +231,7 @@ describe('chamadas à API de pré-postagem', () => {
       return json({ id: 'pp1', codigoObjeto: 'AB123456789BR', statusAtual: 7 });
     });
     vi.stubGlobal('fetch', f);
-    expect(await createPrePostagem(buildPrePostagem(pedido, loja, { weightKg: 1, coleta: true }))).toEqual({
+    expect(await createPrePosting(buildPrePosting(sampleOrder, store, { weightKg: 1, coleta: true }))).toEqual({
       id: 'pp1',
       codigoObjeto: 'AB123456789BR',
     });
@@ -244,7 +244,7 @@ describe('chamadas à API de pré-postagem', () => {
         url.includes('/token/') ? tokenOk() : json({ msgs: ['PPN-123: CEP inválido'] }, 400),
       ),
     );
-    await expect(createPrePostagem(buildPrePostagem(pedido, loja, { weightKg: 1, coleta: true }))).rejects.toThrow(
+    await expect(createPrePosting(buildPrePosting(sampleOrder, store, { weightKg: 1, coleta: true }))).rejects.toThrow(
       'Os Correios recusaram: PPN-123: CEP inválido',
     );
   });
@@ -259,7 +259,7 @@ describe('chamadas à API de pré-postagem', () => {
         return calls === 1 ? json({}, 401) : json({ id: 'pp2', codigoObjeto: 'CD123456789BR' });
       }),
     );
-    expect((await createPrePostagem(buildPrePostagem(pedido, loja, { weightKg: 1, coleta: true }))).id).toBe('pp2');
+    expect((await createPrePosting(buildPrePosting(sampleOrder, store, { weightKg: 1, coleta: true }))).id).toBe('pp2');
   });
 
   it('etiqueta: pede o rótulo, espera ficar pronto e devolve o PDF', async () => {
@@ -331,15 +331,15 @@ describe('chamadas à API de pré-postagem', () => {
           : json({ msgs: ['PPN-145-5: pré-postagem já cancelada'] }, 400);
       }),
     );
-    await expect(cancelPrePostagem('pp1')).resolves.toBeUndefined();
-    await expect(cancelPrePostagem('pp9')).resolves.toBeUndefined();
+    await expect(cancelPrePosting('pp1')).resolves.toBeUndefined();
+    await expect(cancelPrePosting('pp9')).resolves.toBeUndefined();
   });
 });
 
 describe('declaracaoItens', () => {
   it('mesmo nome com preços diferentes: valor unitário é a média do que foi pago', () => {
     expect(
-      declaracaoItens([
+      declarationItems([
         { nome: 'Lençol Percal', quantidade: 1, valor: 20000 },
         { nome: 'Lençol Percal', quantidade: 2, valor: 35000 },
         { nome: 'Fronha', quantidade: 1, valor: 3990 },
@@ -351,7 +351,7 @@ describe('declaracaoItens', () => {
   });
 
   it('valor mínimo por unidade (reversa não aceita 0)', () => {
-    expect(declaracaoItens([{ nome: 'Brinde', quantidade: 1, valor: 0 }], 1)).toEqual([
+    expect(declarationItems([{ nome: 'Brinde', quantidade: 1, valor: 0 }], 1)).toEqual([
       { conteudo: 'Brinde', quantidade: '1', valor: '0.01' },
     ]);
   });

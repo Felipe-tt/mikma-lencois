@@ -11,7 +11,7 @@ import { notifySeller } from '@/lib/push/notifySeller';
 import { notifyCustomer } from '@/lib/returns/avisarCliente';
 import { listApprovedReturns, updateReturn } from '@/lib/returns/repository.server';
 import { deliveredAt, postedAt, trackObjects } from '@/lib/shipping/correiosRastro';
-import type { ReversaInfo } from '@/lib/shipping/correiosReversa';
+import type { ReverseShipmentInfo } from '@/lib/shipping/correiosReversa';
 import type { Order, ReturnRequest } from '@/types';
 
 /**
@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
   // Devoluções com código dos Correios ainda a caminho da loja.
   const retSnap = await listApprovedReturns(200);
   const returns = retSnap.docs
-    .map(d => ({ id: d.id, ...d.data() }) as ReturnRequest & { reversa?: ReversaInfo })
+    .map(d => ({ id: d.id, ...d.data() }) as ReturnRequest & { reversa?: ReverseShipmentInfo })
     .filter(r => r.reversa?.codigoObjeto && !r.reversa.entregueEm);
   const result = { checked: tracked.length + returns.length, shipped: 0, delivered: 0, returned: 0, errors: 0 };
   // Registro da última rodada: a checagem diária (correios-cws.yml) avisa

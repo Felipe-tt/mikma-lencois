@@ -11,7 +11,7 @@ import 'server-only';
 
 let idToken: { value: string; expiresAt: number; audience: string } | null = null;
 
-async function ponteToken(audience: string): Promise<string> {
+async function bridgeToken(audience: string): Promise<string> {
   if (idToken && idToken.audience === audience && idToken.expiresAt > Date.now()) return idToken.value;
   const res = await fetch(
     `http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=${encodeURIComponent(audience)}`,
@@ -24,15 +24,15 @@ async function ponteToken(audience: string): Promise<string> {
 }
 
 export async function correiosFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  const ponte = process.env.CORREIOS_PONTE_URL?.replace(/\/+$/, '');
-  if (!ponte) return fetch(url, init);
+  const bridgeUrl = process.env.CORREIOS_PONTE_URL?.replace(/\/+$/, '');
+  if (!bridgeUrl) return fetch(url, init);
   const u = new URL(url);
   const headers = new Headers(init.headers);
-  headers.set('X-Serverless-Authorization', `Bearer ${await ponteToken(ponte)}`);
-  return fetch(ponte + u.pathname + u.search, { ...init, headers });
+  headers.set('X-Serverless-Authorization', `Bearer ${await bridgeToken(bridgeUrl)}`);
+  return fetch(bridgeUrl + u.pathname + u.search, { ...init, headers });
 }
 
 /** Só para testes. */
-export function resetPonteToken() {
+export function resetBridgeToken() {
   idToken = null;
 }

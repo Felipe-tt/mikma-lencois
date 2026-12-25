@@ -16,8 +16,12 @@ import {
   saveReverseShipment,
 } from '@/lib/returns/repository.server';
 import { getSettings } from '@/lib/settings/settings';
-import { cancelPrePostagem, createPrePostagem, CorreiosError, remetenteFrom } from '@/lib/shipping/correiosPrepostagem';
-import { buildReversa, reversaProblems, type ReversaInfo } from '@/lib/shipping/correiosReversa';
+import { cancelPrePosting, createPrePosting, CorreiosError, senderFrom } from '@/lib/shipping/correiosPrepostagem';
+import {
+  buildReverseShipment,
+  reverseShipmentProblems,
+  type ReverseShipmentInfo,
+} from '@/lib/shipping/correiosReversa';
 import { unitWeightKg } from '@/lib/shipping/shippingPricing';
 import type { Order, ReturnRequest } from '@/types';
 
@@ -27,7 +31,7 @@ import type { Order, ReturnRequest } from '@/types';
  *   agência; os Correios mandam o código por e-mail para ele). Uma por troca.
  * DELETE: cancela o código, antes de o cliente postar.
  */
-type ReturnDoc = ReturnRequest & { reversa?: ReversaInfo; reversaLock?: number };
+type ReturnDoc = ReturnRequest & { reversa?: ReverseShipmentInfo; reversaLock?: number };
 
 const fail = (err: unknown) => {
   if (err instanceof CorreiosError) return NextResponse.json({ error: err.message }, { status: err.status });
@@ -64,8 +68,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     endereco: order.address,
   };
   const settings = await getSettings();
-  const store = remetenteFrom(settings);
-  const problems = reversaProblems(customer, store);
+  const store = senderFrom(settings);
+  const problems = reverseShipmentProblems(customer, store);
   if (problems.length) return NextResponse.json({ error: problems.join(' ') }, { status: 400 });
 
   const ids = [...new Set(returnDoc.items.map(i => i.productId))];
@@ -84,9 +88,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   }
 
   try {
-    const { body, validade } = buildReversa(returnDoc, order, customer, store, { weightKg });
-    const created = await createPrePostagem(body);
-    const reversa: ReversaInfo = { ...created, validade, createdAt: new Date().toISOString() };
+    const { body, validade } = buildReverseShipment(returnDoc, order, customer, store, { weightKg });
+    const created = await createPrePosting(body);
+    const reversa: ReverseShipmentInfo = { ...created, validade, createdAt: new Date().toISOString() };
     await saveReverseShipment(returnId, reversa);
     // Os Correios também mandam o código, mas sem dizer de qual loja nem
     // até quando; o nosso e-mail explica o passo a passo.
@@ -105,13 +109,13 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'reversa', who.uid, 20);
   if (limited) return limited;
-  const reverseShipment = (await getReturnSnap(returnId)).get('reversa') as ReversaInfo | undefined;
+  const reverseShipment = (await getReturnSnap(returnId)).get('reversa') as ReverseShipmentInfo | undefined;
   if (!reverseShipment) return NextResponse.json({ error: 'Esta troca não tem código de devolução.' }, { status: 404 });
   if (reverseShipment.entregueEm) {
     return NextResponse.json({ error: 'O pacote já voltou para a loja.' }, { status: 409 });
   }
   try {
-    await cancelPrePostagem(reverseShipment.id);
+    await cancelPrePosting(reverseShipment.id);
     // Código novo depois: o cliente precisa receber o e-mail de novo.
     await clearReverseShipment(returnId);
     return NextResponse.json({ ok: true });

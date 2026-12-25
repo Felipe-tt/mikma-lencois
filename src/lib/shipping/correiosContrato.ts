@@ -15,7 +15,7 @@ import type { PackageDimensions, ShippingOption } from '@/lib/shipping/types';
 
 const API = 'https://api.correios.com.br';
 
-const SERVICOS = [
+const SERVICES = [
   { codigo: '03298', carrier: 'correios_pac', label: 'Correios PAC' },
   { codigo: '03220', carrier: 'correios_sedex', label: 'Correios SEDEX' },
 ] as const;
@@ -35,35 +35,35 @@ export function resetCorreiosToken() {
   pending = null;
 }
 
-export function correiosContratoConfigured(): boolean {
+export function correiosContractConfigured(): boolean {
   return !!process.env.CORREIOS_CWS?.includes(':') && !!process.env.CORREIOS_CARTAO;
 }
 
 async function fetchToken(): Promise<Token | null> {
   const raw = process.env.CORREIOS_CWS ?? '';
-  const cartao = (process.env.CORREIOS_CARTAO ?? '').trim();
+  const postingCard = (process.env.CORREIOS_CARTAO ?? '').trim();
   const i = raw.indexOf(':');
-  if (i < 1 || !cartao) return null;
+  if (i < 1 || !postingCard) return null;
   const basic = Buffer.from(`${raw.slice(0, i).trim()}:${raw.slice(i + 1).trim()}`).toString('base64');
   try {
     const res = await correiosFetch(`${API}/token/v1/autentica/cartaopostagem`, {
       method: 'POST',
       signal: AbortSignal.timeout(8000),
       headers: { 'Content-Type': 'application/json', Authorization: `Basic ${basic}` },
-      body: JSON.stringify({ numero: cartao }),
+      body: JSON.stringify({ numero: postingCard }),
     });
     if (!res.ok) {
       console.warn('[correios] token recusado:', res.status);
       return null;
     }
     const d = await res.json();
-    const contrato = String(d.cartaoPostagem?.contrato ?? process.env.CORREIOS_CONTRATO ?? '');
+    const contract = String(d.cartaoPostagem?.contrato ?? process.env.CORREIOS_CONTRATO ?? '');
     const dr = String(d.cartaoPostagem?.dr ?? d.dr ?? '');
-    if (!d.token || !contrato || !dr) return null;
+    if (!d.token || !contract || !dr) return null;
     // expiraEm vem no horário de Brasília sem fuso ("2026-11-11T10:41:39").
     const exp = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(d.expiraEm ?? '') ? d.expiraEm : `${d.expiraEm}-03:00`);
     const expiresAt = Number.isFinite(exp) ? exp : Date.now() + 60 * 60_000;
-    return { token: d.token, contrato, dr, expiresAt };
+    return { token: d.token, contrato: contract, dr, expiresAt };
   } catch (e) {
     console.warn('[correios] token falhou:', e instanceof Error ? e.message : e);
     return null;
@@ -86,7 +86,7 @@ async function getToken(): Promise<Token | null> {
 
 /** Token do contrato para as outras APIs dos Correios (pré-postagem). */
 export async function correiosBearer(): Promise<string | null> {
-  if (!correiosContratoConfigured()) return null;
+  if (!correiosContractConfigured()) return null;
   return (await getToken())?.token ?? null;
 }
 
@@ -96,7 +96,7 @@ export function dropCorreiosToken() {
 }
 
 /** "24,07" ou "1.024,07" para centavos. */
-export function parseReais(v: unknown): number {
+export function parseReaisAmount(v: unknown): number {
   if (typeof v === 'number') return Math.round(v * 100);
   const s = String(v ?? '').trim();
   if (!s) return 0;
@@ -104,20 +104,20 @@ export function parseReais(v: unknown): number {
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 }
 
-export async function quoteCorreiosContrato(
+export async function quoteCorreiosContract(
   fromCep: string,
   toCep: string,
   pkg: PackageDimensions,
 ): Promise<ShippingOption[]> {
-  if (!correiosContratoConfigured()) return [];
+  if (!correiosContractConfigured()) return [];
   const tk = await getToken();
   if (!tk) return [];
   const headers = { Authorization: `Bearer ${tk.token}` };
-  const cepOrigem = onlyDigits(fromCep);
-  const cepDestino = onlyDigits(toCep);
-  const preco = new URLSearchParams({
-    cepOrigem,
-    cepDestino,
+  const originCep = onlyDigits(fromCep);
+  const destinationCep = onlyDigits(toCep);
+  const priceParams = new URLSearchParams({
+    cepOrigem: originCep,
+    cepDestino: destinationCep,
     psObjeto: String(Math.max(300, Math.round(pkg.weightKg * 1000))),
     tpObjeto: '2',
     comprimento: String(Math.round(pkg.lengthCm)),
@@ -126,7 +126,7 @@ export async function quoteCorreiosContrato(
     nuContrato: tk.contrato,
     nuDR: tk.dr,
   });
-  const prazo = new URLSearchParams({ cepOrigem, cepDestino });
+  const deadlineParams = new URLSearchParams({ cepOrigem: originCep, cepDestino: destinationCep });
 
   const get = async (url: string) => {
     const res = await correiosFetch(url, { headers, signal: AbortSignal.timeout(8000) });
@@ -135,13 +135,13 @@ export async function quoteCorreiosContrato(
   };
 
   const results = await Promise.all(
-    SERVICOS.map(async s => {
+    SERVICES.map(async s => {
       try {
         const [p, d] = await Promise.all([
-          get(`${API}/preco/v1/nacional/${s.codigo}?${preco}`),
-          get(`${API}/prazo/v1/nacional/${s.codigo}?${prazo}`).catch(() => null),
+          get(`${API}/preco/v1/nacional/${s.codigo}?${priceParams}`),
+          get(`${API}/prazo/v1/nacional/${s.codigo}?${deadlineParams}`).catch(() => null),
         ]);
-        const cents = parseReais(p?.pcFinal);
+        const cents = parseReaisAmount(p?.pcFinal);
         if (cents <= 0) return null;
         const days = Number(d?.prazoEntrega);
         return {
@@ -165,16 +165,16 @@ export async function quoteCorreiosContrato(
  * gerar token e cotar PAC e SEDEX pelo contrato? Gera um token novo (prova
  * que a credencial vale agora) sem descartar o que está em uso se falhar.
  */
-export async function checkCorreiosContrato(
+export async function checkCorreiosContract(
   fromCep: string,
   toCep: string,
   pkg: PackageDimensions,
 ): Promise<{ configured: boolean; token: boolean; pacCents: number; sedexCents: number }> {
-  if (!correiosContratoConfigured()) return { configured: false, token: false, pacCents: 0, sedexCents: 0 };
+  if (!correiosContractConfigured()) return { configured: false, token: false, pacCents: 0, sedexCents: 0 };
   const fresh = await fetchToken();
   if (!fresh) return { configured: true, token: false, pacCents: 0, sedexCents: 0 };
   cached = fresh;
-  const options = await quoteCorreiosContrato(fromCep, toCep, pkg);
+  const options = await quoteCorreiosContract(fromCep, toCep, pkg);
   const cents = (carrier: string) => options.find(o => o.carrier === carrier)?.priceCents ?? 0;
   return { configured: true, token: true, pacCents: cents('correios_pac'), sedexCents: cents('correios_sedex') };
 }

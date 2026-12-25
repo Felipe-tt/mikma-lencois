@@ -13,7 +13,7 @@ import { abacateCharge, previousFullRefund, orderCap, refundAmount, type RefundO
 import { exchangePaidCredit, type ReshipShipping } from '@/lib/returns/reenvio';
 import type { UberPickup } from '@/lib/returns/returnSteps';
 import type { ReturnCosts } from '@/lib/returns/types';
-import type { ReversaInfo } from '@/lib/shipping/correiosReversa';
+import type { ReverseShipmentInfo } from '@/lib/shipping/correiosReversa';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order, OrderItem, ReturnRequest } from '@/types';
 
@@ -470,7 +470,7 @@ export function lockReverseShipment(returnId: string) {
   });
 }
 
-export async function saveReverseShipment(returnId: string, reverse: ReversaInfo) {
+export async function saveReverseShipment(returnId: string, reverse: ReverseShipmentInfo) {
   await returnDoc(returnId).update({
     reversa: reverse,
     reversaLock: FieldValue.delete(),

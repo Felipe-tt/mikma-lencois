@@ -14,7 +14,7 @@ vi.mock('@/lib/shipping/uberProof', () => ({ saveUberProof: vi.fn() }));
 vi.mock('@/lib/shipping/shippingLedger', () => ({ recordShippingSpent: vi.fn(async () => {}) }));
 
 const { adminDb, read, resetDb, seed } = await import('@/test/fakeFirestore');
-const { applyUberStatus, regressao } = await import('./uberDeliverySync');
+const { applyUberStatus, isRegression } = await import('./uberDeliverySync');
 const { notifyCustomerDeliveryStatus } = await import('@/lib/email/deliveryStatusEmail');
 
 const ORDER = 'orders/o1';
@@ -52,9 +52,9 @@ describe('ordem dos status da corrida', () => {
   });
 
   it('cancelamento e devolução sempre passam', () => {
-    expect(regressao('dropoff', 'canceled')).toBe(false);
-    expect(regressao('dropoff', 'returned')).toBe(false);
-    expect(regressao(undefined, 'pending')).toBe(false);
-    expect(regressao('pickup_complete', 'dropoff')).toBe(false);
+    expect(isRegression('dropoff', 'canceled')).toBe(false);
+    expect(isRegression('dropoff', 'returned')).toBe(false);
+    expect(isRegression(undefined, 'pending')).toBe(false);
+    expect(isRegression('pickup_complete', 'dropoff')).toBe(false);
   });
 });

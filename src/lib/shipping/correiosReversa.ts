@@ -11,21 +11,21 @@
  */
 import {
   cut,
-  declaracaoItens,
+  declarationItems,
   digits,
-  endereco,
+  addressLines,
   phoneFields,
-  type Remetente,
+  type Sender,
 } from '@/lib/shipping/correiosPrepostagem';
 import { packageFor } from '@/lib/shipping/shippingPricing';
 import { TIME_ZONE } from '@/lib/utils/format';
 import type { Address, Order, ReturnRequest } from '@/types';
 
-export const SERVICO_REVERSO = '03301'; // PAC reverso
+export const REVERSE_SERVICE = '03301'; // PAC reverso
 /** Dias que o cliente tem para levar o pacote à agência. */
-const PRAZO_REVERSA_DIAS = 15;
+const REVERSE_DEADLINE_DAYS = 15;
 
-export interface ReversaInfo {
+export interface ReverseShipmentInfo {
   id: string;
   codigoObjeto: string;
   /** Último dia para postar (ISO, data). */
@@ -37,7 +37,7 @@ export interface ReversaInfo {
   entregueEm?: string;
 }
 
-export interface ClienteReversa {
+export interface ReverseCustomer {
   nome: string;
   cpf: string;
   email: string;
@@ -46,18 +46,18 @@ export interface ClienteReversa {
 }
 
 /** O que falta para gerar o código de devolução (vazio = pode gerar). */
-export function reversaProblems(cliente: ClienteReversa, loja: Remetente): string[] {
+export function reverseShipmentProblems(customer: ReverseCustomer, store: Sender): string[] {
   const p: string[] = [];
-  if (cut(cliente.nome, 50).length < 3) p.push('Falta o nome do cliente.');
-  if (digits(cliente.cpf).length !== 11) p.push('Falta o CPF do cliente (os Correios exigem na devolução).');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cliente.email)) {
+  if (cut(customer.nome, 50).length < 3) p.push('Falta o nome do cliente.');
+  if (digits(customer.cpf).length !== 11) p.push('Falta o CPF do cliente (os Correios exigem na devolução).');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(customer.email)) {
     p.push('Falta o e-mail do cliente (é para onde os Correios mandam o código).');
   }
-  const a = cliente.endereco;
+  const a = customer.endereco;
   if (!a || digits(a.cep).length !== 8 || !a.street || !a.neighborhood || !a.city || !a.state) {
     p.push('O endereço do cliente no pedido está incompleto.');
   }
-  if (digits(loja.cnpj).length !== 14 || digits(loja.endereco.cep).length !== 8 || !loja.endereco.street) {
+  if (digits(store.cnpj).length !== 14 || digits(store.endereco.cep).length !== 8 || !store.endereco.street) {
     p.push('Faltam o CNPJ ou o endereço da loja (Configurações > Loja).');
   }
   return p;
@@ -73,38 +73,38 @@ export function brDate(d: Date): string {
   });
 }
 
-export function buildReversa(
-  devolucao: Pick<ReturnRequest, 'id' | 'orderId' | 'items' | 'type'>,
+export function buildReverseShipment(
+  returnRequest: Pick<ReturnRequest, 'id' | 'orderId' | 'items' | 'type'>,
   order: Pick<Order, 'items'>,
-  cliente: ClienteReversa,
-  loja: Remetente,
+  customer: ReverseCustomer,
+  store: Sender,
   opts: { weightKg: number; now?: Date },
 ) {
   const pkg = packageFor(opts.weightKg);
-  const validade = new Date((opts.now ?? new Date()).getTime() + PRAZO_REVERSA_DIAS * 86_400_000);
+  const expiresAt = new Date((opts.now ?? new Date()).getTime() + REVERSE_DEADLINE_DAYS * 86_400_000);
   // Valor de cada item: o que o cliente pagou no pedido.
-  const preco = new Map(order.items.map(i => [i.sku, i.unitPrice]));
-  const itens = declaracaoItens(
-    devolucao.items.map(i => ({ nome: i.productName, quantidade: i.quantity, valor: preco.get(i.sku) ?? 0 })),
+  const price = new Map(order.items.map(i => [i.sku, i.unitPrice]));
+  const items = declarationItems(
+    returnRequest.items.map(i => ({ nome: i.productName, quantidade: i.quantity, valor: price.get(i.sku) ?? 0 })),
     1,
   );
   return {
     body: {
       remetente: {
-        nome: cut(cliente.nome, 50),
-        cpfCnpj: digits(cliente.cpf),
-        email: cut(cliente.email, 255),
-        ...phoneFields(cliente.telefone),
-        endereco: endereco(cliente.endereco),
+        nome: cut(customer.nome, 50),
+        cpfCnpj: digits(customer.cpf),
+        email: cut(customer.email, 255),
+        ...phoneFields(customer.telefone),
+        endereco: addressLines(customer.endereco),
       },
       destinatario: {
-        nome: cut(loja.nome, 50),
-        cpfCnpj: digits(loja.cnpj),
-        ...phoneFields(loja.telefone),
-        ...(loja.email ? { email: cut(loja.email, 255) } : {}),
-        endereco: { ...endereco(loja.endereco), regiao: '' },
+        nome: cut(store.nome, 50),
+        cpfCnpj: digits(store.cnpj),
+        ...phoneFields(store.telefone),
+        ...(store.email ? { email: cut(store.email, 255) } : {}),
+        endereco: { ...addressLines(store.endereco), regiao: '' },
       },
-      codigoServico: SERVICO_REVERSO,
+      codigoServico: REVERSE_SERVICE,
       pesoInformado: String(Math.max(300, Math.round(opts.weightKg * 1000))),
       codigoFormatoObjetoInformado: '2',
       comprimentoInformado: String(pkg.lengthCm),
@@ -112,16 +112,16 @@ export function buildReversa(
       alturaInformada: String(pkg.heightCm),
       cienteObjetoNaoProibido: '1',
       logisticaReversa: 'S',
-      dataValidadeLogReversa: brDate(validade),
-      itensDeclaracaoConteudo: itens,
+      dataValidadeLogReversa: brDate(expiresAt),
+      itensDeclaracaoConteudo: items,
       observacao: cut(
-        `${devolucao.type === 'troca' ? 'Troca' : 'Devolucao'} pedido ${devolucao.orderId.replace(/^ord_/, '').slice(0, 8).toUpperCase()}`,
+        `${returnRequest.type === 'troca' ? 'Troca' : 'Devolucao'} pedido ${returnRequest.orderId.replace(/^ord_/, '').slice(0, 8).toUpperCase()}`,
         50,
       ),
-      pedidoExternoOrigem: cut(devolucao.id, 25),
+      pedidoExternoOrigem: cut(returnRequest.id, 25),
     },
     // O mesmo dia mandado aos Correios (Brasília). Em UTC, depois das 21h
     // virava o dia seguinte e o cliente chegava na agência com o código vencido.
-    validade: validade.toLocaleDateString('en-CA', { timeZone: TIME_ZONE }),
+    validade: expiresAt.toLocaleDateString('en-CA', { timeZone: TIME_ZONE }),
   };
 }

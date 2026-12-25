@@ -8,7 +8,7 @@ import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { COLLECTIONS } from '@/lib/platform/collections';
-import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
+import { clearUberRide } from '@/lib/shipping/uberRideReset';
 
 /** Custos internos do pedido (orders/{id}/interno/custos). */
 export const getOrderInternalCostsSnap = (orderId: string) => costsRef(orderDoc(orderId)).get();
@@ -18,13 +18,13 @@ export const getOrderInternalCostsSnap = (orderId: string) => costsRef(orderDoc(
  * o status e as travas de envio. Devolve true, 'despachado' (não está mais
  * esperando envio) ou o motivo da trava.
  */
-export function markPickedUp(orderId: string, nfeProducao: boolean): Promise<true | 'despachado' | string> {
+export function markPickedUp(orderId: string, nfeProduction: boolean): Promise<true | 'despachado' | string> {
   const orderRef = orderDoc(orderId);
   return adminDb.runTransaction(async (tx): Promise<true | 'despachado' | string> => {
     const fresh = await tx.get(orderRef);
     const current = fresh.data();
     if (!current || !['paid', 'preparing'].includes(current.status)) return 'despachado';
-    const blockReason = shippingBlockReason(current, { nfeProducao });
+    const blockReason = shippingBlockReason(current, { nfeProducao: nfeProduction });
     if (blockReason) return blockReason;
     const at = new Date().toISOString();
     tx.update(orderRef, {
@@ -168,7 +168,7 @@ export function returnOrderToDispatchQueue(params: {
       // Entregador, mapa, código e último status da corrida cancelada: se
       // ficassem, o "a caminho da loja" da próxima corrida era descartado
       // como repetido e o mapa mostrava o motoboy antigo.
-      ...limparCorridaUber(),
+      ...clearUberRide(),
       updatedAt: FieldValue.serverTimestamp(),
       // Quem cancelou e o motivo ficam só no histórico da equipe.
       ...timelineOnOrder(tx, cancelRef, cancelEvent),

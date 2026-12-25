@@ -11,7 +11,7 @@ import { cancelOrderByStaff, orderDoc, type StaffCancelResult } from '@/lib/orde
 import { archiveOrderProduct } from '@/lib/payments/abacatepayApi';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, validateBody, limitPerMinute } from '@/lib/platform/security';
-import { cancelPrePostagem } from '@/lib/shipping/correiosPrepostagem';
+import { cancelPrePosting } from '@/lib/shipping/correiosPrepostagem';
 import { recordShippingCollected } from '@/lib/shipping/shippingLedger';
 import { uberCancelDelivery } from '@/lib/shipping/uberDirect';
 
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   let prePostingCancelFailed = false;
   if (pre) {
     try {
-      await cancelPrePostagem(pre.id);
+      await cancelPrePosting(pre.id);
     } catch (err) {
       prePostingCancelFailed = true;
       console.error('[admin-cancel] cancelPrePostagem falhou:', err);

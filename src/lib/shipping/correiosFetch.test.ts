@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { correiosFetch, resetPonteToken } from './correiosFetch';
+import { correiosFetch, resetBridgeToken } from './correiosFetch';
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
-  resetPonteToken();
+  resetBridgeToken();
 });
 
 describe('correiosFetch', () => {

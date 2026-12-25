@@ -8,8 +8,8 @@ import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { getOpsSnap } from '@/lib/platform/repository.server';
 import { getStoreSettingsSnap } from '@/lib/settings/repository.server';
 import { withStoreDefaults } from '@/lib/settings/storeSettings';
-import { checkCorreiosContrato } from '@/lib/shipping/correiosContrato';
-import { remetenteFrom, remetenteProblems } from '@/lib/shipping/correiosPrepostagem';
+import { checkCorreiosContract } from '@/lib/shipping/correiosContrato';
+import { senderFrom, senderProblems } from '@/lib/shipping/correiosPrepostagem';
 import { packageFor } from '@/lib/shipping/shippingPricing';
 import { shippingQuoteCacheStats } from '@/lib/shipping/shippingQuoteCache';
 
@@ -89,13 +89,13 @@ export async function GET(req: NextRequest) {
     }
   }
   let correios:
-    (Awaited<ReturnType<typeof checkCorreiosContrato>> & { etiqueta?: string[]; rastreioAt?: string | null }) | null =
+    (Awaited<ReturnType<typeof checkCorreiosContract>> & { etiqueta?: string[]; rastreioAt?: string | null }) | null =
     null;
   if (req.nextUrl.searchParams.get('correios') === '1') {
     try {
-      correios = await checkCorreiosContrato(originCep, '01310100', packageFor(1.5));
+      correios = await checkCorreiosContract(originCep, '01310100', packageFor(1.5));
       // Dados da loja que a etiqueta precisa (só o que falta, sem valores).
-      if (storeData) correios.etiqueta = remetenteProblems(remetenteFrom(withStoreDefaults(storeData)));
+      if (storeData) correios.etiqueta = senderProblems(senderFrom(withStoreDefaults(storeData)));
       // Última rodada da rotina que acompanha o rastreio (a cada 30 min).
       const run = await getOpsSnap('correios-rastreio').catch(() => null);
       correios.rastreioAt = (run?.get('lastRunAt') as string | undefined) ?? null;

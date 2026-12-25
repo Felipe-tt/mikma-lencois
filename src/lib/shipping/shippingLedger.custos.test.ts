@@ -11,7 +11,7 @@ const { ledgerFromOrders, recomputeShippingLedger } = await import('./shippingLe
 type Order = Parameters<typeof ledgerFromOrders>[0][number];
 
 /** A conta antiga: todos os pedidos, cada um com os custos internos por cima. */
-function somaDeTodos() {
+function sumAll() {
   const orders = paths('orders/')
     .filter(p => p.split('/').length === 2)
     .map(p => {
@@ -91,11 +91,11 @@ describe('recomputeShippingLedger', () => {
       seed(`orders/pix${i}/interno/custos`, { realPriceCents: 1000, timeline: [] });
     }
 
-    const esperado = somaDeTodos();
-    expect(esperado.spentCents).toBeGreaterThan(0);
+    const expected = sumAll();
+    expect(expected.spentCents).toBeGreaterThan(0);
     reads.docs = 0;
-    expect(await recomputeShippingLedger()).toMatchObject(esperado);
-    expect(read('stats/shipping-ledger')).toMatchObject(esperado);
+    expect(await recomputeShippingLedger()).toMatchObject(expected);
+    expect(read('stats/shipping-ledger')).toMatchObject(expected);
     // 6 pagos + 1 cancelado antigo + 3 custos com despacho + 1 pedido + 4 custos lidos à parte.
     expect(reads.docs).toBe(15);
   });

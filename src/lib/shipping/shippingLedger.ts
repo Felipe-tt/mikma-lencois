@@ -153,8 +153,8 @@ const ORDER_FIELDS = [
   'delivery.uberFinalFeeCents',
   'delivery.uberReturn',
 ];
-const CUSTOS_FIELDS = ['shippingCostCents', 'uberFinalFeeCents', 'uberReturnFees', 'realPriceCents'];
-const TROCA_CUSTOS_FIELDS = ['coletaDeliveryId', 'coletaFeeCents', 'coletaSandbox'];
+const COSTS_FIELDS = ['shippingCostCents', 'uberFinalFeeCents', 'uberReturnFees', 'realPriceCents'];
+const RETURN_COSTS_FIELDS = ['coletaDeliveryId', 'coletaFeeCents', 'coletaSandbox'];
 // Status fora de COLLECTED_STATUSES (types/index.ts, OrderStatus).
 const NOT_COLLECTED_STATUSES = ['pending_payment', 'payment_expired', 'cancelled'];
 const GET_ALL_CHUNK = 300;
@@ -168,16 +168,16 @@ async function getAllSelected(refs: DocumentReference[], fieldMask: string[]): P
 }
 
 /** Custo da coleta de uma troca pela Uber (teste da Uber não entra). */
-function coletaSpentCents(c: unknown): number {
-  const coleta = c as { feeCents?: unknown; sandbox?: unknown } | undefined;
-  if (!coleta || coleta.sandbox) return 0;
-  return typeof coleta.feeCents === 'number' && Number.isFinite(coleta.feeCents)
-    ? Math.max(0, Math.round(coleta.feeCents))
+function pickupSpentCents(c: unknown): number {
+  const pickup = c as { feeCents?: unknown; sandbox?: unknown } | undefined;
+  if (!pickup || pickup.sandbox) return 0;
+  return typeof pickup.feeCents === 'number' && Number.isFinite(pickup.feeCents)
+    ? Math.max(0, Math.round(pickup.feeCents))
     : 0;
 }
 
 /** O custo do pedido pode vir dos custos internos (se não, o pedido não muda a conta, ver ledgerFromOrders). */
-function custosMatter(o: LedgerOrder): boolean {
+function costsMatter(o: LedgerOrder): boolean {
   const d = o.delivery;
   if (!d || d.uberSandbox) return false;
   return (
@@ -197,7 +197,7 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
   const orders = adminDb.collection('orders');
   // Custos de pedidos novos ficam em orders/{id}/interno/custos; os
   // antigos ainda têm os campos no pedido (comCustosInternos junta os dois).
-  const [collectedSnap, legacySnap, custosSnap, coletasSnap] = await Promise.all([
+  const [collectedSnap, legacySnap, costsSnap, pickupsSnap] = await Promise.all([
     orders
       .where('status', 'in', [...COLLECTED_STATUSES])
       .select(...ORDER_FIELDS)
@@ -210,7 +210,7 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
     adminDb
       .collectionGroup(COSTS_COLLECTION)
       .orderBy('shippingCostCents')
-      .select(...CUSTOS_FIELDS)
+      .select(...COSTS_FIELDS)
       .get(),
     // Entregador da Uber que buscou as peças de uma troca: a loja pagou
     // (coleta-uber soma no caixa ao chamar). Sem isso a conta diária
@@ -226,41 +226,41 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
   const byId = new Map<string, LedgerOrder>();
   for (const d of [...collectedSnap.docs, ...legacySnap.docs]) byId.set(d.id, d.data() as LedgerOrder);
 
-  const custos = new Map<string, InternalCosts>();
-  for (const c of custosSnap.docs) {
+  const costs = new Map<string, InternalCosts>();
+  for (const c of costsSnap.docs) {
     const order = c.ref.parent.parent;
-    if (c.id === COSTS_DOC && order?.parent.id === 'orders') custos.set(order.id, c.data() as InternalCosts);
+    if (c.id === COSTS_DOC && order?.parent.id === 'orders') costs.set(order.id, c.data() as InternalCosts);
   }
   // Pedido não pago com custo só nos custos internos (despachado e cancelado
   // depois). Pedido apagado não volta no getAll e sai da conta.
-  const missing = [...custos.keys()].filter(id => !byId.has(id)).map(id => orders.doc(id));
+  const missing = [...costs.keys()].filter(id => !byId.has(id)).map(id => orders.doc(id));
   for (const s of await getAllSelected(missing, ORDER_FIELDS)) byId.set(s.id, s.data() as LedgerOrder);
   // Custos internos sem shippingCostCents ainda podem mudar a conta do pedido
   // despachado (taxa final da Uber, custo cotado do envio manual antigo).
-  const custosRefs = [...byId]
-    .filter(([id, o]) => !custos.has(id) && custosMatter(o))
+  const costsRefs = [...byId]
+    .filter(([id, o]) => !costs.has(id) && costsMatter(o))
     .map(([id]) => orders.doc(id).collection(COSTS_COLLECTION).doc(COSTS_DOC));
-  for (const s of await getAllSelected(custosRefs, CUSTOS_FIELDS)) {
-    custos.set(s.ref.parent.parent!.id, s.data() as InternalCosts);
+  for (const s of await getAllSelected(costsRefs, COSTS_FIELDS)) {
+    costs.set(s.ref.parent.parent!.id, s.data() as InternalCosts);
   }
 
   const fromOrders = ledgerFromOrders(
-    [...byId].map(([id, o]) => (o.delivery ? { ...o, delivery: withInternalCosts(o.delivery, custos.get(id)) } : o)),
+    [...byId].map(([id, o]) => (o.delivery ? { ...o, delivery: withInternalCosts(o.delivery, costs.get(id)) } : o)),
   );
   const collectedCents = fromOrders.collectedCents;
-  const custosTroca = new Map<string, ReturnCosts>();
+  const returnCosts = new Map<string, ReturnCosts>();
   for (const s of await getAllSelected(
-    coletasSnap.docs.map(d => returnCostsRef(d.ref)),
-    TROCA_CUSTOS_FIELDS,
+    pickupsSnap.docs.map(d => returnCostsRef(d.ref)),
+    RETURN_COSTS_FIELDS,
   )) {
-    custosTroca.set(s.ref.parent.parent!.id, s.data() as ReturnCosts);
+    returnCosts.set(s.ref.parent.parent!.id, s.data() as ReturnCosts);
   }
-  const coletasCents = coletasSnap.docs.reduce(
+  const pickupsCents = pickupsSnap.docs.reduce(
     (t, d) =>
-      t + coletaSpentCents(pickupWithCosts(d.get('coletaUber') as { deliveryId?: string }, custosTroca.get(d.id))),
+      t + pickupSpentCents(pickupWithCosts(d.get('coletaUber') as { deliveryId?: string }, returnCosts.get(d.id))),
     0,
   );
-  const spentCents = fromOrders.spentCents + coletasCents;
+  const spentCents = fromOrders.spentCents + pickupsCents;
   await LEDGER_REF().set({ collectedCents, spentCents, updatedAt: FieldValue.serverTimestamp() });
   return { collectedCents, spentCents, balanceCents: collectedCents - spentCents, updatedAt: new Date().toISOString() };
 }

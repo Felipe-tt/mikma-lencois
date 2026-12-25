@@ -2,13 +2,19 @@ import { describe, it, expect, vi } from 'vitest';
 
 import type { Order, ReturnRequest } from '@/types';
 
-import type { Remetente } from './correiosPrepostagem';
-import { brDate, buildReversa, reversaProblems, SERVICO_REVERSO, type ClienteReversa } from './correiosReversa';
+import type { Sender } from './correiosPrepostagem';
+import {
+  brDate,
+  buildReverseShipment,
+  reverseShipmentProblems,
+  REVERSE_SERVICE,
+  type ReverseCustomer,
+} from './correiosReversa';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
 vi.mock('@/lib/shipping/uberDirect', () => ({}));
 
-const loja: Remetente = {
+const store: Sender = {
   nome: 'GPM Textil Ltda',
   cnpj: '05338341000195',
   telefone: '47999990000',
@@ -22,7 +28,7 @@ const loja: Remetente = {
     state: 'SC',
   },
 };
-const cliente: ClienteReversa = {
+const customer: ReverseCustomer = {
   nome: 'Ana Prado',
   cpf: '111.444.777-35',
   email: 'ana@exemplo.com',
@@ -36,7 +42,7 @@ const cliente: ClienteReversa = {
     state: 'SP',
   },
 };
-const devolucao = {
+const returnRequest = {
   id: 'ret123',
   orderId: 'ord_abc123def456',
   type: 'troca',
@@ -46,13 +52,13 @@ const order = { items: [{ sku: 'p3_v1', unitPrice: 39990 }] } as unknown as Orde
 
 describe('buildReversa', () => {
   it('cliente remete para a loja pelo PAC reverso, com validade em dd/MM/yyyy', () => {
-    const { body, validade } = buildReversa(devolucao, order, cliente, loja, {
+    const { body, validade } = buildReverseShipment(returnRequest, order, customer, store, {
       weightKg: 1.5,
       now: new Date('2026-11-11T12:00:00Z'),
     });
     expect(validade).toBe('2026-11-26');
     expect(body).toMatchObject({
-      codigoServico: SERVICO_REVERSO,
+      codigoServico: REVERSE_SERVICE,
       logisticaReversa: 'S',
       dataValidadeLogReversa: '26/11/2026',
       pesoInformado: '1500',
@@ -78,7 +84,7 @@ describe('buildReversa', () => {
   });
 
   it('validade é o dia de Brasília, igual ao mandado aos Correios, mesmo depois das 21h', () => {
-    const { body, validade } = buildReversa(devolucao, order, cliente, loja, {
+    const { body, validade } = buildReverseShipment(returnRequest, order, customer, store, {
       weightKg: 1.5,
       now: new Date('2026-11-12T01:30:00Z'),
     });
@@ -89,10 +95,10 @@ describe('buildReversa', () => {
 
 describe('reversaProblems', () => {
   it('tudo certo', () => {
-    expect(reversaProblems(cliente, loja)).toEqual([]);
+    expect(reverseShipmentProblems(customer, store)).toEqual([]);
   });
   it('sem CPF, sem e-mail e loja sem CNPJ', () => {
-    expect(reversaProblems({ ...cliente, cpf: '', email: 'x' }, { ...loja, cnpj: '' })).toEqual([
+    expect(reverseShipmentProblems({ ...customer, cpf: '', email: 'x' }, { ...store, cnpj: '' })).toEqual([
       'Falta o CPF do cliente (os Correios exigem na devolução).',
       'Falta o e-mail do cliente (é para onde os Correios mandam o código).',
       'Faltam o CNPJ ou o endereço da loja (Configurações > Loja).',

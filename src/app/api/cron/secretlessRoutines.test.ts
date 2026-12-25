@@ -30,7 +30,7 @@ vi.mock('@/lib/nfe/config', () => ({ nfeConfigFrom: () => ({}) }));
 const runAccounting = vi.fn(async (..._a: unknown[]) => 'nada');
 vi.mock('@/lib/nfe/accounting', () => ({ runAccounting }));
 vi.mock('@/lib/auth/passwordCheck', () => ({ checkPasswordServerSide: vi.fn(async () => 'wrong') }));
-vi.mock('@/lib/shipping/correiosContrato', () => ({ checkCorreiosContrato: vi.fn() }));
+vi.mock('@/lib/shipping/correiosContrato', () => ({ checkCorreiosContract: vi.fn() }));
 const retention = await import('@/app/api/cron/retention/route');
 const restock = await import('@/app/api/cron/restock-requests/route');
 const reviews = await import('@/app/api/cron/review-reminders/route');

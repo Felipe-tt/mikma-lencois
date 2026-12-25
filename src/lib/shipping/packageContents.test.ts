@@ -38,8 +38,8 @@ describe('esta embalagem contém', () => {
       'Par de fronhas',
     ]);
     // Sem a linha "Par de fronhas": só a medida da fronha, sem quantidade.
-    const semPar = packageContents(columns, rows.slice(0, 4));
-    expect(linesForProduct(semPar, { category: 'Fronhas', sizes: ['Único'] }).map(packageLineText)).toEqual([
+    const noPair = packageContents(columns, rows.slice(0, 4));
+    expect(linesForProduct(noPair, { category: 'Fronhas', sizes: ['Único'] }).map(packageLineText)).toEqual([
       'Fronha (50 × 70 cm)',
     ]);
     // Tamanho que não está na tabela: mostra todos os jogos em vez de nada.
@@ -47,10 +47,10 @@ describe('esta embalagem contém', () => {
   });
 
   it('jogo usa a quantidade de fronhas do cadastro do produto', () => {
-    const [solteiro] = linesForProduct(lines, { category: 'Jogos de cama', sizes: ['Solteiro'], fronhaCount: 2 });
-    expect(packageLineText(solteiro)).toBe('01 Lençol (88 × 188 × 40 cm) / 02 fronhas (50 × 70 cm)');
-    const [semCadastro] = linesForProduct(lines, { category: 'Jogos de cama', sizes: ['Solteiro'] });
-    expect(packageLineText(semCadastro)).toBe('01 Lençol (88 × 188 × 40 cm) / 01 fronha (50 × 70 cm)');
+    const [single] = linesForProduct(lines, { category: 'Jogos de cama', sizes: ['Solteiro'], fronhaCount: 2 });
+    expect(packageLineText(single)).toBe('01 Lençol (88 × 188 × 40 cm) / 02 fronhas (50 × 70 cm)');
+    const [unregistered] = linesForProduct(lines, { category: 'Jogos de cama', sizes: ['Solteiro'] });
+    expect(packageLineText(unregistered)).toBe('01 Lençol (88 × 188 × 40 cm) / 01 fronha (50 × 70 cm)');
   });
 
   it('lençol avulso mostra só o lençol, sem as fronhas do jogo', () => {

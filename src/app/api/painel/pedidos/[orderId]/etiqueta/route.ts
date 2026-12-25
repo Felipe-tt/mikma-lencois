@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { generateLabel, loadOrder } from '@/lib/shipping/correiosEtiqueta';
-import { cancelPrePostagem, CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
+import { cancelPrePosting, CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
 import { labelSchema } from '@/lib/shipping/schema';
 
 /**
@@ -78,7 +78,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ o
     );
   }
   try {
-    await cancelPrePostagem(pre.id);
+    await cancelPrePosting(pre.id);
     await ref.update({ 'delivery.prePostagem': FieldValue.delete(), updatedAt: new Date().toISOString() });
     return NextResponse.json({ ok: true });
   } catch (err) {

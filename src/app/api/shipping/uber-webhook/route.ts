@@ -28,7 +28,7 @@ import {
   applyUberStatus,
   courierUpdate,
   ensureRoutePoints,
-  gravarLigacaoEntregador,
+  saveCourierCall,
   markCourierImminent,
   recordUberRefund,
   applyUberReturnStatus,
@@ -214,7 +214,7 @@ export async function POST(req: NextRequest) {
     };
 
     await orderRef.update(update);
-    await gravarLigacaoEntregador(orderRef, courier, deliveryId);
+    await saveCourierCall(orderRef, courier, deliveryId);
     console.log(`[uber-webhook] ${orderRef.id}: courier_update, ${courier.name ?? '?'}`);
 
     await ensureRoutePoints(orderRef, orderData, { vehicleType: courier.vehicle_type });

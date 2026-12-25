@@ -23,7 +23,7 @@ vi.mock('@/lib/shipping/uberDeliverySync', () => ({
   applyUberReturnStatus,
   courierUpdate: () => ({ 'delivery.courierName': 'João' }),
   ensureRoutePoints: vi.fn(async () => {}),
-  gravarLigacaoEntregador: vi.fn(async () => {}),
+  saveCourierCall: vi.fn(async () => {}),
   markCourierImminent: vi.fn(async () => {}),
 }));
 const applyPickupStatus = vi.fn(async (..._a: unknown[]) => false);

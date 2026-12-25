@@ -73,7 +73,7 @@ const settings = {
   freeShippingThresholdCents: 0,
   freeShippingMaxLossCents: 0,
 } as StoreSettings;
-const melhorEnvio = [
+const melhorEnvioRows = [
   { id: 1, name: 'PAC', price: '27.50', custom_price: '27.50', delivery_time: 7, custom_delivery_time: 7 },
   { id: 2, name: 'SEDEX', price: '41.80', custom_price: '41.80', delivery_time: 3, custom_delivery_time: 3 },
   { id: 7, name: '.Package', price: '29.90', custom_price: '29.90', delivery_time: 6, custom_delivery_time: 6 },
@@ -81,12 +81,12 @@ const melhorEnvio = [
 
 const calls = { correios: 0, me: 0 };
 let carrierDelayMs = 0;
-let correiosResponde: (kind: string, servico: string) => Response;
-let meResponde: () => Response;
-const contratoOk = (kind: string, servico: string) =>
+let correiosResponds: (kind: string, service: string) => Response;
+let melhorEnvioResponds: () => Response;
+const contractOk = (kind: string, service: string) =>
   kind === 'preco'
-    ? json({ pcFinal: servico === '03298' ? '24,07' : '37,69' })
-    : json({ prazoEntrega: servico === '03298' ? 5 : 1 });
+    ? json({ pcFinal: service === '03298' ? '24,07' : '37,69' })
+    : json({ prazoEntrega: service === '03298' ? 5 : 1 });
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 function stubFetch(local = false) {
@@ -108,12 +108,12 @@ function stubFetch(local = false) {
       if (m) {
         if (m[1] === 'preco') calls.correios++;
         await sleep(carrierDelayMs);
-        return correiosResponde(m[1], m[2]);
+        return correiosResponds(m[1], m[2]);
       }
       if (url.includes('melhorenvio.com.br')) {
         calls.me++;
         await sleep(carrierDelayMs);
-        return meResponde();
+        return melhorEnvioResponds();
       }
       throw new Error(`chamada não simulada: ${url}`);
     }),
@@ -134,8 +134,8 @@ beforeEach(() => {
   calls.correios = calls.me = 0;
   uber.quotes = 0;
   carrierDelayMs = 0;
-  correiosResponde = contratoOk;
-  meResponde = () => json(melhorEnvio);
+  correiosResponds = contractOk;
+  melhorEnvioResponds = () => json(melhorEnvioRows);
   vi.stubEnv('CORREIOS_CWS', 'loja:codigo');
   vi.stubEnv('CORREIOS_CARTAO', '0075520150');
   vi.stubEnv('MELHOR_ENVIO_TOKEN', 'token');
@@ -216,14 +216,14 @@ describe('cache das cotações das transportadoras', () => {
   });
 
   it('erro, lista vazia e resposta incompleta não são guardados', async () => {
-    correiosResponde = () => json({ msgs: ['fora'] }, 503);
-    meResponde = () => json({}, 503);
+    correiosResponds = () => json({ msgs: ['fora'] }, 503);
+    melhorEnvioResponds = () => json({}, 503);
     await quote();
     await quote();
     expect([calls.correios, calls.me]).toEqual([4, 2]);
     // Só o PAC respondeu: o SEDEX volta a ser tentado na próxima cotação.
-    correiosResponde = (kind, servico) => (servico === '03220' ? json({}, 500) : contratoOk(kind, servico));
-    meResponde = () => json([]);
+    correiosResponds = (kind, service) => (service === '03220' ? json({}, 500) : contractOk(kind, service));
+    melhorEnvioResponds = () => json([]);
     await quote();
     await quote();
     expect([calls.correios, calls.me]).toEqual([8, 4]);
@@ -289,18 +289,18 @@ describe('cache das cotações das transportadoras', () => {
   it('regras da loja mudam na hora mesmo com a cotação guardada', async () => {
     await quote();
     // Frete grátis ligado no painel: zera na hora, custo real é o guardado.
-    const gratis = await quote('01310100', 39990, 1.5, { ...settings, freeShippingThresholdCents: 30000 });
-    expect(gratis.freeShipping).toBe(true);
-    expect(gratis.options.find(o => o.carrier === 'correios_pac')).toMatchObject({
+    const free = await quote('01310100', 39990, 1.5, { ...settings, freeShippingThresholdCents: 30000 });
+    expect(free.freeShipping).toBe(true);
+    expect(free.options.find(o => o.carrier === 'correios_pac')).toMatchObject({
       priceCents: 0,
       realPriceCents: 2407,
     });
     // Cupom derruba a base abaixo do mínimo: volta a cobrar.
-    const cupom = await quote('01310100', 39990, 1.5, { ...settings, freeShippingThresholdCents: 30000 }, 25000);
-    expect(cupom.freeShipping).toBe(false);
-    expect(cupom.options.find(o => o.carrier === 'correios_pac')).toMatchObject({ priceCents: 2407 });
+    const coupon = await quote('01310100', 39990, 1.5, { ...settings, freeShippingThresholdCents: 30000 }, 25000);
+    expect(coupon.freeShipping).toBe(false);
+    expect(coupon.options.find(o => o.carrier === 'correios_pac')).toMatchObject({ priceCents: 2407 });
     // Caixa de frete estourada: frete grátis suspenso.
-    const caixa = await computeShippingOptions(
+    const box = await computeShippingOptions(
       '01310100',
       { ...settings, freeShippingThresholdCents: 30000, freeShippingMaxLossCents: 1000 },
       39990,
@@ -308,12 +308,15 @@ describe('cache das cotações das transportadoras', () => {
       -5000,
       39990,
     );
-    expect(caixa.freeShipping).toBe(false);
+    expect(box.freeShipping).toBe(false);
     // Dias para postar entram na hora, sobre o prazo cru guardado.
-    const postar = await quote('01310100', 39990, 1.5, { ...settings, handlingDays: 2 });
-    expect(postar.options.find(o => o.carrier === 'correios_pac')).toMatchObject({ estimatedDays: 7, transitDays: 5 });
-    const semPostar = await quote();
-    expect(semPostar.options.find(o => o.carrier === 'correios_pac')).toMatchObject({
+    const handling = await quote('01310100', 39990, 1.5, { ...settings, handlingDays: 2 });
+    expect(handling.options.find(o => o.carrier === 'correios_pac')).toMatchObject({
+      estimatedDays: 7,
+      transitDays: 5,
+    });
+    const noHandling = await quote();
+    expect(noHandling.options.find(o => o.carrier === 'correios_pac')).toMatchObject({
       estimatedDays: 5,
       priceCents: 2407,
     });
@@ -345,11 +348,11 @@ describe('cache das cotações das transportadoras', () => {
     carrierDelayMs = 1500;
     let t = performance.now();
     await quote();
-    const primeira = performance.now() - t;
+    const first = performance.now() - t;
     t = performance.now();
     await quote();
-    const repetida = performance.now() - t;
-    expect(primeira).toBeGreaterThanOrEqual(1400);
-    expect(repetida).toBeLessThan(100);
+    const repeated = performance.now() - t;
+    expect(first).toBeGreaterThanOrEqual(1400);
+    expect(repeated).toBeLessThan(100);
   });
 });

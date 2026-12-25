@@ -25,7 +25,7 @@ import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import { geocodeCep } from '@/lib/shipping/shippingPricing';
 import { uberGetDelivery, uberPincode, uberReturnId } from '@/lib/shipping/uberDirect';
 import { saveUberProof } from '@/lib/shipping/uberProof';
-import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
+import { clearUberRide } from '@/lib/shipping/uberRideReset';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
@@ -91,7 +91,7 @@ const ACTIVE_STATUSES = new Set(['pending', 'pickup', 'pickup_complete', 'dropof
 
 // Ordem da corrida em andamento. Antes da coleta a Uber pode voltar para
 // "pending" (troca de entregador), então só conta depois que o pacote saiu.
-const ETAPA = new Map([
+const STAGE = new Map([
   ['pending', 0],
   ['pickup', 1],
   ['pickup_complete', 2],
@@ -99,9 +99,9 @@ const ETAPA = new Map([
 ]);
 
 /** Status que voltaria a corrida para antes da coleta já feita. */
-export function regressao(anterior: unknown, novo: string): boolean {
-  const a = typeof anterior === 'string' ? ETAPA.get(anterior) : undefined;
-  const n = ETAPA.get(novo);
+export function isRegression(previous: unknown, next: string): boolean {
+  const a = typeof previous === 'string' ? STAGE.get(previous) : undefined;
+  const n = STAGE.get(next);
   return a !== undefined && n !== undefined && a >= 2 && n < a;
 }
 
@@ -208,11 +208,11 @@ export async function applyUberStatus(
   extra: { trackingUrl?: string; dropoffEta?: string; courier?: CourierInfo | null; returnId?: string } = {},
 ): Promise<boolean> {
   const before = await adminDb.runTransaction(async tx => {
-    const custos = costsRef(orderRef);
+    const costsDocRef = costsRef(orderRef);
     // Custos só para a volta do pacote, que guarda quanto a ida tinha custado.
-    const [snap, custosSnap] = await Promise.all([
+    const [snap, costsSnap] = await Promise.all([
       tx.get(orderRef),
-      uberStatus === 'returned' && extra.returnId ? tx.get(custos) : null,
+      uberStatus === 'returned' && extra.returnId ? tx.get(costsDocRef) : null,
     ]);
     const order = snap.data();
     if (!order) return null;
@@ -236,7 +236,7 @@ export async function applyUberStatus(
     // Webhook atrasado: com o pacote já com o entregador, um "pending",
     // "pickup" ou "pickup_complete" que chega fora de ordem voltava o
     // andamento e repetia o e-mail de "saiu para entrega" ao cliente.
-    if (regressao(order.delivery?.uberLastStatus, uberStatus)) return null;
+    if (isRegression(order.delivery?.uberLastStatus, uberStatus)) return null;
     if (order.status === 'delivered' && uberStatus === 'delivered') {
       // Cliente confirmou antes da Uber: sem avisos repetidos, mas o
       // comprovante da entrega ainda é guardado.
@@ -272,7 +272,7 @@ export async function applyUberStatus(
       // o id fica guardado para o pedido de reembolso do painel.
       if (uberStatus === 'canceled') {
         tx.set(
-          custos,
+          costsDocRef,
           { uberCanceledRides: FieldValue.arrayUnion({ id: deliveryId, at: new Date().toISOString() }) },
           { merge: true },
         );
@@ -285,7 +285,7 @@ export async function applyUberStatus(
       // Próximo despacho usa uma chave nova (a mesma devolveria esta corrida).
       update['delivery.uberAttempts'] = FieldValue.increment(1);
       // Entregador, rota e último status da corrida não passam para a próxima.
-      Object.assign(update, limparCorridaUber());
+      Object.assign(update, clearUberRide());
     }
 
     // Ninguém recebeu: a Uber cria outra corrida (ret_...) para trazer o
@@ -297,10 +297,13 @@ export async function applyUberStatus(
         status: 'pending',
         startedAt: new Date().toISOString(),
       };
-      const ida = withInternalCosts(order.delivery, custosSnap?.data() as InternalCosts | undefined).shippingCostCents;
+      const outbound = withInternalCosts(
+        order.delivery,
+        costsSnap?.data() as InternalCosts | undefined,
+      ).shippingCostCents;
       tx.set(
-        custos,
-        { uberReturnFees: { [extra.returnId]: { fromShippingCostCents: Number(ida) || 0 } } },
+        costsDocRef,
+        { uberReturnFees: { [extra.returnId]: { fromShippingCostCents: Number(outbound) || 0 } } },
         { merge: true },
       );
     }
@@ -403,7 +406,7 @@ export function courierUpdate(
  * Número anônimo da Uber + código que liga a loja ao entregador. O cliente
  * não usa (liga pelo telefone mascarado), então fica em interno/custos.
  */
-function ligacaoEntregador(
+function courierCall(
   courier: CourierInfo | null | undefined,
   deliveryId: string,
 ): NonNullable<InternalCosts['courierCall']> | null {
@@ -414,12 +417,12 @@ function ligacaoEntregador(
 }
 
 /** Grava a ligação da corrida atual, só quando muda (melhor esforço). */
-export async function gravarLigacaoEntregador(
+export async function saveCourierCall(
   orderRef: DocRef,
   courier: CourierInfo | null | undefined,
   deliveryId: string,
 ): Promise<void> {
-  const call = ligacaoEntregador(courier, deliveryId);
+  const call = courierCall(courier, deliveryId);
   if (!call) return;
   try {
     const ref = costsRef(orderRef);
@@ -472,7 +475,7 @@ export async function syncUberDelivery(orderId: string): Promise<string | null> 
     if (isCoord(d.dropoff?.location) && !order.delivery?.dropoffPoint) {
       update['delivery.dropoffPoint'] = { lat: d.dropoff.location.lat, lng: d.dropoff.location.lng };
     }
-    await gravarLigacaoEntregador(orderRef, d.courier, deliveryId);
+    await saveCourierCall(orderRef, d.courier, deliveryId);
     if (Object.keys(update).length) {
       // Só grava se a corrida ainda é a mesma (pode ter sido cancelada nesse meio-tempo).
       await adminDb.runTransaction(async tx => {
@@ -533,12 +536,12 @@ export function parseUberRefund(data: Record<string, unknown> | undefined): Uber
 export async function recordUberRefund(orderRef: DocRef, data: Record<string, unknown> | undefined): Promise<boolean> {
   const refund = parseUberRefund(data);
   if (!refund) return false;
-  const custos = costsRef(orderRef);
+  const costsDocRef = costsRef(orderRef);
   const fresh = await adminDb.runTransaction(async tx => {
-    const [orderSnap, custosSnap] = await Promise.all([tx.get(orderRef), tx.get(custos)]);
+    const [orderSnap, costsSnap] = await Promise.all([tx.get(orderRef), tx.get(costsDocRef)]);
     const order = orderSnap.data();
     if (!order) return false;
-    const saved = custosSnap.data() as InternalCosts | undefined;
+    const saved = costsSnap.data() as InternalCosts | undefined;
     // Pedido antigo pode ter reembolsos no próprio pedido: confere os dois.
     if (
       (withInternalCosts(order.delivery as Order['delivery'] | undefined, saved).uberRefunds ?? []).some(
@@ -547,7 +550,7 @@ export async function recordUberRefund(orderRef: DocRef, data: Record<string, un
     ) {
       return false;
     }
-    tx.set(custos, { uberRefunds: [...(saved?.uberRefunds ?? []), refund].slice(-10) }, { merge: true });
+    tx.set(costsDocRef, { uberRefunds: [...(saved?.uberRefunds ?? []), refund].slice(-10) }, { merge: true });
     return true;
   });
   if (!fresh) return false;
@@ -678,9 +681,9 @@ export async function applyUberReturnStatus(
  */
 export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
   try {
-    const custos = costsRef(orderRef);
-    const [orderSnap, custosSnap] = await Promise.all([orderRef.get(), custos.get()]);
-    const d = withInternalCosts(orderSnap.data()?.delivery, custosSnap.data() as InternalCosts | undefined);
+    const costsDocRef = costsRef(orderRef);
+    const [orderSnap, costsSnap] = await Promise.all([orderRef.get(), costsDocRef.get()]);
+    const d = withInternalCosts(orderSnap.data()?.delivery, costsSnap.data() as InternalCosts | undefined);
     const sandbox = !!d.uberSandbox;
     const update: Record<string, unknown> = {};
     let extraSpent = 0;
@@ -697,27 +700,27 @@ export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
     }
     // Volta do pacote concluída: a ida (devolvida) e a volta, uma vez.
     const ret = d.uberReturn;
-    const volta: { feeCents?: number; fromFeeCents?: number } = {};
+    const returnFees: { feeCents?: number; fromFeeCents?: number } = {};
     if (ret?.id && ret.status === 'delivered' && typeof ret.feeCents !== 'number') {
       const back = await uberGetDelivery(ret.id, sandbox);
       if (typeof back.fee === 'number' && back.fee >= 0) {
-        volta.feeCents = back.fee;
+        returnFees.feeCents = back.fee;
         extraSpent += back.fee;
         if (ret.fromDeliveryId) {
           const first = await uberGetDelivery(ret.fromDeliveryId, sandbox).catch(() => null);
           if (typeof first?.fee === 'number' && first.fee >= 0) {
-            volta.fromFeeCents = first.fee;
+            returnFees.fromFeeCents = first.fee;
             extraSpent += first.fee - (Number(ret.fromShippingCostCents) || 0);
           }
         }
       }
     }
-    if (ret?.id && volta.feeCents !== undefined) update.uberReturnFees = { [ret.id]: volta };
+    if (ret?.id && returnFees.feeCents !== undefined) update.uberReturnFees = { [ret.id]: returnFees };
     if (!Object.keys(update).length) return;
     // Webhook e sincronização podem rodar juntos: só grava (e soma no caixa)
     // quem ainda encontra a corrida sem conferência.
     const claimed = await adminDb.runTransaction(async tx => {
-      const [o, c] = await Promise.all([tx.get(orderRef), tx.get(custos)]);
+      const [o, c] = await Promise.all([tx.get(orderRef), tx.get(costsDocRef)]);
       const cur = withInternalCosts(o.data()?.delivery, c.data() as InternalCosts | undefined);
       if ('uberFeeCheckedFor' in update && cur.uberFeeCheckedFor === mainId) return false;
       if (
@@ -727,7 +730,7 @@ export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
         return false;
       }
       // Custos ficam fora do pedido, que o cliente lê (lib/orders/custosInternos.ts).
-      tx.set(custos, update, { merge: true });
+      tx.set(costsDocRef, update, { merge: true });
       return true;
     });
     if (claimed && extraSpent !== 0) await recordShippingSpent(extraSpent);
