@@ -115,7 +115,7 @@ export default function StockHistoryPage() {
       <div className="mb-6">
         <Link
           href="/painel/estoque"
-          className="-ml-2 mb-1 inline-flex min-h-12 items-center gap-2 px-2 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:min-h-10 sm:text-[13px]"
+          className="mb-1 -ml-2 inline-flex min-h-12 items-center gap-2 px-2 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:min-h-10 sm:text-[13px]"
         >
           <IconArrowRight size={15} className="rotate-180" /> Voltar ao estoque
         </Link>
@@ -153,7 +153,7 @@ export default function StockHistoryPage() {
             placeholder="Buscar peça, motivo ou pessoa"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="border border-mist bg-paper min-h-12 w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] sm:min-h-0 focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-sm"
+            className="border border-mist bg-paper min-h-12 w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:min-h-0 sm:text-sm"
           />
         </div>
         <Select
@@ -181,7 +181,7 @@ export default function StockHistoryPage() {
                   setSearch('');
                   setTypeFilter('todos');
                 }}
-                className="mt-3 inline-flex min-h-12 items-center rounded-xl border border-mist px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:min-h-10 sm:text-sm"
+                className="border border-mist mt-3 inline-flex min-h-12 items-center rounded-xl px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:min-h-10 sm:text-sm"
               >
                 Mostrar tudo
               </button>

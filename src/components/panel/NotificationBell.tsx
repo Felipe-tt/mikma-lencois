@@ -190,7 +190,7 @@ export function NotificationBell() {
           <span
             aria-hidden="true"
             key={unread.length}
-            className="animate-badge-bump absolute top-1.5 right-1.5 lg:top-0.5 lg:right-0.5 h-[15px] min-w-[15px] rounded-full bg-clay px-[3px] text-center text-[13px] leading-[15px] font-bold text-paper sm:text-[12px]"
+            className="animate-badge-bump absolute top-1.5 right-1.5 h-[15px] min-w-[15px] rounded-full bg-clay px-[3px] text-center text-[13px] leading-[15px] font-bold text-paper sm:text-[12px] lg:top-0.5 lg:right-0.5"
           >
             {unread.length > 9 ? '9+' : unread.length}
           </span>

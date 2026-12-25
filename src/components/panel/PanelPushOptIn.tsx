@@ -84,7 +84,7 @@ export function PanelPushOptIn() {
         onClick={handleDismiss}
         aria-label="Agora não"
         title="Agora não"
-        className="-mr-3 flex size-12 shrink-0 sm:-mr-2 sm:size-9 items-center justify-center rounded-full text-faint hover:bg-warm hover:text-mid"
+        className="-mr-3 flex size-12 shrink-0 items-center justify-center rounded-full text-faint hover:bg-warm hover:text-mid sm:-mr-2 sm:size-9"
       >
         <svg
           aria-hidden="true"

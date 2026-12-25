@@ -9,7 +9,7 @@ export function ImportHeader() {
     <div className="mb-6">
       <Link
         href="/painel/produtos"
-        className="-ml-2 mb-1 inline-flex min-h-12 items-center gap-2 px-2 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:min-h-10 sm:text-[13px]"
+        className="mb-1 -ml-2 inline-flex min-h-12 items-center gap-2 px-2 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:min-h-10 sm:text-[13px]"
       >
         <IconArrowRight size={15} className="rotate-180" /> Voltar aos produtos
       </Link>

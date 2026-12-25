@@ -239,7 +239,7 @@ export default function MaintenancePage() {
             className={`border min-h-12 shrink-0 rounded-xl px-5 text-[15px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50 sm:min-h-10 sm:text-[13px] ${
               status.active
                 ? 'border-transparent bg-green-700 text-white hover:bg-green-800'
-                : 'border-amber-300 bg-white text-amber-800 hover:bg-amber-50 dark:bg-transparent dark:text-amber-300'
+                : 'bg-white border-amber-300 text-amber-800 hover:bg-amber-50 dark:bg-transparent dark:text-amber-300'
             }`}
           >
             {toggling
@@ -378,7 +378,7 @@ export default function MaintenancePage() {
                     <button
                       onClick={() => releaseEntry(entry)}
                       disabled={releasing === (entry.uid ?? entry.ip)}
-                      className="min-h-11 shrink-0 rounded-lg bg-ink px-4 text-[15px] font-semibold sm:min-h-8 sm:px-3 text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:text-[12px]"
+                      className="min-h-11 shrink-0 rounded-lg bg-ink px-4 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:min-h-8 sm:px-3 sm:text-[12px]"
                     >
                       {releasing === (entry.uid ?? entry.ip) ? '…' : 'Liberar'}
                     </button>
