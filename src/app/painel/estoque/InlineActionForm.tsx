@@ -1,0 +1,124 @@
+import { useId, useState } from 'react';
+
+import { IconCheck } from '@/components/ui/Icon';
+import { plural } from '@/lib/shared/plural';
+
+import type { InventoryItem } from './stockShared';
+
+export function InlineActionForm({
+  item,
+  kind,
+  available,
+  submitting,
+  onCancel,
+  onConfirm,
+}: {
+  item: InventoryItem;
+  kind: 'venda' | 'entrada' | 'correcao';
+  available: number;
+  submitting: boolean;
+  onCancel: () => void;
+  onConfirm: (qty: number, note: string) => void;
+}) {
+  const [qty, setQty] = useState(kind === 'correcao' ? item.quantity : 1);
+  const [note, setNote] = useState('');
+  const qtyId = useId();
+  const noteId = useId();
+  const title =
+    kind === 'venda'
+      ? 'Quantas você vendeu na loja?'
+      : kind === 'entrada'
+        ? 'Quantas chegaram?'
+        : 'Quantas peças você tem agora, contando na mão?';
+  const qtyLabel = kind === 'correcao' ? 'Tenho agora' : 'Quantidade';
+  const placeholder =
+    kind === 'venda'
+      ? 'Ex.: cliente do bairro'
+      : kind === 'entrada'
+        ? 'Ex.: chegou do fornecedor'
+        : 'Ex.: contei na terça';
+
+  return (
+    // Formulário de verdade: Enter no número ou na observação confirma, Esc
+    // cancela (antes só o toque nos botões fazia algo).
+    <form
+      onSubmit={e => {
+        e.preventDefault();
+        if (!submitting) onConfirm(qty, note);
+      }}
+      onKeyDown={e => {
+        if (e.key === 'Escape' && !submitting) {
+          e.preventDefault();
+          onCancel();
+        }
+      }}
+      className="border bg-white flex flex-col gap-2.5 rounded-xl border-clay-l/30 p-3 dark:bg-warm"
+    >
+      <p className="text-[15px] font-bold text-ink sm:text-[14px]">{title}</p>
+      {kind === 'correcao' && (
+        <p className="-mt-1 text-[15px] text-mid sm:text-[12.5px]">
+          O sistema tinha {plural(item.quantity, 'peça', 'peças')}. Digite o número certo e confirme.
+        </p>
+      )}
+      <div className="flex gap-2">
+        <div className="w-24 shrink-0">
+          <label htmlFor={qtyId} className="mb-1 block text-[15px] font-semibold text-mid sm:text-[12px]">
+            {qtyLabel}
+          </label>
+          <input
+            id={qtyId}
+            type="number"
+            min={0}
+            inputMode="numeric"
+            value={qty}
+            autoFocus
+            disabled={submitting}
+            // Abre com o número selecionado: digitar 3 troca o 1 por 3 (antes virava 13).
+            onFocus={e => e.currentTarget.select()}
+            enterKeyHint="done"
+            onChange={e => setQty(Number(e.target.value))}
+            className="border h-12 w-full rounded-xl border-clay-l/40 text-center text-[18px] font-bold focus:outline-none disabled:opacity-50"
+          />
+        </div>
+        <div className="flex-1">
+          <label htmlFor={noteId} className="mb-1 block text-[15px] font-semibold text-mid sm:text-[12px]">
+            Anotação <span className="font-normal text-faint">(se quiser)</span>
+          </label>
+          <input
+            id={noteId}
+            type="text"
+            value={note}
+            onChange={e => setNote(e.target.value)}
+            placeholder={placeholder}
+            disabled={submitting}
+            enterKeyHint="done"
+            className="border border-mist h-12 w-full rounded-xl px-3 text-[16px] focus:ring-2 focus:ring-clay-l/20 focus:outline-none disabled:opacity-50"
+          />
+        </div>
+      </div>
+      {kind !== 'correcao' && (
+        <p className="text-[15px] text-faint sm:text-[12.5px]">
+          Tem {plural(available, 'peça', 'peças')} para vender agora.
+        </p>
+      )}
+      <div className="mt-0.5 flex gap-2">
+        <button
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting || undefined}
+          className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-ink text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50 sm:text-[14px]"
+        >
+          <IconCheck size={14} /> {submitting ? 'Salvando…' : 'Confirmar'}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={submitting}
+          className="border border-mist h-12 flex-1 rounded-xl text-[15px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50 sm:text-[14px]"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  );
+}

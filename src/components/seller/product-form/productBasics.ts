@@ -1,0 +1,94 @@
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
+import { useAuth } from '@/components/providers/AuthContext';
+import { CATEGORIES, SIZES, type Size } from '@/lib/catalog/productOptions';
+import { siteRuleFrom, type SitePriceRule } from '@/lib/catalog/sitePrice';
+import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
+import { centsToInput } from '@/lib/shared/parseBRL';
+
+import { NO_SITE_MARKUP, defaultFronhas } from './shared';
+import type { Props } from './shared';
+
+// Campos principais do produto: nome, preço, categoria, tamanho e fronhas.
+export function useProductBasics(initial: Props['initial']) {
+  const router = useRouter();
+  const { user } = useAuth();
+  const isEdit = !!initial?.id;
+  // Edição sem salvar pergunta antes de sair pela barra de baixo ou pelo
+  // menu. Produto novo não precisa: o rascunho fica salvo no aparelho.
+  const [touched, setTouched] = useState(false);
+  // Na fase de "bolha", depois do onChange do campo: na fase de captura o
+  // re-render vinha antes e o React devolvia o valor antigo ao campo (o
+  // primeiro caractere digitado no formulário sumia).
+  const markTouched = () => {
+    if (!touched) setTouched(true);
+  };
+
+  const [name, setName] = useState(initial?.name ?? '');
+  const [nameEditedManually, setNameEditedManually] = useState(isEdit);
+  const [description, setDescription] = useState(initial?.description ?? '');
+  const [price, setPrice] = useState(initial?.price ? centsToInput(initial.storePrice ?? initial.price) : '');
+  // Acréscimo do site (Configurações): o campo é o preço da loja física.
+  const { data: storeSettings } = useStoreSettings();
+  const priceRule: SitePriceRule = storeSettings ? siteRuleFrom(storeSettings) : NO_SITE_MARKUP;
+  const [category, setCategory] = useState(initial?.category ?? CATEGORIES[0]);
+  const [tags, setTags] = useState(initial?.tags?.join(', ') ?? '');
+  const [active, setActive] = useState(initial?.active ?? true);
+
+  // ── Tamanho: campo único do produto (não mais por variação) ──
+  // Detecta se um produto legado tem variações de tamanhos diferentes
+  // (não deveria existir, dado que o SKU já é size+fabric, mas se existir
+  // por algum motivo, avisa que salvar vai unificar tudo pro tamanho
+  // escolhido abaixo).
+  const initialSizes = new Set((initial?.variants ?? []).map(v => v.size));
+  const [size, setSize] = useState<Size>((initial?.variants?.[0]?.size as Size) ?? SIZES[0]);
+  const hasMixedLegacySizes = isEdit && initialSizes.size > 1;
+
+  // Fronhas do Jogo de Cama: segue o tamanho (berço e solteiro vêm com 1,
+  // o resto com 2) até alguém mudar à mão em "Mudar".
+  const [fronhaOverride, setFronhaOverride] = useState<number | null>(
+    initial?.fronhaCount && initial.fronhaCount !== defaultFronhas(size) ? initial.fronhaCount : null,
+  );
+  const fronhaCount = fronhaOverride ?? defaultFronhas(size);
+  const setFronhaCount = (n: number) => setFronhaOverride(n);
+  const [fronhaOpen, setFronhaOpen] = useState(fronhaOverride !== null);
+
+  return {
+    initial,
+    router,
+    user,
+    isEdit,
+    touched,
+    setTouched,
+    markTouched,
+    name,
+    setName,
+    nameEditedManually,
+    setNameEditedManually,
+    description,
+    setDescription,
+    price,
+    setPrice,
+    storeSettings,
+    priceRule,
+    category,
+    setCategory,
+    tags,
+    setTags,
+    active,
+    setActive,
+    initialSizes,
+    size,
+    setSize,
+    hasMixedLegacySizes,
+    fronhaOverride,
+    setFronhaOverride,
+    fronhaCount,
+    setFronhaCount,
+    fronhaOpen,
+    setFronhaOpen,
+  };
+}
+
+export type ProductBasics = ReturnType<typeof useProductBasics>;
