@@ -1,9 +1,9 @@
 import { connection } from 'next/server';
 
-import { getAgentCatalog } from '@/lib/agentCatalog';
-import { feedPhoto } from '@/lib/feedPhoto';
+import { getAgentCatalog } from '@/lib/catalog/agentCatalog';
+import { feedPhoto } from '@/lib/catalog/feedPhoto';
 
-/** Foto do produto para o Google Shopping, aumentada até o mínimo (ver lib/feedPhoto). */
+/** Foto do produto para o Google Shopping, aumentada até o mínimo (ver lib/catalog/feedPhoto). */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string; n: string }> }) {
   await connection();
   const { id, n } = await ctx.params;

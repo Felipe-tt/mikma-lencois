@@ -49,7 +49,8 @@ export function revalidarEstoque(productIds: Iterable<string | null | undefined>
  * no feed, então não limpa (o feed relê o estoque inteiro ao refazer).
  */
 export async function conferirVitrine(productIds: string[]): Promise<boolean> {
-  const { getAgentCatalog, availableFromDoc, isInStock, VITRINE_ESTOQUE_TAG } = await import('@/lib/agentCatalog');
+  const { getAgentCatalog, availableFromDoc, isInStock, VITRINE_ESTOQUE_TAG } =
+    await import('@/lib/catalog/agentCatalog');
   const { adminDb } = await import('@/lib/firebase/admin');
   const alvo = new Set(productIds);
   const variantes = (await getAgentCatalog()).filter(p => alvo.has(p.id)).flatMap(p => p.variants);

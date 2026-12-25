@@ -1,4 +1,4 @@
-import { formatMeasure, parseMeasure, type Measure } from '@/lib/measures';
+import { formatMeasure, parseMeasure, type Measure } from '@/lib/catalog/measures';
 import { foldText } from '@/lib/text';
 
 /**

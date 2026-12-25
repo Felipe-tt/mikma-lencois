@@ -1,6 +1,6 @@
-import { formatColorName } from '@/lib/colorNameMatch';
-import { hexToColorName } from '@/lib/colorNames';
-import { SIZE_LABEL } from '@/lib/productOptions';
+import { formatColorName } from '@/lib/catalog/colorNameMatch';
+import { hexToColorName } from '@/lib/catalog/colorNames';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 
 /**
  * "Casal · Malha · Terracota" em vez de "casal · Malha · #B8622F": o

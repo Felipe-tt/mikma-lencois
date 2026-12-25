@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { loadCatalog } from '@/lib/catalog.client';
+import { loadCatalog } from '@/lib/catalog/catalog.client';
 import { foldText } from '@/lib/text';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';

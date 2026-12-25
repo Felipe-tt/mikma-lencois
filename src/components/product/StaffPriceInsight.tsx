@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { callApi } from '@/lib/callApi';
+import { sitePriceCents, type SitePriceRounding } from '@/lib/catalog/sitePrice';
 import { useMediaQuery } from '@/lib/hooks/useClientOnly';
-import { sitePriceCents, type SitePriceRounding } from '@/lib/sitePrice';
 import { formatCurrency } from '@/lib/utils/format';
 
 /**

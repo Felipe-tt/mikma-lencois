@@ -2,9 +2,9 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 
+import { sanitizeSwaps, type ProductLookup } from '@/lib/catalog/fronhaSwap';
 import { StockError } from '@/lib/errors';
 import { adminDb } from '@/lib/firebase/admin';
-import { sanitizeSwaps, type ProductLookup } from '@/lib/fronhaSwap';
 import { guestUnitsBlock } from '@/lib/guestGuard';
 import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
 import {

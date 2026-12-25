@@ -18,7 +18,7 @@ const converted = new Map<string, Promise<Uint8Array | null>>();
 
 /** Buckets das fotos (os mesmos de images.remotePatterns no next.config). */
 const BUCKETS = ['mikma-lencois.firebasestorage.app', 'mikma-lencois.appspot.com'];
-/** Foto com caminho relativo vira https://mikma.com.br/... (lib/agentCatalog). */
+/** Foto com caminho relativo vira https://mikma.com.br/... (lib/catalog/agentCatalog). */
 const SITE_HOSTS = new Set(['mikma.com.br', 'www.mikma.com.br']);
 
 /**

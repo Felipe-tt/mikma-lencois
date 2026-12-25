@@ -7,7 +7,7 @@
  */
 import { doc, getDoc, type DocumentData } from 'firebase/firestore';
 
-import { isPermissionDenied } from '@/lib/cartPrices';
+import { isPermissionDenied } from '@/lib/cart/cartPrices';
 import { db } from '@/lib/firebase/db';
 
 interface ShopProductRead {

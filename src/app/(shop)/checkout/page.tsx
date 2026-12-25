@@ -35,8 +35,11 @@ import { Select } from '@/components/ui/Select';
 import { CheckoutSkeleton } from '@/components/ui/Skeleton';
 import { trackBeginCheckout } from '@/lib/analytics';
 import { callApi } from '@/lib/callApi';
-import { readTypedCep } from '@/lib/cartCep';
-import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
+import { readTypedCep } from '@/lib/cart/cartCep';
+import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cart/cartPrices';
+import { CHECKOUT_LOCK_MS } from '@/lib/cart/constants';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
+import { readShopProducts } from '@/lib/catalog/shopProducts.client';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
@@ -57,17 +60,14 @@ import {
 } from '@/lib/orderPricing';
 import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
 import { fetchMyPii, saveMyPii } from '@/lib/pii.client';
-import { SIZE_LABEL } from '@/lib/productOptions';
 import { fetchPublicSettings } from '@/lib/publicSettings';
 import { getRecaptchaToken } from '@/lib/recaptcha.client';
 import { fetchSavedCards, type SavedCard } from '@/lib/savedCards.client';
 import { isCheckoutPath } from '@/lib/scriptOrigins';
-import { CHECKOUT_LOCK_MS } from '@/lib/sharedCart';
 import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
 import { estimatedDate } from '@/lib/shipping/deliveryDate';
 import type { ShippingOption } from '@/lib/shipping/types';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
-import { readShopProducts } from '@/lib/shopProducts.client';
 import { userMessage } from '@/lib/userMessage';
 import { formatCurrency } from '@/lib/utils/format';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
@@ -737,7 +737,7 @@ export default function CheckoutPage() {
     const productIds = productKey.split(',');
     let cancelled = false;
     // As regras só deixam o cliente ler produto à venda: inativo ou excluído
-    // é recusado e conta como indisponível (lib/shopProducts.client). Antes,
+    // é recusado e conta como indisponível (lib/catalog/shopProducts.client). Antes,
     // uma consulta por id com `in`, recusada inteira nesse caso.
     readShopProducts(productIds)
       .then(reads => {

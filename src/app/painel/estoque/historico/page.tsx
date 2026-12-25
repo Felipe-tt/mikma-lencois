@@ -5,9 +5,9 @@ import { useMemo, useState } from 'react';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { IconBox } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
-import { variantLabel } from '@/lib/variantLabel';
 
 interface MovementLog {
   type: 'in' | 'out' | 'adjust';

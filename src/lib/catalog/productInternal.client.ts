@@ -1,11 +1,11 @@
 /**
- * Leitura do preço da loja física no painel (ver lib/productInternal.ts).
+ * Leitura do preço da loja física no painel (ver lib/catalog/productInternal.ts).
  * Um get por produto: o documento interno fica embaixo de cada produto.
  */
 import { doc, getDoc } from 'firebase/firestore';
 
+import { productInternalPath } from '@/lib/catalog/productInternal';
 import { db } from '@/lib/firebase/db';
-import { productInternalPath } from '@/lib/productInternal';
 
 /** storePrice do interno de cada id que tem; falha de um não derruba os outros. */
 export async function loadInternalStorePrices(ids: string[]): Promise<Map<string, { storePrice?: unknown }>> {

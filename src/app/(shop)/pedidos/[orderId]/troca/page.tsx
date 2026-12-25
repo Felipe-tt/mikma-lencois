@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Thumb } from '@/components/ui/Thumb';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
 import { fetchPublicSettings } from '@/lib/publicSettings';
@@ -21,7 +22,6 @@ import { returnWindow } from '@/lib/returnRequest';
 import type { ColetaUber, DevolverPor, EtapaId } from '@/lib/returns/returnSteps';
 import { diasParaPostar, etapasDaTroca } from '@/lib/returns/returnSteps';
 import { formatCurrency } from '@/lib/utils/format';
-import { variantLabel } from '@/lib/variantLabel';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import type { Order, ReturnRequest } from '@/types';
 

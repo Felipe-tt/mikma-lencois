@@ -1,6 +1,6 @@
 import { connection } from 'next/server';
 
-import { getAgentCatalog, brl, SITE_URL } from '@/lib/agentCatalog';
+import { getAgentCatalog, brl, SITE_URL } from '@/lib/catalog/agentCatalog';
 import { publicCardFees } from '@/lib/gatewayFees';
 import { computePixDiscountCents, listedPriceCents } from '@/lib/orderPricing';
 import { getSettings, getPauseNoticeNow } from '@/lib/settings';

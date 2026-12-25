@@ -12,7 +12,7 @@ interface Variante {
 let catalogo: Array<{ id: string; variants: Variante[] }> = [];
 let banco: Record<string, { quantity?: number; reserved?: number }> = {};
 const getAll = vi.fn();
-vi.mock('@/lib/agentCatalog', () => ({
+vi.mock('@/lib/catalog/agentCatalog', () => ({
   getAgentCatalog: async () => catalogo,
   availableFromDoc: (d: { get(f: string): unknown }) =>
     ((d.get('quantity') as number) ?? 0) - ((d.get('reserved') as number) ?? 0),

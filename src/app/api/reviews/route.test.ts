@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { publicReviewId } from '@/lib/catalog/reviews';
 import { rateLimit } from '@/lib/rateLimit';
-import { publicReviewId } from '@/lib/reviews';
 import { apiReq, read, resetDb, seed, paths } from '@/test/fakeFirestore';
 
 import { DELETE, POST } from './route';

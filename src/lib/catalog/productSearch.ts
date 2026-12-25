@@ -1,5 +1,5 @@
+import { FABRIC_LABEL } from '@/lib/catalog/productOptions';
 import { editDistance } from '@/lib/editDistance';
-import { FABRIC_LABEL } from '@/lib/productOptions';
 import { foldText } from '@/lib/text';
 import type { Product } from '@/types';
 

@@ -1,9 +1,11 @@
+import 'server-only';
+
 import { FieldPath, FieldValue, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
+import { productInternalPath, savedStorePrice } from '@/lib/catalog/productInternal';
+import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { adminDb } from '@/lib/firebase/admin';
-import { productInternalPath, savedStorePrice } from '@/lib/productInternal';
-import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
 
 /**
  * Refaz o preço do site de todos os produtos com a regra salva nas
@@ -17,7 +19,7 @@ export async function repriceSite(): Promise<{ products: number; carts: number }
   const rule = siteRuleFrom(snap.data());
 
   const products = await adminDb.collection('products').get();
-  // Preço da loja física: no interno de cada produto (lib/productInternal).
+  // Preço da loja física: no interno de cada produto (lib/catalog/productInternal).
   const internals = products.empty
     ? []
     : await adminDb.getAll(...products.docs.map(d => adminDb.doc(productInternalPath(d.id))));

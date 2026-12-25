@@ -54,7 +54,7 @@ export interface Product {
   composition?: string; // e.g. "100% Algodão"
   weightGsm?: number; // e.g. 180 g/m²
   certifications?: string[]; // e.g. ["OEKO-TEX", "Fair Trade"]
-  fronhaCount?: number; // só pra category "Jogos de cama": quantas fronhas vêm no jogo (solteiro geralmente 1, casal/queen/king geralmente 2). Ver src/lib/fronhaSwap.ts getFronhaCount() pro fallback quando ausente.
+  fronhaCount?: number; // só pra category "Jogos de cama": quantas fronhas vêm no jogo (solteiro geralmente 1, casal/queen/king geralmente 2). Ver src/lib/catalog/fronhaSwap.ts getFronhaCount() pro fallback quando ausente.
 }
 
 // ─── Reviews ─────────────────────────────────────────────────────────────────
@@ -111,7 +111,7 @@ export interface OrderItem {
   image?: string;
   note?: string; // ex: "Fronha trocada: Floral Rosa" — visível pro vendedor no painel
   swapSku?: string; // SKU da Fronha escolhida no lugar da padrão, teve estoque reservado junto
-  swapQtyPerUnit?: number; // fronhas por UNIDADE deste item (multiplica por quantity na hora de reservar/liberar, ver src/lib/orderStockLines.ts). Validado server-side em src/lib/fronhaSwap.ts, nunca confia no valor do carrinho.
+  swapQtyPerUnit?: number; // fronhas por UNIDADE deste item (multiplica por quantity na hora de reservar/liberar, ver src/lib/orderStockLines.ts). Validado server-side em src/lib/catalog/fronhaSwap.ts, nunca confia no valor do carrinho.
 }
 
 interface OrderTimelineEvent {
@@ -350,7 +350,7 @@ export interface Cart {
   updatedAt: string;
   /** Cupom aplicado no carrinho; o servidor revalida no pagamento. */
   couponCode?: string | null;
-  /** Link "Montar junto" ligado (ver src/lib/sharedCart.ts). */
+  /** Link "Montar junto" ligado (ver src/lib/cart/sharedCart.ts). */
   share?: {
     token: string;
     expiresAt: { toMillis(): number };

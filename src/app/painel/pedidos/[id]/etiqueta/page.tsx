@@ -6,11 +6,11 @@ import { use, useEffect, useState } from 'react';
 
 import { FronhaTrocada } from '@/components/painel/FronhaTrocada';
 import { IconArrowRight, IconPrint } from '@/components/ui/Icon';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { fetchCustomerPii } from '@/lib/pii.client';
-import { SIZE_LABEL } from '@/lib/productOptions';
 import { carrierNameVendor, isCorreios } from '@/lib/shipping/carriers';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';

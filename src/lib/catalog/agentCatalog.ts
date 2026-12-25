@@ -1,8 +1,10 @@
+import 'server-only';
+
 import { cacheLife, cacheTag } from 'next/cache';
 
-import { getCatalog } from '@/lib/catalog';
+import { getCatalog } from '@/lib/catalog/catalog';
+import { SIZE_LABEL, FABRIC_LABEL, DEFAULT_COMPOSITION } from '@/lib/catalog/productOptions';
 import { adminDb } from '@/lib/firebase/admin';
-import { SIZE_LABEL, FABRIC_LABEL, DEFAULT_COMPOSITION } from '@/lib/productOptions';
 
 export const SITE_URL = 'https://mikma.com.br';
 

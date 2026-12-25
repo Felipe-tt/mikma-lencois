@@ -16,7 +16,10 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock('next/cache', () => ({ revalidatePath: () => {}, revalidateTag: () => {} }));
-vi.mock('@/lib/sitePrice', () => ({ siteRuleFrom: () => ({}), sitePriceCents: (store: number) => store + 100 }));
+vi.mock('@/lib/catalog/sitePrice', () => ({
+  siteRuleFrom: () => ({}),
+  sitePriceCents: (store: number) => store + 100,
+}));
 vi.mock('firebase-admin/firestore', () => ({
   FieldValue: { serverTimestamp: () => 'ts', delete: () => '__delete__' },
   FieldPath: { documentId: () => '__id__' },

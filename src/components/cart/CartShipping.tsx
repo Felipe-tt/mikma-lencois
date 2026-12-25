@@ -3,7 +3,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
 import { callApi } from '@/lib/callApi';
-import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
+import { readTypedCep, saveTypedCep } from '@/lib/cart/cartCep';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { maskInput } from '@/lib/maskInput';

@@ -1,8 +1,10 @@
 import type { Firestore } from 'firebase-admin/firestore';
 
-import { unitsOfSku } from '@/lib/cartLine';
-import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+import { unitsOfSku } from '@/lib/cart/cartLine';
+import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
 import type { CartItem, Product } from '@/types';
+
+import { MAX_SHARED_LINES, MAX_SHARED_QTY, VIEWER_TTL_MS, MEMBERS_MAX, VIEWERS_MAX } from './constants';
 
 /**
  * Carrinho compartilhado ("Montar junto"): o dono gera um link secreto e
@@ -12,20 +14,6 @@ import type { CartItem, Product } from '@/types';
  * escreve por /api/cart/shared/[token], que monta o item a partir do
  * produto no banco (preço, nome e foto nunca vêm do navegador).
  */
-export const SHARE_DAYS = 7;
-export const MAX_SHARED_LINES = 30;
-export const MAX_SHARED_QTY = 20;
-export const LOG_MAX = 15;
-export const CHAT_MAX = 40;
-export const CHAT_TEXT_MAX = 200;
-/** Sem sinal por esse tempo, a pessoa sai da lista de online. */
-export const VIEWER_TTL_MS = 2 * 60_000;
-/** Trava do carrinho enquanto o dono está no checkout (renovada enquanto ele fica lá). */
-export const CHECKOUT_LOCK_MS = 20 * 60_000;
-export const TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
-/** Sessões que entraram pelo link atual (as que podem ler o carrinho ao vivo). */
-export const MEMBERS_MAX = 50;
-
 /**
  * Lista de quem entrou pelo link (uid da sessão, anônima ou não, e quando),
  * com esta sessão. Passou do teto: saem as que entraram há mais tempo.
@@ -39,9 +27,6 @@ export function withMember(
   list.sort((a, b) => b[1] - a[1]);
   return Object.fromEntries([[uid, now], ...list.slice(0, MEMBERS_MAX - 1)]);
 }
-
-/** Teto da lista de online: cada id novo é um campo a mais no carrinho do dono. */
-export const VIEWERS_MAX = 30;
 
 interface Viewer {
   name?: string;

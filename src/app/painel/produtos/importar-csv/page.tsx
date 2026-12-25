@@ -7,10 +7,10 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCamera, IconCheck, IconTrash, IconX } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { Thumb } from '@/components/ui/Thumb';
+import { CATEGORIES, SIZES, SIZE_LABEL, FABRICS } from '@/lib/catalog/productOptions';
 import { auth } from '@/lib/firebase/client';
 import { parseBRL, priceInputFromText } from '@/lib/parseBRL';
 import { plural } from '@/lib/plural';
-import { CATEGORIES, SIZES, SIZE_LABEL, FABRICS } from '@/lib/productOptions';
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 interface DraftImage {

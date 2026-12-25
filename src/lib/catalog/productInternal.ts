@@ -18,7 +18,7 @@ const validCents = (v: unknown): v is number => typeof v === 'number' && Number.
 /**
  * Preço da loja física gravado (interno primeiro, depois o campo antigo do
  * produto), ou undefined quando nenhum dos dois tem. Quem precisa de um
- * número sempre usa currentStorePrice (lib/bulkProducts), que cai no price.
+ * número sempre usa currentStorePrice (lib/catalog/bulkProducts), que cai no price.
  */
 export function savedStorePrice(
   product: { storePrice?: unknown } | null | undefined,

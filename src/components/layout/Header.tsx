@@ -12,12 +12,12 @@ import { startNavigation } from '@/components/ui/NavigationProgress';
 import { NavLink } from '@/components/ui/NavLink';
 import { WithPathname } from '@/components/ui/Pathname';
 import { setReturnTo } from '@/lib/auth/returnTo';
+import { CATEGORIES } from '@/lib/catalog/productOptions';
 import { christmasCountdownText } from '@/lib/christmas';
 import { useCartCount } from '@/lib/hooks/useCartCount';
 import { useCartTotal } from '@/lib/hooks/useCartTotal';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { useOverlay } from '@/lib/hooks/useOverlay';
-import { CATEGORIES } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
 import { whatsappWithText } from '@/lib/whatsapp';
 

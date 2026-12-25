@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
 import { avisarEstoque } from '@/lib/avisarEstoque';
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { vibrate } from '@/lib/haptics';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
@@ -25,7 +26,6 @@ import { plural } from '@/lib/plural';
 import { readLocal, writeLocal } from '@/lib/safeStorage';
 import { staffActor } from '@/lib/staffActor';
 import { foldText } from '@/lib/text';
-import { variantLabel } from '@/lib/variantLabel';
 import type { MovementLog } from '@/types';
 
 interface InventoryItem {

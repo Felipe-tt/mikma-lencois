@@ -3,8 +3,8 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { readJson } from '@/lib/body';
+import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
-import { revalidateProduct } from '@/lib/revalidateProduct';
 import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { clearSettingsCache } from '@/lib/settings';
 

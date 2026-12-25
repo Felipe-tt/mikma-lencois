@@ -317,7 +317,7 @@ export const MAX_CART_ITEM_QUANTITY = 50;
  * O carrinho (`carts/{uid}`) é escrito direto pelo client SDK do Firestore,
  * sem passar por nenhuma API — `quantity` é dado NÃO CONFIÁVEL, do mesmo
  * jeito que preço, produto e swapSku/swapQtyPerUnit já não são (ver
- * create-pix/create-checkout e src/lib/fronhaSwap.ts).
+ * create-pix/create-checkout e src/lib/catalog/fronhaSwap.ts).
  *
  * Sem essa validação, um item de carrinho com quantity negativa passava
  * ileso pela checagem de estoque ("disponível < quantidade" é sempre

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
-import { isPermissionDenied } from './cartPrices';
+import { isPermissionDenied } from '@/lib/cart/cartPrices';
+
 import { productInternalPath, savedStorePrice, withStorePrice } from './productInternal';
 
 describe('preço da loja física no interno', () => {

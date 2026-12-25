@@ -1,5 +1,5 @@
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { escapeHtml } from '@/lib/html';
-import { SIZE_LABEL } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
 
 /**

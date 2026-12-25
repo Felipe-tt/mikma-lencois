@@ -13,21 +13,21 @@ import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { Rolling } from '@/components/ui/Rolling';
 import { trackAddToCart } from '@/lib/analytics';
-import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
-import { formatColorName } from '@/lib/colorNameMatch';
+import { readTypedCep, saveTypedCep } from '@/lib/cart/cartCep';
+import {
+  savePendingPurchase,
+  readPendingPurchase,
+  clearPendingPurchase,
+  type PendingPurchase,
+} from '@/lib/cart/pendingPurchase';
+import { formatColorName } from '@/lib/catalog/colorNameMatch';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
 import type { PublicCardFees } from '@/lib/gatewayFees';
 import { useCartCount } from '@/lib/hooks/useCartCount';
 import { useOverlay } from '@/lib/hooks/useOverlay';
 import { maskCep, onlyDigits } from '@/lib/masks';
 import { interestFreeHint } from '@/lib/orderPricing';
-import {
-  savePendingPurchase,
-  readPendingPurchase,
-  clearPendingPurchase,
-  type PendingPurchase,
-} from '@/lib/pendingPurchase';
-import { SIZE_LABEL } from '@/lib/productOptions';
 import { estimatedDate } from '@/lib/shipping/deliveryDate';
 import type { PackageLine } from '@/lib/shipping/packageContents';
 import { getStockUrgency } from '@/lib/stockUrgency';
@@ -391,7 +391,7 @@ export function BuyBox({
           }),
         );
       }
-      // O carrinho e o checkout aproveitam o CEP (lib/cartCep.ts).
+      // O carrinho e o checkout aproveitam o CEP (lib/cart/cartCep.ts).
       saveTypedCep(clean);
     } catch {
       if (seq !== shipSeq.current) return;

@@ -14,11 +14,11 @@ import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { retypePassword } from '@/lib/auth/retypePassword';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { readPendingPurchase } from '@/lib/cart/pendingPurchase';
 import { auth } from '@/lib/firebase/client';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { useLoginChallengePoll } from '@/lib/hooks/useLoginChallengePoll';
 import { useOverlay } from '@/lib/hooks/useOverlay';
-import { readPendingPurchase } from '@/lib/pendingPurchase';
 import { getRecaptchaToken } from '@/lib/recaptcha.client';
 import { userMessage } from '@/lib/userMessage';
 import {

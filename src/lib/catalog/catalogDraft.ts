@@ -3,8 +3,8 @@
 // terminar de revisar/completar os campos e publicar como produto de verdade.
 import { z } from 'zod';
 
-import { formatColorName } from '@/lib/colorNameMatch';
-import { SIZES } from '@/lib/productOptions';
+import { formatColorName } from '@/lib/catalog/colorNameMatch';
+import { SIZES } from '@/lib/catalog/productOptions';
 
 /** Caminho de imagem de rascunho, como a rota sign-upload gera. */
 export const DRAFT_IMAGE_PATH_RE = /^products\/\d{4}\/\d{2}\/draft_\d+_[a-z0-9]+\.webp$/;

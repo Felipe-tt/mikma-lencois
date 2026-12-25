@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
+import { sitePriceCents, type SitePriceRule } from '@/lib/catalog/sitePrice';
 
 /**
  * Alteração em massa de produtos no painel: preço da loja física (o do

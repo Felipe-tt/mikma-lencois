@@ -27,6 +27,7 @@ import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { groupConsecutiveDays, parseBusinessHours } from '@/lib/businessHours';
 import { callApi } from '@/lib/callApi';
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
 import { useNow } from '@/lib/hooks/useClientOnly';
@@ -42,7 +43,6 @@ import { toAddress, streetLine } from '@/lib/shipping/address';
 import { carrierName, trackingUrl, isCorreios } from '@/lib/shipping/carriers';
 import { userMessage } from '@/lib/userMessage';
 import { formatCurrency, formatTs, formatTsDateTime } from '@/lib/utils/format';
-import { variantLabel } from '@/lib/variantLabel';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import type { Order, OrderStatus } from '@/types';
 

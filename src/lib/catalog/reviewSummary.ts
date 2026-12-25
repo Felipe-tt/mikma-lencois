@@ -1,4 +1,4 @@
-// Sem node:crypto (lib/reviews.ts): este roda também no navegador.
+// Sem node:crypto (lib/catalog/reviews.ts): este roda também no navegador.
 /** Total, média e quantas de cada nota (índice 0 = 1 estrela). */
 export interface ReviewSummary {
   count: number;

@@ -1,7 +1,7 @@
 'use client';
 
-import { colorKey } from '@/lib/colorNameMatch';
-import { TEXTILE_COLORS } from '@/lib/colorNames';
+import { colorKey } from '@/lib/catalog/colorNameMatch';
+import { TEXTILE_COLORS } from '@/lib/catalog/colorNames';
 
 export type ColorCheck =
   | { state: 'empty' | 'ok' }

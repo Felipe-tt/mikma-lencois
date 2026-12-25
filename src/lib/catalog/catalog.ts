@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { adminDb } from '@/lib/firebase/admin';
@@ -10,7 +12,7 @@ const MAX_CATALOG = 480;
 /**
  * Catálogo ativo inteiro, em cache no servidor por 10 min. O painel limpa
  * na hora com revalidateTag('products') ao salvar um produto (ver
- * lib/revalidateProduct.ts). Usado por /produtos e por GET /api/products.
+ * lib/catalog/revalidateProduct.ts). Usado por /produtos e por GET /api/products.
  */
 export async function getCatalog(): Promise<Product[]> {
   'use cache';

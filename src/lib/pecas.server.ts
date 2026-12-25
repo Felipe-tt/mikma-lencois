@@ -1,11 +1,11 @@
 import { FieldValue, type DocumentReference, type Transaction } from 'firebase-admin/firestore';
 
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { adminDb } from '@/lib/firebase/admin';
 import { orderStockLines } from '@/lib/orderStockLines';
 import { baixaDasPerdidas, MOTIVO_SAIDA_LABEL, novoCodigo, type MotivoSaida, type Peca } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
-import { variantLabel } from '@/lib/variantLabel';
 
 /**
  * Operações das peças etiquetadas (ver lib/pecas.ts). Cada uma roda numa

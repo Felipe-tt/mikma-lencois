@@ -41,6 +41,7 @@ import { SegmentPill } from '@/components/ui/SegmentPill';
 import { SwapText } from '@/components/ui/SwapText';
 import { Toast } from '@/components/ui/Toast';
 import { avisarEstoque } from '@/lib/avisarEstoque';
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
@@ -51,7 +52,6 @@ import { readLocal, writeLocal } from '@/lib/safeStorage';
 import { staffActor } from '@/lib/staffActor';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
 import { foldText } from '@/lib/text';
-import { variantLabel } from '@/lib/variantLabel';
 
 interface MovementLog {
   type: 'in' | 'out' | 'adjust';

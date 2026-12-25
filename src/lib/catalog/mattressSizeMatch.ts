@@ -1,4 +1,4 @@
-import { parseMeasure } from '@/lib/measures';
+import { parseMeasure } from '@/lib/catalog/measures';
 import { foldText } from '@/lib/text';
 
 // Guia de tamanhos, 100% determinístico, sem chamada a nenhuma API paga.

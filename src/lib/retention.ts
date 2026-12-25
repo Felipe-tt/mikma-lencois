@@ -2,7 +2,7 @@ import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 
-import { DRAFT_IMAGE_PATH_RE } from '@/lib/catalogDraft';
+import { DRAFT_IMAGE_PATH_RE } from '@/lib/catalog/catalogDraft';
 import { deleteConversation } from '@/lib/email/deleteConversation';
 import { piiPatch } from '@/lib/piiCrypto';
 import { custosTrocaRef } from '@/lib/returns/custosTroca';

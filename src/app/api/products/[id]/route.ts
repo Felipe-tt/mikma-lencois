@@ -3,11 +3,11 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { productInternalPath } from '@/lib/catalog/productInternal';
+import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
 import { isDocId } from '@/lib/docId';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
-import { productInternalPath } from '@/lib/productInternal';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { revalidateProduct } from '@/lib/revalidateProduct';
 import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema, productImagePath } from '@/lib/security';
 import { publicProduct } from '@/lib/utils/serialize';
 

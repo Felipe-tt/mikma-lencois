@@ -3,8 +3,8 @@
 import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
-import { variantLabel } from '@/lib/variantLabel';
 
 interface FronhaInfo {
   name: string;

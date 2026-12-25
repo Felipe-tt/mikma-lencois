@@ -20,19 +20,20 @@ import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss';
 import { Toast } from '@/components/ui/Toast';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { callApi } from '@/lib/callApi';
-import { lineAvailable } from '@/lib/cartLine';
-import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
-import { loadCatalog } from '@/lib/catalog.client';
+import { lineAvailable } from '@/lib/cart/cartLine';
+import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cart/cartPrices';
+import { LOG_MAX } from '@/lib/cart/constants';
+import { lineKey as cartLineKey, swapFieldsFrom, withSwappedLine } from '@/lib/cart/sharedCart';
+import { loadCatalog } from '@/lib/catalog/catalog.client';
+import { getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { readShopProducts } from '@/lib/catalog/shopProducts.client';
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
-import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
 import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
 import { cardMinCents, computePixDiscountCents, interestFreeHint } from '@/lib/orderPricing';
 import { fetchPublicSettings } from '@/lib/publicSettings';
-import { LOG_MAX, lineKey as cartLineKey, swapFieldsFrom, withSwappedLine } from '@/lib/sharedCart';
-import { readShopProducts } from '@/lib/shopProducts.client';
 import { getStockUrgency } from '@/lib/stockUrgency';
 import { formatCurrency } from '@/lib/utils/format';
-import { variantLabel } from '@/lib/variantLabel';
 import type { Cart, CartItem, Product } from '@/types';
 
 export default function CartPage() {
@@ -193,7 +194,7 @@ export default function CartPage() {
   useEffect(() => {
     if (!productKey) return;
     let cancelled = false;
-    // Fora do catálogo ou excluído vira "indisponível" (lib/shopProducts.client).
+    // Fora do catálogo ou excluído vira "indisponível" (lib/catalog/shopProducts.client).
     readShopProducts(productKey.split(','))
       .then(reads =>
         reads.map(r => ({

@@ -6,11 +6,11 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
 import { bipe } from '@/lib/bipe';
 import { callApi } from '@/lib/callApi';
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { avisoFalhas, enviarEmLotes } from '@/lib/lotesPecas';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
-import { variantLabel } from '@/lib/variantLabel';
 
 import { STATUS_LABEL } from './Bipar';
 import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';

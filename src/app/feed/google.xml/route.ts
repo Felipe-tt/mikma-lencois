@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 
 import { connection } from 'next/server';
 
-import { getAgentCatalog, brl, SITE_URL } from '@/lib/agentCatalog';
-import { feedDescription, feedTitle } from '@/lib/feedText';
+import { getAgentCatalog, brl, SITE_URL } from '@/lib/catalog/agentCatalog';
+import { feedDescription, feedTitle } from '@/lib/catalog/feedText';
 import { publicCardFees } from '@/lib/gatewayFees';
 import { escapeXml } from '@/lib/html';
 import { listedPriceCents } from '@/lib/orderPricing';

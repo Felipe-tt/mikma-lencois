@@ -19,8 +19,8 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useState } from 'react';
 
 import { Overlay } from '@/components/ui/Overlay';
+import { SIZES, SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { db } from '@/lib/firebase/db';
-import { SIZES, SIZE_LABEL } from '@/lib/productOptions';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 
 // "Único" é o tamanho da fronha avulsa: aqui o nome que a equipe reconhece.

@@ -17,7 +17,7 @@ const product = {
 let paused: string | null = null;
 
 vi.mock('next/server', async () => ({ ...(await vi.importActual<object>('next/server')), connection: async () => {} }));
-vi.mock('@/lib/agentCatalog', () => ({
+vi.mock('@/lib/catalog/agentCatalog', () => ({
   getAgentCatalog: async () => [product],
   brl: (c: number) => (c / 100).toFixed(2),
   SITE_URL: 'https://mikma.com.br',

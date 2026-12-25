@@ -2,11 +2,11 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { hexToColorName } from '@/lib/colorNames';
+import { hexToColorName } from '@/lib/catalog/colorNames';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminDb } from '@/lib/firebase/admin';
 import { ensureHoneyDoc } from '@/lib/honeytoken';
-import { SIZE_LABEL } from '@/lib/productOptions';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 

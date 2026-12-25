@@ -2,7 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { CatalogDraftPatchSchema, removedDraftImagePaths } from '@/lib/catalogDraft';
+import { CatalogDraftPatchSchema, removedDraftImagePaths } from '@/lib/catalog/catalogDraft';
 import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';

@@ -27,8 +27,8 @@ import {
   IconInventory,
   IconMail,
 } from '@/components/ui/Icon';
+import { formatMeasure, parseMeasure } from '@/lib/catalog/measures';
 import { formatKeepingCaret, isDigit } from '@/lib/maskInput';
-import { formatMeasure, parseMeasure } from '@/lib/measures';
 import { parseBRL } from '@/lib/parseBRL';
 
 /* ── Card container ────────────────────────────────────────────────────── */

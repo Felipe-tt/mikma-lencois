@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import type { PublicReview } from '@/lib/catalog/types';
 import type { Review } from '@/types';
 
 /**
@@ -18,8 +19,6 @@ export function shortReviewerName(name: string | undefined | null): string {
   if (parts.length === 1) return parts[0];
   return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
 }
-
-export type PublicReview = Pick<Review, 'id' | 'productId' | 'userName' | 'rating' | 'comment' | 'createdAt'>;
 
 /**
  * O que pode sair na página do produto e na API pública. Antes ia o

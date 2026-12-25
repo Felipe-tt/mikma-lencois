@@ -1,6 +1,6 @@
 import { connection } from 'next/server';
 
-import { SITE_URL } from '@/lib/agentCatalog';
+import { SITE_URL } from '@/lib/catalog/agentCatalog';
 import { getStoreSettings } from '@/lib/settings';
 import { storeWhatsapp } from '@/lib/whatsapp';
 

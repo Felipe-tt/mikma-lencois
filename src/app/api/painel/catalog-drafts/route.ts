@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { CatalogDraftSchema } from '@/lib/catalogDraft';
+import { CatalogDraftSchema } from '@/lib/catalog/catalogDraft';
 import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { verifyAuth, tooManyRequests, safeJson } from '@/lib/security';

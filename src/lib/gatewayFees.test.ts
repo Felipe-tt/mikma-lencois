@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 
+import { sitePriceCents, siteRuleFrom } from './catalog/sitePrice';
 import { cardFeeFor, cardFeePct, normalizeFees, pixFeeInPriceCents, GATEWAY_FEE_DEFAULTS } from './gatewayFees';
 import { computeCardTotalCents, cardInstallmentTotalCents, interestFreeHint } from './orderPricing';
-import { sitePriceCents, siteRuleFrom } from './sitePrice';
 
 describe('taxas da AbacatePay', () => {
   it('sem nada salvo vale a tabela pública', () => {

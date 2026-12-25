@@ -10,13 +10,13 @@ import { BulkEditModal } from '@/components/seller/BulkEditModal';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconSearch, IconProducts } from '@/components/ui/Icon';
+import { readDraftName } from '@/lib/catalog/productDraft';
+import { CATEGORIES, SIZES, SIZE_LABEL } from '@/lib/catalog/productOptions';
+import { siteRuleFrom, type SitePriceRule } from '@/lib/catalog/sitePrice';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
-import { readDraftName } from '@/lib/productDraft';
-import { CATEGORIES, SIZES, SIZE_LABEL } from '@/lib/productOptions';
-import { siteRuleFrom, type SitePriceRule } from '@/lib/sitePrice';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
 

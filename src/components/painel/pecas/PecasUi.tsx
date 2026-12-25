@@ -6,11 +6,11 @@ import { IconAlert, IconCheck, IconImage, IconSearch, IconX } from '@/components
 import { Overlay } from '@/components/ui/Overlay';
 import { SegmentPill } from '@/components/ui/SegmentPill';
 import { Thumb } from '@/components/ui/Thumb';
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
 import { foldText } from '@/lib/text';
-import { variantLabel } from '@/lib/variantLabel';
 
 /** Primeira foto de cada produto, buscada uma vez por aba aberta. */
 const fotos = new Map<string, Promise<string>>();

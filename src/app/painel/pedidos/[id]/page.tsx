@@ -43,6 +43,7 @@ import {
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
 import { callApi } from '@/lib/callApi';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUberSync } from '@/lib/hooks/useUberSync';
@@ -58,7 +59,6 @@ import {
 import { juntarTimeline } from '@/lib/orders/timelineInterna';
 import { fetchCustomerPii } from '@/lib/pii.client';
 import { plural } from '@/lib/plural';
-import { SIZE_LABEL } from '@/lib/productOptions';
 import { toAddress, streetLine } from '@/lib/shipping/address';
 import {
   carrierNameVendor,

@@ -19,7 +19,7 @@ const nextConfig = {
 
   // Prerender parcial: cada página sai como HTML estático e o que depende
   // da URL chega no mesmo envio. Dados da loja ficam em funções 'use cache'
-  // (lib/catalog, lib/settings) que o painel limpa por tag ao salvar.
+  // (lib/catalog/catalog, lib/settings) que o painel limpa por tag ao salvar.
   cacheComponents: true,
   // O revalidateTag do painel vale nas duas instâncias do Cloud Run: o
   // cache continua em memória, só as tags limpas passam pelo Firestore

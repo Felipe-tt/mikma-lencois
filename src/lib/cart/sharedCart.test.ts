@@ -3,18 +3,13 @@ import { describe, it, expect } from 'vitest';
 
 import type { CartItem } from '@/types';
 
+import { MAX_SHARED_LINES, MAX_SHARED_QTY, MEMBERS_MAX, TOKEN_RE, VIEWER_TTL_MS, VIEWERS_MAX } from './constants';
 import {
   activeViewers,
   applySharedOp,
   lineKey,
-  MAX_SHARED_LINES,
-  MAX_SHARED_QTY,
-  MEMBERS_MAX,
   restoreOp,
   swapFieldsFrom,
-  TOKEN_RE,
-  VIEWER_TTL_MS,
-  VIEWERS_MAX,
   withMember,
   withSwappedLine,
 } from './sharedCart';

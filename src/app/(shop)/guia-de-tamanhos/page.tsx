@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 import { SizeGuideCalculator } from '@/components/product/SizeGuideCalculator';
-import { getCatalog } from '@/lib/catalog';
-import { parseMattressWidthsFromSizeGuide } from '@/lib/mattressSizeMatch';
+import { getCatalog } from '@/lib/catalog/catalog';
+import { parseMattressWidthsFromSizeGuide } from '@/lib/catalog/mattressSizeMatch';
 import { shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
 import type { Product } from '@/types';

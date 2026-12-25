@@ -10,11 +10,11 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { Overlay } from '@/components/ui/Overlay';
-import { applyPriceChange, currentStorePrice, type BulkChanges, type PriceChange } from '@/lib/bulkProducts';
+import { applyPriceChange, currentStorePrice, type BulkChanges, type PriceChange } from '@/lib/catalog/bulkProducts';
+import { withStorePrice } from '@/lib/catalog/productInternal';
+import { loadInternalStorePrices } from '@/lib/catalog/productInternal.client';
+import { sitePriceCents, type SitePriceRule } from '@/lib/catalog/sitePrice';
 import { auth } from '@/lib/firebase/client';
-import { withStorePrice } from '@/lib/productInternal';
-import { loadInternalStorePrices } from '@/lib/productInternal.client';
-import { sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 import { formatCurrency, parseBrlToCents } from '@/lib/utils/format';
 import type { Product } from '@/types';
 
@@ -59,7 +59,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const priceRef = useRef<HTMLInputElement>(null);
-  // Preço da loja física de cada um, que fica no interno (lib/productInternal):
+  // Preço da loja física de cada um, que fica no interno (lib/catalog/productInternal):
   // a prévia parte dele, como o servidor ao gravar.
   const [internal, setInternal] = useState<Map<string, { storePrice?: unknown }> | null>(null);
   const idsKey = products.map(p => p.id).join(',');

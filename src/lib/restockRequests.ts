@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import {
   emailLayout,
@@ -15,7 +16,6 @@ import {
 import { optedOutAt, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/html';
-import { SIZE_LABEL } from '@/lib/productOptions';
 
 /**
  * "Avise-me quando chegar": pedidos de aviso de uma variação esgotada.
