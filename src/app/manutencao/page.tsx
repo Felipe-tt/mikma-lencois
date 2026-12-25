@@ -87,11 +87,9 @@ export default async function MaintenancePage() {
 
         .mnt-badge {
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-          font-size: 0.6rem;
-          font-weight: 600;
-          letter-spacing: 0.2em;
-          text-transform: uppercase;
-          color: rgba(255,255,255,0.45);
+          font-size: 0.8rem;
+          font-weight: 500;
+          color: rgba(255,255,255,0.75);
           border: 1px solid rgba(255,255,255,0.15);
           padding: 0.35rem 0.75rem;
         }
@@ -106,11 +104,9 @@ export default async function MaintenancePage() {
 
         .mnt-label {
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-          font-size: 0.65rem;
+          font-size: 0.95rem;
           font-weight: 600;
-          letter-spacing: 0.3em;
-          text-transform: uppercase;
-          color: #C4714A;
+          color: #D98A5B;
           margin-bottom: 1.5rem;
         }
 
@@ -151,11 +147,10 @@ export default async function MaintenancePage() {
 
         .mnt-city {
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-          font-size: 0.65rem;
+          font-size: 0.85rem;
           font-weight: 400;
-          letter-spacing: 0.25em;
-          text-transform: uppercase;
-          color: rgba(255,255,255,0.6);
+          line-height: 1.5;
+          color: rgba(255,255,255,0.7);
           text-align: right;
           white-space: nowrap;
         }
@@ -180,14 +175,13 @@ export default async function MaintenancePage() {
           align-items: center;
           gap: 0.45rem;
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-          font-size: 0.7rem;
+          font-size: 0.875rem;
           font-weight: 600;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
           color: #FAF8F5;
           background: rgba(255,255,255,0.08);
           border: 1px solid rgba(255,255,255,0.18);
-          padding: 0.6rem 1rem;
+          min-height: 44px;
+          padding: 0.6rem 1.1rem;
           border-radius: 999px;
           text-decoration: none;
           transition: background 0.2s ease, border-color 0.2s ease;

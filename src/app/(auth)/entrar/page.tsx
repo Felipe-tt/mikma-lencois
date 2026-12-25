@@ -168,9 +168,7 @@ export default function LoginPage() {
               de <em className="text-clay">volta.</em>
             </p>
             <p className="max-w-[30ch] text-[14px] leading-relaxed text-mid">Lençóis de qualidade direto de fábrica.</p>
-            <p className="mt-10 border-t border-mist-d/60 pt-6 text-[11px] tracking-[0.2em] text-faint uppercase">
-              Blumenau · SC · Brasil
-            </p>
+            <p className="mt-10 border-t border-mist-d/60 pt-6 text-[13px] text-faint">Blumenau · SC · Brasil</p>
           </div>
         </div>
 
@@ -298,7 +296,7 @@ export default function LoginPage() {
               <>
                 <div className="my-6 flex items-center gap-3">
                   <div className="divider flex-1" />
-                  <span className="text-xs tracking-wider text-faint uppercase">ou</span>
+                  <span className="text-[13px] text-faint">ou</span>
                   <div className="divider flex-1" />
                 </div>
 

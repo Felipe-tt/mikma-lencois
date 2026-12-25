@@ -193,15 +193,13 @@ export function PIXModal({
           {/* ── Header ── */}
           <div className="border-mist flex shrink-0 items-start justify-between gap-3 border-b px-6 pt-6 pb-5">
             <div>
-              <p className="mb-1 text-[10px] font-bold tracking-[0.2em] text-faint uppercase">
-                Pedido #{orderId.slice(-8).toUpperCase()}
-              </p>
+              <p className="mb-1 text-[13px] font-medium text-faint">Pedido #{orderId.slice(-8).toUpperCase()}</p>
               <h2 id="pix-modal-title" className="font-display text-2xl leading-tight font-normal text-ink">
                 {confirmed ? 'Pagamento confirmado' : 'Pague com PIX'}
               </h2>
             </div>
             <div className="shrink-0 text-right">
-              <p className="mb-0.5 text-[10px] tracking-wide text-faint uppercase">Total</p>
+              <p className="mb-0.5 text-[13px] text-faint">Total</p>
               <p className={`font-display text-xl leading-none ${confirmed ? 'text-emerald-700' : 'text-ink'}`}>
                 {total}
               </p>

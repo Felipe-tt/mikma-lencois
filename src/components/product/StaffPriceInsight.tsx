@@ -87,7 +87,7 @@ function Panel({ detail, error }: { detail: Detail | null; error: string }) {
     <div className="flex flex-col gap-3.5">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.16em] text-faint uppercase">No site hoje</p>
+          <p className="text-[13px] font-medium text-faint">No site hoje</p>
           <p className="font-display tabular-nums mt-1 text-[1.75rem] leading-none text-ink">{formatCurrency(shown)}</p>
         </div>
         {store && diff > 0 && (
@@ -366,7 +366,7 @@ export function StaffPriceInsight({ productId, children }: { productId?: string;
               ['--arrow' as string]: `${pos.arrow}px`,
             }}
           >
-            <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.16em] text-clay uppercase">
+            <p className="mb-3 flex items-center gap-1.5 text-[13px] font-semibold text-clay">
               <svg
                 aria-hidden="true"
                 width="11"

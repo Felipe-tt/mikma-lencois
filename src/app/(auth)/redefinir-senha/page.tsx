@@ -264,7 +264,7 @@ export default function ResetPasswordPage() {
             Crie uma senha nova e segura para acessar sua conta.
           </p>
         </div>
-        <p className="text-xs tracking-widest text-faint uppercase">Blumenau · SC · Brasil</p>
+        <p className="text-[13px] text-faint">Blumenau · SC · Brasil</p>
       </div>
 
       <div className="flex min-h-screen flex-1 flex-col justify-center p-6 sm:p-12">
