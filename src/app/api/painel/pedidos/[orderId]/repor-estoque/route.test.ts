@@ -5,8 +5,8 @@ import { apiReq, read, resetDb, seed } from '@/test/fakeFirestore';
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
-const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/inventory/pecas.server', () => ({ liberarPecasDoPedido }));
+const releaseOrderPieces = vi.fn(async (..._a: unknown[]) => {});
+vi.mock('@/lib/inventory/pieces.server', () => ({ releaseOrderPieces }));
 const { POST } = await import('./route');
 
 const restock = (token: string | null = 'vendedor') =>
@@ -22,7 +22,7 @@ const items = [
 describe('POST /api/painel/pedidos/[orderId]/repor-estoque', () => {
   beforeEach(() => {
     resetDb();
-    liberarPecasDoPedido.mockClear();
+    releaseOrderPieces.mockClear();
     seed('orders/pedido1', { status: 'cancelled', restockPending: true, items });
     seed('inventory/lencol1_casal', { quantity: 3 });
     seed('inventory/fronha1_branca', { quantity: 0 });
@@ -57,7 +57,7 @@ describe('POST /api/painel/pedidos/[orderId]/repor-estoque', () => {
       expect.objectContaining({ type: 'in', quantity: 2, source: 'order_cancel' }),
     ]);
     expect(read('orders/pedido1')).toMatchObject({ restockPending: false });
-    expect(liberarPecasDoPedido).toHaveBeenCalledWith('pedido1');
+    expect(releaseOrderPieces).toHaveBeenCalledWith('pedido1');
   });
 
   it('segundo clique não soma em dobro: 409', async () => {

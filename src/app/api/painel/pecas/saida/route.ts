@@ -1,12 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { saidaPecas } from '@/lib/inventory/pecas.server';
-import { pecasSaidaSchema } from '@/lib/inventory/schema';
+import { dispatchPieces } from '@/lib/inventory/pieces.server';
+import { pieceDispatchSchema } from '@/lib/inventory/schema';
 import { requireStaff, limitPerMinute, validateBody } from '@/lib/platform/security';
 import { staffName } from '@/lib/staff/staffName';
 
-import { respostaErro } from '../erro';
+import { pieceErrorResponse } from '../pieceErrorResponse';
 
 /** POST /api/painel/pecas/saida (equipe): baixa no estoque das peças bipadas. */
 export async function POST(req: NextRequest) {
@@ -14,10 +14,10 @@ export async function POST(req: NextRequest) {
   if (decoded instanceof NextResponse) return decoded;
   const limited = await limitPerMinute(req, 'pecas-saida', decoded.uid, 30);
   if (limited) return limited;
-  const parsed = await validateBody(req, pecasSaidaSchema);
+  const parsed = await validateBody(req, pieceDispatchSchema);
   if (!parsed.ok) return parsed.response;
   try {
-    const { saleId } = await saidaPecas(
+    const { saleId } = await dispatchPieces(
       parsed.data.codigos,
       parsed.data.motivo,
       await staffName(decoded),
@@ -25,6 +25,6 @@ export async function POST(req: NextRequest) {
     );
     return NextResponse.json({ ok: true, saleId });
   } catch (err) {
-    return respostaErro(err);
+    return pieceErrorResponse(err);
   }
 }

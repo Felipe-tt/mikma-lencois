@@ -5,7 +5,7 @@ vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore'
 vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: vi.fn() }));
 
 const { reads, resetDb, seed } = await import('@/test/fakeFirestore');
-const { conferirInventario } = await import('./pecas.server');
+const { checkInventory } = await import('./pieces.server');
 
 const peca = (codigo: string, status: string, orderId?: string) =>
   seed(`pecas/${codigo}`, {
@@ -35,7 +35,7 @@ describe('conferirInventario: peças de pedidos pagos na prateleira', () => {
       seed(`orders/velho${i}`, { status: 'delivered', items: [{ productId: 'p1', sku: 'p1_v1', quantity: 1 }] });
       peca(`VELHA${String(i).padStart(3, '0')}`, 'pedido', `velho${i}`);
     }
-    const r = await conferirInventario([], null);
+    const r = await checkInventory([], null);
     // 1 no estoque + 1 paga ainda sem bipar.
     expect(r.semEtiqueta).toEqual([expect.objectContaining({ sku: 'p1_v1', quantidade: 2 })]);
     // Estoque, pedido aberto, a peça dele e o produto: nada das 40 vendas antigas.
@@ -52,7 +52,7 @@ describe('conferirInventario: peças de pedidos pagos na prateleira', () => {
       status: 'estoque',
       entrada: { em: '2026-01-01T00:00:00.000Z', por: 'Ana', lote: 'L', existente: false },
     });
-    const r = await conferirInventario(['BIPADA01'], null);
+    const r = await checkInventory(['BIPADA01'], null);
     // 1 no estoque + 2 pagas, menos a etiquetada no estoque.
     expect(r.semEtiqueta).toEqual([expect.objectContaining({ quantidade: 2 })]);
   });

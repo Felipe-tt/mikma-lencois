@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { liberarPecasDoPedido } from '@/lib/inventory/pecas.server';
+import { releaseOrderPieces } from '@/lib/inventory/pieces.server';
 import { restockReturnedPackage } from '@/lib/inventory/repository.server';
 import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
@@ -36,6 +36,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     }
     throw err;
   }
-  await liberarPecasDoPedido(orderId);
+  await releaseOrderPieces(orderId);
   return NextResponse.json({ ok: true });
 }
