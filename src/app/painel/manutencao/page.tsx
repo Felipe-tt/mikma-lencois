@@ -105,15 +105,15 @@ export default function MaintenancePage() {
     const { confirmed } = await confirmDialog(
       turningOn
         ? {
-            message: 'Colocar a loja em manutenção?',
-            detail: 'Os clientes deixam de acessar o site até você desligar. Pedidos em andamento não são afetados.',
-            confirmLabel: 'Ligar manutenção',
+            message: 'Fechar o site para manutenção?',
+            detail: 'Os clientes deixam de ver a loja até você abrir de novo. Os pedidos já feitos continuam normais.',
+            confirmLabel: 'Fechar o site',
             variant: 'danger',
           }
         : {
-            message: 'Reabrir a loja?',
-            detail: 'O site volta a ficar acessível para todos.',
-            confirmLabel: 'Reabrir loja',
+            message: 'Abrir o site de novo?',
+            detail: 'Os clientes voltam a ver os produtos e a comprar.',
+            confirmLabel: 'Abrir o site',
           },
     );
     if (!confirmed) return;
@@ -201,26 +201,31 @@ export default function MaintenancePage() {
           {actionError}
         </div>
       )}
-      <div className="mb-7">
+      <div className="mb-6">
         <h1 className="font-display text-2xl font-normal text-ink">Manutenção</h1>
+        <p className="mt-1 max-w-2xl text-[15px] text-mid sm:text-[13px]">
+          Feche o site para os clientes enquanto arruma alguma coisa. Os pedidos já feitos continuam normais.
+        </p>
       </div>
 
       {/* Toggle */}
       <div
         className={`border mb-6 rounded-2xl p-6 ${status.active ? 'border-amber-300 bg-amber-50' : 'border-mist bg-white dark:bg-warm'}`}
       >
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="mb-0.5 text-[15px] font-bold text-ink sm:text-[14px]">
-              {status.active ? 'Site em manutenção' : 'Site online'}
+        {/* No celular o botão desce para baixo do texto: ao lado, o texto
+            ficava espremido em quatro linhas. */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div aria-live="polite">
+            <p className="mb-0.5 text-[16px] font-bold text-ink sm:text-[14px]">
+              {status.active ? 'O site está fechado para manutenção' : 'O site está aberto'}
             </p>
-            <p className="text-[13px] text-faint sm:text-[12px]">
+            <p className="text-[15px] text-mid sm:text-[12px]">
               {status.active
-                ? 'Visitantes são redirecionados para a página de manutenção.'
-                : 'O site está acessível normalmente para todos.'}
+                ? 'Os clientes veem um aviso de manutenção e não conseguem comprar.'
+                : 'Os clientes conseguem ver os produtos e comprar normalmente.'}
             </p>
             {status.updatedBy && (
-              <p className="mt-1 text-[13px] text-faint sm:text-[12px]">
+              <p className="mt-1 text-[14px] text-faint sm:text-[12px]">
                 Alterado por {status.updatedBy}
                 {status.updatedAt ? ` · ${formatDateTime(status.updatedAt)}` : ''}
               </p>
@@ -229,13 +234,21 @@ export default function MaintenancePage() {
           <button
             onClick={toggle}
             disabled={toggling}
-            className={`shrink-0 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition-colors disabled:opacity-50 sm:text-[13px] ${
+            // Fechar o site é a ação perigosa: botão de contorno, não o
+            // laranja cheio que parecia o passo principal da tela.
+            className={`border min-h-12 shrink-0 rounded-xl px-5 text-[15px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50 sm:min-h-10 sm:text-[13px] ${
               status.active
-                ? 'bg-green-600 text-white hover:bg-green-700'
-                : 'bg-amber-700 text-white hover:bg-amber-800'
+                ? 'border-transparent bg-green-700 text-white hover:bg-green-800'
+                : 'border-amber-300 bg-white text-amber-800 hover:bg-amber-50 dark:bg-transparent dark:text-amber-300'
             }`}
           >
-            {toggling ? '…' : status.active ? 'Reativar site' : 'Ativar manutenção'}
+            {toggling
+              ? status.active
+                ? 'Abrindo…'
+                : 'Fechando…'
+              : status.active
+                ? 'Abrir o site de novo'
+                : 'Fechar o site para manutenção'}
           </button>
         </div>
       </div>
@@ -243,18 +256,18 @@ export default function MaintenancePage() {
       {/* Queue */}
       <div className="border border-mist bg-white overflow-hidden rounded-xl dark:bg-warm">
         <div className="border-mist bg-paper border-b px-5 py-4">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[15px] font-bold text-ink sm:text-[13px]">Fila de visitantes</p>
-              <p className="mt-0.5 text-[13px] text-faint sm:text-[12px]">
-                {waiting.length} aguardando · {releasedCount} liberados
+              <p className="text-[15px] font-bold text-ink sm:text-[13px]">Quem tentou entrar</p>
+              <p className="mt-0.5 text-[15px] text-mid sm:text-[12px]">
+                {waiting.length} esperando · {releasedCount} {releasedCount === 1 ? 'liberado' : 'liberados'}
               </p>
             </div>
             <div className="flex gap-2">
               {waiting.length > 0 && (
                 <button
                   onClick={releaseAll}
-                  className="rounded-lg bg-ink px-3 py-1.5 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 sm:text-[12px]"
+                  className="min-h-11 rounded-lg bg-ink px-4 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 sm:min-h-8 sm:px-3 sm:text-[12px]"
                 >
                   Liberar todos
                 </button>
@@ -262,7 +275,7 @@ export default function MaintenancePage() {
               {queue.length > 0 && (
                 <button
                   onClick={clearQueue}
-                  className="border border-mist rounded-xl px-3 py-1.5 text-[15px] font-semibold text-mid transition-colors hover:bg-warm sm:text-[12px]"
+                  className="border border-mist min-h-11 rounded-xl px-4 text-[15px] font-semibold text-mid transition-colors hover:bg-warm sm:min-h-8 sm:px-3 sm:text-[12px]"
                 >
                   Limpar fila
                 </button>
@@ -276,9 +289,10 @@ export default function MaintenancePage() {
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`px-3 py-1.5 text-[15px] font-semibold transition-colors sm:text-[12px] ${tab === t ? 'bg-ink text-paper' : 'border border-mist text-mid hover:bg-warm'} rounded-lg`}
+                aria-pressed={tab === t}
+                className={`min-h-11 px-4 text-[15px] font-semibold transition-colors sm:min-h-8 sm:px-3 sm:text-[12px] ${tab === t ? 'bg-ink text-paper' : 'border border-mist text-mid hover:bg-warm'} rounded-lg`}
               >
-                {t === 'ips' ? `IPs (${ipEntries.length})` : `Usuários (${userEntries.length})`}
+                {t === 'ips' ? `Sem conta (${ipEntries.length})` : `Com conta (${userEntries.length})`}
               </button>
             ))}
           </div>
@@ -286,11 +300,9 @@ export default function MaintenancePage() {
 
         {currentList.length === 0 ? (
           <div className="px-5 py-10 text-center">
-            <p className="text-[15px] text-faint sm:text-[13px]">
-              {tab === 'ips' ? 'Nenhum IP na fila.' : 'Nenhum usuário logado na fila.'}
-            </p>
-            <p className="mt-1 text-[13px] text-faint sm:text-[12px]">
-              Quando o site estiver em manutenção, os visitantes aparecerão aqui.
+            <p className="text-[15px] text-ink sm:text-[13px]">Ninguém esperando.</p>
+            <p className="mx-auto mt-1 max-w-sm text-[15px] text-mid sm:text-[12px]">
+              Com o site fechado, quem tentar entrar aparece aqui e você pode liberar uma pessoa de cada vez.
             </p>
           </div>
         ) : (
@@ -366,7 +378,7 @@ export default function MaintenancePage() {
                     <button
                       onClick={() => releaseEntry(entry)}
                       disabled={releasing === (entry.uid ?? entry.ip)}
-                      className="shrink-0 rounded-lg bg-ink px-3 py-1 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:text-[12px]"
+                      className="min-h-11 shrink-0 rounded-lg bg-ink px-4 text-[15px] font-semibold sm:min-h-8 sm:px-3 text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:text-[12px]"
                     >
                       {releasing === (entry.uid ?? entry.ip) ? '…' : 'Liberar'}
                     </button>
