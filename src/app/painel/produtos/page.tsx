@@ -1,5 +1,5 @@
 'use client';
-import { collection, query, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -13,6 +13,7 @@ import { IconAlert, IconSearch, IconProducts } from '@/components/ui/Icon';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
+import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { readDraftName } from '@/lib/productDraft';
 import { CATEGORIES, SIZES, SIZE_LABEL } from '@/lib/productOptions';
 import { siteRuleFrom, type SitePriceRule } from '@/lib/sitePrice';
@@ -73,7 +74,9 @@ export default function PainelProdutosPage() {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
   const [notice, setNotice] = useState('');
-  const [rule, setRule] = useState<SitePriceRule | null>(null);
+  // Regra do preço do site (acréscimo das Configurações), para a prévia da alteração em massa.
+  const store = useStoreSettings();
+  const rule: SitePriceRule | null = store.status === 'loading' ? null : siteRuleFrom(store.data);
   const pendingScroll = useRef<number | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   useBuscaAtalho(searchRef);
@@ -98,13 +101,6 @@ export default function PainelProdutosPage() {
       ),
     [],
   );
-
-  // Regra do preço do site (acréscimo das Configurações), para a prévia da alteração em massa.
-  useEffect(() => {
-    getDoc(doc(db, 'settings', 'store'))
-      .then(snap => setRule(siteRuleFrom(snap.data())))
-      .catch(() => setRule(siteRuleFrom(undefined)));
-  }, []);
 
   // Volta do "Editar": mesma busca e filtros (no primeiro retrato da lista
   // depois de abrir a tela, abaixo) e a rolagem depois que a lista aparece.

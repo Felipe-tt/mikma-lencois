@@ -47,6 +47,7 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
 import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
 import { db } from '@/lib/firebase/db';
+import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { formatKeepingCaret } from '@/lib/maskInput';
 import { maskCep, maskPhone } from '@/lib/masks';
 import {
@@ -335,12 +336,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     return { ...pedido, payment, timeline, delivery: comCustosInternos(pedido.delivery, custos) };
   }, [pedido, custos]);
   // Certificado da nota fiscal importado? (settings guarda só a validade)
-  const [hasNfeCert, setHasNfeCert] = useState(false);
-  useEffect(() => {
-    getDoc(doc(db, 'settings', 'store'))
-      .then(snap => setHasNfeCert(!!snap.get('nfeCertificado')))
-      .catch(() => {});
-  }, []);
+  const hasNfeCert = !!useStoreSettings().data?.nfeCertificado;
   useUberSync(
     order?.id,
     order?.delivery?.carrier === 'uber_direct' && !!order.delivery.uberDirectDeliveryId && order.status === 'shipped',

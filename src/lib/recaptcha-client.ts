@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Prova de humano no navegador, sob demanda (só quando alguém vai mandar
  * um formulário, não no bundle inicial de toda página).

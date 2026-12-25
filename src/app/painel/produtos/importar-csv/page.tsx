@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import Papa from 'papaparse';
 import { useState, useRef, useEffect, useCallback } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -123,7 +122,9 @@ function nextLocalId() {
   return `staging-${Date.now()}-${localIdCounter}`;
 }
 
-function parseGenericCsv(csvText: string): { items: StagingItem[]; skipped: number } {
+// O papaparse só baixa quando alguém escolhe um arquivo.
+async function parseGenericCsv(csvText: string): Promise<{ items: StagingItem[]; skipped: number }> {
+  const { default: Papa } = await import('papaparse');
   const parsed = Papa.parse<Record<string, string>>(csvText, { header: true, skipEmptyLines: true });
   const headers = parsed.meta.fields ?? [];
   const nameCol = findColumn(headers, HEADER_ALIASES.name) ?? findColumn(headers, HEADER_ALIASES.category);
@@ -283,10 +284,10 @@ export default function ImportarCsvPage() {
     setCsvError('');
     setCsvFileName(file.name);
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const text = String(reader.result ?? '');
-        const { items, skipped } = parseGenericCsv(text);
+        const { items, skipped } = await parseGenericCsv(text);
         if (items.length === 0) {
           setCsvError('Nenhuma linha com nome/produto encontrada nesse CSV.');
           return;
