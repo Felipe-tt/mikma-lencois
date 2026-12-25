@@ -5,6 +5,7 @@ import { restampAccount } from '@/lib/auth/authStamp';
 import { generateActionToken } from '@/lib/auth/authToken';
 import { readChallengeLinkRequest, DENY_WINDOW_MS } from '@/lib/auth/loginChallenge';
 import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
+import { deleteLoginTicket, savePasswordReset } from '@/lib/auth/repository.server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 /**
@@ -29,11 +30,7 @@ export async function POST(req: NextRequest) {
   // abertas da conta caem, no banco também (a aba pode ter entrado).
   if (data.confirmed === true) {
     if (typeof data.challengeHash === 'string') {
-      await adminDb
-        .collection('login_tickets')
-        .doc(data.challengeHash)
-        .delete()
-        .catch(() => {});
+      await deleteLoginTicket(data.challengeHash).catch(() => {});
     }
     await adminAuth.revokeRefreshTokens(user.uid).catch(err => console.error('[login-deny] revoke', err));
     await forgetTrustedLogins(adminDb, user.uid).catch(err => console.error('[login-deny] logins confiáveis', err));
@@ -42,17 +39,14 @@ export async function POST(req: NextRequest) {
 
   // Mesmo formato do "esqueci minha senha" (api/auth/send-reset).
   const resetToken = generateActionToken();
-  await adminDb
-    .collection('password_resets')
-    .doc(email)
-    .set({
-      email,
-      token: resetToken,
-      expiresAt: Date.now() + 15 * 60 * 1000,
-      attempts: 0,
-      ip,
-      createdAt: new Date().toISOString(),
-    });
+  await savePasswordReset(email, {
+    email,
+    token: resetToken,
+    expiresAt: Date.now() + 15 * 60 * 1000,
+    attempts: 0,
+    ip,
+    createdAt: new Date().toISOString(),
+  });
   return NextResponse.json({
     ok: true,
     reset: `/redefinir-senha?email=${encodeURIComponent(email)}&token=${resetToken}`,

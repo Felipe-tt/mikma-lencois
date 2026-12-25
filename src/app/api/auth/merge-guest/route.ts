@@ -1,24 +1,24 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { isGuestToken } from '@/lib/auth/guestAccess';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import {
+  deleteUserProfile,
+  findAnyOrderOf,
+  getUserSnap,
+  listGuestOwned,
+  moveGuestToAccount,
+  setCpfIfEmpty,
+} from '@/lib/auth/repository.server';
+import { mergeGuestSchema } from '@/lib/auth/schema';
+import { mergeGuestCart } from '@/lib/cart/repository.server';
+import { adminAuth } from '@/lib/firebase/admin';
 import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
 import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';
-import { cpfBlindIndex, piiPatch, readPii } from '@/lib/platform/piiCrypto';
+import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
-import {
-  MAX_CART_ITEM_QUANTITY,
-  MAX_CART_LINES,
-  getClientIp,
-  tooManyRequests,
-  validateBody,
-} from '@/lib/platform/security';
+import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
 import { isValidCpf } from '@/lib/shared/masks';
-import type { CartItem } from '@/types';
-
-const schema = z.object({ guestToken: z.string().min(20).max(4096) });
 
 // Convidado ("comprar sem cadastro") entrou numa conta: passa o carrinho e
 // os pedidos dele para a conta. A posse do convidado é provada pelo token
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
   const authHeader = req.headers.get('authorization');
   if (!authHeader?.startsWith('Bearer ')) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-  const body = await validateBody(req, schema);
+  const body = await validateBody(req, mergeGuestSchema);
   if (!body.ok) return body.response;
 
   let account, guest;
@@ -50,57 +50,12 @@ export async function POST(req: NextRequest) {
   // hora, ainda sem e-mail, e o carrinho sumia quando a pessoa entrava na
   // conta. Soma os itens aos da conta (mesmo SKU e mesma observação viram
   // uma linha só).
-  const guestCartRef = adminDb.collection('carts').doc(guest.uid);
-  const accountCartRef = adminDb.collection('carts').doc(account.uid);
-  await adminDb.runTransaction(async tx => {
-    const [g, a] = await Promise.all([tx.get(guestCartRef), tx.get(accountCartRef)]);
-    const guestItems = (g.data()?.items ?? []) as CartItem[];
-    if (guestItems.length === 0) return;
-    const items = [...((a.data()?.items ?? []) as CartItem[])];
-    const qty = (n: unknown) => (typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 0);
-    const summed = new Map<CartItem, { before: number; guest: number }>();
-    for (const it of guestItems) {
-      const same = items.find(
-        x => x.sku === it.sku && (x.note ?? '') === (it.note ?? '') && (x.swapSku ?? '') === (it.swapSku ?? ''),
-      );
-      if (!same) {
-        items.push(it);
-        continue;
-      }
-      const s = summed.get(same) ?? { before: qty(same.quantity), guest: 0 };
-      summed.set(same, { before: s.before, guest: s.guest + qty(it.quantity) });
-    }
-    // A soma não passa do estoque livre (nem do teto do carrinho, senão o
-    // checkout recusava o carrinho inteiro como inválido). Se o estoque já
-    // não cobre nem uma das duas linhas, fica a maior: o carrinho avisa.
-    const skus = [
-      ...new Set(
-        [...summed.keys()].map(line => line.sku).filter(sku => typeof sku === 'string' && sku && !sku.includes('/')),
-      ),
-    ];
-    const invSnaps = await Promise.all(skus.map(sku => tx.get(adminDb.collection('inventory').doc(sku))));
-    const free = new Map(
-      invSnaps.map((snap, i) => {
-        const inv = snap.data();
-        return [skus[i], inv ? Math.max(0, (inv.quantity ?? 0) - (inv.reserved ?? 0)) : 0] as const;
-      }),
-    );
-    for (const [line, { before, guest }] of summed) {
-      const sum = Math.min(before + guest, free.get(line.sku) ?? 0);
-      line.quantity = Math.min(MAX_CART_ITEM_QUANTITY, Math.max(1, sum, before, guest));
-    }
-    tx.set(
-      accountCartRef,
-      { userId: account.uid, items: items.slice(0, MAX_CART_LINES), updatedAt: new Date().toISOString() },
-      { merge: true },
-    );
-    tx.delete(guestCartRef);
-  });
+  await mergeGuestCart(guest.uid, account.uid);
 
   // Pedidos, trocas e avaliações só com o mesmo e-mail da conta (e a conta
   // com o e-mail confirmado). Num computador compartilhado, quem entra
   // depois numa conta própria não herda as compras do convidado.
-  const guestProfile = (await adminDb.collection('users').doc(guest.uid).get()).data();
+  const guestProfile = (await getUserSnap(guest.uid)).data();
   const guestEmail = guestProfile?.email;
   const accountEmail = account.email?.toLowerCase();
   if (
@@ -110,9 +65,9 @@ export async function POST(req: NextRequest) {
     guestEmail.toLowerCase() !== accountEmail
   ) {
     // Convidado sem pedido: o carrinho já passou, não sobra nada dele.
-    const anyOrder = await adminDb.collection('orders').where('userId', '==', guest.uid).limit(1).get();
+    const anyOrder = await findAnyOrderOf(guest.uid);
     if (anyOrder.empty) {
-      await adminDb.collection('users').doc(guest.uid).delete();
+      await deleteUserProfile(guest.uid);
       await adminAuth.deleteUser(guest.uid).catch(() => {});
     }
     return NextResponse.json({ ok: true, merged: 0, skipped: 'email' });
@@ -121,27 +76,20 @@ export async function POST(req: NextRequest) {
   // Pedidos feitos como convidado passam a aparecer na conta, com as trocas
   // e avaliações deles (antes ficavam no convidado: o cliente não via o
   // andamento da troca na conta).
-  const [orders, returns, reviews] = await Promise.all([
-    adminDb.collection('orders').where('userId', '==', guest.uid).limit(50).get(),
-    adminDb.collection('returns').where('userId', '==', guest.uid).limit(50).get(),
-    adminDb.collection('reviews').where('userId', '==', guest.uid).limit(50).get(),
-  ]);
+  const [orders, returns, reviews] = await listGuestOwned(guest.uid);
   // O perfil do convidado (com o CPF dele) é apagado: o CPF vai em HMAC
   // para os pedidos, senão a compra some da checagem de primeira compra
   // por CPF (a conta pode ter outro CPF ou nenhum).
   const guestCpfHash = guestCpfIndex(guestProfile);
-  const batch = adminDb.batch();
-  orders.docs.forEach(d =>
-    batch.update(d.ref, {
-      userId: account.uid,
-      mergedFromGuest: guest.uid,
-      ...(guestCpfHash ? { [ORDER_CPF_FIELD]: guestCpfHash } : {}),
-    }),
-  );
-  returns.docs.forEach(d => batch.update(d.ref, { userId: account.uid }));
-  reviews.docs.forEach(d => batch.update(d.ref, { userId: account.uid }));
-  batch.delete(adminDb.collection('users').doc(guest.uid));
-  await batch.commit();
+  await moveGuestToAccount({
+    guestUid: guest.uid,
+    accountUid: account.uid,
+    orders,
+    returns,
+    reviews,
+    cpfField: ORDER_CPF_FIELD,
+    guestCpfHash,
+  });
   // Usos de cupom do convidado contam para a conta (limite por cliente).
   const codes = new Set(
     orders.docs.map(d => d.get('couponCode')).filter((c): c is string => typeof c === 'string' && c.length > 0),
@@ -185,10 +133,5 @@ async function adoptGuestCpf(accountUid: string, guestProfile: Record<string, un
   if (!isValidCpf(cpf)) return;
   // CPF que já é de outra conta com compra paga não entra nesta.
   if (await cpfDeOutraConta(cpf, accountUid)) return;
-  const ref = adminDb.collection('users').doc(accountUid);
-  await adminDb.runTransaction(async tx => {
-    const current = readPii((await tx.get(ref)).data()).cpf.replace(/\D/g, '');
-    if (current) return;
-    tx.set(ref, piiPatch({ cpf }), { merge: true });
-  });
+  await setCpfIfEmpty(accountUid, cpf);
 }

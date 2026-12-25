@@ -2,17 +2,12 @@ import { timingSafeEqual } from 'node:crypto';
 
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { hashTicket } from '@/lib/auth/loginTicket';
-import { adminDb } from '@/lib/firebase/admin';
+import { getLoginChallengeSnap } from '@/lib/auth/repository.server';
+import { loginChallengeStatusSchema } from '@/lib/auth/schema';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/platform/security';
-
-const schema = z.object({
-  email: z.string().email().max(256).toLowerCase(),
-  challenge: z.string().min(32).max(128),
-});
 
 /**
  * Só devolve confirmed (e denied/expired), nunca revela se o e-mail existe ou
@@ -30,13 +25,13 @@ export async function GET(req: NextRequest) {
   }
 
   const { searchParams } = new URL(req.url);
-  const parsed = schema.safeParse({
+  const parsed = loginChallengeStatusSchema.safeParse({
     email: searchParams.get('email') ?? '',
     challenge: searchParams.get('challenge') ?? '',
   });
   if (!parsed.success) return NextResponse.json({ confirmed: false });
 
-  const snap = await adminDb.collection('login_challenges').doc(parsed.data.email).get();
+  const snap = await getLoginChallengeSnap(parsed.data.email);
   if (!snap.exists) return NextResponse.json({ confirmed: false });
 
   const data = snap.data()!;

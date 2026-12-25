@@ -1,10 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
 import { checkAuthStamp } from '@/lib/auth/authStamp';
 import { generateActionToken } from '@/lib/auth/authToken';
+import { getUserSnap, savePasswordReset } from '@/lib/auth/repository.server';
+import { sendResetSchema } from '@/lib/auth/schema';
 import { sendEmail } from '@/lib/email';
 import { actionButtonEmailHtml } from '@/lib/emailTemplates';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
@@ -12,11 +13,6 @@ import { readJson } from '@/lib/platform/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyRecaptcha } from '@/lib/platform/recaptcha';
 import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/platform/security';
-
-const schema = z.object({
-  email: z.string().email().max(256).toLowerCase(),
-  recaptchaToken: z.string().min(1).optional(),
-});
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
 
@@ -63,7 +59,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
 
-  const parsed = schema.safeParse(body);
+  const parsed = sendResetSchema.safeParse(body);
   if (!parsed.success) return ok(); // não revela erro
 
   const { email, recaptchaToken } = parsed.data;
@@ -80,7 +76,7 @@ export async function POST(req: NextRequest) {
     if (user.disabled) return ok();
     // E-mail da conta trocado fora do site (lib/auth/authStamp.ts): o link
     // daria a conta a quem trocou. Responde igual e avisa o e-mail antigo.
-    const recorded = (await adminDb.collection('users').doc(user.uid).get()).get('email');
+    const recorded = (await getUserSnap(user.uid)).get('email');
     const account = await checkAuthStamp(adminDb, user, recorded);
     if (account.status === 'emailChanged') {
       await alertEmailChangedOutside({ uid: user.uid, email: account.email }, email);
@@ -95,7 +91,7 @@ export async function POST(req: NextRequest) {
   const token = generateActionToken();
   const expiresAt = Date.now() + 15 * 60 * 1000;
 
-  await adminDb.collection('password_resets').doc(email).set({
+  await savePasswordReset(email, {
     email,
     token,
     expiresAt,

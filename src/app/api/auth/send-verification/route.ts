@@ -1,44 +1,18 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { generateActionToken } from '@/lib/auth/authToken';
+import { saveEmailVerification } from '@/lib/auth/repository.server';
+import { sendVerificationSchema } from '@/lib/auth/schema';
 import { sendEmail } from '@/lib/email';
 import { actionButtonEmailHtml } from '@/lib/emailTemplates';
-import { adminDb, adminAuth } from '@/lib/firebase/admin';
+import { adminAuth } from '@/lib/firebase/admin';
 import { authErrorCode } from '@/lib/firebase/authErrors';
 import { readJson } from '@/lib/platform/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyRecaptcha } from '@/lib/platform/recaptcha';
 import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/platform/security';
 import { checkEmailDeliverability } from '@/lib/validation/emailDeliverability';
-import { validateName, validateEmail } from '@/lib/validation/signup';
-
-const schema = z.object({
-  name: z
-    .string()
-    .max(200)
-    .transform((v, ctx) => {
-      const r = validateName(v);
-      if (!r.ok) {
-        ctx.addIssue({ code: 'custom', message: r.error });
-        return z.NEVER;
-      }
-      return r.value;
-    }),
-  email: z
-    .string()
-    .max(320)
-    .transform((v, ctx) => {
-      const r = validateEmail(v);
-      if (!r.ok) {
-        ctx.addIssue({ code: 'custom', message: r.error });
-        return z.NEVER;
-      }
-      return r.value;
-    }),
-  recaptchaToken: z.string().min(1).optional(),
-});
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
 
@@ -67,7 +41,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
 
-  const parsed = schema.safeParse(body);
+  const parsed = sendVerificationSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Dados inválidos' }, { status: 400 });
   }
@@ -150,7 +124,7 @@ export async function POST(req: NextRequest) {
   const token = generateActionToken();
   const expiresAt = Date.now() + 15 * 60 * 1000; // 15 min
 
-  await adminDb.collection('email_verifications').doc(email).set({
+  await saveEmailVerification(email, {
     name,
     email,
     token,
