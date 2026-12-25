@@ -1,16 +1,15 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { adminDb } from '@/lib/firebase/admin';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/platform/security';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
-import { devolvidosSchema, novosSchema } from '@/lib/returns/novosSchema';
 import { calcularTroca } from '@/lib/returns/reenvio';
+import { createReturnIfUnchanged, listReturnsOfOrder } from '@/lib/returns/repository.server';
 import {
   TROCA_FORA_DO_PRAZO,
   devolucaoPadrao,
@@ -18,6 +17,7 @@ import {
   opcoesDevolucao,
   returnWindow,
 } from '@/lib/returns/returnRequest';
+import { trocaRequestSchema } from '@/lib/returns/schema';
 import { getSettings } from '@/lib/settings/settings';
 import type { Order, ReturnItem } from '@/types';
 
@@ -28,25 +28,6 @@ import type { Order, ReturnItem } from '@/types';
  * do jeito que o pedido chegou (código dos Correios ou entregador da Uber)
  * ou o cliente entrega na loja.
  */
-const schema = z.object({
-  type: z.enum(['troca', 'devolucao']),
-  /** Motivo pronto escolhido no pedido (MOTIVOS). */
-  motivo: z.string().max(40).optional(),
-  /** Texto do cliente: obrigatório só em "Outro...". */
-  reason: z.string().trim().max(600),
-  /** Defeito: até 90 dias, sem exigir peça sem uso. */
-  defeito: z.boolean().optional(),
-  /** Troca ou devolução comum: o cliente confirma que não lavou nem usou. */
-  semUso: z.boolean().optional(),
-  /** Fotos já enviadas pelo navegador para returns/{uid}/ (Storage). */
-  fotos: z.array(z.string().max(200)).max(4).optional(),
-  /** Por onde as peças voltam: o jeito da entrega (Correios ou Uber) ou a loja. */
-  devolverPor: z.enum(['correios', 'uber', 'loja']).optional(),
-  /** Troca: a peça que o cliente quer no lugar de cada uma devolvida. */
-  novos: novosSchema.optional(),
-  items: devolvidosSchema,
-});
-
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   if (!isDocId(orderId)) return invalidDocId();
@@ -56,11 +37,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!(await rateLimit(`troca:${uid}`, 5, 60 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`troca:${uid}`), 'Muitas tentativas. Tente de novo mais tarde.');
   }
-  const parsed = await validateBody(req, schema, 24_576);
+  const parsed = await validateBody(req, trocaRequestSchema, 24_576);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
 
-  const orderSnap = await adminDb.collection('orders').doc(orderId).get();
+  const orderSnap = await getOrderSnap(orderId);
   if (!orderSnap.exists) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   const order = { id: orderSnap.id, ...orderSnap.data() } as Order;
   if (order.userId !== uid) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
@@ -87,7 +68,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // Trocas e devoluções anteriores deste pedido (filtro do status aqui, sem
   // índice composto: são poucas por pedido).
-  const previous = await adminDb.collection('returns').where('orderId', '==', orderId).get();
+  const previous = await listReturnsOfOrder(orderId);
   if (previous.docs.some(d => ['solicitada', 'aprovada'].includes(d.get('status')))) {
     return NextResponse.json({ error: 'Já existe um pedido de troca em andamento para esta compra.' }, { status: 409 });
   }
@@ -156,34 +137,28 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   }
 
   const now = new Date().toISOString();
-  const ref = adminDb.collection('returns').doc();
   // Confere de novo na transação: dois envios juntos (toque duplo, duas
   // abas) passavam os dois pela checagem acima e abriam duas trocas das
   // mesmas peças, cada uma com o seu estorno.
-  const criada = await adminDb.runTransaction(async tx => {
-    const agora = await tx.get(adminDb.collection('returns').where('orderId', '==', orderId));
-    if (agora.size !== previous.size) return false;
-    tx.create(ref, {
-      orderId,
-      userId: uid,
-      customerName: order.customerName ?? '',
-      type: body.type,
-      reason: motivo.reason,
-      ...(body.motivo ? { motivo: body.motivo } : {}),
-      ...(defeito ? { defeito: true } : { semUsoConfirmado: true }),
-      ...(fotos.length ? { fotos } : {}),
-      devolverPor,
-      items,
-      ...troca,
-      status: 'solicitada',
-      restocked: false,
-      createdAt: now,
-      updatedAt: now,
-      createdBy: 'cliente',
-    });
-    return true;
+  const returnId = await createReturnIfUnchanged(orderId, previous.size, {
+    orderId,
+    userId: uid,
+    customerName: order.customerName ?? '',
+    type: body.type,
+    reason: motivo.reason,
+    ...(body.motivo ? { motivo: body.motivo } : {}),
+    ...(defeito ? { defeito: true } : { semUsoConfirmado: true }),
+    ...(fotos.length ? { fotos } : {}),
+    devolverPor,
+    items,
+    ...troca,
+    status: 'solicitada',
+    restocked: false,
+    createdAt: now,
+    updatedAt: now,
+    createdBy: 'cliente',
   });
-  if (!criada) {
+  if (!returnId) {
     return NextResponse.json({ error: 'Já existe um pedido de troca em andamento para esta compra.' }, { status: 409 });
   }
   const short = orderId.slice(-8).toUpperCase();
@@ -201,6 +176,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     data: { orderId, event: 'return_requested' },
   });
   // Confirmação imediata ao cliente de que o pedido chegou (Decreto 7.962/2013, art. 5º, § 4º).
-  await avisarCliente(ref.id, 'recebida');
-  return NextResponse.json({ id: ref.id, status: 'solicitada' });
+  await avisarCliente(returnId, 'recebida');
+  return NextResponse.json({ id: returnId, status: 'solicitada' });
 }

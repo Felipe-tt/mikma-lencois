@@ -1,12 +1,10 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
-import { adminDb } from '@/lib/firebase/admin';
 import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
-import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
+import { cancelOrderByCustomer } from '@/lib/orders/repository.server';
 import { archiveOrderProduct } from '@/lib/payments/abacatepayApi';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
@@ -23,37 +21,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return tooManyRequests(rateLimitRetryAfter(`cancel:${uid}`));
   }
 
-  const ref = adminDb.collection('orders').doc(orderId);
-
-  // Transação: lê e escreve o status atomicamente. Sem isso, o pagamento
-  // confirmado pelo webhook poderia chegar entre o get() e o update()
-  // abaixo, o cliente cancelaria um pedido que acabou de ser pago, e
-  // reserved seria decrementado duas vezes (uma aqui, outra em
-  // confirmOrder no webhook).
+  // Transação: lê e escreve o status atomicamente (ver cancelOrderByCustomer).
   let order: FirebaseFirestore.DocumentData;
   try {
-    order = await adminDb.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) throw new Error('NOT_FOUND');
-      const data = snap.data()!;
-      if (data.userId !== uid) throw new Error('FORBIDDEN');
-      if (data.status !== 'pending_payment' && data.status !== 'payment_expired') throw new Error('NOT_CANCELLABLE');
-
-      // Só pending_payment ainda tem reserva (payment_expired já foi liberado
-      // pelo webhook). Liberada aqui dentro, junto com o status; antes era
-      // um update sem await fora da transação, que podia se perder.
-      const release = data.status === 'pending_payment' ? await prepareReservationRelease(tx, data.items) : NO_RELEASE;
-
-      const now = new Date().toISOString();
-      tx.update(ref, {
-        status: 'cancelled',
-        cancelledAt: now,
-        updatedAt: now,
-        timeline: FieldValue.arrayUnion({ status: 'cancelled', at: now, note: 'Cancelado pelo cliente' }),
-      });
-      release();
-      return data;
-    });
+    order = await cancelOrderByCustomer(orderId, uid);
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });

@@ -1,8 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
-import { custosRef } from '@/lib/orders/custosInternos';
+import { deleteOrdersWithCosts, listCancelledOrdersForCleanup } from '@/lib/orders/repository.server';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireStaff, tooManyRequests } from '@/lib/platform/security';
 
@@ -19,11 +18,7 @@ export async function DELETE(req: NextRequest) {
 
   // Todos os cancelados, só com os campos que o filtro usa (o pedido
   // inteiro, com itens e endereço, não precisa vir).
-  const snap = await adminDb
-    .collection('orders')
-    .where('status', '==', 'cancelled')
-    .select('payment.paidAt', 'payment.lateCaptureTxId', 'payment.refundStatus', 'updatedAt', 'createdAt')
-    .get();
+  const snap = await listCancelledOrdersForCleanup();
 
   // Só limpa os que nunca receberam dinheiro e foram cancelados há mais de
   // 30 dias. Cancelado depois de pago (estorno) é histórico financeiro e
@@ -44,18 +39,7 @@ export async function DELETE(req: NextRequest) {
 
   // Firestore batch suporta até 500 operações por vez (cada pedido são
   // duas: o pedido e o documento de custos).
-  const BATCH_SIZE = 250;
-  let deleted = 0;
-
-  for (let i = 0; i < docs.length; i += BATCH_SIZE) {
-    const batch = adminDb.batch();
-    docs.slice(i, i + BATCH_SIZE).forEach(d => {
-      batch.delete(d.ref);
-      batch.delete(custosRef(d.ref));
-    });
-    await batch.commit();
-    deleted += Math.min(BATCH_SIZE, docs.length - i);
-  }
+  const deleted = await deleteOrdersWithCosts(docs);
 
   return NextResponse.json({ deleted });
 }

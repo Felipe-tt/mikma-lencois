@@ -1,22 +1,11 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { correctTrackingCode } from '@/lib/orders/repository.server';
+import { trackingCodeSchema } from '@/lib/orders/schema';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
-import {
-  isManualDispatch,
-  isValidTrackingCodeFor,
-  normalizeTrackingCode,
-  type CarrierKey,
-} from '@/lib/shipping/carriers';
-
-const bodySchema = z.object({
-  trackingCode: z.string().trim().min(1).max(60),
-});
+import { normalizeTrackingCode } from '@/lib/shipping/carriers';
 
 /**
  * POST /api/orders/[orderId]/tracking-code
@@ -35,32 +24,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const limited = await limitPerMinute(req, 'tracking-code', uid, 20);
   if (limited) return limited;
 
-  const parsed = await validateBody(req, bodySchema);
+  const parsed = await validateBody(req, trackingCodeSchema);
   if (!parsed.ok) return parsed.response;
   const code = normalizeTrackingCode(parsed.data.trackingCode);
 
-  const ref = adminDb.collection('orders').doc(orderId);
-  const result = await adminDb.runTransaction(async tx => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) return 'NOT_FOUND';
-    const order = snap.data()!;
-    if (order.status !== 'shipped') return 'NOT_SHIPPED';
-    const carrier = (order.delivery?.carrier ?? order.selectedShipping?.carrier ?? '') as CarrierKey;
-    if (!isManualDispatch(carrier)) return 'NOT_MANUAL';
-    if (!isValidTrackingCodeFor(carrier, code)) return 'INVALID';
-    const previous = order.delivery?.trackingCode as string | undefined;
-    if (previous === code) return 'OK';
-    tx.update(ref, {
-      'delivery.trackingCode': code,
-      updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, ref, {
-        status: 'shipped',
-        at: new Date().toISOString(),
-        note: `Código de rastreio corrigido${previous ? ` (era ${previous})` : ''}`,
-      }),
-    });
-    return 'OK';
-  });
+  const result = await correctTrackingCode(orderId, code);
 
   if (result === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   if (result === 'NOT_SHIPPED') {

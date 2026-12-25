@@ -1,18 +1,12 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
-import { adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { markOrderRefunded } from '@/lib/orders/repository.server';
+import { markRefundedSchema } from '@/lib/orders/schema';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { staffName } from '@/lib/staff/staffName';
-
-const bodySchema = z.object({
-  note: z.string().trim().max(300).optional(),
-});
 
 /**
  * POST /api/orders/[orderId]/mark-refunded
@@ -33,35 +27,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const limited = await limitPerMinute(req, 'mark-refunded', uid, 20);
   if (limited) return limited;
 
-  const parsed = await validateBody(req, bodySchema);
+  const parsed = await validateBody(req, markRefundedSchema);
   if (!parsed.ok) return parsed.response;
   const note = parsed.data.note?.trim();
 
-  const ref = adminDb.collection('orders').doc(orderId);
-  let refunded: FirebaseFirestore.DocumentData | null = null;
-  const result = await adminDb.runTransaction(async tx => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) return 'NOT_FOUND';
-    const order = snap.data()!;
-    refunded = order;
-    const payment = (order.payment ?? {}) as { paidAt?: unknown; lateCaptureTxId?: string; refundStatus?: string };
-    if (payment.refundStatus === 'done') return 'ALREADY';
-    const owesRefund = order.status === 'cancelled' && !!payment.paidAt;
-    if (!owesRefund && !payment.lateCaptureTxId) return 'NOTHING';
-    const at = new Date().toISOString();
-    tx.update(ref, {
-      'payment.refundStatus': 'done',
-      'payment.refundedAt': FieldValue.serverTimestamp(),
-      'payment.refundedBy': uid,
-      updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, ref, {
-        status: order.status,
-        at,
-        note: `Estorno feito, registrado por ${quem}${note ? ` · ${note}` : ''}`,
-      }),
-    });
-    return 'OK';
-  });
+  const { result, refunded } = await markOrderRefunded(orderId, uid, quem, note);
 
   if (result === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   if (result === 'ALREADY') return NextResponse.json({ error: 'O estorno já foi registrado.' }, { status: 409 });

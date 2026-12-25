@@ -1,13 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { adminDb } from '@/lib/firebase/admin';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/platform/security';
-import { devolvidosSchema, novosSchema } from '@/lib/returns/novosSchema';
 import { calcularTroca } from '@/lib/returns/reenvio';
+import { trocaCotacaoSchema } from '@/lib/returns/schema';
 import { getSettings } from '@/lib/settings/settings';
 import type { Order } from '@/types';
 
@@ -16,12 +15,6 @@ import type { Order } from '@/types';
  * cliente vê quanto paga (diferença de preço e frete do novo envio) ou
  * quanto recebe de volta.
  */
-const schema = z.object({
-  defeito: z.boolean().optional(),
-  items: devolvidosSchema,
-  novos: novosSchema,
-});
-
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   if (!isDocId(orderId)) return invalidDocId();
@@ -31,9 +24,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!(await rateLimit(`troca-cotacao:${uid}`, 30, 60 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`troca-cotacao:${uid}`), 'Muitas tentativas. Tente de novo mais tarde.');
   }
-  const parsed = await validateBody(req, schema, 8_192);
+  const parsed = await validateBody(req, trocaCotacaoSchema, 8_192);
   if (!parsed.ok) return parsed.response;
-  const order = (await adminDb.collection('orders').doc(orderId).get()).data() as Order | undefined;
+  const order = (await getOrderSnap(orderId)).data() as Order | undefined;
   if (!order || order.userId !== uid) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
 
   const devolvidos = parsed.data.items.map(it => {

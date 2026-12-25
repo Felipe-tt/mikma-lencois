@@ -1,22 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid, InsufficientStockError } from '@/lib/orders/confirmPayment';
+import { getOrderSnap } from '@/lib/orders/repository.server';
+import { markPaidManuallySchema } from '@/lib/orders/schema';
 import { readJson } from '@/lib/platform/body';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
-
-const bodySchema = z.object({
-  // Como o cliente pagou de fato: obrigatório, fica registrado no pedido e
-  // no timeline pra auditoria (ex: "Dinheiro na retirada", "Transferência
-  // direto pro vendedor", "Pago fiado, combinado por WhatsApp").
-  note: z.string().trim().min(3).max(300),
-  // PIX expirado sem estoque livre: o vendedor já viu o aviso e confirmou
-  // que quer seguir mesmo deixando o estoque negativo.
-  force: z.boolean().optional(),
-});
 
 /**
  * POST /api/orders/[orderId]/mark-paid-manually
@@ -46,13 +36,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const limited = await limitPerMinute(req, 'mark-paid-manually', uid, 20);
   if (limited) return limited;
 
-  const parsedBody = bodySchema.safeParse(await readJson(req).catch(() => ({})));
+  const parsedBody = markPaidManuallySchema.safeParse(await readJson(req).catch(() => ({})));
   if (!parsedBody.success) {
     return NextResponse.json({ error: 'Descreva como o pagamento foi feito (mínimo 3 caracteres).' }, { status: 400 });
   }
   const { note, force } = parsedBody.data;
 
-  const snap = await adminDb.collection('orders').doc(orderId).get();
+  const snap = await getOrderSnap(orderId);
   if (!snap.exists) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   const order = snap.data()!;
 
