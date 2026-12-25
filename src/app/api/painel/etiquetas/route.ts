@@ -1,10 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { generateLabel, loadOrder } from '@/lib/shipping/correiosEtiqueta';
 import { CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
+import { ETIQUETAS_MAX as MAX, etiquetaOrderIdSchema, etiquetasLoteSchema } from '@/lib/shipping/schema';
 
 /**
  * Etiquetas dos Correios em lote, para a lista de pedidos (equipe).
@@ -13,17 +13,12 @@ import { CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
  *   outros: a resposta diz o resultado de cada um.
  * GET ?pedidos=a,b,c: um PDF só com as etiquetas desses pedidos.
  */
-const MAX = 30;
-
-const orderId = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/);
-const postSchema = z.object({ orderIds: z.array(orderId).min(1).max(MAX), coleta: z.boolean().default(true) });
-
 export async function POST(req: NextRequest) {
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'etiquetas-lote', who.uid, 6);
   if (limited) return limited;
-  const parsed = await validateBody(req, postSchema);
+  const parsed = await validateBody(req, etiquetasLoteSchema);
   if (!parsed.ok) return parsed.response;
 
   const results: Array<{ orderId: string; codigoObjeto?: string; error?: string }> = [];
@@ -48,7 +43,7 @@ export async function GET(req: NextRequest) {
   const limited = await limitPerMinute(req, 'etiquetas-pdf', who.uid, 20);
   if (limited) return limited;
   const ids = [...new Set((req.nextUrl.searchParams.get('pedidos') ?? '').split(',').filter(Boolean))];
-  if (!ids.length || ids.length > MAX || !ids.every(i => orderId.safeParse(i).success)) {
+  if (!ids.length || ids.length > MAX || !ids.every(i => etiquetaOrderIdSchema.safeParse(i).success)) {
     return NextResponse.json({ error: `Informe de 1 a ${MAX} pedidos.` }, { status: 400 });
   }
   const orders = await Promise.all(ids.map(id => loadOrder(id).then(r => r.order)));

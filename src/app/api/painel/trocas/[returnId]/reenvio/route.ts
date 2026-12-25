@@ -1,19 +1,18 @@
 import { randomBytes } from 'crypto';
 
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
-import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
-import { custosRef } from '@/lib/orders/custosInternos';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { creditoPagoDaTroca, type FreteReenvio } from '@/lib/returns/reenvio';
-import type { Order, OrderItem, ReturnRequest } from '@/types';
+import {
+  createReplacementOrder,
+  getReturnSnap,
+  releaseReplacementShipping,
+  type TrocaComReenvio as Troca,
+} from '@/lib/returns/repository.server';
 
 /**
  * Pedido da peça nova de uma troca (equipe).
@@ -23,15 +22,6 @@ import type { Order, OrderItem, ReturnRequest } from '@/types';
  *   o envio fica travado até as peças antigas chegarem.
  * PATCH (ao concluir): libera o envio da peça nova.
  */
-type Troca = ReturnRequest & {
-  defeito?: boolean;
-  novos?: Array<OrderItem & { no: string }>;
-  freteNovo?: FreteReenvio;
-  freteCents?: number;
-  saldoCents?: number;
-  reenvioOrderId?: string;
-};
-
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
   if (!isDocId(returnId)) return invalidDocId();
@@ -40,97 +30,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const limited = await limitPerMinute(req, 'troca-reenvio', who.uid, 20);
   if (limited) return limited;
 
-  const retRef = adminDb.collection('returns').doc(returnId);
   const orderId = `ord_${randomBytes(8).toString('hex')}`;
-  const orderRef = adminDb.collection('orders').doc(orderId);
   const now = new Date().toISOString();
 
   // Uma transação só: confere a troca, reserva o estoque e cria o pedido.
-  const r = await adminDb.runTransaction(async tx => {
-    const snap = await tx.get(retRef);
-    if (!snap.exists) return { error: 'Troca não encontrada', status: 404 } as const;
-    const t = { id: snap.id, ...snap.data() } as Troca;
-    const jaCriado = t.reenvioOrderId;
-    if (jaCriado) {
-      return { existe: jaCriado, saldo: t.saldoCents ?? 0, short: t.orderId.slice(-8).toUpperCase() } as const;
-    }
-    if (t.type !== 'troca' || !t.novos?.length || !t.freteNovo) {
-      return { error: 'Esta troca não tem peça nova escolhida.', status: 400 } as const;
-    }
-    if (t.status !== 'aprovada') return { error: 'Aprove a troca antes.', status: 409 } as const;
-    const original = (await tx.get(adminDb.collection('orders').doc(t.orderId))).data() as Order | undefined;
-    if (!original) return { error: 'Pedido original não encontrado', status: 404 } as const;
-
-    const items: OrderItem[] = t.novos.map(({ no: _no, ...it }) => it);
-    const lines = expandStockLines(items);
-    const invRefs = lines.map(l => adminDb.collection('inventory').doc(l.sku));
-    const invSnaps = invRefs.length ? await tx.getAll(...invRefs) : [];
-    for (let i = 0; i < lines.length; i++) {
-      const inv = invSnaps[i].data();
-      if (inv && (inv.quantity ?? 0) - (inv.reserved ?? 0) < lines[i].quantity) {
-        return {
-          error: `Sem estoque da peça nova (${items.find(it => it.sku === lines[i].sku)?.productName ?? lines[i].sku}). Combine outra peça com o cliente.`,
-          status: 409,
-        } as const;
-      }
-    }
-    lines.forEach((l, i) => {
-      if (invSnaps[i].exists) {
-        tx.update(invRefs[i], { reserved: FieldValue.increment(l.quantity), updatedAt: FieldValue.serverTimestamp() });
-      }
-    });
-
-    const productsCents = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
-    const freteCents = t.freteCents ?? 0;
-    const saldo = t.saldoCents ?? 0;
-    const totalCents = Math.max(0, saldo);
-    const f = t.freteNovo;
-    const short = t.orderId.slice(-8).toUpperCase();
-    // Quanto das peças devolvidas o cliente pagou de verdade: numa troca
-    // desta peça depois, conta como pago (lib/returns/reenvio.ts).
-    const devolvidosCents = (t.items ?? []).reduce(
-      (s, i) => s + (original.items?.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity,
-      0,
-    );
-    const creditoPagoCents = creditoPagoDaTroca(
-      original as Parameters<typeof creditoPagoDaTroca>[0],
-      devolvidosCents,
-      saldo,
-    );
-    tx.set(orderRef, {
-      userId: original.userId,
-      customerName: original.customerName ?? '',
-      customerEmail: original.customerEmail ?? '',
-      items,
-      address: original.address,
-      status: 'pending_payment',
-      productsCents,
-      shippingCents: freteCents,
-      // As peças devolvidas pagam a peça nova: entram como desconto.
-      discountCents: productsCents + freteCents - totalCents,
-      totalCents,
-      payment: {
-        method: 'pix',
-        abacateSandbox: !!(original.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox,
-      },
-      delivery: {
-        carrier: f.carrier,
-        label: f.label,
-        priceCents: freteCents,
-        estimatedDays: f.estimatedDays,
-        uberSandbox: f.uberSandbox,
-      },
-      selectedShipping: { carrier: f.carrier, label: f.label, priceCents: freteCents, estimatedDays: f.estimatedDays },
-      troca: { returnId, origemOrderId: t.orderId, aguardandoPecas: true, creditoPagoCents },
-      timeline: [{ status: 'created', at: now, note: `Peça nova da troca do pedido #${short}` }],
-      createdAt: now,
-      updatedAt: now,
-    });
-    // Custo real do frete: fora do pedido, que o cliente lê (lib/orders/custosInternos.ts).
-    tx.set(custosRef(orderRef), { realPriceCents: f.realPriceCents });
-    tx.update(retRef, { reenvioOrderId: orderId, updatedAt: FieldValue.serverTimestamp() });
-    return { criado: orderId, saldo, short, items } as const;
-  });
+  const r = await createReplacementOrder(returnId, orderId, now);
   if ('criado' in r) revalidarEstoqueDoPedido(r.items);
 
   if ('error' in r) return NextResponse.json({ error: r.error }, { status: r.status });
@@ -154,7 +58,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ re
   if (!isDocId(returnId)) return invalidDocId();
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
-  const t = (await adminDb.collection('returns').doc(returnId).get()).data() as Troca | undefined;
+  const t = (await getReturnSnap(returnId)).data() as Troca | undefined;
   if (!t?.reenvioOrderId) return NextResponse.json({ ok: true, nada: true });
   if (t.status !== 'concluida') {
     return NextResponse.json(
@@ -162,17 +66,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ re
       { status: 409 },
     );
   }
-  const ref = adminDb.collection('orders').doc(t.reenvioOrderId);
-  const b = adminDb.batch();
-  b.update(ref, {
-    'troca.aguardandoPecas': false,
-    updatedAt: FieldValue.serverTimestamp(),
-    ...timelineNoPedido(b, ref, {
-      status: 'paid',
-      at: new Date().toISOString(),
-      note: 'Peças da troca conferidas: liberado para envio',
-    }),
-  });
-  await b.commit();
+  await releaseReplacementShipping(t.reenvioOrderId);
   return NextResponse.json({ ok: true, orderId: t.reenvioOrderId });
 }

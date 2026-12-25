@@ -2,12 +2,14 @@ import { FieldPath } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
 import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
+import { ordersCollection } from '@/lib/orders/repository.server';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
+import { saveOpsRun } from '@/lib/platform/repository.server';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
+import { listApprovedReturns, updateReturn } from '@/lib/returns/repository.server';
 import { deliveredAt, postedAt, trackObjects } from '@/lib/shipping/correiosRastro';
 import type { ReversaInfo } from '@/lib/shipping/correiosReversa';
 import type { Order, ReturnRequest } from '@/types';
@@ -37,8 +39,7 @@ const MAX_PAGES = 10;
 async function correiosOrders(): Promise<CorreiosOrder[]> {
   const out: CorreiosOrder[] = [];
   for (const carrier of CARRIERS) {
-    const base = adminDb
-      .collection('orders')
+    const base = ordersCollection()
       .where('delivery.carrier', '==', carrier)
       .where('status', 'in', ['preparing', 'shipped'])
       .orderBy(FieldPath.documentId());
@@ -66,7 +67,7 @@ export async function GET(req: NextRequest) {
     '';
   const tracked = orders.filter(o => codeOf(o));
   // Devoluções com código dos Correios ainda a caminho da loja.
-  const retSnap = await adminDb.collection('returns').where('status', '==', 'aprovada').limit(200).get();
+  const retSnap = await listApprovedReturns(200);
   const devolucoes = retSnap.docs
     .map(d => ({ id: d.id, ...d.data() }) as ReturnRequest & { reversa?: ReversaInfo })
     .filter(r => r.reversa?.codigoObjeto && !r.reversa.entregueEm);
@@ -74,11 +75,7 @@ export async function GET(req: NextRequest) {
   // Registro da última rodada: a checagem diária (correios-cws.yml) avisa
   // se a rotina parar de rodar (Worker fora do ar, segredo trocado...).
   const done = async (body: typeof result & { error?: string }, status = 200) => {
-    await adminDb
-      .collection('ops')
-      .doc('correios-rastreio')
-      .set({ lastRunAt: new Date().toISOString(), ...body })
-      .catch(() => {});
+    await saveOpsRun('correios-rastreio', { lastRunAt: new Date().toISOString(), ...body }).catch(() => {});
     return NextResponse.json(body, { status });
   };
   if (!result.checked) return done(result);
@@ -132,23 +129,18 @@ export async function GET(req: NextRequest) {
     // Postou na agência: a página da troca mostra a etapa "Postada".
     const postou = !r.reversa!.postadoEm && postedAt(sro);
     if (postou) {
-      await adminDb
-        .collection('returns')
-        .doc(r.id)
-        .update({ 'reversa.postadoEm': postou })
-        .catch(err => console.error('[correios-rastreio] devolução %s:', r.id, err));
+      await updateReturn(r.id, { 'reversa.postadoEm': postou }).catch(err =>
+        console.error('[correios-rastreio] devolução %s:', r.id, err),
+      );
     }
     const chegou = deliveredAt(sro);
     if (!chegou) continue;
     try {
-      await adminDb
-        .collection('returns')
-        .doc(r.id)
-        .update({
-          'reversa.entregueEm': chegou,
-          ...(r.reversa!.postadoEm || postou ? {} : { 'reversa.postadoEm': chegou }),
-          updatedAt: new Date().toISOString(),
-        });
+      await updateReturn(r.id, {
+        'reversa.entregueEm': chegou,
+        ...(r.reversa!.postadoEm || postou ? {} : { 'reversa.postadoEm': chegou }),
+        updatedAt: new Date().toISOString(),
+      });
       result.returned++;
       const short = r.orderId.slice(-8).toUpperCase();
       await notifyInApp({

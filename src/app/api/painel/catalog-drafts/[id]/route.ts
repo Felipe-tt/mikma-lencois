@@ -1,9 +1,9 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { CatalogDraftPatchSchema, removedDraftImagePaths } from '@/lib/catalog/catalogDraft';
-import { adminDb, adminStorage } from '@/lib/firebase/admin';
+import { catalogDraftDoc, deleteCatalogDraft, updateCatalogDraft } from '@/lib/catalog/repository.server';
+import { adminStorage } from '@/lib/firebase/admin';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyAuth, tooManyRequests, safeJson } from '@/lib/platform/security';
@@ -32,8 +32,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params;
 
   if (!isDocId(id)) return invalidDocId();
-  const ref = adminDb.collection('catalogDrafts').doc(id);
-  const snap = await ref.get();
+  const snap = await catalogDraftDoc(id).get();
   if (!snap.exists) return NextResponse.json({ error: 'Rascunho não encontrado' }, { status: 404 });
   if (snap.data()?.status === 'published') {
     return NextResponse.json({ error: 'Este rascunho já foi publicado' }, { status: 409 });
@@ -47,7 +46,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   // Imagem tirada do rascunho: apaga o arquivo, senão fica órfão no Storage.
   const removed = parsed.data.images ? removedDraftImagePaths(snap.data()?.images, parsed.data.images) : [];
-  await ref.update({ ...parsed.data, updatedAt: FieldValue.serverTimestamp() });
+  await updateCatalogDraft(id, parsed.data);
   await deleteDraftFiles(removed);
   return NextResponse.json({ ok: true });
 }
@@ -59,8 +58,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const { id } = await params;
 
   if (!isDocId(id)) return invalidDocId();
-  const ref = adminDb.collection('catalogDrafts').doc(id);
-  const snap = await ref.get();
+  const snap = await catalogDraftDoc(id).get();
   if (!snap.exists) return NextResponse.json({ error: 'Rascunho não encontrado' }, { status: 404 });
   // As imagens de um rascunho publicado são as fotos do produto: apagar o
   // rascunho apagaria as fotos da loja.
@@ -71,6 +69,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   // Apaga também as imagens já enviadas pro Storage, senão viram lixo órfão.
   await deleteDraftFiles(removedDraftImagePaths(snap.data()?.images, []));
 
-  await ref.delete();
+  await deleteCatalogDraft(id);
   return NextResponse.json({ ok: true });
 }

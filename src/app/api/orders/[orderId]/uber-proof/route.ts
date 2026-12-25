@@ -1,8 +1,9 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb, adminStorage } from '@/lib/firebase/admin';
+import { adminStorage } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { tooManyRequests } from '@/lib/platform/security';
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
   const key = `uber-proof:${viewer.uid}`;
   if (!(await rateLimit(key, 30, 60_000))) return tooManyRequests(rateLimitRetryAfter(key));
 
-  const order = (await adminDb.collection('orders').doc(orderId).get()).data();
+  const order = (await getOrderSnap(orderId)).data();
   if (!order) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   if (!viewer.staff && order.userId !== viewer.uid) {
     return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });

@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { logErroPagamento } from '@/lib/payments/erroPagamento';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
@@ -34,8 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const limited = await limitPerMinute(req, 'simulate-payment', uid, 20);
   if (limited) return limited;
 
-  const ref = adminDb.collection('orders').doc(orderId);
-  const snap = await ref.get();
+  const snap = await getOrderSnap(orderId);
   if (!snap.exists) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   const order = snap.data()!;
 

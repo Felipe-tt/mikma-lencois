@@ -1,8 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { adminDb } from '@/lib/firebase/admin';
 import {
   contabilDoc,
   monthLabel,
@@ -11,8 +9,12 @@ import {
   tokenValid,
   type ContabilState,
 } from '@/lib/nfe/contabilidade';
+import { aliquotasSchema } from '@/lib/nfe/schema';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
+import { getStoreSettingsSnap } from '@/lib/settings/repository.server';
+
+const INVALID = 'Este link não vale mais. Use o do e-mail mais recente ou responda o e-mail pedindo outro.';
 
 /**
  * POST /api/nfe/aliquotas: a tela da contabilidade (sem login, pelo link do
@@ -20,20 +22,12 @@ import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/secur
  * grava. O link é o único acesso: vale até vencer ou até sair o do mês
  * seguinte, e pode ser usado de novo para corrigir.
  */
-const bodySchema = z.object({
-  t: z.string().min(1).max(100),
-  ibs: z.string().max(10).optional(),
-  cbs: z.string().max(10).optional(),
-});
-
-const INVALID = 'Este link não vale mais. Use o do e-mail mais recente ou responda o e-mail pedindo outro.';
-
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   if (!(await rateLimit(`nfe-aliquotas:${ip}`, 20, 10 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`nfe-aliquotas:${ip}`));
   }
-  const parsed = await validateBody(req, bodySchema);
+  const parsed = await validateBody(req, aliquotasSchema);
   if (!parsed.ok) return parsed.response;
   const { t, ibs, cbs } = parsed.data;
   const now = Date.now();
@@ -42,7 +36,7 @@ export async function POST(req: NextRequest) {
 
   const month = state.tokenMonth!;
   if (ibs === undefined && cbs === undefined) {
-    const s = (await adminDb.collection('settings').doc('store').get()).data() ?? {};
+    const s = (await getStoreSettingsSnap()).data() ?? {};
     return NextResponse.json({
       mes: monthLabel(month),
       ibs: typeof s.nfePIBSSN === 'string' ? s.nfePIBSSN : '',

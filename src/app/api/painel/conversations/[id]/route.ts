@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { deleteConversation } from '@/lib/email/deleteConversation';
+import { conversationDoc } from '@/lib/email/repository.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
@@ -25,7 +26,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
   }
 
-  const convRef = adminDb.collection('conversations').doc(id);
+  const convRef = conversationDoc(id);
   const convSnap = await convRef.get();
   if (!convSnap.exists) {
     return NextResponse.json({ error: 'Conversa não encontrada' }, { status: 404 });

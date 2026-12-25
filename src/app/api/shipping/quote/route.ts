@@ -1,7 +1,9 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { cartDoc } from '@/lib/cart/repository.server';
+import { getProductSnap } from '@/lib/catalog/repository.server';
+import { adminAuth } from '@/lib/firebase/admin';
 import { cartCouponDiscountCents } from '@/lib/orders/cartCoupon';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { tooManyRequests, validateBody, getClientIp, isValidCart } from '@/lib/platform/security';
@@ -46,7 +48,7 @@ export async function POST(req: NextRequest) {
 
     // Configurações lidas agora, como no pagamento: a cotação mostrada no
     // checkout é a mesma que será cobrada (o cache de 1 min é por instância).
-    const [{ settings }, cartSnap] = await Promise.all([getSettingsNow(), adminDb.collection('carts').doc(uid).get()]);
+    const [{ settings }, cartSnap] = await Promise.all([getSettingsNow(), cartDoc(uid).get()]);
 
     if (!cartSnap.exists || !cartSnap.data()?.items?.length) {
       return NextResponse.json({ error: 'Carrinho vazio' }, { status: 400 });
@@ -55,7 +57,7 @@ export async function POST(req: NextRequest) {
     const cartItems: Array<{ productId: string; quantity: number }> = cartSnap.data()!.items;
     if (!isValidCart(cartItems)) return NextResponse.json({ error: 'Carrinho inválido' }, { status: 400 });
     const productIds = Array.from(new Set(cartItems.map(i => i.productId)));
-    const productDocs = await Promise.all(productIds.map(id => adminDb.collection('products').doc(id).get()));
+    const productDocs = await Promise.all(productIds.map(id => getProductSnap(id)));
     const priceMap: Record<string, number> = {};
     const weightMap: Record<string, number> = {};
     for (const snap of productDocs) {

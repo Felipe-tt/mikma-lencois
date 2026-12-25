@@ -3,12 +3,14 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
+import { getUserSnap } from '@/lib/auth/repository.server';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
-import { adminDb } from '@/lib/firebase/admin';
+import { ConfirmReceivedError, confirmOrderReceived } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireTrustedUser, limitPerMinute } from '@/lib/platform/security';
+import { addSellerNotification } from '@/lib/push/repository.server';
 import type { Order, User } from '@/types';
 
 /**
@@ -24,15 +26,6 @@ import type { Order, User } from '@/types';
  * nunca pra retirada na loja (o vendedor confirma no balcão, o cliente não
  * está "recebendo" remotamente).
  */
-class ConfirmError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   if (!isDocId(orderId)) return invalidDocId();
@@ -44,56 +37,26 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const limited = await limitPerMinute(req, 'confirm-received', uid, 10);
   if (limited) return limited;
 
-  const ref = adminDb.collection('orders').doc(orderId);
-
   // Leitura e escrita na mesma transação: concorrendo com o painel ou com
   // o webhook da Uber, o pedido virava "entregue" duas vezes e o cliente
   // recebia dois e-mails.
   let order: Order;
   try {
-    order = await adminDb.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) throw new ConfirmError(404, 'Pedido não encontrado');
-      const current = { id: snap.id, ...snap.data() } as Order;
-      if (current.userId !== uid) throw new ConfirmError(403, 'Sem permissão');
-      if (current.status !== 'shipped') {
-        throw new ConfirmError(
-          400,
-          current.status === 'delivered'
-            ? 'Este pedido já está marcado como entregue.'
-            : 'Este pedido ainda não foi despachado.',
-        );
-      }
-      if (current.delivery?.carrier === 'pickup') {
-        throw new ConfirmError(400, 'Pedidos de retirada na loja são confirmados pelo vendedor no balcão.');
-      }
-      const now = new Date().toISOString();
-      tx.update(ref, {
-        status: 'delivered',
-        updatedAt: FieldValue.serverTimestamp(),
-        'delivery.deliveredAt': FieldValue.serverTimestamp(),
-        timeline: FieldValue.arrayUnion({ status: 'delivered', at: now, note: 'Confirmado pelo cliente' }),
-      });
-      return current;
-    });
+    order = await confirmOrderReceived(orderId, uid);
   } catch (err) {
-    if (err instanceof ConfirmError) return NextResponse.json({ error: err.message }, { status: err.status });
+    if (err instanceof ConfirmReceivedError) return NextResponse.json({ error: err.message }, { status: err.status });
     throw err;
   }
 
   // Notifica o vendedor (best-effort, nunca deve afetar a resposta pro cliente)
   try {
-    await adminDb
-      .collection('notifications')
-      .doc('seller')
-      .collection('items')
-      .add({
-        type: 'order_delivered',
-        orderId,
-        message: `Cliente confirmou recebimento: #${orderId.slice(-8).toUpperCase()}`,
-        read: false,
-        createdAt: FieldValue.serverTimestamp(),
-      });
+    await addSellerNotification({
+      type: 'order_delivered',
+      orderId,
+      message: `Cliente confirmou recebimento: #${orderId.slice(-8).toUpperCase()}`,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
   } catch (err) {
     console.warn('[confirm-received] falha ao notificar vendedor (best-effort):', err);
   }
@@ -102,7 +65,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // (update-status/route.ts) — best-effort, falha de email não desfaz a
   // confirmação.
   try {
-    const uSnap = await adminDb.collection('users').doc(order.userId).get();
+    const uSnap = await getUserSnap(order.userId);
     const userData = uSnap.data() as User | undefined;
     const customerEmail = userData?.email;
     const firstName = (userData?.name ?? '').split(' ')[0] || 'cliente';

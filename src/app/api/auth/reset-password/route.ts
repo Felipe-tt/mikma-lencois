@@ -2,11 +2,18 @@ import { timingSafeEqual } from 'crypto';
 
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
 import { checkAuthStamp, restampAccount } from '@/lib/auth/authStamp';
 import { forgetTrustedLogins, issueLoginTicket } from '@/lib/auth/loginTicket';
+import {
+  deletePasswordReset,
+  getPasswordResetSnap,
+  getUserSnap,
+  updatePasswordReset,
+  updateUserProfile,
+} from '@/lib/auth/repository.server';
+import { resetPasswordSchema, resetVerifySchema } from '@/lib/auth/schema';
 import { passwordChangedEmail } from '@/lib/email/accountNoticeEmails';
 import { emailEnabled, sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
@@ -14,17 +21,6 @@ import { readJson } from '@/lib/platform/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/platform/security';
 import { checkPassword } from '@/lib/validation/password';
-
-const verifySchema = z.object({
-  email: z.string().email().max(256).toLowerCase(),
-  token: z.string().min(20).max(100),
-});
-
-const resetSchema = z.object({
-  email: z.string().email().max(256).toLowerCase(),
-  token: z.string().min(20).max(100),
-  newPassword: z.string().min(8).max(128),
-});
 
 function sameToken(stored: unknown, given: string): boolean {
   if (typeof stored !== 'string' || stored.length !== given.length) return false;
@@ -40,26 +36,26 @@ export async function GET(req: NextRequest) {
   }
 
   const { searchParams } = new URL(req.url);
-  const parsed = verifySchema.safeParse({
+  const parsed = resetVerifySchema.safeParse({
     email: searchParams.get('email') ?? '',
     token: searchParams.get('token') ?? '',
   });
   if (!parsed.success) return NextResponse.json({ error: 'Link inválido' }, { status: 400 });
 
   const { email, token } = parsed.data;
-  const snap = await adminDb.collection('password_resets').doc(email).get();
+  const snap = await getPasswordResetSnap(email);
   if (!snap.exists) return NextResponse.json({ error: 'Link expirado. Solicite um novo.' }, { status: 400 });
 
   const data = snap.data()!;
   if (Date.now() > data.expiresAt) {
-    await snap.ref.delete();
+    await deletePasswordReset(email);
     return NextResponse.json({ error: 'Link expirado. Solicite um novo.' }, { status: 400 });
   }
   // Token errado não apaga mais o link: antes, 10 tentativas com o e-mail
   // de outra pessoa invalidavam o link dela. O token é longo e aleatório, e o
   // limite por IP segura a força bruta.
   if (!sameToken(data.token, token)) {
-    await snap.ref.update({ attempts: (data.attempts ?? 0) + 1 });
+    await updatePasswordReset(email, { attempts: (data.attempts ?? 0) + 1 });
     return NextResponse.json({ error: 'Link inválido ou já utilizado.' }, { status: 400 });
   }
 
@@ -81,22 +77,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
 
-  const parsed = resetSchema.safeParse(body);
+  const parsed = resetPasswordSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
 
   const { email, token, newPassword } = parsed.data;
-  const ref = adminDb.collection('password_resets').doc(email);
-  const snap = await ref.get();
+  const snap = await getPasswordResetSnap(email);
 
   if (!snap.exists) return NextResponse.json({ error: 'Link expirado. Solicite um novo.' }, { status: 400 });
 
   const data = snap.data()!;
   if (Date.now() > data.expiresAt) {
-    await ref.delete();
+    await deletePasswordReset(email);
     return NextResponse.json({ error: 'Link expirado.' }, { status: 400 });
   }
   if (!sameToken(data.token, token)) {
-    await ref.update({ attempts: (data.attempts ?? 0) + 1 });
+    await updatePasswordReset(email, { attempts: (data.attempts ?? 0) + 1 });
     return NextResponse.json({ error: 'Link inválido ou já utilizado.' }, { status: 400 });
   }
 
@@ -111,10 +106,10 @@ export async function POST(req: NextRequest) {
     const user = await adminAuth.getUserByEmail(email);
     // E-mail da conta trocado fora do site (lib/auth/authStamp.ts): o link
     // não vale, senão quem trocou o e-mail ficava com a conta.
-    const recorded = (await adminDb.collection('users').doc(user.uid).get()).get('email');
+    const recorded = (await getUserSnap(user.uid)).get('email');
     const account = await checkAuthStamp(adminDb, user, recorded);
     if (account.status === 'emailChanged') {
-      await ref.delete();
+      await deletePasswordReset(email);
       await alertEmailChangedOutside({ uid: user.uid, email: account.email }, email);
       return NextResponse.json(
         { error: 'Por segurança, esta conta está travada. Fale com a gente para liberar.', code: 'account_locked' },
@@ -133,9 +128,9 @@ export async function POST(req: NextRequest) {
     await restampAccount(adminDb, adminAuth, user.uid).catch(err => console.error('[reset-password] marca', err));
 
     // Só carimba a atualização. A senha vive apenas no Firebase Auth.
-    await adminDb.collection('users').doc(user.uid).update({ updatedAt: new Date().toISOString() });
+    await updateUserProfile(user.uid, { updatedAt: new Date().toISOString() });
 
-    await ref.delete();
+    await deletePasswordReset(email);
     // Aviso de senha trocada (best-effort): se não foi a dona da conta, ela fica sabendo.
     if (emailEnabled()) {
       const mail = passwordChangedEmail({

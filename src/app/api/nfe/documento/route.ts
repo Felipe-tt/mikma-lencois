@@ -1,10 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
 import { danfePdf } from '@/lib/nfe/sefaz';
 import { checkDocToken, nfeField } from '@/lib/nfe/service';
 import type { NfeRecord } from '@/lib/nfe/types';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   if (!/^[\w-]{1,80}$/.test(orderId) || !checkDocToken(orderId, env, q.get('t') ?? '')) {
     return NextResponse.json({ error: 'Link inválido' }, { status: 404 });
   }
-  const order = await adminDb.collection('orders').doc(orderId).get();
+  const order = await getOrderSnap(orderId);
   const rec = order.get(nfeField(env)) as NfeRecord | undefined;
   if (!rec?.chave || (rec.status !== 'autorizada' && rec.status !== 'cancelada')) {
     return NextResponse.json({ error: 'Nota não encontrada' }, { status: 404 });

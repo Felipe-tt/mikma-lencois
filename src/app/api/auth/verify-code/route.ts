@@ -1,17 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { adminDb } from '@/lib/firebase/admin';
+import { getEmailVerificationSnap, updateEmailVerification } from '@/lib/auth/repository.server';
+import { verifyCodeSchema } from '@/lib/auth/schema';
 import { readJson } from '@/lib/platform/body';
 import { rateLimit } from '@/lib/platform/rateLimit';
 import { sameSecret } from '@/lib/platform/sameSecret';
 import { getClientIp, tooManyWaitMinutes } from '@/lib/platform/security';
-
-const schema = z.object({
-  email: z.string().email().max(256).toLowerCase(),
-  token: z.string().min(20).max(100),
-});
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
@@ -31,15 +26,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
 
-  const parsed = schema.safeParse(body);
+  const parsed = verifyCodeSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: 'Link inválido' }, { status: 400 });
   }
 
   const { email, token } = parsed.data;
 
-  const ref = adminDb.collection('email_verifications').doc(email);
-  const snap = await ref.get();
+  const snap = await getEmailVerificationSnap(email);
 
   if (!snap.exists) {
     return NextResponse.json({ error: 'Link expirado. Solicite um novo.' }, { status: 400 });
@@ -59,12 +53,12 @@ export async function POST(req: NextRequest) {
   // reset-password). O token tem 256 bits e o limite por IP segura a força bruta.
   // Comparação em tempo constante: ver lib/platform/sameSecret.ts.
   if (!sameSecret(data.token, token)) {
-    await ref.update({ attempts: (data.attempts ?? 0) + 1 });
+    await updateEmailVerification(email, { attempts: (data.attempts ?? 0) + 1 });
     return NextResponse.json({ error: 'Link inválido ou já utilizado.' }, { status: 400 });
   }
 
   // Token correto, marca como verificado
-  await ref.update({ verified: true, verifiedAt: new Date().toISOString(), ip });
+  await updateEmailVerification(email, { verified: true, verifiedAt: new Date().toISOString(), ip });
 
   return NextResponse.json({ ok: true, name: data.name });
 }

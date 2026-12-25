@@ -3,12 +3,12 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { notifyWithdrawalReceived } from '@/lib/email/cancelledEmail';
-import { adminDb } from '@/lib/firebase/admin';
-import { withdrawalBlockReason } from '@/lib/orders/withdrawal';
+import { keepOrder, requestWithdrawal, type WithdrawalResult } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
 import { notifySeller } from '@/lib/push/notifySeller';
+import { addSellerNotification } from '@/lib/push/repository.server';
 import { effectiveRole } from '@/lib/staff/staffMfa';
 
 /**
@@ -34,29 +34,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return tooManyRequests(rateLimitRetryAfter(`desistir:${uid}`));
   }
 
-  const ref = adminDb.collection('orders').doc(orderId);
   const now = new Date();
   const at = now.toISOString();
-  let result: { error: string; status: number } | { order: FirebaseFirestore.DocumentData; already: boolean };
+  let result: WithdrawalResult;
   try {
-    result = await adminDb.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      const order = snap.data();
-      if (!order || order.userId !== uid) return { error: 'Pedido não encontrado', status: 404 };
-      const blocked = withdrawalBlockReason(order.status as string);
-      if (blocked) return { error: blocked, status: 409 };
-      if ((order.cancelRequest as { at?: string } | undefined)?.at) return { order, already: true };
-      tx.update(ref, {
-        cancelRequest: { at },
-        updatedAt: FieldValue.serverTimestamp(),
-        timeline: FieldValue.arrayUnion({
-          status: 'cancel_requested',
-          at,
-          note: 'Cliente pediu para desistir da compra',
-        }),
-      });
-      return { order, already: false };
-    });
+    result = await requestWithdrawal(orderId, uid, at);
   } catch (err) {
     console.error('[desistir] pedido %s:', orderId, err);
     return NextResponse.json({ error: 'Não foi possível registrar agora. Tente de novo.' }, { status: 500 });
@@ -75,17 +57,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     data: { orderId, event: 'cancel_requested' },
   });
   try {
-    await adminDb
-      .collection('notifications')
-      .doc('seller')
-      .collection('items')
-      .add({
-        type: 'cancel_request',
-        orderId,
-        message: `Cliente pediu para desistir da compra: #${short}`,
-        read: false,
-        createdAt: FieldValue.serverTimestamp(),
-      });
+    await addSellerNotification({
+      type: 'cancel_request',
+      orderId,
+      message: `Cliente pediu para desistir da compra: #${short}`,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
   } catch (err) {
     console.warn('[desistir] aviso no painel falhou (pedido %s):', orderId, err);
   }
@@ -109,24 +87,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ o
     return tooManyRequests(rateLimitRetryAfter(`desistir:${uid}`));
   }
 
-  const ref = adminDb.collection('orders').doc(orderId);
   const at = new Date().toISOString();
-  const result = await adminDb.runTransaction(async tx => {
-    const order = (await tx.get(ref)).data();
-    if (!order || (order.userId !== uid && !staff)) return { error: 'Pedido não encontrado', status: 404 };
-    if (order.status === 'cancelled') return { error: 'O pedido já foi cancelado.', status: 409 };
-    if (!(order.cancelRequest as { at?: string } | undefined)?.at) return { ok: true };
-    tx.update(ref, {
-      cancelRequest: FieldValue.delete(),
-      updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({
-        status: 'cancel_withdrawn',
-        at,
-        note: order.userId === uid ? 'Cliente quer manter o pedido' : 'Equipe manteve o pedido, a pedido do cliente',
-      }),
-    });
-    return { ok: true };
-  });
+  const result = await keepOrder(orderId, uid, staff, at);
   if ('error' in result) return NextResponse.json({ error: result.error }, { status: result.status });
   return NextResponse.json({ ok: true });
 }

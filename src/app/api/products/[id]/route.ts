@@ -1,20 +1,18 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { productInternalPath } from '@/lib/catalog/productInternal';
+import { productUpdateSchema } from '@/lib/catalog/productSchema';
+import {
+  deleteProductWithInventory,
+  getProductSnap,
+  listProductInventory,
+  updateProduct,
+} from '@/lib/catalog/repository.server';
 import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
-import { adminDb, adminStorage } from '@/lib/firebase/admin';
+import { adminStorage } from '@/lib/firebase/admin';
 import { isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
-import {
-  requireStaff,
-  safeJson,
-  tooManyRequests,
-  productImageUrlSchema,
-  productImagePath,
-} from '@/lib/platform/security';
+import { requireStaff, safeJson, tooManyRequests, productImagePath } from '@/lib/platform/security';
 import { publicProduct } from '@/lib/utils/serialize';
 
 // ID de documento simples: barra ou ".." viraria outro caminho no Firestore.
@@ -24,7 +22,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!isDocId(id)) return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
   if (!VALID_ID.test(id)) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
-  const snap = await adminDb.collection('products').doc(id).get();
+  const snap = await getProductSnap(id);
   if (!snap.exists) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
   const data = snap.data()!;
   // Produto inativo/rascunho não é público, só quem tem o link do painel (autenticado) pode ver.
@@ -52,27 +50,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const body = await safeJson(req, 32768);
   if (!body.ok) return body.response;
 
-  const allowed = z
-    .object({
-      name: z.string().min(2).max(200).optional(),
-      description: z.string().min(10).max(5000).optional(),
-      price: z.number().int().positive().max(100_000_00).optional(),
-      images: z.array(productImageUrlSchema).max(20).optional(),
-      category: z.string().max(100).optional(),
-      tags: z.array(z.string().max(50)).max(20).optional(),
-      active: z.boolean().optional(),
-    })
-    .safeParse(body.data);
+  const allowed = productUpdateSchema.safeParse(body.data);
 
   if (!allowed.success) return NextResponse.json({ error: allowed.error.flatten() }, { status: 400 });
 
-  await adminDb
-    .collection('products')
-    .doc(id)
-    .update({
-      ...allowed.data,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+  await updateProduct(id, allowed.data);
   revalidateProduct(id);
   return NextResponse.json({ ok: true });
 }
@@ -90,15 +72,14 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (!isDocId(id)) return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
   if (!VALID_ID.test(id)) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
 
-  const productRef = adminDb.collection('products').doc(id);
-  const snap = await productRef.get();
+  const snap = await getProductSnap(id);
   if (!snap.exists) return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
 
   const productData = snap.data();
 
   // Com pedido aguardando pagamento, apagar o estoque fazia a confirmação
   // desse pedido falhar. Pede pra desativar o produto em vez de excluir.
-  const invSnap = await adminDb.collection('inventory').where('productId', '==', id).get();
+  const invSnap = await listProductInventory(id);
   if (invSnap.docs.some(d => ((d.data().reserved as number | undefined) ?? 0) > 0)) {
     return NextResponse.json(
       {
@@ -124,12 +105,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   );
 
   // Apaga o estoque vinculado a este produto (cada variante é um doc em inventory)
-  const batch = adminDb.batch();
-  invSnap.docs.forEach(d => batch.delete(d.ref));
-  batch.delete(productRef);
-  // O interno (preço da loja física) é subcoleção: não sai junto sozinho.
-  batch.delete(adminDb.doc(productInternalPath(id)));
-  await batch.commit();
+  await deleteProductWithInventory(id, invSnap);
   revalidateProduct(id);
 
   return NextResponse.json({ ok: true });

@@ -1,13 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { readGuestAccessToken } from '@/lib/auth/guestAccess';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { guestAccessSchema } from '@/lib/auth/schema';
+import { adminAuth } from '@/lib/firebase/admin';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
-
-const schema = z.object({ token: z.string().min(20).max(600) });
 
 /**
  * Troca o link de acesso do convidado (lib/auth/guestAccess.ts) por uma sessão:
@@ -18,7 +17,7 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `guest-access-login:ip:${ip}`;
   if (!(await rateLimit(key, 20, 60 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(key));
-  const body = await validateBody(req, schema);
+  const body = await validateBody(req, guestAccessSchema);
   if (!body.ok) return body.response;
 
   const access = readGuestAccessToken(body.data.token);
@@ -29,7 +28,7 @@ export async function POST(req: NextRequest) {
     );
   }
   // O pedido pode ter ido para uma conta (o convidado criou conta depois).
-  const uid = (await adminDb.collection('orders').doc(access.orderId).get()).get('userId');
+  const uid = (await getOrderSnap(access.orderId)).get('userId');
   const owner = uid === access.uid ? await adminAuth.getUser(uid).catch(() => null) : null;
   if (!owner || owner.email || owner.providerData.length > 0) {
     return NextResponse.json(

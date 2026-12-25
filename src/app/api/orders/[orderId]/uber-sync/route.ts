@@ -1,8 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit } from '@/lib/platform/rateLimit';
 import { syncUberDelivery } from '@/lib/shipping/uberDeliverySync';
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (viewer instanceof NextResponse) return viewer;
   const { uid, staff } = viewer;
 
-  const snap = await adminDb.collection('orders').doc(orderId).get();
+  const snap = await getOrderSnap(orderId);
   if (!snap.exists) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   if (!staff && snap.data()!.userId !== uid) return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
 

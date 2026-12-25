@@ -1,23 +1,11 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
+import { conversationDoc, saveOutboundMessage } from '@/lib/email/repository.server';
+import { emailReplySchema } from '@/lib/email/schema';
 import { sendEmail, emailEnabled } from '@/lib/email/send';
-import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyAuth, safeJson, getClientIp, tooManyRequests } from '@/lib/platform/security';
-
-const bodySchema = z.object({
-  // Sem "/": com barra o ID virava caminho e apontava para outro documento.
-  conversationId: z
-    .string()
-    .min(1)
-    .max(300)
-    .regex(/^[^/]+$/),
-  text: z.string().min(1).max(10_000),
-  subject: z.string().max(300).optional(),
-});
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
@@ -41,14 +29,13 @@ export async function POST(req: NextRequest) {
   const parsedBody = await safeJson(req, 16_384);
   if (!parsedBody.ok) return parsedBody.response;
 
-  const result = bodySchema.safeParse(parsedBody.data);
+  const result = emailReplySchema.safeParse(parsedBody.data);
   if (!result.success) {
     return NextResponse.json({ error: 'Dados inválidos', details: result.error.flatten() }, { status: 400 });
   }
   const { conversationId, text, subject } = result.data;
 
-  const convRef = adminDb.collection('conversations').doc(conversationId);
-  const convSnap = await convRef.get();
+  const convSnap = await conversationDoc(conversationId).get();
   if (!convSnap.exists) {
     return NextResponse.json(
       { error: 'Esta conversa não existe mais. Volte para a lista de mensagens.' },
@@ -73,7 +60,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'O e-mail não saiu. Tente de novo em alguns minutos.' }, { status: 502 });
   }
 
-  await convRef.collection('messages').add({
+  await saveOutboundMessage(conversationId, {
     direction: 'outbound',
     from: process.env.EMAIL_CONTATO_ADDRESS || 'contato@mikma.com.br',
     to: conv.customerEmail,
@@ -82,16 +69,6 @@ export async function POST(req: NextRequest) {
     createdAt: now,
     sentBy: auth.decoded.uid,
   });
-
-  await convRef.set(
-    {
-      lastMessagePreview: text.slice(0, 140),
-      lastMessageAt: now,
-      unread: false,
-      messageCount: FieldValue.increment(1),
-    },
-    { merge: true },
-  );
 
   return NextResponse.json({ ok: true });
 }

@@ -3,7 +3,8 @@ import { randomInt } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb, adminStorage } from '@/lib/firebase/admin';
+import { adminStorage } from '@/lib/firebase/admin';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { BodyTooLargeError, readBodyBytes } from '@/lib/platform/body';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const n = Number(req.nextUrl.searchParams.get('n') ?? 0);
   if (!Number.isInteger(n) || n < 0 || n > 3) return NextResponse.json({ error: 'Foto inválida.' }, { status: 400 });
 
-  const orderSnap = await adminDb.collection('orders').doc(orderId).get();
+  const orderSnap = await getOrderSnap(orderId);
   const order = orderSnap.data() as Order | undefined;
   if (!order || order.userId !== uid) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   const window = returnWindow(order);

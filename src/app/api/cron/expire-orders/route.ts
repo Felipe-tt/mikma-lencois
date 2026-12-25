@@ -1,16 +1,16 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
+import { getUserSnap } from '@/lib/auth/repository.server';
 import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
 import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminAuth } from '@/lib/firebase/admin';
 import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
-import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
+import { claimCancellationWarning, cancelUnpaidOrder, listUnpaidOrders } from '@/lib/orders/repository.server';
 import { syncOrderPayment } from '@/lib/orders/syncPayment';
 import { archiveOrderProduct } from '@/lib/payments/abacatepayApi';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
@@ -32,14 +32,11 @@ export async function GET(req: NextRequest) {
   const results = { warned: 0, cancelled: 0, expired: 0, replaced: 0, errors: 0 };
 
   // ── Busca todos os pedidos ainda pending_payment ───────────────────────────
-  const snap = await adminDb
-    .collection('orders')
-    // payment_expired também: o PIX dura 15 min e o webhook transparent.expired
-    // muda o pedido pra payment_expired, então sem isso quase nenhum pedido
-    // não pago chegava a ser cancelado (ficava parado pra sempre, apesar do
-    // e-mail prometer cancelamento em 48h).
-    .where('status', 'in', ['pending_payment', 'payment_expired'])
-    .get();
+  // payment_expired também: o PIX dura 15 min e o webhook transparent.expired
+  // muda o pedido pra payment_expired, então sem isso quase nenhum pedido
+  // não pago chegava a ser cancelado (ficava parado pra sempre, apesar do
+  // e-mail prometer cancelamento em 48h).
+  const snap = await listUnpaidOrders();
 
   for (const doc of snap.docs) {
     const order = doc.data();
@@ -95,10 +92,7 @@ export async function GET(req: NextRequest) {
       let customerEmail: string | undefined;
       let customerName = 'Cliente';
 
-      const userSnap = await adminDb
-        .collection('users')
-        .doc(order.userId as string)
-        .get();
+      const userSnap = await getUserSnap(order.userId as string);
       const userData = userSnap.data() ?? {};
       customerEmail = userData.email as string | undefined;
       customerName = (userData.name ?? userData.displayName ?? 'Cliente') as string;
@@ -114,7 +108,6 @@ export async function GET(req: NextRequest) {
 
       // ── CANCELAR: pedido criado há mais de 48h (ou refeito e pago) ──────
       if (dueCancel || replacedBy) {
-        const ref = adminDb.collection('orders').doc(orderId);
         const nowIso = new Date().toISOString();
 
         // Usa transação para reler o status no momento da escrita: o
@@ -128,37 +121,13 @@ export async function GET(req: NextRequest) {
         // (uma em confirmOrder no webhook, outra aqui).
         // Só pending_payment ainda tem reserva ativa; payment_expired já teve
         // a reserva liberada pelo webhook transparent.expired.
-        const cancelResult = await adminDb.runTransaction(async (tx): Promise<false | 'release' | 'no-release'> => {
-          const freshSnap = await tx.get(ref);
-          if (!freshSnap.exists) return false;
-          const freshOrder = freshSnap.data()!;
-          if (freshOrder.status !== 'pending_payment' && freshOrder.status !== 'payment_expired') {
-            // Mudou de status (pago, já cancelado, etc.) entre a leitura
-            // inicial do cron e agora, não mexe em nada.
-            return false;
-          }
-
-          // Reserva liberada na MESMA transação (antes era um update solto,
-          // sem await, que podia se perder quando a instância encerrava).
-          const releaseStock = freshOrder.status === 'pending_payment';
-          const release = releaseStock ? await prepareReservationRelease(tx, freshOrder.items) : NO_RELEASE;
-
-          tx.update(ref, {
-            status: 'cancelled',
-            cancelledAt: nowIso,
-            cancelledBy: 'cron',
-            updatedAt: FieldValue.serverTimestamp(),
-            timeline: FieldValue.arrayUnion({
-              status: 'cancelled',
-              at: nowIso,
-              note: replacedBy
-                ? `Cancelado: o cliente refez a compra no pedido #${shortOrderId(replacedBy)}, já pago`
-                : 'Cancelado automaticamente por falta de pagamento após 48h',
-            }),
-          });
-          release();
-          return releaseStock ? 'release' : 'no-release';
-        });
+        const cancelResult = await cancelUnpaidOrder(
+          orderId,
+          nowIso,
+          replacedBy
+            ? `Cancelado: o cliente refez a compra no pedido #${shortOrderId(replacedBy)}, já pago`
+            : 'Cancelado automaticamente por falta de pagamento após 48h',
+        );
 
         if (!cancelResult) {
           // Pedido já tinha saído de pending_payment (provavelmente pago
@@ -213,17 +182,7 @@ export async function GET(req: NextRequest) {
         // Marca na transação, relendo o pedido: duas rodadas ao mesmo tempo
         // não mandam o lembrete duas vezes, e o pedido pago no meio da
         // rodada não recebe "vai cancelar".
-        const ref = adminDb.collection('orders').doc(orderId);
-        const claimed = await adminDb.runTransaction(async tx => {
-          const fresh = (await tx.get(ref)).data();
-          if (!fresh || fresh.cancellationWarningSentAt) return false;
-          if (fresh.status !== 'pending_payment' && fresh.status !== 'payment_expired') return false;
-          tx.update(ref, {
-            cancellationWarningSentAt: FieldValue.serverTimestamp(),
-            updatedAt: FieldValue.serverTimestamp(),
-          });
-          return true;
-        });
+        const claimed = await claimCancellationWarning(orderId);
         if (!claimed) continue;
 
         results.warned++;

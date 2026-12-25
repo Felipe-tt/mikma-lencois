@@ -2,9 +2,11 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
-import { adminDb, getAdminAppCheck } from '@/lib/firebase/admin';
+import { getAdminAppCheck } from '@/lib/firebase/admin';
 import { envPrivateKey, signRsaSha256Hex } from '@/lib/firebase/signer';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
+import { getOpsSnap } from '@/lib/platform/repository.server';
+import { getStoreSettingsSnap } from '@/lib/settings/repository.server';
 import { withStoreDefaults } from '@/lib/settings/storeSettings';
 import { checkCorreiosContrato } from '@/lib/shipping/correiosContrato';
 import { remetenteFrom, remetenteProblems } from '@/lib/shipping/correiosPrepostagem';
@@ -58,7 +60,7 @@ export async function GET(req: NextRequest) {
   let storeData: Record<string, unknown> | undefined;
   try {
     const store = await Promise.race([
-      adminDb.collection('settings').doc('store').get(),
+      getStoreSettingsSnap(),
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 8_000)),
     ]);
     firestore = true;
@@ -95,11 +97,7 @@ export async function GET(req: NextRequest) {
       // Dados da loja que a etiqueta precisa (só o que falta, sem valores).
       if (storeData) correios.etiqueta = remetenteProblems(remetenteFrom(withStoreDefaults(storeData)));
       // Última rodada da rotina que acompanha o rastreio (a cada 30 min).
-      const run = await adminDb
-        .collection('ops')
-        .doc('correios-rastreio')
-        .get()
-        .catch(() => null);
+      const run = await getOpsSnap('correios-rastreio').catch(() => null);
       correios.rastreioAt = (run?.get('lastRunAt') as string | undefined) ?? null;
     } catch (err) {
       console.error('[health] cotação pelo contrato dos Correios falhou', err);

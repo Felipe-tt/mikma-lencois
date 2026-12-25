@@ -1,20 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { saidaPecas } from '@/lib/inventory/pecas.server';
+import { pecasSaidaSchema } from '@/lib/inventory/schema';
 import { requireStaff, limitPerMinute, validateBody } from '@/lib/platform/security';
 import { staffName } from '@/lib/staff/staffName';
 
 import { respostaErro } from '../erro';
-import { codigosSchema } from '../schema';
-
-const schema = z.object({
-  codigos: codigosSchema,
-  motivo: z.enum(['balcao', 'defeito', 'brinde']),
-  /** true: a pessoa confirmou dar baixa em peça reservada para pedido. */
-  confirmado: z.boolean().optional(),
-});
 
 /** POST /api/painel/pecas/saida (equipe): baixa no estoque das peças bipadas. */
 export async function POST(req: NextRequest) {
@@ -22,7 +14,7 @@ export async function POST(req: NextRequest) {
   if (decoded instanceof NextResponse) return decoded;
   const limited = await limitPerMinute(req, 'pecas-saida', decoded.uid, 30);
   if (limited) return limited;
-  const parsed = await validateBody(req, schema);
+  const parsed = await validateBody(req, pecasSaidaSchema);
   if (!parsed.ok) return parsed.response;
   try {
     const { saleId } = await saidaPecas(

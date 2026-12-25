@@ -1,7 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
 import { checkAccountByEmail } from '@/lib/auth/authStamp';
@@ -9,6 +8,8 @@ import { generateActionToken } from '@/lib/auth/authToken';
 import { hashTicket, issueLoginTicket } from '@/lib/auth/loginTicket';
 import { deviceLabel } from '@/lib/auth/passkeys';
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
+import { saveLoginChallenge } from '@/lib/auth/repository.server';
+import { loginSchema } from '@/lib/auth/schema';
 import { unusualLoginPlace } from '@/lib/auth/userDevices';
 import { loginChallengeEmail, type LoginChallengeInfo } from '@/lib/email/loginChallengeEmail';
 import { sendEmail } from '@/lib/email/send';
@@ -22,12 +23,6 @@ import { requestCountry, requestPlace } from '@/lib/platform/requestPlace';
 import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 import { DEVICE_COOKIE } from '@/lib/staff/staffDevices';
 
-const schema = z.object({
-  email: z.string().email().max(256),
-  password: z.string().min(1).max(256),
-  recaptchaToken: z.string().min(1).optional(),
-});
-
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
 
 export async function POST(req: NextRequest) {
@@ -39,7 +34,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await readJson(req).catch(() => null);
-    const parsed = schema.safeParse(body);
+    const parsed = loginSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
 
     const { email, password, recaptchaToken } = parsed.data;
@@ -158,20 +153,17 @@ export async function POST(req: NextRequest) {
     const challenge = generateActionToken();
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 min
 
-    await adminDb
-      .collection('login_challenges')
-      .doc(emailLower)
-      .set({
-        email: emailLower,
-        token,
-        challengeHash: hashTicket(challenge),
-        expiresAt,
-        attempts: 0,
-        confirmed: false,
-        reason,
-        ip,
-        createdAt: new Date().toISOString(),
-      });
+    await saveLoginChallenge(emailLower, {
+      email: emailLower,
+      token,
+      challengeHash: hashTicket(challenge),
+      expiresAt,
+      attempts: 0,
+      confirmed: false,
+      reason,
+      ip,
+      createdAt: new Date().toISOString(),
+    });
 
     // A página do link pede o clique em "Sim, fui eu" ou "Não fui eu": abrir
     // o link não confirma nada (antivírus de e-mail abre links sozinho).

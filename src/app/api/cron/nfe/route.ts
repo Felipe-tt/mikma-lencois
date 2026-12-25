@@ -2,12 +2,13 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
 import { certificateInfo } from '@/lib/nfe/certificate';
 import { nfeConfigFrom, type NfeEnvironment } from '@/lib/nfe/config';
+import { listOrdersByNfeStatus, nfeMarkerSince } from '@/lib/nfe/repository.server';
 import { retentativaNfe } from '@/lib/nfe/retentativa';
 import { issueNfe, nfeField, retryNfePassageira, syncNfe, warnStaleNfeErrors } from '@/lib/nfe/service';
 import type { NfeRecord } from '@/lib/nfe/types';
+import { ordersCollection } from '@/lib/orders/repository.server';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { getSettings } from '@/lib/settings/settings';
 
@@ -33,13 +34,7 @@ const MARCADOR_MARGEM_MS = 60 * 60 * 1000;
  * com a fila (mais uma margem). Antes disso vale a varredura da janela.
  */
 async function marcadorDesde(): Promise<number> {
-  const ref = adminDb.collection('stats').doc('nfe-cron');
-  const snap = await ref.get();
-  const salvo = snap.get('marcadorDesde') as number | undefined;
-  if (typeof salvo === 'number') return salvo;
-  const desde = Date.now() + MARCADOR_MARGEM_MS;
-  await ref.set({ marcadorDesde: desde }, { merge: true });
-  return desde;
+  return nfeMarkerSince(() => Date.now() + MARCADOR_MARGEM_MS);
 }
 
 /**
@@ -67,11 +62,7 @@ export async function GET(req: NextRequest) {
   };
 
   for (const env of ['producao', 'homologacao'] as NfeEnvironment[]) {
-    const pending = await adminDb
-      .collection('orders')
-      .where(`${nfeField(env)}.status`, '==', 'processando')
-      .limit(50)
-      .get();
+    const pending = await listOrdersByNfeStatus(nfeField(env), 'processando', 50);
     for (const doc of pending.docs) {
       await run(async () => {
         await syncNfe(doc.id, env);
@@ -92,7 +83,7 @@ export async function GET(req: NextRequest) {
     const autoEmitSince = Date.parse(String(settings.nfeAutoEmitSince ?? '')) || Date.now();
     const since = Math.max(autoEmitSince, Date.now() - BACKLOG_MS);
     const field = nfeField(config.environment);
-    const orders = adminDb.collection('orders');
+    const orders = ordersCollection();
     let attempts = 0;
     const seen = new Set<string>();
     // Percorre a consulta em páginas. O teto vale para notas emitidas por

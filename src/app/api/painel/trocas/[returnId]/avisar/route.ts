@@ -1,10 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { avisarCliente, avisoDoStatus } from '@/lib/returns/avisarCliente';
+import { getReturnSnap } from '@/lib/returns/repository.server';
 
 /**
  * POST /api/painel/trocas/[returnId]/avisar (equipe): depois de aprovar,
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const limited = await limitPerMinute(req, 'troca-aviso', uid, 30);
   if (limited) return limited;
 
-  const snap = await adminDb.collection('returns').doc(returnId).get();
+  const snap = await getReturnSnap(returnId);
   if (!snap.exists) return NextResponse.json({ error: 'Troca não encontrada' }, { status: 404 });
   const kind = avisoDoStatus({ status: snap.get('status'), recebidaEm: snap.get('recebidaEm') });
   if (!kind) return NextResponse.json({ result: 'nada-a-avisar' });

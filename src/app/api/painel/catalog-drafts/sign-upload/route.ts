@@ -2,30 +2,13 @@ import crypto from 'node:crypto';
 
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
+import { DRAFT_UPLOAD_MAX_BYTES, draftSignUploadSchema } from '@/lib/catalog/schema';
 import { signerEmail } from '@/lib/firebase/signer';
 import { readJson } from '@/lib/platform/body';
 import { generateV4SignedUploadUrl } from '@/lib/platform/gcsSignedUrl';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyAuth, tooManyRequests } from '@/lib/platform/security';
-
-// Só webp, as imagens de rascunho já chegam convertidas pelo navegador
-// (ver compressToWebp no client) antes de pedir a URL assinada.
-const ALLOWED_TYPES = new Set(['image/webp']);
-const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
-
-const RequestSchema = z.object({
-  files: z
-    .array(
-      z.object({
-        contentType: z.string().refine(t => ALLOWED_TYPES.has(t), 'Só aceitamos webp aqui'),
-        sizeBytes: z.number().int().positive().max(MAX_SIZE_BYTES, 'Arquivo muito grande (máx 5MB)'),
-      }),
-    )
-    .min(1)
-    .max(20),
-});
 
 /**
  * Cabeçalhos assinados junto com a URL. O x-goog-content-length-range faz o
@@ -34,7 +17,7 @@ const RequestSchema = z.object({
  */
 function draftUploadHeaders(token: string, sizeBytes: number): Record<string, string> {
   return {
-    'x-goog-content-length-range': `1,${Math.min(sizeBytes, MAX_SIZE_BYTES)}`,
+    'x-goog-content-length-range': `1,${Math.min(sizeBytes, DRAFT_UPLOAD_MAX_BYTES)}`,
     'x-goog-meta-firebasestoragedownloadtokens': token,
     'x-goog-meta-cache-control': 'public, max-age=31536000, immutable',
   };
@@ -56,7 +39,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 });
   }
 
-  const parsed = RequestSchema.safeParse(body);
+  const parsed = draftSignUploadSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }

@@ -2,9 +2,16 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
 import { maintenanceDocId } from '@/lib/platform/maintenanceQueue';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import {
+  clearMaintenanceQueue,
+  getMaintenanceStatusSnap,
+  listMaintenanceQueue,
+  mergeMaintenanceQueueEntry,
+  mergeMaintenanceStatus,
+  releaseMaintenanceQueue,
+} from '@/lib/platform/repository.server';
 import { requireStaff, tooManyRequests, validateBody } from '@/lib/platform/security';
 import { staffName } from '@/lib/staff/staffName';
 
@@ -26,10 +33,10 @@ export async function GET(req: NextRequest) {
   const user = await requireStaff(req);
   if (user instanceof NextResponse) return user;
 
-  const snap = await adminDb.doc('maintenance/status').get();
+  const snap = await getMaintenanceStatusSnap();
   const status = snap.exists ? snap.data() : { active: false };
 
-  const queueSnap = await adminDb.collection('maintenance_queue').orderBy('enteredAt', 'desc').limit(200).get();
+  const queueSnap = await listMaintenanceQueue();
 
   const queue = queueSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
@@ -55,17 +62,14 @@ export async function POST(req: NextRequest) {
   if (body.action === 'toggle') {
     let next = body.active;
     if (next === undefined) {
-      const snap = await adminDb.doc('maintenance/status').get();
+      const snap = await getMaintenanceStatusSnap();
       next = !(snap.exists ? (snap.data()?.active ?? false) : false);
     }
-    await adminDb.doc('maintenance/status').set(
-      {
-        active: next,
-        updatedAt: new Date().toISOString(),
-        updatedBy: quem,
-      },
-      { merge: true },
-    );
+    await mergeMaintenanceStatus({
+      active: next,
+      updatedAt: new Date().toISOString(),
+      updatedBy: quem,
+    });
 
     // CRÍTICO: purga o cache ISR de todas as páginas.
     // Sem isso, páginas já cacheadas pela CDN do Firebase Hosting
@@ -87,44 +91,25 @@ export async function POST(req: NextRequest) {
     }
     // O ID tem que ser IDÊNTICO ao calculado em src/proxy.ts (HMAC do IP).
     const queueDocId = await maintenanceDocId(body.ip, process.env.STAFF_SESSION_SECRET);
-    await adminDb.collection('maintenance_queue').doc(queueDocId).set(
-      {
-        ip: body.ip,
-        released: true,
-        releasedAt: new Date().toISOString(),
-        releasedBy: quem,
-      },
-      { merge: true },
-    );
+    await mergeMaintenanceQueueEntry(queueDocId, {
+      ip: body.ip,
+      released: true,
+      releasedAt: new Date().toISOString(),
+      releasedBy: quem,
+    });
     return NextResponse.json({ ok: true });
   }
 
   // liberar todos
   if (body.action === 'release_all') {
-    const queueSnap = await adminDb.collection('maintenance_queue').get();
     // Lotes de até 400 (o limite do Firestore é 500 por batch).
-    for (let i = 0; i < queueSnap.docs.length; i += 400) {
-      const batch = adminDb.batch();
-      queueSnap.docs.slice(i, i + 400).forEach(d =>
-        batch.update(d.ref, {
-          released: true,
-          releasedAt: new Date().toISOString(),
-          releasedBy: quem,
-        }),
-      );
-      await batch.commit();
-    }
+    await releaseMaintenanceQueue(quem);
     return NextResponse.json({ ok: true });
   }
 
   // limpar queue
   if (body.action === 'clear_queue') {
-    const queueSnap = await adminDb.collection('maintenance_queue').get();
-    for (let i = 0; i < queueSnap.docs.length; i += 400) {
-      const batch = adminDb.batch();
-      queueSnap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
-      await batch.commit();
-    }
+    await clearMaintenanceQueue();
     return NextResponse.json({ ok: true });
   }
 

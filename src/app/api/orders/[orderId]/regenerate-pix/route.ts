@@ -1,8 +1,7 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
+import { getUserSnap } from '@/lib/auth/repository.server';
 import { StockError } from '@/lib/inventory/errors';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
@@ -10,6 +9,13 @@ import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
 import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { orderCpfHash } from '@/lib/orders/placeOrder';
+import {
+  countPendingOrdersOf,
+  getInventorySnaps,
+  getOrderSnap,
+  ReservedUnitsError,
+  saveRegeneratedPix,
+} from '@/lib/orders/repository.server';
 import { RESERVED_UNITS_CODE, maxReservedUnits, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
 import { sanitizePixDescription } from '@/lib/payments/abacatepay';
@@ -31,8 +37,6 @@ interface StockItem {
   swapQtyPerUnit?: number;
 }
 
-/** Passaria do teto de peças reservadas por cliente (ver reservedUnits). */
-class ReservedUnitsError extends Error {}
 const reservedUnitsRefusal = (message: string) =>
   NextResponse.json({ error: message, code: RESERVED_UNITS_CODE }, { status: 409 });
 
@@ -57,8 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return tooManyRequests(rateLimitRetryAfter(uidKey));
   }
 
-  const ref = adminDb.collection('orders').doc(orderId);
-  const snap = await ref.get();
+  const snap = await getOrderSnap(orderId);
   if (!snap.exists) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   const order = snap.data()!;
   if (order.userId !== uid) return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
@@ -143,19 +146,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     // O pedido volta a segurar estoque: vale o mesmo teto de pendentes da
     // criação. Sem isso, pedidos vencidos reativados um a um passavam do
     // teto e uma conta segurava mais estoque do que a criação deixa.
-    const pending = await adminDb
-      .collection('orders')
-      .where('userId', '==', uid)
-      .where('status', '==', 'pending_payment')
-      .limit(MAX_PENDING_ORDERS_PER_USER)
-      .get();
+    const pending = await countPendingOrdersOf(uid, MAX_PENDING_ORDERS_PER_USER);
     if (pending.size >= MAX_PENDING_ORDERS_PER_USER) {
       return NextResponse.json(
         { error: 'Você já tem pedidos aguardando pagamento. Conclua ou cancele um deles para pagar este.' },
         { status: 409 },
       );
     }
-    const invSnaps = await Promise.all(stockLines.map(l => adminDb.collection('inventory').doc(l.sku).get()));
+    const invSnaps = await getInventorySnaps(stockLines.map(l => l.sku));
     for (let i = 0; i < stockLines.length; i++) {
       const inv = invSnaps[i];
       // Sem documento de estoque = opção apagada: indisponível, como ao
@@ -172,7 +170,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   }
 
   // Carrega dados do usuário para customer
-  const userSnap = await adminDb.collection('users').doc(uid).get();
+  const userSnap = await getUserSnap(uid);
   const userData = withPii(userSnap.data());
   // Nome do mesmo jeito que no pedido; CPF e celular só se válidos.
   const customerData = pagadorCompleto(pagadorDoCadastro(userData));
@@ -233,57 +231,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // pedido pago pra pending_payment) e, se o PIX tinha expirado, reserva o
   // estoque de novo de forma atômica.
   try {
-    await adminDb.runTransaction(async tx => {
-      const fresh = await tx.get(ref);
-      const freshStatus = fresh.data()?.status;
-      if (freshStatus !== 'pending_payment' && freshStatus !== 'payment_expired') {
-        throw new StockError('Este pedido mudou de status. Atualize a página.');
-      }
-
-      if (freshStatus === 'payment_expired') {
-        const invRefs = stockLines.map(l => adminDb.collection('inventory').doc(l.sku));
-        const invSnaps = await Promise.all(invRefs.map(r => tx.get(r)));
-        // Vencido só agora (entre a leitura e aqui): o teto não tinha sido lido.
-        if (!unitLimit) {
-          const [settings, profileHash] = await Promise.all([getSettings(), orderCpfHash(uid)]);
-          unitLimit = maxReservedUnits(settings.maxReservedUnitsPerCustomer);
-          const orderHash = fresh.data()?.[ORDER_CPF_FIELD];
-          cpfHashes = [profileHash, typeof orderHash === 'string' ? orderHash : null];
-        }
-        const pending = await pendingUnitsInTx(tx, uid, cpfHashes, orderId);
-        if (pending.units + orderUnits > unitLimit) {
-          throw new ReservedUnitsError(
-            reservedUnitsMessage(unitLimit, pending.units, orderUnits, pending.otherAccountUnits),
-          );
-        }
-        for (let i = 0; i < stockLines.length; i++) {
-          const inv = invSnaps[i].data();
-          if (!inv || (inv.quantity ?? 0) - (inv.reserved ?? 0) < stockLines[i].quantity) {
-            throw new StockError('Um dos itens deste pedido não tem mais estoque. Faça um novo pedido.');
-          }
-        }
-        pending.lock();
-        for (let i = 0; i < stockLines.length; i++) {
-          tx.update(invRefs[i], {
-            reserved: FieldValue.increment(stockLines[i].quantity),
-            updatedAt: FieldValue.serverTimestamp(),
-          });
-        }
-      }
-
-      tx.update(ref, {
-        status: 'pending_payment',
-        'payment.txId': pix.id,
-        'payment.pixQrCode': pix.brCodeBase64,
-        'payment.pixCopyPaste': pix.brCode,
-        'payment.expiresAt': pix.expiresAt ? new Date(pix.expiresAt) : null,
-        updatedAt: nowIso,
-        timeline: FieldValue.arrayUnion({
-          status: 'payment_initiated',
-          at: nowIso,
-          note: 'Novo PIX gerado pelo cliente',
-        }),
-      });
+    await saveRegeneratedPix({
+      orderId,
+      uid,
+      stockLines,
+      orderUnits,
+      limits: { unitLimit, cpfHashes },
+      pix,
+      nowIso,
     });
   } catch (err) {
     if (err instanceof StockError) {

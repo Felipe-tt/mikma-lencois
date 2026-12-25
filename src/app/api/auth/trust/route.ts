@@ -11,6 +11,7 @@ import {
   needsTicket,
   trustLogin,
 } from '@/lib/auth/loginTicket';
+import { getLoginChallengeSnap } from '@/lib/auth/repository.server';
 import { customerLoginVia, isDeviceId, noteCustomerLogin } from '@/lib/auth/userDevices';
 import { emailEnabled, sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
@@ -93,7 +94,7 @@ async function noteDevice(req: NextRequest, decoded: DecodedIdToken, res: NextRe
         // Entrou pelo ticket do e-mail de confirmação de login que a dona aprovou.
         confirmedByEmail: async () => {
           if (!ticket || !decoded.email) return false;
-          const c = (await adminDb.collection('login_challenges').doc(decoded.email.toLowerCase()).get()).data();
+          const c = (await getLoginChallengeSnap(decoded.email.toLowerCase())).data();
           return c?.confirmed === true && c.denied !== true && c.challengeHash === hashTicket(ticket);
         },
       },

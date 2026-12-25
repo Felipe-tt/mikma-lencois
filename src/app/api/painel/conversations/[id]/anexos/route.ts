@@ -1,10 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { saveInboundAttachments } from '@/lib/email/inboundAttachments';
+import { conversationMessageDoc } from '@/lib/email/repository.server';
+import { refetchAttachmentsSchema } from '@/lib/email/schema';
 import { getResend } from '@/lib/email/send';
-import { adminDb } from '@/lib/firebase/admin';
 import { readJson } from '@/lib/platform/body';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
@@ -13,8 +13,6 @@ import { requireStaff, tooManyRequests } from '@/lib/platform/security';
 interface Params {
   params: Promise<{ id: string }>;
 }
-
-const bodySchema = z.object({ messageId: z.string().regex(/^[\w-]{1,100}$/) });
 
 /**
  * POST /api/painel/conversations/[id]/anexos {messageId}: busca de novo no
@@ -33,12 +31,12 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
 
   // Corpo com teto: req.json() lia qualquer tamanho antes de validar.
-  const parsed = bodySchema.safeParse(await readJson(req, 1024).catch(() => null));
+  const parsed = refetchAttachmentsSchema.safeParse(await readJson(req, 1024).catch(() => null));
   if (!parsed.success || !/^[\w.@+-]{1,200}$/.test(id)) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 });
   }
 
-  const msgRef = adminDb.collection('conversations').doc(id).collection('messages').doc(parsed.data.messageId);
+  const msgRef = conversationMessageDoc(id, parsed.data.messageId);
   const snap = await msgRef.get();
   const msg = snap.data();
   if (!snap.exists || msg?.direction !== 'inbound') {

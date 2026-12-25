@@ -1,10 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
+import { getUserSnap } from '@/lib/auth/repository.server';
 import { readPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/platform/security';
+import { logPiiAccess } from '@/lib/staff/repository.server';
 import { notifyPiiScan } from '@/lib/staff/staffDevices';
 
 const HOUR = 60 * 60 * 1000;
@@ -40,10 +41,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
     );
   }
 
-  const snap = await adminDb.collection('users').doc(uid).get();
+  const snap = await getUserSnap(uid);
   if (!snap.exists) return NextResponse.json({ error: 'Cliente não encontrado' }, { status: 404 });
   // Quem da equipe abriu o CPF e o telefone de quem, e quando (LGPD, art. 37).
   // Sem o registro, não abre.
-  await adminDb.collection('piiAccessLog').add({ by: viewer, customer: uid, at: new Date().toISOString() });
+  await logPiiAccess({ by: viewer, customer: uid, at: new Date().toISOString() });
   return NextResponse.json(readPii(snap.data()), { headers: { 'Cache-Control': 'private, no-store' } });
 }

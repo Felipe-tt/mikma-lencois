@@ -1,13 +1,17 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
 import {
   computeExpectedReserved as sumExpected,
   findReservedMismatches,
   type SkuMismatch,
 } from '@/lib/inventory/inventoryAudit';
+import {
+  fixReservedIfUnchanged,
+  listCancelledPaidOrders,
+  listInventoryReserved,
+  listPendingOrderItems,
+} from '@/lib/inventory/repository.server';
 import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 
@@ -41,11 +45,7 @@ async function computeExpectedReserved(): Promise<{
   expectedBySku: Record<string, number>;
   pendingOrdersChecked: number;
 }> {
-  const pendingOrdersSnap = await adminDb
-    .collection('orders')
-    .where('status', '==', 'pending_payment')
-    .select('items')
-    .get();
+  const pendingOrdersSnap = await listPendingOrderItems();
 
   const ordersItems = pendingOrdersSnap.docs.map(
     doc =>
@@ -71,7 +71,7 @@ async function computeExpectedReserved(): Promise<{
  */
 async function readReserved() {
   // Sem o histórico (até centenas de entradas por item): só o que a conta usa.
-  const inventorySnap = await adminDb.collection('inventory').select('productId', 'reserved').get();
+  const inventorySnap = await listInventoryReserved();
   return inventorySnap.docs.map(doc => ({
     sku: doc.id,
     productId: (doc.data().productId ?? '') as string,
@@ -117,12 +117,7 @@ export async function GET(req: NextRequest) {
   // pedido sem paidAt (o Firestore não devolve documento sem o campo
   // ordenado): antes vinham todos os cancelados da história da loja.
   // Usa o índice status + payment.paidAt do painel.
-  const cancelledSnap = await adminDb
-    .collection('orders')
-    .where('status', '==', 'cancelled')
-    .orderBy('payment.paidAt', 'desc')
-    .select('cancelledBy', 'cancelledAt', 'payment.paidAt', 'totalCents')
-    .get();
+  const cancelledSnap = await listCancelledPaidOrders();
 
   const suspiciousCancellations: SuspiciousCancellation[] = [];
   for (const doc of cancelledSnap.docs) {
@@ -196,35 +191,8 @@ export async function POST(req: NextRequest) {
   const produtos: unknown[] = [];
 
   for (const m of mismatches) {
-    const ref = adminDb.collection('inventory').doc(m.sku);
     try {
-      const applied = await adminDb.runTransaction(async tx => {
-        const snap = await tx.get(ref);
-        if (!snap.exists) return false;
-
-        const current = (snap.data()?.reserved ?? 0) as number;
-        // Estado mudou entre a leitura da auditoria e agora (pedido novo
-        // reservou, webhook liberou, etc). Pular: na proxima rodada a
-        // auditoria pega o valor ja atualizado.
-        if (current !== m.currentReserved) return false;
-        if (current === m.expectedReserved) return false;
-
-        tx.update(ref, {
-          reserved: m.expectedReserved,
-          updatedAt: FieldValue.serverTimestamp(),
-          history: FieldValue.arrayUnion({
-            // 'adjust': correção de RESERVA, não entrada/saída de peças. Como
-            // 'in'/'out' o "desfazer" do painel mexia na quantidade (criando
-            // estoque fantasma) e a correção contava como venda do dia.
-            type: 'adjust',
-            quantity: Math.abs(m.expectedReserved - current),
-            reason: `Auditoria: reserva corrigida de ${current} para ${m.expectedReserved}`,
-            date: now,
-            by,
-          }),
-        });
-        return { productId: snap.data()?.productId as unknown };
-      });
+      const applied = await fixReservedIfUnchanged(m, now, by);
 
       if (applied) {
         produtos.push(applied.productId);

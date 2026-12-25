@@ -3,10 +3,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { isDraftReadyToPublish, isSizeless, type CatalogDraftInput } from '@/lib/catalog/catalogDraft';
-import { productInternalPath } from '@/lib/catalog/productInternal';
 import type { SIZES } from '@/lib/catalog/productOptions';
+import { catalogDraftDoc, newProductId, publishCatalogDraft } from '@/lib/catalog/repository.server';
 import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
-import { adminDb } from '@/lib/firebase/admin';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyAuth, tooManyRequests } from '@/lib/platform/security';
@@ -29,8 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
 
   if (!isDocId(id)) return invalidDocId();
-  const ref = adminDb.collection('catalogDrafts').doc(id);
-  const snap = await ref.get();
+  const snap = await catalogDraftDoc(id).get();
   if (!snap.exists) return NextResponse.json({ error: 'Rascunho não encontrado' }, { status: 404 });
 
   const draft = snap.data() as CatalogDraftInput & { status: string };
@@ -47,16 +45,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const s = await getSettings();
   const sitePrice = sitePriceCents(priceCents, siteRuleFrom(s));
 
-  const productRef = adminDb.collection('products').doc();
+  const productId = newProductId();
   const variantId = 'v1';
 
   // Relê o rascunho dentro da transação: a checagem de "já publicado"
   // acima roda solta, e dois toques seguidos criavam dois produtos.
   try {
-    await adminDb.runTransaction(async tx => {
-      const fresh = await tx.get(ref);
-      if (fresh.data()?.status === 'published') throw new Error('ALREADY_PUBLISHED');
-      tx.set(productRef, {
+    await publishCatalogDraft({
+      draftId: id,
+      productId,
+      variantId,
+      product: {
         name: draft.name.trim(),
         description: draft.description?.trim() || draft.name.trim(),
         price: sitePrice,
@@ -78,31 +77,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
         importedFromDraftId: id,
-      });
-
-      // Preço da loja física: só a equipe lê (lib/catalog/productInternal).
-      tx.set(adminDb.doc(productInternalPath(productRef.id)), {
-        storePrice: priceCents,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-
-      const sku = `${productRef.id}_${variantId}`;
-      tx.set(adminDb.collection('inventory').doc(sku), {
-        sku,
-        productId: productRef.id,
+      },
+      storePrice: priceCents,
+      inventory: {
+        sku: `${productId}_${variantId}`,
+        productId,
         variant: { id: variantId, size, color: draft.colorHex || '', fabric: draft.fabric || '' },
         quantity: 0,
         reserved: 0,
         lowStockThreshold: 5,
         history: [],
         updatedAt: FieldValue.serverTimestamp(),
-      });
-
-      tx.update(ref, {
-        status: 'published',
-        publishedProductId: productRef.id,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      },
     });
   } catch (err) {
     if (err instanceof Error && err.message === 'ALREADY_PUBLISHED') {
@@ -111,5 +97,5 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     throw err;
   }
 
-  return NextResponse.json({ productId: productRef.id }, { status: 201 });
+  return NextResponse.json({ productId }, { status: 201 });
 }

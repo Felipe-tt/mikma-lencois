@@ -1,17 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { adminDb } from '@/lib/firebase/admin';
+import { nfeActionSchema } from '@/lib/nfe/schema';
 import { cancelNfe, inutilizeNfe, issueNfe, NfeError, nfeField, syncNfe } from '@/lib/nfe/service';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
-
-const bodySchema = z.object({
-  action: z.enum(['emit', 'sync', 'cancel', 'inutilizar']),
-  environment: z.enum(['producao', 'homologacao']),
-  justificativa: z.string().trim().max(255).optional(),
-});
 
 /**
  * POST /api/orders/[orderId]/nfe (equipe)
@@ -27,7 +21,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const uid = decoded.uid;
   const limited = await limitPerMinute(req, 'nfe', uid, 20);
   if (limited) return limited;
-  const parsed = await validateBody(req, bodySchema);
+  const parsed = await validateBody(req, nfeActionSchema);
   if (!parsed.ok) return parsed.response;
   const { action, environment, justificativa } = parsed.data;
 
@@ -40,7 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
           : action === 'cancel'
             ? await cancelNfe(orderId, environment, justificativa ?? '')
             : await inutilizeNfe(orderId, environment);
-    const nfe = (await adminDb.collection('orders').doc(orderId).get()).get(nfeField(environment)) ?? null;
+    const nfe = (await getOrderSnap(orderId)).get(nfeField(environment)) ?? null;
     return NextResponse.json({ status, nfe });
   } catch (err) {
     if (err instanceof NfeError) return NextResponse.json({ error: err.message }, { status: err.httpStatus });

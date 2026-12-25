@@ -2,10 +2,12 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { guestAccessToken } from '@/lib/auth/guestAccess';
+import { getUserSnap } from '@/lib/auth/repository.server';
 import { BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildGuestAccess } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminAuth } from '@/lib/firebase/admin';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/platform/security';
@@ -28,12 +30,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // Um link por vez para o mesmo pedido: ninguém enche a caixa de alguém.
   if (!(await rateLimit(`guest-access:order:${orderId}`, 3, HOUR))) return done;
 
-  const uid = (await adminDb.collection('orders').doc(orderId).get()).get('userId');
+  const uid = (await getOrderSnap(orderId)).get('userId');
   if (typeof uid !== 'string' || !uid) return done;
   // Conta de verdade entra com a senha (ou o Google, ou a passkey).
   const owner = await adminAuth.getUser(uid).catch(() => null);
   if (!owner || owner.disabled || owner.email || owner.providerData.length > 0) return done;
-  const email = (await adminDb.collection('users').doc(uid).get()).get('email');
+  const email = (await getUserSnap(uid)).get('email');
   if (typeof email !== 'string' || !email.includes('@')) return done;
 
   const payload = buildGuestAccess(orderId, `${BASE_URL}/pedidos/${orderId}?acesso=${guestAccessToken(orderId, uid)}`);

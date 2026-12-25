@@ -1,15 +1,22 @@
-import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
+import { getUserSnap } from '@/lib/auth/repository.server';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
-import { coletaComCustos, custosDaColeta, custosTrocaRef } from '@/lib/returns/custosTroca';
+import { custosDaColeta } from '@/lib/returns/custosTroca';
+import {
+  clearColetaUber,
+  coletaComCustosDaTroca,
+  getReturnSnap,
+  lockColetaUber,
+  releaseColetaLock,
+  saveColetaUber,
+} from '@/lib/returns/repository.server';
 import type { ColetaUber } from '@/lib/returns/returnSteps';
-import type { CustosTroca } from '@/lib/returns/types';
 import { getSettings } from '@/lib/settings/settings';
 import { onlyDigits, toE164Phone } from '@/lib/shared/masks';
 import { productWeights } from '@/lib/shipping/productWeights';
@@ -43,13 +50,6 @@ type Devolucao = ReturnRequest & {
   coletaTentativas?: number;
 };
 
-/** Coleta com o valor e o modo de teste dos custos internos (troca nova) ou dela mesma (antiga). */
-async function comCustos(ref: DocumentReference, coleta: Coleta | undefined): Promise<Coleta | undefined> {
-  if (!coleta) return undefined;
-  const custos = (await custosTrocaRef(ref).get()).data() as CustosTroca | undefined;
-  return coletaComCustos(coleta, custos);
-}
-
 const fail = (err: unknown) => {
   console.error('[coleta-uber]', err instanceof Error ? err.message : err);
   return NextResponse.json(
@@ -66,14 +66,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const limited = await limitPerMinute(req, 'coleta-uber', who.uid, 10);
   if (limited) return limited;
 
-  const ref = adminDb.collection('returns').doc(returnId);
-  const snap = await ref.get();
+  const snap = await getReturnSnap(returnId);
   if (!snap.exists) return NextResponse.json({ error: 'Troca não encontrada' }, { status: 404 });
   const devolucao = { id: snap.id, ...snap.data() } as Devolucao;
   if (devolucao.devolverPor !== 'uber') {
     return NextResponse.json({ error: 'Esta troca não volta pela Uber.' }, { status: 409 });
   }
-  if (devolucao.coletaUber) return NextResponse.json({ coletaUber: await comCustos(ref, devolucao.coletaUber) });
+  if (devolucao.coletaUber) {
+    return NextResponse.json({ coletaUber: await coletaComCustosDaTroca(returnId, devolucao.coletaUber) });
+  }
   if (devolucao.status !== 'aprovada') {
     return NextResponse.json({ error: 'Aprove a troca antes de chamar o entregador.' }, { status: 409 });
   }
@@ -86,7 +87,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
   const order = {
     id: devolucao.orderId,
-    ...(await adminDb.collection('orders').doc(devolucao.orderId).get()).data(),
+    ...(await getOrderSnap(devolucao.orderId)).data(),
   } as Order;
   const addr = order.address;
   if (!addr?.street || !addr?.number) {
@@ -95,7 +96,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   if (!settings.storeAddress || !settings.storeNumber) {
     return NextResponse.json({ error: 'Falta o endereço da loja (Configurações > Loja).' }, { status: 400 });
   }
-  const user = withPii((await adminDb.collection('users').doc(order.userId).get()).data());
+  const user = withPii((await getUserSnap(order.userId)).data());
   const phone = (user.phone as string | undefined) || '';
   if (onlyDigits(phone).length < 10) {
     return NextResponse.json(
@@ -105,20 +106,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   }
 
   // Trava: dois cliques não chamam dois entregadores. Vence em 1 minuto.
-  const tentativa = await adminDb.runTransaction(async tx => {
-    const cur = (await tx.get(ref)).data() as Devolucao;
-    if (cur.coletaUber) return 'existe' as const;
-    if ((cur.coletaLock ?? 0) > Date.now() - 60_000) return 'chamando' as const;
-    // A referência da corrida só muda quando a anterior foi cancelada (pela
-    // loja ou pela Uber) ou recusada pela Uber (4xx, ver o catch). Uma
-    // tentativa que caiu sem resposta repete a mesma referência, para não
-    // chamar um segundo entregador (e pagar duas vezes).
-    const n = cur.coletaTentativas ?? 1;
-    tx.update(ref, { coletaLock: Date.now(), coletaTentativas: n });
-    return n;
-  });
+  const tentativa = await lockColetaUber(returnId);
   if (tentativa === 'existe') {
-    return NextResponse.json({ coletaUber: await comCustos(ref, (await ref.get()).get('coletaUber') as Coleta) });
+    return NextResponse.json({
+      coletaUber: await coletaComCustosDaTroca(returnId, (await getReturnSnap(returnId)).get('coletaUber') as Coleta),
+    });
   }
   if (tentativa === 'chamando') {
     return NextResponse.json(
@@ -174,7 +166,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     if (created.status === 'canceled' || created.status === 'returned') {
       // Referência de uma corrida já cancelada (de antes de a referência
       // passar a mudar só no cancelamento): avança e pede para tentar de novo.
-      await ref.update({ coletaLock: FieldValue.delete(), coletaTentativas: FieldValue.increment(1) });
+      await releaseColetaLock(returnId, true);
       return NextResponse.json(
         { error: 'A corrida anterior estava cancelada. Toque de novo para chamar o entregador.' },
         { status: 409 },
@@ -186,10 +178,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       createdAt: new Date().toISOString(),
       status: created.status,
     };
-    const batch = adminDb.batch();
-    batch.update(ref, { coletaUber, coletaLock: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
-    batch.set(custosTrocaRef(ref), custosDaColeta(created.deliveryId, created.feeCents, sandbox));
-    await batch.commit();
+    await saveColetaUber(returnId, coletaUber, custosDaColeta(created.deliveryId, created.feeCents, sandbox));
     try {
       await recordShippingSpent(created.feeCents);
     } catch (err) {
@@ -201,9 +190,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     // Recusa clara da Uber (4xx): nada foi criado, a próxima chamada usa
     // referência nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
     const recusa = uberCreateRejectedStatus(err);
-    await ref
-      .update({ coletaLock: FieldValue.delete(), ...(recusa ? { coletaTentativas: FieldValue.increment(1) } : {}) })
-      .catch(() => {});
+    await releaseColetaLock(returnId, !!recusa).catch(() => {});
     if (recusa === 409) {
       return NextResponse.json(
         {
@@ -224,8 +211,10 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'coleta-uber', who.uid, 10);
   if (limited) return limited;
-  const ref = adminDb.collection('returns').doc(returnId);
-  const coleta = await comCustos(ref, (await ref.get()).get('coletaUber') as Coleta | undefined);
+  const coleta = await coletaComCustosDaTroca(
+    returnId,
+    (await getReturnSnap(returnId)).get('coletaUber') as Coleta | undefined,
+  );
   if (!coleta) return NextResponse.json({ error: 'Nenhum entregador foi chamado para esta troca.' }, { status: 404 });
   if (coleta.coletadoEm) return NextResponse.json({ error: 'O entregador já pegou o pacote.' }, { status: 409 });
   try {
@@ -242,14 +231,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
   // Corrida cancelada: a próxima chamada usa uma referência nova.
   // O custo da corrida cancelada sai junto (a conta do caixa de frete
   // também não conta mais essa coleta).
-  const batch = adminDb.batch();
-  batch.update(ref, {
-    coletaUber: FieldValue.delete(),
-    'avisos.coleta': FieldValue.delete(),
-    coletaTentativas: FieldValue.increment(1),
-    updatedAt: FieldValue.serverTimestamp(),
-  });
-  batch.delete(custosTrocaRef(ref));
-  await batch.commit();
+  await clearColetaUber(returnId);
   return NextResponse.json({ ok: true });
 }
