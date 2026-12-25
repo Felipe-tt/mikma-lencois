@@ -92,7 +92,7 @@ export function ConversationList({ f }: { f: Mailbox }) {
                 disabled={deletingId === conv.id}
                 aria-label={`Excluir conversa com ${conv.customerName || conv.customerEmail}`}
                 title="Excluir conversa"
-                className={`absolute top-1.5 right-1 hidden h-11 w-11 items-center justify-center rounded-full opacity-100 transition-opacity focus-visible:opacity-100 disabled:opacity-60 sm:flex sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
+                className={`absolute top-1 right-1 hidden h-12 w-12 items-center justify-center rounded-full opacity-100 transition-opacity focus-visible:opacity-100 disabled:opacity-60 sm:flex sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
                   selectedId === conv.id ? 'text-paper/50 hover:text-paper' : 'text-faint hover:text-red-500'
                 }`}
               >

@@ -41,7 +41,7 @@ export function FetchAttachments({ convId, msgId }: { convId: string; msgId: str
         type="button"
         onClick={run}
         disabled={state === 'busy'}
-        className="-my-2 min-h-11 text-faint underline underline-offset-2 hover:text-mid disabled:opacity-60"
+        className="-my-2 min-h-12 text-faint underline underline-offset-2 hover:text-mid disabled:opacity-60"
       >
         {state === 'busy' ? 'Buscando…' : 'Ver anexos deste e-mail'}
       </button>

@@ -25,7 +25,7 @@ export function ThreadMessages({ f }: { f: ThreadModel }) {
             <div className="border border-mist bg-white h-10 w-[45%] self-start rounded-2xl rounded-br-md dark:bg-warm" />
           </div>
         ) : messages.length === 0 ? (
-          <p className="mt-8 text-center text-[13px] text-faint sm:text-[12px]">Nenhuma mensagem nesta conversa.</p>
+          <p className="mt-8 text-center text-[15px] text-mid sm:text-[12px]">Nenhuma mensagem nesta conversa.</p>
         ) : (
           messages.map(msg => <MessageBubble key={msg.id} convId={conversation.id} msg={msg} onLayout={keepAtBottom} />)
         )}

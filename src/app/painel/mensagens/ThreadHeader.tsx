@@ -1,4 +1,4 @@
-import { IconMail, IconTrash, IconChevronDown } from '@/components/ui/Icon';
+import { IconArrowLeft, IconMail, IconTrash, IconChevronDown } from '@/components/ui/Icon';
 
 import type { ThreadModel } from './threadModel';
 
@@ -8,37 +8,39 @@ export function ThreadHeader({ f }: { f: ThreadModel }) {
   return (
     <>
       {/* Header */}
-      <div className="border-mist bg-paper flex shrink-0 items-center gap-3 border-b px-4 py-3">
+      {/* No celular o voltar e as opções ficam numa linha e o cliente na de
+          baixo, com a largura toda: lado a lado, um e-mail comprido virava
+          "maria.aparec…" e não dava para saber quem era. */}
+      <div className="border-mist bg-paper flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 sm:flex-nowrap sm:py-3">
         <button
+          type="button"
           onClick={onBack}
-          aria-label="Voltar para a lista de conversas"
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-mid transition-colors hover:bg-warm hover:text-ink sm:hidden"
+          className="-ml-2 inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl px-2 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink active:bg-warm sm:hidden"
         >
-          <svg
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
+          <IconArrowLeft size={18} />
+          Conversas
         </button>
 
-        {/* Avatar */}
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-[15px] font-bold text-mid sm:text-[13px]">
-          {(conversation.customerName || conversation.customerEmail)[0].toUpperCase()}
-        </div>
+        <div className="order-last flex w-full min-w-0 items-center gap-3 pb-1 sm:order-none sm:w-auto sm:flex-1 sm:pb-0">
+          {/* Avatar */}
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-[15px] font-bold text-mid sm:text-[13px]">
+            {(conversation.customerName || conversation.customerEmail)[0].toUpperCase()}
+          </div>
 
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] leading-tight font-semibold text-ink">
-            {conversation.customerName || conversation.customerEmail}
-          </p>
-          {conversation.customerName && (
-            <p className="truncate text-[15px] text-mid sm:text-[13px]">{conversation.customerEmail}</p>
-          )}
+          <div className="min-w-0 flex-1">
+            {conversation.customerName ? (
+              <>
+                <p className="text-[15px] leading-tight font-semibold break-words text-ink">
+                  {conversation.customerName}
+                </p>
+                <p className="text-[15px] break-all text-mid sm:truncate sm:text-[13px]">
+                  {conversation.customerEmail}
+                </p>
+              </>
+            ) : (
+              <p className="text-[15px] leading-snug font-semibold break-all text-ink">{conversation.customerEmail}</p>
+            )}
+          </div>
         </div>
 
         {/* No desktop, as duas ações com texto ao lado. */}
@@ -75,14 +77,11 @@ export function ThreadHeader({ f }: { f: ThreadModel }) {
           onClick={() => setShowOptions(v => !v)}
           aria-expanded={showOptions}
           aria-controls="conversa-opcoes"
-          className={`border -mr-1 inline-flex min-h-12 shrink-0 items-center gap-1 rounded-full px-3 text-[15px] font-semibold transition-colors sm:text-[13px] lg:hidden ${
+          className={`border -mr-1 ml-auto inline-flex min-h-12 shrink-0 items-center gap-1 rounded-full px-3 text-[15px] font-semibold transition-colors sm:text-[13px] lg:hidden ${
             showOptions ? 'border-ink bg-warm text-ink' : 'border-mist text-mid hover:bg-warm hover:text-ink'
           }`}
         >
-          {/* "Opções" no celular: com "Mais opções" o nome e o e-mail do
-              cliente viravam "Maria So…" e "cliente@…". */}
-          <span className="sm:hidden">Opções</span>
-          <span className="hidden sm:inline">Mais opções</span>
+          Mais opções
           <IconChevronDown
             size={14}
             strokeWidth={2}

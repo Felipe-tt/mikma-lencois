@@ -28,13 +28,13 @@ export function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: 
       className={`flex max-w-[88%] flex-col gap-1.5 ${isOut ? 'items-end self-end' : 'items-start self-start'} ${showHtml ? 'w-full' : ''}`}
     >
       {/* Quem escreveu, em palavras: só a cor do balão não dizia isso. */}
-      <p className="px-1 text-[13px] font-semibold text-mid sm:text-[12px]">
+      <p className="px-1 text-[14px] font-semibold text-mid sm:text-[12px]">
         {isOut ? 'Você respondeu' : 'Cliente escreveu'}
       </p>
 
       {/* Assunto (só inbound) */}
       {!isOut && (msg as { subject?: string }).subject && (
-        <p className="px-1 text-[13px] text-faint sm:text-[12px]">Assunto: {(msg as { subject?: string }).subject}</p>
+        <p className="px-1 text-[14px] text-faint sm:text-[12px]">Assunto: {(msg as { subject?: string }).subject}</p>
       )}
 
       {/* Remetente sem SPF/DKIM/DMARC: o From pode ser falso. A frase diz o
@@ -111,7 +111,7 @@ export function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: 
               aria-disabled={!url}
               target="_blank"
               rel="noopener noreferrer"
-              className="border border-mist bg-white flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-mid transition-colors hover:bg-warm sm:text-[12px] dark:bg-warm"
+              className="border border-mist bg-white flex items-center gap-2 rounded-xl px-3 py-2 text-[14px] font-medium text-mid transition-colors hover:bg-warm sm:text-[12px] dark:bg-warm"
             >
               <IconFile size={12} strokeWidth={2} strokeLinejoin="miter" />
               <span className="truncate">{attachmentLabel(att.filename)}</span>
@@ -121,7 +121,7 @@ export function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: 
       )}
 
       <span className="flex items-center gap-3">
-        <span className="text-[13px] text-faint sm:text-[12px]">{formatTsDateTime(msg.createdAt)}</span>
+        <span className="text-[14px] text-faint sm:text-[12px]">{formatTsDateTime(msg.createdAt)}</span>
         {!isOut && attachments.length === 0 && <FetchAttachments convId={convId} msgId={msg.id} />}
       </span>
     </div>
