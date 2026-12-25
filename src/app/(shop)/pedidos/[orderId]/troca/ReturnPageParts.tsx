@@ -65,7 +65,7 @@ export function CourierCard({ u }: { u: UberPickup }) {
       className="border border-mist flex flex-col gap-4 rounded-3xl bg-warm/60 p-5 sm:flex-row sm:items-center sm:p-6"
     >
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-bold tracking-[0.14em] text-faint uppercase">Coleta pela Uber</p>
+        <p className="text-[13px] text-faint">Coleta pela Uber</p>
         <p className="mt-1 text-[15px] leading-snug text-ink">
           {u.coletadoEm ? 'O pacote está a caminho da loja.' : 'Veja no mapa quando o entregador vai chegar.'}
         </p>
@@ -86,7 +86,7 @@ export function CourierCard({ u }: { u: UberPickup }) {
 export function StoreCard({ store, short }: { store: StoreInfo; short: string }) {
   return (
     <section aria-labelledby="onde-entregar" className="flex flex-col gap-3">
-      <h2 id="onde-entregar" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">
+      <h2 id="onde-entregar" className="font-display text-[1.15rem] leading-tight font-normal text-ink">
         Onde entregar
       </h2>
       <div className="border border-mist flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-center">
@@ -112,7 +112,7 @@ export function PostCode({ r }: { r: NonNullable<ReturnWithDetails['reversa']> }
       className="flex flex-col gap-4 rounded-3xl border-2 border-dashed border-clay-l/60 bg-warm/60 p-5 sm:p-7"
     >
       <div className="flex flex-col gap-1">
-        <p className="text-[11px] font-bold tracking-[0.14em] text-faint uppercase">Código de postagem dos Correios</p>
+        <p className="text-[13px] text-faint">Código de postagem dos Correios</p>
         <p className="font-mono text-[1.6rem] font-bold tracking-[0.08em] break-all text-ink select-all sm:text-[2rem]">
           {r.codigoObjeto}
         </p>
@@ -133,7 +133,7 @@ export function PostCode({ r }: { r: NonNullable<ReturnWithDetails['reversa']> }
 export function HowToSend({ r }: { r: ReturnWithDetails['reversa'] }) {
   return (
     <section aria-labelledby="como-enviar" className="flex flex-col gap-4">
-      <h2 id="como-enviar" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">
+      <h2 id="como-enviar" className="font-display text-[1.15rem] leading-tight font-normal text-ink">
         Como enviar
       </h2>
       <ol className="flex flex-col gap-4">
@@ -163,7 +163,7 @@ export function HowToSend({ r }: { r: ReturnWithDetails['reversa'] }) {
 export function NewPieceSection({ t }: { t: ReturnWithDetails & { novos: NonNullable<ReturnWithDetails['novos']> } }) {
   return (
     <section aria-labelledby="peca-nova" className="flex flex-col gap-3">
-      <h2 id="peca-nova" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">
+      <h2 id="peca-nova" className="font-display text-[1.15rem] leading-tight font-normal text-ink">
         Peça nova
       </h2>
       <ul className="border border-mist divide-y divide-mist rounded-2xl">
@@ -216,7 +216,7 @@ export function NewPieceSection({ t }: { t: ReturnWithDetails & { novos: NonNull
 export function ReturnedPieces({ t, photos }: { t: ReturnWithDetails; photos: Map<string, string | undefined> }) {
   return (
     <section aria-labelledby="pecas" className="flex flex-col gap-3">
-      <h2 id="pecas" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">
+      <h2 id="pecas" className="font-display text-[1.15rem] leading-tight font-normal text-ink">
         {t.type === 'troca' ? 'Peças que voltam' : 'Peças devolvidas'}
       </h2>
       <ul className="border border-mist divide-y divide-mist rounded-2xl">

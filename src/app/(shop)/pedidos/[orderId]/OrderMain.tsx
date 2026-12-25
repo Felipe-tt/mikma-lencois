@@ -15,7 +15,7 @@ export function OrderMain({ f }: { f: CustomerOrderModel }) {
     <>
       {/* Itens */}
       <section>
-        <h2 className="mb-3 font-sans text-xs font-bold tracking-[0.15em] text-faint uppercase">Itens</h2>
+        <h2 className="font-display mb-3 text-[1.15rem] leading-tight font-normal text-ink">Itens</h2>
         <div className="border border-mist flex flex-col divide-y divide-mist overflow-hidden rounded-2xl">
           {order.items.map(item => (
             <div key={item.note ? `${item.sku}::${item.note}` : item.sku} className="flex items-center gap-4 px-5 py-4">
@@ -90,7 +90,7 @@ export function OrderMain({ f }: { f: CustomerOrderModel }) {
       {/* Timeline interna do pedido */}
       {timeline.length > 0 && (
         <section>
-          <h2 className="mb-3 font-sans text-xs font-bold tracking-[0.15em] text-faint uppercase">Histórico</h2>
+          <h2 className="font-display mb-3 text-[1.15rem] leading-tight font-normal text-ink">Histórico</h2>
           <div className="border border-mist rounded-2xl p-5">
             <div className="relative">
               {timeline.length > 1 && <div className="absolute top-4 bottom-4 left-[15px] w-px bg-mist" />}

@@ -28,7 +28,7 @@ export function TrackingSection({ f }: { f: CustomerOrderModel }) {
       {/* Rastreio, Correios/Jadlog via TrackingTimeline, Uber Direct via link em tempo real */}
       {carrier && carrier !== 'pickup' && carrier !== 'manual' && carrier !== 'uber_direct' && (
         <section>
-          <h2 className="mb-3 font-sans text-xs font-bold tracking-[0.15em] text-faint uppercase">Rastreamento</h2>
+          <h2 className="font-display mb-3 text-[1.15rem] leading-tight font-normal text-ink">Rastreamento</h2>
           <div className="border border-mist rounded-2xl p-5">
             {trackingOnTop && (trackCode || order.status === 'shipped') && (
               <div className="border-mist mb-4 flex flex-col gap-3 border-b pb-4">
@@ -99,9 +99,7 @@ export function TrackingSection({ f }: { f: CustomerOrderModel }) {
           (PIX pendente, pago, separando) não há entregador para procurar. */}
       {carrier === 'uber_direct' && order.status === 'shipped' && !!order.delivery?.uberDirectDeliveryId && (
         <section>
-          <h2 className="mb-3 font-sans text-xs font-bold tracking-[0.15em] text-faint uppercase">
-            Acompanhe a entrega
-          </h2>
+          <h2 className="font-display mb-3 text-[1.15rem] leading-tight font-normal text-ink">Acompanhe a entrega</h2>
           <UberTracking
             delivery={order.delivery}
             audience="cliente"
@@ -116,7 +114,7 @@ export function TrackingSection({ f }: { f: CustomerOrderModel }) {
       {/* Foto da entrega Uber (a Uber pede que a loja mostre ao cliente). */}
       {carrier === 'uber_direct' && order.status === 'delivered' && !!order.delivery?.proof?.picture && (
         <section>
-          <h2 className="mb-3 font-sans text-xs font-bold tracking-[0.15em] text-faint uppercase">Foto da entrega</h2>
+          <h2 className="font-display mb-3 text-[1.15rem] leading-tight font-normal text-ink">Foto da entrega</h2>
           <UberDeliveryProof orderId={order.id} delivery={order.delivery} audience="cliente" user={user} />
         </section>
       )}
