@@ -30,7 +30,7 @@ export interface PedidoRelatorio {
 export const ehTeste = (o: { payment?: unknown }) =>
   !!(o.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
 
-export const ehTroca = (o: object) => !!(o as { troca?: unknown }).troca;
+const ehTroca = (o: object) => !!(o as { troca?: unknown }).troca;
 
 /** Status de pedido pago (venda). Cancelado e PIX vencido ficam de fora. */
 export const STATUS_PAGOS = ['paid', 'preparing', 'shipped', 'delivered'] as const;
