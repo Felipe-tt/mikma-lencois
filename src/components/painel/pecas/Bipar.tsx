@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
+import { LabelScanner, type ScanResult } from '@/components/painel/LeitorEtiqueta';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconCheck } from '@/components/ui/Icon';
@@ -32,7 +32,7 @@ export function Bipar() {
   const [motivo, setMotivo] = useState<Motivo>('balcao');
   const [lidas, setLidas] = useState<Peca[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
-  const [retorno, setRetorno] = useState<RetornoLeitura | null>(null);
+  const [retorno, setRetorno] = useState<ScanResult | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [feita, setFeita] = useState<{ codigos: string[]; texto: string; motivo: string } | null>(null);
   const lidasRef = useRef(lidas);
@@ -146,7 +146,7 @@ export function Bipar() {
         <Pilulas rotulo="Motivo da saída" opcoes={MOTIVOS} valor={motivo} onChange={setMotivo} />
       </div>
 
-      <LeitorEtiqueta onCodigo={aoLer} pausado={enviando} retorno={retorno} />
+      <LabelScanner onCodigo={aoLer} pausado={enviando} retorno={retorno} />
 
       {aviso && <Aviso key={aviso.texto} {...aviso} />}
 

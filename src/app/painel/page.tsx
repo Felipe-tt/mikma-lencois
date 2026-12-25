@@ -3,8 +3,8 @@ import { collection, query, orderBy, limit, where, onSnapshot, Timestamp } from 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { PainelPushOptIn } from '@/components/painel/PainelPushOptIn';
+import { HomeSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { PanelPushOptIn } from '@/components/painel/PainelPushOptIn';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { PainelVendas } from '@/components/painel/vendas/PainelVendas';
 import { useAuth } from '@/components/providers/AuthContext';
@@ -180,7 +180,7 @@ export default function PanelDashboard() {
       <PanelErrorState message="Não foi possível carregar o resumo da loja." onRetry={() => window.location.reload()} />
     );
   }
-  if (recent === null || monthly === null || pending === null || refunds === null) return <InicioSkeleton />;
+  if (recent === null || monthly === null || pending === null || refunds === null) return <HomeSkeleton />;
 
   // Mesma conta dos Relatórios (resumoVendas): sem pedido de teste, troca
   // soma só a diferença paga sem virar pedido, devolução total não é venda
@@ -269,7 +269,7 @@ export default function PanelDashboard() {
       </div>
 
       {/* Só aqui no Início: em todas as telas ele ocupava o topo do celular. */}
-      <PainelPushOptIn />
+      <PanelPushOptIn />
 
       {tasks.length > 0 && (
         <section aria-labelledby="inicio-fazer" className="mb-8">

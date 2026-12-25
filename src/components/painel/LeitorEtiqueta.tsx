@@ -10,9 +10,9 @@ import { criarLeitor, type Leitor } from './leitor/detector';
 import { vigiarLuz } from './leitor/luz';
 
 /** A mesma etiqueta só conta de novo depois de sair da frente da câmera e voltar, e não antes disso. */
-const REPETIR_MS = 2500;
+const REPEAT_MS = 2500;
 /** Sem aparecer por esse tempo, a etiqueta "saiu" da frente da câmera. */
-const SAIU_MS = 1200;
+const LEFT_MS = 1200;
 
 /**
  * Resposta a uma leitura, desenhada em cima do próprio código: verde (ok),
@@ -20,37 +20,37 @@ const SAIU_MS = 1200;
  * abaixo. `codigo` diz de qual etiqueta é (com várias à vista, cada uma
  * fica com a sua cor). `n` muda a cada leitura.
  */
-export interface RetornoLeitura {
+export interface ScanResult {
   tipo: TipoRetorno;
   n: number;
   texto?: string;
   codigo?: string;
 }
 
-interface Volta {
+interface FocusRestore {
   current: ReturnType<typeof setTimeout> | undefined;
 }
 
 /** Foca a câmera num ponto (fração do vídeo) e, 2,5 s depois, volta ao foco contínuo. */
-function focarCamera(t: MediaStreamTrack, p: { x: number; y: number }, volta: Volta) {
+function focusCamera(t: MediaStreamTrack, p: { x: number; y: number }, restore: FocusRestore) {
   const caps = (t.getCapabilities?.() ?? {}) as { focusMode?: string[] };
-  const modo = caps.focusMode?.includes('single-shot')
+  const mode = caps.focusMode?.includes('single-shot')
     ? 'single-shot'
     : caps.focusMode?.includes('continuous')
       ? 'continuous'
       : undefined;
   t.applyConstraints({
-    advanced: [{ pointsOfInterest: [p], ...(modo ? { focusMode: modo } : {}) } as MediaTrackConstraintSet],
+    advanced: [{ pointsOfInterest: [p], ...(mode ? { focusMode: mode } : {}) } as MediaTrackConstraintSet],
   }).catch(() => undefined);
-  if (modo === 'single-shot' && caps.focusMode?.includes('continuous')) {
-    clearTimeout(volta.current);
-    volta.current = setTimeout(() => {
+  if (mode === 'single-shot' && caps.focusMode?.includes('continuous')) {
+    clearTimeout(restore.current);
+    restore.current = setTimeout(() => {
       t.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => undefined);
     }, 2500);
   }
 }
 
-function vezes(z: { min: number; atual: number }) {
+function zoomFactor(z: { min: number; atual: number }) {
   return `${(z.atual / z.min).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}×`;
 }
 
@@ -70,90 +70,90 @@ function vezes(z: { min: number; atual: number }) {
  * nem pedir permissão de novo entre uma baixa e outra. Com a aba escondida,
  * a leitura para e a câmera desliga a imagem até a pessoa voltar.
  */
-export function LeitorEtiqueta({
+export function LabelScanner({
   onCodigo,
   pausado = false,
   retorno,
 }: {
-  onCodigo: (codigo: string) => void;
+  onCodigo: (code: string) => void;
   pausado?: boolean;
-  retorno?: RetornoLeitura | null;
+  retorno?: ScanResult | null;
 }) {
   const video = useRef<HTMLVideoElement>(null);
-  const tela = useRef<HTMLCanvasElement>(null);
-  const cena = useRef<Cena | null>(null);
-  const trilha = useRef<MediaStreamTrack | null>(null);
-  const recentes = useRef(new Map<string, number>());
-  const vistos = useRef(new Map<string, number>());
-  const aviso = useRef(onCodigo);
-  const pausadoRef = useRef(pausado);
-  const [pronta, setPronta] = useState(false);
-  const [erro, setErro] = useState('');
-  const [temLanterna, setTemLanterna] = useState(false);
-  const [lanterna, setLanterna] = useState(false);
-  const [digitado, setDigitado] = useState('');
-  const [erroDigitado, setErroDigitado] = useState('');
-  const [digitar, setDigitar] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<Cena | null>(null);
+  const track = useRef<MediaStreamTrack | null>(null);
+  const recent = useRef(new Map<string, number>());
+  const seen = useRef(new Map<string, number>());
+  const notify = useRef(onCodigo);
+  const pausedRef = useRef(pausado);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState('');
+  const [hasTorch, setHasTorch] = useState(false);
+  const [torch, setTorch] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [typedError, setTypedError] = useState('');
+  const [typing, setTyping] = useState(false);
   const [zoom, setZoom] = useState<{ min: number; max: number; step: number; atual: number } | null>(null);
   /** `?leitor=debug` na página: mostra quantas leituras por segundo, tempo de cada uma e onde achou. */
   const [diag, setDiag] = useState('');
-  const leitorRef = useRef<Leitor | null>(null);
-  const voltaFoco = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const scannerRef = useRef<Leitor | null>(null);
+  const focusRestore = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** A luz acende sozinha no escuro; se a pessoa apagar, não acende de novo. */
-  const apagouNaMao = useRef(false);
-  const lanternaRef = useRef(false);
+  const turnedOffByHand = useRef(false);
+  const torchRef = useRef(false);
   /** Zoom automático ligado (o timer que desfaz); `zoomManual`: a pessoa mexeu no zoom, o automático não mexe mais. */
   const zoomAuto = useRef<ReturnType<typeof setTimeout> | null>(null);
   const zoomManual = useRef(false);
-  function desfazerZoomAuto(t: MediaStreamTrack) {
+  function undoAutoZoom(t: MediaStreamTrack) {
     if (zoomAuto.current) clearTimeout(zoomAuto.current);
     zoomAuto.current = null;
     if (zoomManual.current) return;
     const z = (t.getCapabilities?.() ?? {}) as { zoom?: { min: number } };
     if (!z.zoom) return;
     t.applyConstraints({ advanced: [{ zoom: z.zoom.min } as MediaTrackConstraintSet] }).catch(() => undefined);
-    setZoom(atual => (atual ? { ...atual, atual: atual.min } : atual));
+    setZoom(prev => (prev ? { ...prev, atual: prev.min } : prev));
   }
 
   useEffect(() => {
-    aviso.current = onCodigo;
+    notify.current = onCodigo;
   }, [onCodigo]);
   useEffect(() => {
-    pausadoRef.current = pausado;
-    leitorRef.current?.pausar(pausado || document.hidden);
+    pausedRef.current = pausado;
+    scannerRef.current?.pausar(pausado || document.hidden);
   }, [pausado]);
   useEffect(() => {
-    if (retorno) cena.current?.retorno(retorno.tipo, retorno.texto, retorno.codigo);
+    if (retorno) scene.current?.retorno(retorno.tipo, retorno.texto, retorno.codigo);
   }, [retorno]);
 
   /** `digitado`: veio do campo, não da câmera, então não passa pelo filtro de repetição. */
-  function entregar(texto: string, digitado = false): 'novo' | 'repetido' | null {
-    const codigo = lerCodigo(texto);
-    if (!codigo) return null;
-    const agora = Date.now();
-    if (!digitado) {
+  function deliver(text: string, manual = false): 'novo' | 'repetido' | null {
+    const code = lerCodigo(text);
+    if (!code) return null;
+    const now = Date.now();
+    if (!manual) {
       // Parada na frente da lente, a etiqueta é lida várias vezes por
       // segundo: só conta de novo se saiu de vista e voltou.
-      const antes = vistos.current.get(codigo) ?? 0;
-      vistos.current.set(codigo, agora);
-      const entregue = recentes.current.get(codigo);
-      if (entregue !== undefined && (agora - antes < SAIU_MS || agora - entregue < REPETIR_MS)) return 'repetido';
+      const lastSeen = seen.current.get(code) ?? 0;
+      seen.current.set(code, now);
+      const delivered = recent.current.get(code);
+      if (delivered !== undefined && (now - lastSeen < LEFT_MS || now - delivered < REPEAT_MS)) return 'repetido';
     }
-    recentes.current.set(codigo, agora);
-    cena.current?.lendo(codigo);
-    aviso.current(codigo);
+    recent.current.set(code, now);
+    scene.current?.lendo(code);
+    notify.current(code);
     return 'novo';
   }
 
   useEffect(() => {
-    let parar = false;
+    let stopped = false;
     let stream: MediaStream | null = null;
-    let leitor: Leitor | null = null;
-    let pararLuz: (() => void) | undefined;
+    let scanner: Leitor | null = null;
+    let stopLight: (() => void) | undefined;
 
-    async function iniciar() {
+    async function start() {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setErro('Este navegador não abre a câmera. Digite o código abaixo.');
+        setError('Este navegador não abre a câmera. Digite o código abaixo.');
         return;
       }
       // A política de câmera vale para a página aberta primeiro. Quem chegou
@@ -168,30 +168,30 @@ export function LeitorEtiqueta({
       }
       if (fp && !fp.allowsFeature('camera')) {
         // Uma vez só: se nem recarregando liberar, mostra o aviso.
-        let recarregou = false;
+        let reloaded = false;
         try {
-          recarregou = sessionStorage.getItem('leitor-recarregou') === '1';
+          reloaded = sessionStorage.getItem('leitor-recarregou') === '1';
           sessionStorage.setItem('leitor-recarregou', '1');
         } catch {
-          recarregou = true;
+          reloaded = true;
         }
-        if (!recarregou) {
+        if (!reloaded) {
           window.location.reload();
           return;
         }
-        setErro('A câmera está bloqueada nesta página. Feche e abra o painel de novo.');
+        setError('A câmera está bloqueada nesta página. Feche e abra o painel de novo.');
         return;
       }
       // Resolução e ritmo pelo celular (leitor/aparelho.ts). O leitor do
       // aparelho (Chrome no Android) lê por janelas (leitor/motor.ts) e tira
       // proveito de mais pixels; o jsQR roda na CPU e fica com menos. Nunca
       // 4K: no celular fraco a câmera, a GPU e a tela travariam juntas.
-      const perfil = perfilDo(nivelDoAparelho());
-      const temNativo = 'BarcodeDetector' in globalThis;
-      const resJsqr = perfil.nivel === 'fraco' ? { w: 960, h: 720 } : { w: 1280, h: 960 };
-      const res = temNativo ? perfil.camera : resJsqr;
+      const profile = perfilDo(nivelDoAparelho());
+      const hasNative = 'BarcodeDetector' in globalThis;
+      const resJsqr = profile.nivel === 'fraco' ? { w: 960, h: 720 } : { w: 1280, h: 960 };
+      const res = hasNative ? profile.camera : resJsqr;
       const [l, s] = await Promise.all([
-        criarLeitor(perfil),
+        criarLeitor(profile),
         navigator.mediaDevices
           .getUserMedia({
             video: {
@@ -205,21 +205,21 @@ export function LeitorEtiqueta({
           })
           .catch(() => null),
       ]);
-      leitor = l;
+      scanner = l;
       stream = s;
-      if (parar) {
-        leitor?.fechar();
+      if (stopped) {
+        scanner?.fechar();
         stream?.getTracks().forEach(t => t.stop());
         return;
       }
       if (!stream) {
-        setErro('Sem acesso à câmera. Toque no cadeado ao lado do endereço do site e libere a câmera.');
+        setError('Sem acesso à câmera. Toque no cadeado ao lado do endereço do site e libere a câmera.');
         return;
       }
       const t = stream.getVideoTracks()[0];
-      if (!leitor?.nativo) {
+      if (!scanner?.nativo) {
         // Tinha o BarcodeDetector mas sem QR: o jsQR fica com a imagem menor.
-        if (temNativo) {
+        if (hasNative) {
           await t
             .applyConstraints({ width: { ideal: resJsqr.w }, height: { ideal: resJsqr.h }, frameRate: { ideal: 30 } })
             .catch(() => undefined);
@@ -232,13 +232,13 @@ export function LeitorEtiqueta({
           .applyConstraints({ width: { ideal: res.w }, height: { ideal: res.h }, frameRate: { min: 24, ideal: 30 } })
           .catch(() => undefined);
       }
-      trilha.current = t;
+      track.current = t;
       const caps = (t.getCapabilities?.() ?? {}) as MediaTrackCapabilities & {
         torch?: boolean;
         focusMode?: string[];
         zoom?: { min: number; max: number; step?: number };
       };
-      setTemLanterna(!!caps.torch);
+      setHasTorch(!!caps.torch);
       if (caps.zoom && caps.zoom.max > caps.zoom.min) {
         setZoom({ min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || 0.1, atual: caps.zoom.min });
       }
@@ -251,40 +251,42 @@ export function LeitorEtiqueta({
       const v = video.current!;
       v.srcObject = stream;
       await v.play().catch(() => undefined);
-      if (parar) return;
-      setPronta(true);
-      if (!leitor) {
-        setErro('Este navegador não lê QR pela câmera. Digite o código abaixo.');
+      if (stopped) return;
+      setReady(true);
+      if (!scanner) {
+        setError('Este navegador não lê QR pela câmera. Digite o código abaixo.');
         return;
       }
-      const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      if (tela.current) cena.current = new Cena(tela.current, v, reduzido, { dpr: perfil.dpr, fps: perfil.fpsCena });
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      if (canvas.current) {
+        scene.current = new Cena(canvas.current, v, reducedMotion, { dpr: profile.dpr, fps: profile.fpsCena });
+      }
       // Escuro: acende a luz sozinho (o leitor não pede nada a ninguém).
-      pararLuz = vigiarLuz(v, t, escuroAgora => {
-        if (!escuroAgora || !caps.torch || apagouNaMao.current || lanternaRef.current) return;
+      stopLight = vigiarLuz(v, t, darkNow => {
+        if (!darkNow || !caps.torch || turnedOffByHand.current || torchRef.current) return;
         t.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] })
           .then(() => {
-            lanternaRef.current = true;
-            setLanterna(true);
+            torchRef.current = true;
+            setTorch(true);
           })
           .catch(() => undefined);
       });
 
-      leitorRef.current = leitor;
-      leitor.iniciar(
+      scannerRef.current = scanner;
+      scanner.iniciar(
         v,
-        achados => {
-          if (!achados.length) return;
-          const lidos = achados.map(a => ({ ...a, codigo: lerCodigo(a.texto) }));
-          cena.current?.detectou(
-            lidos.map(a => ({ chave: a.codigo ?? a.texto, cantos: a.cantos, valido: !!a.codigo })),
+        found => {
+          if (!found.length) return;
+          const read = found.map(a => ({ ...a, codigo: lerCodigo(a.texto) }));
+          scene.current?.detectou(
+            read.map(a => ({ chave: a.codigo ?? a.texto, cantos: a.cantos, valido: !!a.codigo })),
           );
-          let leuNova = false;
-          if (!pausadoRef.current) for (const a of lidos) if (a.codigo && entregar(a.codigo) === 'novo') leuNova = true;
+          let readNew = false;
+          if (!pausedRef.current) for (const a of read) if (a.codigo && deliver(a.codigo) === 'novo') readNew = true;
           // Leu com o zoom automático: volta ao campo todo logo em seguida.
-          if (leuNova && zoomAuto.current) {
+          if (readNew && zoomAuto.current) {
             clearTimeout(zoomAuto.current);
-            zoomAuto.current = setTimeout(() => desfazerZoomAuto(t), 500);
+            zoomAuto.current = setTimeout(() => undoAutoZoom(t), 500);
           }
         },
         {
@@ -301,85 +303,85 @@ export function LeitorEtiqueta({
             }
           },
           // O motor viu cara de QR que não lê: foca ali, sem ninguém tocar.
-          aoFocar: p => focarCamera(t, p, voltaFoco),
+          aoFocar: p => focusCamera(t, p, focusRestore),
           // Nem focando leu: zoom da câmera por 3 s (ou até ler), só se ninguém mexeu no zoom.
           aoAmpliar: p => {
             const z = caps.zoom;
             if (!z || zoomManual.current || zoomAuto.current) return;
-            const alvo = Math.min(z.max, z.min * 2);
-            if (alvo <= z.min) return;
-            zoomAuto.current = setTimeout(() => desfazerZoomAuto(t), 3000);
-            t.applyConstraints({ advanced: [{ zoom: alvo } as MediaTrackConstraintSet] }).catch(() => undefined);
-            setZoom(atual => (atual ? { ...atual, atual: alvo } : atual));
-            focarCamera(t, p, voltaFoco);
+            const target = Math.min(z.max, z.min * 2);
+            if (target <= z.min) return;
+            zoomAuto.current = setTimeout(() => undoAutoZoom(t), 3000);
+            t.applyConstraints({ advanced: [{ zoom: target } as MediaTrackConstraintSet] }).catch(() => undefined);
+            setZoom(current => (current ? { ...current, atual: target } : current));
+            focusCamera(t, p, focusRestore);
           },
         },
       );
-      leitor.pausar(pausadoRef.current || document.hidden);
+      scanner.pausar(pausedRef.current || document.hidden);
     }
     // Aba escondida (outro app, tela apagada): para de ler e desliga a
     // imagem da câmera; volta sozinho, sem pedir permissão de novo.
-    const aoMudarVisibilidade = () => {
-      const escondida = document.hidden;
-      const t = trilha.current;
-      if (t) t.enabled = !escondida;
-      leitorRef.current?.pausar(escondida || pausadoRef.current);
+    const onVisibilityChange = () => {
+      const hidden = document.hidden;
+      const t = track.current;
+      if (t) t.enabled = !hidden;
+      scannerRef.current?.pausar(hidden || pausedRef.current);
     };
-    document.addEventListener('visibilitychange', aoMudarVisibilidade);
-    iniciar();
-    const volta = voltaFoco;
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    start();
+    const restore = focusRestore;
     const auto = zoomAuto;
     return () => {
-      parar = true;
-      document.removeEventListener('visibilitychange', aoMudarVisibilidade);
-      clearTimeout(volta.current);
+      stopped = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      clearTimeout(restore.current);
       if (auto.current) clearTimeout(auto.current);
-      pararLuz?.();
-      leitor?.fechar();
-      leitorRef.current = null;
-      cena.current?.destruir();
-      cena.current = null;
+      stopLight?.();
+      scanner?.fechar();
+      scannerRef.current = null;
+      scene.current?.destruir();
+      scene.current = null;
       stream?.getTracks().forEach(t => t.stop());
-      trilha.current = null;
+      track.current = null;
     };
   }, []);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('leitor') !== 'debug') return;
     // Quadros que o <video> mostra por segundo: diz se o lento é a câmera ou a tela.
-    let quadrosVideo = 0,
+    let videoFrames = 0,
       rv = 0,
       vivo = true;
-    const contar = () => {
+    const countFrames = () => {
       const v = video.current as (HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }) | null;
       if (!vivo || !v?.requestVideoFrameCallback) return;
       rv = v.requestVideoFrameCallback(() => {
-        quadrosVideo++;
-        contar();
+        videoFrames++;
+        countFrames();
       });
     };
-    contar();
+    countFrames();
     let t0 = performance.now();
     const id = setInterval(() => {
-      const agora = performance.now();
-      const cam = (quadrosVideo * 1000) / (agora - t0);
-      quadrosVideo = 0;
-      t0 = agora;
-      if (!rv) contar();
-      const tr = trilha.current;
+      const now = performance.now();
+      const cam = (videoFrames * 1000) / (now - t0);
+      videoFrames = 0;
+      t0 = now;
+      if (!rv) countFrames();
+      const tr = track.current;
       const cp = tr?.getCapabilities?.();
       const fr = tr?.getSettings?.().frameRate;
-      const fps = `câmera ${cam.toFixed(0)} fps (pede ${fr ? fr.toFixed(0) : '?'}) · tela ${(cena.current?.fps ?? 0).toFixed(0)} fps\nmáx ${cp?.width?.max ?? '?'}x${cp?.height?.max ?? '?'}`;
-      const e = leitorRef.current?.estatistica();
+      const fps = `câmera ${cam.toFixed(0)} fps (pede ${fr ? fr.toFixed(0) : '?'}) · tela ${(scene.current?.fps ?? 0).toFixed(0)} fps\nmáx ${cp?.width?.max ?? '?'}x${cp?.height?.max ?? '?'}`;
+      const e = scannerRef.current?.estatistica();
       if (!e) {
-        setDiag(`${leitorRef.current ? 'leitor no worker do jsQR' : 'abrindo…'}\n${fps}`);
+        setDiag(`${scannerRef.current ? 'leitor no worker do jsQR' : 'abrindo…'}\n${fps}`);
         return;
       }
-      const onde = Object.entries(e.janelas)
+      const where = Object.entries(e.janelas)
         .map(([k, n]) => `${k} ${n}`)
         .join(' · ');
       setDiag(
-        `${fps}\n${e.porSegundo.toFixed(0)}/s · ${e.mediaMs.toFixed(0)} ms · ${e.leitores} leitores\nvídeo ${e.video} · inteiro ${e.inteiro}${e.movendo ? ' · mexendo' : ''}\nfocos ${e.focos} · nitidez ${(e.nitidez * 100).toFixed(0)}\n${onde}`,
+        `${fps}\n${e.porSegundo.toFixed(0)}/s · ${e.mediaMs.toFixed(0)} ms · ${e.leitores} leitores\nvídeo ${e.video} · inteiro ${e.inteiro}${e.movendo ? ' · mexendo' : ''}\nfocos ${e.focos} · nitidez ${(e.nitidez * 100).toFixed(0)}\n${where}`,
       );
     }, 1000);
     return () => {
@@ -388,91 +390,96 @@ export function LeitorEtiqueta({
     };
   }, []);
 
-  async function alternarLanterna() {
-    const t = trilha.current;
+  async function toggleTorch() {
+    const t = track.current;
     if (!t) return;
-    const ligar = !lanterna;
+    const turnOn = !torch;
     try {
-      await t.applyConstraints({ advanced: [{ torch: ligar } as MediaTrackConstraintSet] });
-      if (!ligar) apagouNaMao.current = true;
-      lanternaRef.current = ligar;
-      setLanterna(ligar);
+      await t.applyConstraints({ advanced: [{ torch: turnOn } as MediaTrackConstraintSet] });
+      if (!turnOn) turnedOffByHand.current = true;
+      torchRef.current = turnOn;
+      setTorch(turnOn);
     } catch {
-      setTemLanterna(false);
+      setHasTorch(false);
     }
   }
 
   /** Zoom da própria câmera (mais pixels de verdade na etiqueta, não só ampliação). */
-  const zoomPedido = useRef<number | null>(null);
-  function aplicarZoom(valor: number) {
-    const t = trilha.current;
+  const requestedZoom = useRef<number | null>(null);
+  function applyZoom(amount: number) {
+    const t = track.current;
     if (!t || !zoom) return;
     zoomManual.current = true;
     if (zoomAuto.current) {
       clearTimeout(zoomAuto.current);
       zoomAuto.current = null;
     }
-    const z = Math.min(zoom.max, Math.max(zoom.min, Math.round(valor / zoom.step) * zoom.step));
-    setZoom(atual => (atual ? { ...atual, atual: z } : atual));
+    const z = Math.min(zoom.max, Math.max(zoom.min, Math.round(amount / zoom.step) * zoom.step));
+    setZoom(current => (current ? { ...current, atual: z } : current));
     // Junta os pedidos do gesto: um applyConstraints por vez.
-    const pendente = zoomPedido.current !== null;
-    zoomPedido.current = z;
-    if (pendente) return;
-    const enviar = () => {
-      const alvo = zoomPedido.current;
-      if (alvo === null) return;
-      t.applyConstraints({ advanced: [{ zoom: alvo } as MediaTrackConstraintSet] })
+    const pending = requestedZoom.current !== null;
+    requestedZoom.current = z;
+    if (pending) return;
+    const send = () => {
+      const target = requestedZoom.current;
+      if (target === null) return;
+      t.applyConstraints({ advanced: [{ zoom: target } as MediaTrackConstraintSet] })
         .catch(() => undefined)
         .finally(() => {
-          if (zoomPedido.current === alvo) zoomPedido.current = null;
-          else enviar();
+          if (requestedZoom.current === target) requestedZoom.current = null;
+          else send();
         });
     };
-    enviar();
+    send();
   }
-  function proximoZoom() {
+  function nextZoom() {
     if (!zoom) return;
-    const passos = [1, 2, 3].map(f => zoom.min * f).filter(z => z <= zoom.max + 0.01);
-    const i = passos.findIndex(z => z > zoom.atual + 0.05);
-    aplicarZoom(i === -1 ? passos[0] : passos[i]);
+    const steps = [1, 2, 3].map(f => zoom.min * f).filter(z => z <= zoom.max + 0.01);
+    const i = steps.findIndex(z => z > zoom.atual + 0.05);
+    applyZoom(i === -1 ? steps[0] : steps[i]);
   }
 
   // Pinça para o zoom; toque simples para focar naquele ponto.
-  const dedos = useRef(new Map<number, { x: number; y: number }>());
-  const pinca = useRef<{ d0: number; z0: number } | null>(null);
-  const toque = useRef<{ x: number; y: number; t: number } | null>(null);
-  function distDedos() {
-    const [a, b] = [...dedos.current.values()];
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d0: number; z0: number } | null>(null);
+  const tap = useRef<{ x: number; y: number; t: number } | null>(null);
+  function fingerDistance() {
+    const [a, b] = [...fingers.current.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
-  function aoTocar(e: React.PointerEvent<HTMLDivElement>) {
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if ((e.target as HTMLElement).closest('button')) return;
-    dedos.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (dedos.current.size === 2 && zoom) {
-      pinca.current = { d0: distDedos(), z0: zoom.atual };
-      toque.current = null;
-    } else if (dedos.current.size === 1) toque.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.current.size === 2 && zoom) {
+      pinch.current = { d0: fingerDistance(), z0: zoom.atual };
+      tap.current = null;
+    } else if (fingers.current.size === 1) tap.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
   }
-  function aoMover(e: React.PointerEvent<HTMLDivElement>) {
-    if (!dedos.current.has(e.pointerId)) return;
-    dedos.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinca.current && dedos.current.size === 2) {
-      aplicarZoom((pinca.current.z0 * distDedos()) / Math.max(1, pinca.current.d0));
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!fingers.current.has(e.pointerId)) return;
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch.current && fingers.current.size === 2) {
+      applyZoom((pinch.current.z0 * fingerDistance()) / Math.max(1, pinch.current.d0));
     }
   }
-  function aoSoltar(e: React.PointerEvent<HTMLDivElement>) {
-    if (!dedos.current.delete(e.pointerId)) return;
-    if (dedos.current.size < 2) pinca.current = null;
-    const tq = toque.current;
-    toque.current = null;
-    if (!tq || dedos.current.size || e.timeStamp - tq.t > 350 || Math.hypot(e.clientX - tq.x, e.clientY - tq.y) > 12) {
+  function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    if (!fingers.current.delete(e.pointerId)) return;
+    if (fingers.current.size < 2) pinch.current = null;
+    const tq = tap.current;
+    tap.current = null;
+    if (
+      !tq ||
+      fingers.current.size ||
+      e.timeStamp - tq.t > 350 ||
+      Math.hypot(e.clientX - tq.x, e.clientY - tq.y) > 12
+    ) {
       return;
     }
-    focarEm(e.currentTarget, e.clientX, e.clientY);
+    focusAt(e.currentTarget, e.clientX, e.clientY);
   }
-  function focarEm(el: HTMLElement, cx: number, cy: number) {
-    const t = trilha.current,
-      c = cena.current;
+  function focusAt(el: HTMLElement, cx: number, cy: number) {
+    const t = track.current,
+      c = scene.current;
     if (!t || !c) return;
     const r = el.getBoundingClientRect();
     const x = cx - r.left,
@@ -480,39 +487,39 @@ export function LeitorEtiqueta({
     const p = c.noVideo(x, y);
     if (!p) return;
     c.foco(x, y);
-    focarCamera(t, p, voltaFoco);
+    focusCamera(t, p, focusRestore);
   }
 
   return (
     <div className="flex flex-col gap-3">
-      {erro ? (
+      {error ? (
         <div className="border border-mist flex flex-col items-center gap-3 rounded-2xl border-dashed bg-warm px-6 py-8 text-center">
           <span className="bg-paper flex h-12 w-12 items-center justify-center rounded-full text-mid">
             <IconCamera size={20} />
           </span>
-          <p className="max-w-xs text-[15px] leading-relaxed text-mid">{erro}</p>
+          <p className="max-w-xs text-[15px] leading-relaxed text-mid">{error}</p>
         </div>
       ) : (
         <div
-          onPointerDown={aoTocar}
-          onPointerMove={aoMover}
-          onPointerUp={aoSoltar}
-          onPointerCancel={aoSoltar}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
           className={`relative aspect-[4/3] overflow-hidden rounded-2xl bg-ink shadow-[0_12px_32px_-16px_rgb(0_0_0/0.5)] select-none ${zoom ? 'touch-none' : 'touch-pan-y'}`}
         >
           <video
             ref={video}
             muted
             playsInline
-            className={`h-full w-full object-cover transition-opacity duration-500 ${pronta ? 'opacity-100' : 'opacity-0'}`}
+            className={`h-full w-full object-cover transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`}
           />
-          {!pronta && (
+          {!ready && (
             <p className="absolute inset-0 flex items-center justify-center text-[15px] text-white/80">
               Abrindo a câmera…
             </p>
           )}
 
-          <canvas ref={tela} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+          <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/40 to-transparent"
@@ -531,21 +538,21 @@ export function LeitorEtiqueta({
           {zoom && (
             <button
               type="button"
-              onClick={proximoZoom}
-              aria-label={`Zoom da câmera: ${vezes(zoom)}. Toque para mudar, ou abra dois dedos na imagem.`}
-              className={`tabular-nums absolute right-3 flex h-12 min-w-12 items-center justify-center rounded-full bg-black/50 px-3 text-[15px] font-semibold text-white backdrop-blur-sm sm:text-[14px] ${temLanterna ? 'bottom-[4.25rem]' : 'bottom-3'}`}
+              onClick={nextZoom}
+              aria-label={`Zoom da câmera: ${zoomFactor(zoom)}. Toque para mudar, ou abra dois dedos na imagem.`}
+              className={`tabular-nums absolute right-3 flex h-12 min-w-12 items-center justify-center rounded-full bg-black/50 px-3 text-[15px] font-semibold text-white backdrop-blur-sm sm:text-[14px] ${hasTorch ? 'bottom-[4.25rem]' : 'bottom-3'}`}
             >
-              {vezes(zoom)}
+              {zoomFactor(zoom)}
             </button>
           )}
 
-          {temLanterna && (
+          {hasTorch && (
             <button
               type="button"
-              onClick={alternarLanterna}
-              aria-pressed={lanterna}
-              aria-label={lanterna ? 'Apagar a luz' : 'Acender a luz'}
-              className={`absolute right-3 bottom-3 flex h-12 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-semibold backdrop-blur-sm transition-colors sm:text-[14px] ${lanterna ? 'bg-white text-ink' : 'bg-black/50 text-white'}`}
+              onClick={toggleTorch}
+              aria-pressed={torch}
+              aria-label={torch ? 'Apagar a luz' : 'Acender a luz'}
+              className={`absolute right-3 bottom-3 flex h-12 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-semibold backdrop-blur-sm transition-colors sm:text-[14px] ${torch ? 'bg-white text-ink' : 'bg-black/50 text-white'}`}
             >
               <svg
                 width="18"
@@ -568,10 +575,10 @@ export function LeitorEtiqueta({
         </div>
       )}
 
-      {!erro && !digitar ? (
+      {!error && !typing ? (
         <button
           type="button"
-          onClick={() => setDigitar(true)}
+          onClick={() => setTyping(true)}
           className="self-center px-3 py-2 text-[15px] font-semibold text-mid underline underline-offset-4 hover:text-ink sm:text-[14.5px]"
         >
           Não leu? Digite o código
@@ -581,17 +588,17 @@ export function LeitorEtiqueta({
           className="flex gap-2"
           onSubmit={e => {
             e.preventDefault();
-            if (entregar(digitado, true)) {
-              setDigitado('');
-              setErroDigitado('');
-            } else setErroDigitado('Código inválido. São 8 letras e números, como 7H3K-9QXA.');
+            if (deliver(typed, true)) {
+              setTyped('');
+              setTypedError('');
+            } else setTypedError('Código inválido. São 8 letras e números, como 7H3K-9QXA.');
           }}
         >
           <input
-            value={digitado}
-            onChange={e => setDigitado(e.target.value)}
+            value={typed}
+            onChange={e => setTyped(e.target.value)}
             placeholder="Código da etiqueta"
-            autoFocus={digitar}
+            autoFocus={typing}
             aria-label="Código da etiqueta"
             autoCapitalize="characters"
             autoComplete="off"
@@ -608,9 +615,9 @@ export function LeitorEtiqueta({
           </button>
         </form>
       )}
-      {erroDigitado && (
+      {typedError && (
         <p role="alert" className="-mt-1 text-[15px] font-medium text-red-700 sm:text-[14px]">
-          {erroDigitado}
+          {typedError}
         </p>
       )}
     </div>

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
-import { PainelGuard } from '@/components/painel/PainelGuard';
-import { PainelReconnectingBanner } from '@/components/painel/PainelReconnecting';
-import { PainelSidebarWrapper } from '@/components/painel/PainelSidebarWrapper';
+import { PanelGuard } from '@/components/painel/PainelGuard';
+import { PanelReconnectingBanner } from '@/components/painel/PainelReconnecting';
+import { PanelSidebarWrapper } from '@/components/painel/PainelSidebarWrapper';
 
 // Sem isto o painel herdava título, descrição e prévia da home. Fora do
 // índice dos buscadores, como as outras páginas privadas.
@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PainelGuard>
-      <PainelReconnectingBanner />
-      <PainelSidebarWrapper>{children}</PainelSidebarWrapper>
-    </PainelGuard>
+    <PanelGuard>
+      <PanelReconnectingBanner />
+      <PanelSidebarWrapper>{children}</PanelSidebarWrapper>
+    </PanelGuard>
   );
 }

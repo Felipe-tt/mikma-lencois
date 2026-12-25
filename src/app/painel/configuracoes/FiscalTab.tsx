@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { NfeCertificate } from '@/components/painel/NfeCertificate';
-import { NfeContabilidade } from '@/components/painel/NfeContabilidade';
+import { NfeAccounting } from '@/components/painel/NfeContabilidade';
 import { Row, Divider, Info, F, TA, Toggle } from '@/components/painel/settings/SettingsFields';
 import { Card } from '@/components/ui/Card';
 import { IconShield } from '@/components/ui/Icon';
@@ -186,7 +186,7 @@ export function FiscalTab({
           mês com o faturamento: cadastre o e-mail da contabilidade e ela mesma atualiza pelo link mensal. Sem nenhuma
           alíquota, as notas não saem depois do início.
         </Info>
-        <NfeContabilidade user={user} />
+        <NfeAccounting user={user} />
         <Row>
           <F
             label="Início na nota"

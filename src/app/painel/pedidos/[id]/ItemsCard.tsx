@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-import { FronhaTrocada } from '@/components/painel/FronhaTrocada';
-import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
+import { SwappedPillowcase } from '@/components/painel/FronhaTrocada';
+import { PackagePieces } from '@/components/painel/PecasDoPacote';
 import { Card } from '@/components/ui/Card';
 import { IconProducts, IconPrint } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
@@ -52,7 +52,7 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
                   <p className="mt-1.5 text-[13px] text-faint sm:text-[12px]">
                     {formatCurrency(item.unitPrice)} cada · <span className="font-mono">{item.sku}</span>
                   </p>
-                  {(item.note || item.swapSku) && <FronhaTrocada item={item} />}
+                  {(item.note || item.swapSku) && <SwappedPillowcase item={item} />}
                 </div>
                 <span
                   aria-label={`${item.quantity} ${item.quantity === 1 ? 'unidade' : 'unidades'}`}
@@ -74,7 +74,7 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
         )}
       </Card>
 
-      <PecasDoPacote order={order} />
+      <PackagePieces order={order} />
     </>
   );
 }

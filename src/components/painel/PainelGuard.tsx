@@ -4,14 +4,14 @@ import { onIdTokenChanged } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { HomeSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { StaffMfaGate } from '@/components/painel/StaffMfaGate';
 import { useAuth } from '@/components/providers/AuthContext';
 import { auth } from '@/lib/firebase/client';
 import { callApi } from '@/lib/platform/callApi';
 import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staff/staffMfa';
 
-export function PainelGuard({ children }: { children: React.ReactNode }) {
+export function PanelGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
   // A segunda etapa vale por sessão (está no token): acompanha a troca de
@@ -78,7 +78,7 @@ export function PainelGuard({ children }: { children: React.ReactNode }) {
   if (loading || !user || (user.role !== 'seller' && user.role !== 'admin') || secondFactor === null) {
     return (
       <div className="min-h-screen bg-warm p-5 sm:p-8">
-        <InicioSkeleton />
+        <HomeSkeleton />
       </div>
     );
   }

@@ -1,5 +1,5 @@
-import { TrocasSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { ReturnsSkeleton } from '@/components/painel/PainelAreaSkeletons';
 
 export default function Loading() {
-  return <TrocasSkeleton />;
+  return <ReturnsSkeleton />;
 }

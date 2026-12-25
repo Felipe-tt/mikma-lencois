@@ -17,13 +17,13 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
-import { ColetaUberCard, LojaCard, type ColetaUberView } from '@/components/painel/ColetaCards';
-import { EstornoCard, pedirEstorno, type EstornoView } from '@/components/painel/EstornoCard';
-import { TrocasListSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { UberPickupCard, StoreCard, type UberPickupView } from '@/components/painel/ColetaCards';
+import { RefundCard, requestRefund, type RefundView } from '@/components/painel/EstornoCard';
+import { ReturnsListSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { RecusaForm } from '@/components/painel/RecusaForm';
-import { CAMINHO_LABEL } from '@/components/painel/RegisterReturnModal';
-import { ReversaCard, type ReversaView } from '@/components/painel/ReversaCard';
+import { RejectionForm } from '@/components/painel/RecusaForm';
+import { METHOD_NAME } from '@/components/painel/RegisterReturnModal';
+import { ReverseLogisticsCard, type ReverseLogisticsView } from '@/components/painel/ReversaCard';
 import { useAuth } from '@/components/providers/AuthContext';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -82,10 +82,10 @@ const FILTERS: Array<{ key: ReturnStatus | 'todas'; label: string }> = [
 
 interface Extras {
   devolverPor?: 'correios' | 'uber' | 'loja';
-  reversa?: ReversaView;
-  coletaUber?: ColetaUberView;
+  reversa?: ReverseLogisticsView;
+  coletaUber?: UberPickupView;
   recebidaEm?: string;
-  estorno?: EstornoView;
+  estorno?: RefundView;
   novos?: Array<{
     productName: string;
     quantity: number;
@@ -331,7 +331,7 @@ export default function ReturnsPage() {
       if (extras(r).reenvioOrderId) {
         const err = await reship(r.id, 'PATCH');
         // Peça nova mais barata: a sobra volta por PIX na hora.
-        const leftover = (extras(r).saldoCents ?? 0) < 0 ? await pedirEstorno(r.id, 'abacatepay') : null;
+        const leftover = (extras(r).saldoCents ?? 0) < 0 ? await requestRefund(r.id, 'abacatepay') : null;
         showToast(
           err
             ? `Concluída, mas o envio da peça nova não foi liberado: ${err}`
@@ -344,7 +344,7 @@ export default function ReturnsPage() {
       // Devolução conferida: o dinheiro volta pela AbacatePay na hora (estorno
       // do total, ou PIX no CPF do cliente quando é só uma parte).
       if (r.type === 'devolucao') {
-        const err = await pedirEstorno(r.id, 'abacatepay');
+        const err = await requestRefund(r.id, 'abacatepay');
         if (!err) {
           showToast('Concluída. O dinheiro está voltando para o cliente.');
           return;
@@ -397,7 +397,7 @@ export default function ReturnsPage() {
       {loadError ? (
         <PanelErrorState onRetry={() => window.location.reload()} />
       ) : loading ? (
-        <TrocasListSkeleton />
+        <ReturnsListSkeleton />
       ) : filtered.length === 0 ? (
         <div className="border border-mist bg-paper rounded-xl py-16 text-center">
           <IconExchange size={32} className="mx-auto mb-3 text-mist" />
@@ -518,7 +518,7 @@ export default function ReturnsPage() {
                 </div>
               )}
               {r.status === 'solicitada' && rejecting === r.id && (
-                <RecusaForm
+                <RejectionForm
                   defeito={!!(r as { defeito?: boolean }).defeito}
                   busy={busyId === r.id}
                   onCancel={() => {
@@ -566,7 +566,7 @@ export default function ReturnsPage() {
                         }}
                         className={`border min-h-11 rounded-full px-4 text-[15px] transition-colors sm:text-[14px] ${currentSnap ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist-d text-ink hover:border-ink'}`}
                       >
-                        {CAMINHO_LABEL[v]}
+                        {METHOD_NAME[v]}
                       </button>
                     );
                   })}
@@ -576,17 +576,17 @@ export default function ReturnsPage() {
               {(r.status === 'aprovada' || extras(r).reversa || extras(r).coletaUber) && (
                 <div className="-mt-1 mb-3">
                   {extras(r).devolverPor === 'uber' ? (
-                    <ColetaUberCard returnId={r.id} coleta={extras(r).coletaUber} saving={busyId === r.id} />
+                    <UberPickupCard returnId={r.id} coleta={extras(r).coletaUber} saving={busyId === r.id} />
                   ) : extras(r).devolverPor === 'loja' ? (
                     (r.status === 'aprovada' || extras(r).recebidaEm) && (
-                      <LojaCard
+                      <StoreCard
                         recebidaEm={extras(r).recebidaEm}
                         onReceber={() => receiveInStore(r)}
                         busy={busyId === r.id}
                       />
                     )
                   ) : (
-                    <ReversaCard returnId={r.id} reversa={extras(r).reversa} saving={busyId === r.id} />
+                    <ReverseLogisticsCard returnId={r.id} reversa={extras(r).reversa} saving={busyId === r.id} />
                   )}
                 </div>
               )}
@@ -623,7 +623,7 @@ export default function ReturnsPage() {
               ) : null}
 
               {r.status === 'concluida' && (r.type === 'devolucao' || (extras(r).saldoCents ?? 0) < 0) && (
-                <EstornoCard
+                <RefundCard
                   returnId={r.id}
                   orderId={r.orderId}
                   items={r.items}

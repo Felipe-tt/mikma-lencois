@@ -3,9 +3,9 @@ import { collection, query, orderBy, onSnapshot, where, limit } from 'firebase/f
 import Link from 'next/link';
 import React, { useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
 
-import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
+import { ShortcutHint, useSearchShortcut } from '@/components/painel/BuscaAtalho';
 import { CorreiosBatchBar } from '@/components/painel/CorreiosBatchBar';
-import { PedidosSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { OrdersSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -122,7 +122,7 @@ export default function PanelOrders() {
   }
   const [search, setSearch] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
-  useBuscaAtalho(searchRef);
+  useSearchShortcut(searchRef);
   // Filtro da última resposta do servidor. Trocou de aba e a lista nova
   // ainda não chegou: a antiga fica apagada (e não parece já ser a nova).
   const [shownFilter, setShownFilter] = useState<string | null>(null);
@@ -411,7 +411,7 @@ export default function PanelOrders() {
     return !Number.isNaN(date.getTime()) && diaBr(date) === diaBr(new Date());
   }).length;
 
-  if (loading) return <PedidosSkeleton />;
+  if (loading) return <OrdersSkeleton />;
   if (loadError) return <PanelErrorState message="Não foi possível carregar os pedidos." />;
 
   return (
@@ -512,7 +512,7 @@ export default function PanelOrders() {
             spellCheck={false}
             className="border border-mist bg-white peer w-full rounded-xl py-3 pr-11 pl-9 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm [&::-webkit-search-cancel-button]:appearance-none"
           />
-          {!search && <DicaAtalho className="right-3.5" />}
+          {!search && <ShortcutHint className="right-3.5" />}
           {search && (
             <button
               type="button"

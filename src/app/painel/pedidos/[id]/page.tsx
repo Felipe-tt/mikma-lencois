@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import { NfeCard } from '@/components/painel/NfeCard';
-import { PedidoSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { OrderSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { RegisterReturnModal } from '@/components/painel/RegisterReturnModal';
 import { CopyStatus } from '@/components/ui/CopyStatus';
@@ -47,7 +47,7 @@ export default function PanelOrderDetail({ params }: { params: Promise<{ id: str
     setReturnRegistered,
   } = state;
 
-  if (loading) return <PedidoSkeleton />;
+  if (loading) return <OrderSkeleton />;
 
   if (!order && loadError) {
     return <PanelErrorState message="Não foi possível carregar o pedido." onRetry={() => window.location.reload()} />;

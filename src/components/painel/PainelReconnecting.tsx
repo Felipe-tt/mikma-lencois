@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react';
 const IDLE_THRESHOLD_MS = 60_000;
 const MAX_BANNER_MS = 6_000; // some sozinho mesmo se nada confirmar a reconexão
 
-function usePainelReconnecting() {
+function usePanelReconnecting() {
   const [reconnecting, setReconnecting] = useState(false);
 
   useEffect(() => {
@@ -54,8 +54,8 @@ function usePainelReconnecting() {
   return reconnecting;
 }
 
-export function PainelReconnectingBanner() {
-  const reconnecting = usePainelReconnecting();
+export function PanelReconnectingBanner() {
+  const reconnecting = usePanelReconnecting();
 
   if (!reconnecting) return null;
 

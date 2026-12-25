@@ -171,7 +171,7 @@ export function NfeCard({ order, hasCertificate }: { order: Order; hasCertificat
   }
 
   async function onAction(action: Action, environment: NfeEnvironment) {
-    let justificativa: string | undefined;
+    let justification: string | undefined;
     if (action === 'cancel') {
       const { confirmed, value } = await confirmDialog({
         message: 'Cancelar a nota fiscal?',
@@ -182,8 +182,8 @@ export function NfeCard({ order, hasCertificate }: { order: Order; hasCertificat
         variant: 'danger',
       });
       if (!confirmed) return;
-      justificativa = (value ?? '').trim();
-      if (justificativa.length < 15) {
+      justification = (value ?? '').trim();
+      if (justification.length < 15) {
         setError('O motivo precisa ter pelo menos 15 letras.');
         return;
       }
@@ -208,7 +208,7 @@ export function NfeCard({ order, hasCertificate }: { order: Order; hasCertificat
     try {
       const { res, data } = await callApi(`/api/orders/${order.id}/nfe`, {
         method: 'POST',
-        body: { action, environment, justificativa },
+        body: { action, environment, justificativa: justification },
       });
       if (!res.ok) setError(data.error ?? 'Não foi possível falar com a SEFAZ.');
     } catch {

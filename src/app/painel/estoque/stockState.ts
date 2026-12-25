@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from 'react';
 
-import { useBuscaAtalho } from '@/components/painel/BuscaAtalho';
+import { useSearchShortcut } from '@/components/painel/BuscaAtalho';
 import { useAuth } from '@/components/providers/AuthContext';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
@@ -16,7 +16,7 @@ export function useStockState() {
   const { items, loading, loadError } = useInventoryItems<InventoryItem>('estoque');
   const [search, setSearch] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
-  useBuscaAtalho(searchRef);
+  useSearchShortcut(searchRef);
   const [mode, setMode] = useState<'dia' | 'contagem'>('dia');
   const savedView = useClientValue(readView, 'mapa');
   const [chosenView, setChosenView] = useState<MainView | null>(null);

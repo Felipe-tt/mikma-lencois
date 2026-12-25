@@ -6,14 +6,14 @@ import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
 
-interface Nota {
+interface Invoice {
   status: string;
   numero?: number;
   chave?: string;
   mensagem?: string | null;
   authorizedAt?: string;
 }
-interface Devolucao {
+interface ReturnEntry {
   id: string;
   type: 'troca' | 'devolucao';
   status: string;
@@ -34,12 +34,12 @@ const STATUS: Record<string, string> = {
  * pedido cancelado depois do prazo de cancelar a nota. Só aparece quando a
  * venda tem nota autorizada; mostra o estado de cada uma e o botão de emitir.
  */
-export function NotasDevolucao({ orderId }: { orderId: string }) {
+export function ReturnInvoices({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<Record<string, unknown> | null>(null);
-  const [devolucoes, setDevolucoes] = useState<Devolucao[]>([]);
+  const [returns, setReturns] = useState<ReturnEntry[]>([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const [agora] = useState(() => Date.now());
+  const [now] = useState(() => Date.now());
 
   useEffect(
     () =>
@@ -55,9 +55,7 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
       onSnapshot(
         query(collection(db, 'returns'), where('orderId', '==', orderId)),
         s =>
-          setDevolucoes(
-            s.docs.map(d => ({ id: d.id, ...d.data() }) as Devolucao).filter(d => d.status === 'concluida'),
-          ),
+          setReturns(s.docs.map(d => ({ id: d.id, ...d.data() }) as ReturnEntry).filter(d => d.status === 'concluida')),
         () => {},
       ),
     [orderId],
@@ -65,23 +63,23 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
 
   if (!order) return null;
   // Ambiente das notas: produção se a venda tem nota de produção, senão teste.
-  const prod = (order.nfe as Nota | undefined)?.status === 'autorizada';
-  const venda = (prod ? order.nfe : order.nfeTeste) as Nota | undefined;
-  if (venda?.status !== 'autorizada') return null;
+  const prod = (order.nfe as Invoice | undefined)?.status === 'autorizada';
+  const sale = (prod ? order.nfe : order.nfeTeste) as Invoice | undefined;
+  if (sale?.status !== 'autorizada') return null;
   const env = prod ? 'producao' : 'homologacao';
-  const notas = ((prod ? order.nfeDev : order.nfeDevTeste) ?? {}) as Record<string, Nota>;
+  const invoices = ((prod ? order.nfeDev : order.nfeDevTeste) ?? {}) as Record<string, Invoice>;
 
-  const linhas: Array<{ key: string; titulo: string }> = devolucoes.map(d => ({
+  const rows: Array<{ key: string; titulo: string }> = returns.map(d => ({
     key: d.id,
     titulo: d.type === 'troca' ? 'Troca (peças que voltaram)' : 'Devolução',
   }));
-  const foraDoPrazo = venda.authorizedAt && agora - Date.parse(venda.authorizedAt) > CANCEL_WINDOW_MS;
-  if (order.status === 'cancelled' && foraDoPrazo) {
-    linhas.unshift({ key: 'cancelamento', titulo: 'Pedido cancelado (todas as peças)' });
+  const pastDeadline = sale.authorizedAt && now - Date.parse(sale.authorizedAt) > CANCEL_WINDOW_MS;
+  if (order.status === 'cancelled' && pastDeadline) {
+    rows.unshift({ key: 'cancelamento', titulo: 'Pedido cancelado (todas as peças)' });
   }
-  if (!linhas.length) return null;
+  if (!rows.length) return null;
 
-  async function emitir(key: string) {
+  async function issue(key: string) {
     setBusy(key);
     setError('');
     try {
@@ -106,9 +104,9 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
         Nota fiscal de devolução{prod ? '' : ' · teste'}
       </p>
       <ul className="flex flex-col divide-y divide-mist">
-        {linhas.map(l => {
-          const n = notas[l.key];
-          const pronta = n?.status === 'autorizada';
+        {rows.map(l => {
+          const n = invoices[l.key];
+          const authorized = n?.status === 'autorizada';
           return (
             <li key={l.key} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
               <div className="min-w-0">
@@ -121,10 +119,10 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
                     : 'Ainda não emitida'}
                 </p>
               </div>
-              {!pronta && (
+              {!authorized && (
                 <button
                   type="button"
-                  onClick={() => emitir(l.key)}
+                  onClick={() => issue(l.key)}
                   disabled={!!busy}
                   className="border shrink-0 rounded-full border-ink px-3.5 py-2 text-[15px] font-bold text-ink transition-colors hover:bg-ink hover:text-paper disabled:opacity-50 sm:text-[13px]"
                 >

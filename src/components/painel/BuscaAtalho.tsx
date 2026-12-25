@@ -7,12 +7,12 @@ import { useEffect, type RefObject } from 'react';
  * enquanto se digita em outro campo, com Ctrl/⌘/Alt, nem com um diálogo
  * aberto por cima.
  */
-export function useBuscaAtalho(ref: RefObject<HTMLInputElement | null>) {
+export function useSearchShortcut(ref: RefObject<HTMLInputElement | null>) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || e.isComposing) return;
-      const alvo = e.target as HTMLElement | null;
-      if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
       // Só diálogo aberto de verdade (a gaveta do menu fica no DOM com aria-modal="false").
       if (document.querySelector('[aria-modal="true"], dialog[open]')) return;
       const el = ref.current;
@@ -30,7 +30,7 @@ export function useBuscaAtalho(ref: RefObject<HTMLInputElement | null>) {
  * Tecla "/" discreta no fim do campo de busca, só no computador e só com o
  * campo vazio e sem foco. O input precisa da classe `peer` e vir antes.
  */
-export function DicaAtalho({ className = 'right-3' }: { className?: string }) {
+export function ShortcutHint({ className = 'right-3' }: { className?: string }) {
   return (
     <kbd
       aria-hidden="true"

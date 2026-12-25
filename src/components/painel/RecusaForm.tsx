@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 
 /** Motivos prontos para recusar; o texto do vendedor completa (obrigatório). */
-const MOTIVOS_RECUSA = {
+const REJECTION_REASONS = {
   comum: ['Fora do prazo de 7 dias', 'Peças lavadas ou com sinais de uso', 'Peça não é deste pedido', 'Outro motivo'],
   defeito: [
     'Fora do prazo de 90 dias',
@@ -21,39 +21,39 @@ const MOTIVOS_RECUSA = {
  * dizer nada ao cliente. O CDC exige informar o consumidor; no defeito
  * (art. 18), a recusa precisa de justificativa.
  */
-export function RecusaForm({
+export function RejectionForm({
   defeito,
   onConfirm,
   onCancel,
   busy,
 }: {
   defeito: boolean;
-  onConfirm: (motivo: string) => void;
+  onConfirm: (chosen: string) => void;
   onCancel: () => void;
   busy: boolean;
 }) {
-  const [motivo, setMotivo] = useState('');
-  const [texto, setTexto] = useState('');
-  const [erro, setErro] = useState('');
-  const textoRef = useRef<HTMLTextAreaElement>(null);
-  const primeiroRef = useRef<HTMLButtonElement>(null);
+  const [reason, setReason] = useState('');
+  const [details, setDetails] = useState('');
+  const [error, setError] = useState('');
+  const detailsRef = useRef<HTMLTextAreaElement>(null);
+  const firstRef = useRef<HTMLButtonElement>(null);
   // O Recusar que abriu esta caixa fica desabilitado e perde o foco: ele
   // passa para o primeiro motivo, em vez de cair no topo da página.
   useEffect(() => {
-    primeiroRef.current?.focus({ preventScroll: true });
+    firstRef.current?.focus({ preventScroll: true });
   }, []);
-  const opcoes = defeito ? MOTIVOS_RECUSA.defeito : MOTIVOS_RECUSA.comum;
+  const options = defeito ? REJECTION_REASONS.defeito : REJECTION_REASONS.comum;
 
-  function confirmar() {
-    if (!motivo) {
-      setErro('Escolha o motivo da recusa.');
+  function handleConfirm() {
+    if (!reason) {
+      setError('Escolha o motivo da recusa.');
       return;
     }
-    if (texto.trim().length < 15) {
-      setErro('Explique ao cliente em poucas palavras (pelo menos 15 letras).');
+    if (details.trim().length < 15) {
+      setError('Explique ao cliente em poucas palavras (pelo menos 15 letras).');
       return;
     }
-    onConfirm(motivo === 'Outro motivo' ? texto.trim() : `${motivo}. ${texto.trim()}`);
+    onConfirm(reason === 'Outro motivo' ? details.trim() : `${reason}. ${details.trim()}`);
   }
 
   return (
@@ -71,21 +71,21 @@ export function RecusaForm({
     >
       <p className="text-[15px] font-semibold text-ink sm:text-[13px]">Por que a troca não pode ser feita?</p>
       <div role="radiogroup" aria-label="Motivo da recusa" className="flex flex-wrap gap-2">
-        {opcoes.map((m, i) => (
+        {options.map((m, i) => (
           <button
             key={m}
-            ref={i === 0 ? primeiroRef : undefined}
+            ref={i === 0 ? firstRef : undefined}
             type="button"
             role="radio"
-            aria-checked={motivo === m}
+            aria-checked={reason === m}
             onClick={() => {
-              setMotivo(m);
-              setErro('');
+              setReason(m);
+              setError('');
               // Motivo escolhido: o próximo passo é explicar. Com o texto
               // ainda vazio, o cursor já vai para a caixa.
-              if (!texto.trim()) textoRef.current?.focus({ preventScroll: true });
+              if (!details.trim()) detailsRef.current?.focus({ preventScroll: true });
             }}
-            className={`border h-8 rounded-full px-3 text-[13px] transition-colors sm:text-[12px] ${motivo === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist bg-paper text-ink hover:border-ink'}`}
+            className={`border h-8 rounded-full px-3 text-[13px] transition-colors sm:text-[12px] ${reason === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist bg-paper text-ink hover:border-ink'}`}
           >
             {m}
           </button>
@@ -96,11 +96,11 @@ export function RecusaForm({
           Explique ao cliente (ele recebe por e-mail e vê no pedido)
         </span>
         <textarea
-          ref={textoRef}
-          value={texto}
+          ref={detailsRef}
+          value={details}
           onChange={e => {
-            setTexto(e.target.value);
-            setErro('');
+            setDetails(e.target.value);
+            setError('');
           }}
           rows={3}
           maxLength={500}
@@ -117,15 +117,15 @@ export function RecusaForm({
           Defeito tem garantia de 90 dias (CDC art. 18): recuse só com justificativa clara. Na dúvida, aprove.
         </p>
       )}
-      {erro && (
+      {error && (
         <p role="alert" className="text-[15px] text-red-700 sm:text-[12px]">
-          {erro}
+          {error}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={confirmar}
+          onClick={handleConfirm}
           disabled={busy}
           aria-busy={busy || undefined}
           className="rounded-full bg-red-600 px-3.5 py-2 text-[15px] font-bold text-white hover:bg-red-700 disabled:opacity-50 sm:text-[13px]"

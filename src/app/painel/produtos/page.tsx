@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
+import { ShortcutHint, useSearchShortcut } from '@/components/painel/BuscaAtalho';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { BulkEditModal } from '@/components/seller/BulkEditModal';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -79,7 +79,7 @@ export default function PanelProductsPage() {
   const rule: SitePriceRule | null = store.status === 'loading' ? null : siteRuleFrom(store.data);
   const pendingScroll = useRef<number | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  useBuscaAtalho(searchRef);
+  useSearchShortcut(searchRef);
   // Peças para vender de cada produto (estoque menos as separadas para pedidos).
   // null até o estoque carregar, para não piscar "sem estoque" na abertura.
   const [stock, setStock] = useState<Record<string, number> | null>(null);
@@ -372,7 +372,7 @@ export default function PanelProductsPage() {
             spellCheck={false}
             className="border border-mist bg-paper peer w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-sm"
           />
-          <DicaAtalho />
+          <ShortcutHint />
         </div>
         <div className="grid grid-cols-[1fr_auto] gap-3 sm:flex">
           <Link

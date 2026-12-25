@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { callApi } from '@/lib/platform/callApi';
 import { formatDate } from '@/lib/utils/format';
 
-interface Resumo {
+interface Summary {
   email: string;
   tokenMonth: string | null;
   lastSentAt: number | null;
@@ -13,7 +13,7 @@ interface Resumo {
   history: Array<{ month: string; ibs: string; cbs: string; at: number }>;
 }
 const data = (ms: number) => formatDate(ms);
-const mes = (m: string) => {
+const formatMonth = (m: string) => {
   const [y, mm] = m.split('-');
   return `${mm}/${y}`;
 };
@@ -23,27 +23,27 @@ const mes = (m: string) => {
  * site manda o link todo começo de mês e ela digita as duas. Mostra o último
  * envio e as últimas respostas.
  */
-export function NfeContabilidade({ user }: { user: { getIdToken: () => Promise<string> } | null }) {
-  const [resumo, setResumo] = useState<Resumo | null>(null);
+export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<string> } | null }) {
+  const [summary, setSummary] = useState<Summary | null>(null);
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const id = useId();
 
   async function api(body?: object) {
-    const { res, data: d } = await callApi<Resumo>(
+    const { res, data: d } = await callApi<Summary>(
       '/api/painel/nfe/contabilidade',
       body ? { method: 'POST', body } : undefined,
     );
     if (!res.ok) throw new Error(d.error ?? 'Não foi possível falar com o servidor.');
-    return d as Resumo;
+    return d as Summary;
   }
 
   useEffect(() => {
     if (!user) return;
     api()
       .then(r => {
-        setResumo(r);
+        setSummary(r);
         setEmail(r.email);
       })
       .catch((err: Error) => setMsg({ ok: false, text: err.message }));
@@ -54,7 +54,7 @@ export function NfeContabilidade({ user }: { user: { getIdToken: () => Promise<s
     setMsg(null);
     try {
       const r = await api(body);
-      setResumo(r);
+      setSummary(r);
       setEmail(r.email);
       setMsg({ ok: true, text: ok });
     } catch (err) {
@@ -64,7 +64,7 @@ export function NfeContabilidade({ user }: { user: { getIdToken: () => Promise<s
     }
   }
 
-  const changed = resumo !== null && email.trim().toLowerCase() !== resumo.email;
+  const changed = summary !== null && email.trim().toLowerCase() !== summary.email;
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={`${id}-email`} className="block text-[15px] font-semibold text-mid sm:text-[13px]">
@@ -77,7 +77,7 @@ export function NfeContabilidade({ user }: { user: { getIdToken: () => Promise<s
         value={email}
         onChange={e => setEmail(e.target.value)}
         placeholder="fiscal@contabilidade.com.br"
-        disabled={!resumo}
+        disabled={!summary}
         className="panel-input"
       />
       <p className="text-[13px] text-faint sm:text-[12px]">
@@ -97,26 +97,26 @@ export function NfeContabilidade({ user }: { user: { getIdToken: () => Promise<s
         </button>
         <button
           type="button"
-          disabled={busy || changed || !resumo?.email}
+          disabled={busy || changed || !summary?.email}
           onClick={() => run({ enviar: true }, 'Link enviado para a contabilidade.')}
           className="border border-mist min-h-10 rounded-full px-4 text-[15px] font-semibold text-ink disabled:opacity-50 sm:text-[12px]"
         >
           Mandar o link agora
         </button>
       </div>
-      {resumo && (
+      {summary && (
         <div className="text-[13px] text-mid sm:text-[12px]">
-          {resumo.lastSentAt && (
+          {summary.lastSentAt && (
             <p>
-              Último link: {data(resumo.lastSentAt)}
-              {resumo.tokenMonth ? `, alíquotas de ${mes(resumo.tokenMonth)}` : ''}.
+              Último link: {data(summary.lastSentAt)}
+              {summary.tokenMonth ? `, alíquotas de ${formatMonth(summary.tokenMonth)}` : ''}.
             </p>
           )}
-          {resumo.history.length > 0 && (
+          {summary.history.length > 0 && (
             <ul className="mt-1">
-              {resumo.history.map(h => (
+              {summary.history.map(h => (
                 <li key={h.at}>
-                  {mes(h.month)}: IBS {h.ibs}% · CBS {h.cbs}% (informado em {data(h.at)})
+                  {formatMonth(h.month)}: IBS {h.ibs}% · CBS {h.cbs}% (informado em {data(h.at)})
                 </li>
               ))}
             </ul>

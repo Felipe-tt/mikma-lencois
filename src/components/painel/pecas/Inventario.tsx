@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
+import { LabelScanner, type ScanResult } from '@/components/painel/LeitorEtiqueta';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
 import { variantLabel } from '@/lib/catalog/variantLabel';
@@ -79,7 +79,7 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
-  const [retorno, setRetorno] = useState<RetornoLeitura | null>(null);
+  const [retorno, setRetorno] = useState<ScanResult | null>(null);
   const escopoRef = useRef(escopo);
   useEffect(() => {
     escopoRef.current = escopo;
@@ -408,7 +408,7 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
         />
       )}
 
-      <LeitorEtiqueta onCodigo={aoLer} pausado={ocupado} retorno={retorno} />
+      <LabelScanner onCodigo={aoLer} pausado={ocupado} retorno={retorno} />
 
       <div className={`${caixa} flex items-center gap-4`}>
         <div className="flex h-20 min-w-20 items-center justify-center rounded-2xl bg-ink px-3">

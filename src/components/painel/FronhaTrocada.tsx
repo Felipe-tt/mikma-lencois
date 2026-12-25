@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 
-interface FronhaInfo {
+interface PillowcaseInfo {
   name: string;
   image?: string;
   variant?: { size?: string; fabric?: string; color?: string; colorName?: string };
@@ -18,7 +18,7 @@ interface FronhaInfo {
  * só aparecia "Fronha trocada: Fronhas Estampado", e com várias estampas
  * de mesmo nome não dava para saber qual embalar.
  */
-export function FronhaTrocada({
+export function SwappedPillowcase({
   item,
   compacta = false,
 }: {
@@ -26,7 +26,7 @@ export function FronhaTrocada({
   /** Versão para a nota de separação impressa (sem fundo colorido). */
   compacta?: boolean;
 }) {
-  const [info, setInfo] = useState<FronhaInfo | null>(null);
+  const [info, setInfo] = useState<PillowcaseInfo | null>(null);
   const sku = item.swapSku;
   useEffect(() => {
     if (!sku) return;
@@ -34,7 +34,8 @@ export function FronhaTrocada({
     getDoc(doc(db, 'products', productId))
       .then(s => {
         const p = s.data() as
-          { name?: string; images?: string[]; variants?: Array<FronhaInfo['variant'] & { id: string }> } | undefined;
+          | { name?: string; images?: string[]; variants?: Array<PillowcaseInfo['variant'] & { id: string }> }
+          | undefined;
         if (!p) return;
         setInfo({ name: p.name ?? '', image: p.images?.[0], variant: p.variants?.find(v => v.id === variantId) });
       })
@@ -45,9 +46,9 @@ export function FronhaTrocada({
     return item.note ? <p className="mt-1 text-[15px] font-medium text-clay sm:text-[12px]">{item.note}</p> : null;
   }
   // Estoque da fronha é em pares; o jogo leva swapQtyPerUnit pares por unidade.
-  const fronhas = Math.round((item.swapQtyPerUnit ?? 1) * 2 * item.quantity);
+  const pillowcaseCount = Math.round((item.swapQtyPerUnit ?? 1) * 2 * item.quantity);
   const image = item.swapImage || info?.image;
-  const detalhe = info?.variant ? variantLabel(info.variant) : '';
+  const detail = info?.variant ? variantLabel(info.variant) : '';
 
   return (
     <div
@@ -67,9 +68,9 @@ export function FronhaTrocada({
           Trocar a fronha do jogo por
         </p>
         <p className="text-[15px] leading-snug font-semibold text-ink sm:text-[13px]">
-          {fronhas} {fronhas === 1 ? 'fronha' : 'fronhas'} ·{' '}
+          {pillowcaseCount} {pillowcaseCount === 1 ? 'fronha' : 'fronhas'} ·{' '}
           {info?.name ?? item.note?.replace(/^Fronha trocada:\s*/i, '') ?? 'fronha escolhida'}
-          {detalhe && <span className="font-normal text-mid"> · {detalhe}</span>}
+          {detail && <span className="font-normal text-mid"> · {detail}</span>}
         </p>
         <p className="font-mono text-[13px] text-faint sm:text-[12px]">SKU: {sku}</p>
       </div>

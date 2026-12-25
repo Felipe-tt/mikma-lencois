@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { VendasSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { SalesSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { IconArrowRight, IconCalendar, IconCard, IconProducts, IconReceipt } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { Thumb } from '@/components/ui/Thumb';
@@ -84,7 +84,7 @@ export function PainelVendas({ aoVivo, dia, hoje }: Props) {
       </section>
     );
   }
-  if (!v.dados) return <VendasSkeleton />;
+  if (!v.dados) return <SalesSkeleton />;
 
   const { periodo } = v.dados;
   const ano = ehAno(periodo);

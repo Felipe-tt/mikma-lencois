@@ -6,7 +6,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 
 import { NotificationBell } from './NotificationBell';
-import { PainelSidebar, NAV, TABBAR_NAV, useUnreadConversations, unreadLabel } from './PainelSidebar';
+import { PanelSidebar, NAV, TABBAR_NAV, useUnreadConversations, unreadLabel } from './PainelSidebar';
 
 // Gesto de abrir o menu arrastando da esquerda para a direita, de
 // qualquer ponto da tela (a borda de 24px de antes brigava com o "voltar"
@@ -34,7 +34,7 @@ function startsInHorizontalScroller(target: EventTarget | null): boolean {
   return false;
 }
 
-export function PainelSidebarWrapper({ children }: { children: React.ReactNode }) {
+export function PanelSidebarWrapper({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -137,7 +137,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
     <div className="painel-scope flex min-h-screen bg-warm" data-typing={typing ? '' : undefined}>
       {/* Sidebar desktop */}
       <div data-no-print className="sticky top-0 hidden h-screen self-start overflow-hidden lg:block">
-        <PainelSidebar unreadCount={unread} />
+        <PanelSidebar unreadCount={unread} />
       </div>
 
       {/* Overlay mobile */}
@@ -163,7 +163,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
         data-state={open ? 'open' : 'closed'}
         className="overlay-panel fixed top-0 left-0 z-50 h-full overflow-hidden rounded-r-3xl shadow-modal lg:hidden"
       >
-        <PainelSidebar onClose={() => setOpen(false)} unreadCount={unread} />
+        <PanelSidebar onClose={() => setOpen(false)} unreadCount={unread} />
       </div>
 
       {/* Content */}

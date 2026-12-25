@@ -1,5 +1,5 @@
 'use client';
-import { MensagensSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { MessagesSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { IconMessages, IconAlert } from '@/components/ui/Icon';
 
@@ -16,7 +16,7 @@ export default function PanelMessages() {
       <PanelErrorState message="Não foi possível carregar as mensagens." onRetry={() => window.location.reload()} />
     );
   }
-  if (loading) return <MensagensSkeleton />;
+  if (loading) return <MessagesSkeleton />;
 
   return (
     <div className="mx-auto max-w-6xl">

@@ -11,13 +11,13 @@ import { devolucaoPadrao, opcoesDevolucao, type DevolverPor } from '@/lib/return
 import { staffActor } from '@/lib/staff/staffActor';
 import type { Order, ReturnItem, ReturnType } from '@/types';
 
-export const CAMINHO_LABEL: Record<DevolverPor, string> = {
+export const METHOD_NAME: Record<DevolverPor, string> = {
   correios: 'Correios',
   uber: 'Uber busca no cliente',
   loja: 'Cliente entrega na loja',
 };
 /** Caminhos que a equipe pode escolher: os do pedido e sempre Correios. */
-const caminhosDaEquipe = (order: Parameters<typeof opcoesDevolucao>[0]): DevolverPor[] => [
+const teamMethods = (order: Parameters<typeof opcoesDevolucao>[0]): DevolverPor[] => [
   ...new Set<DevolverPor>([...opcoesDevolucao(order), 'correios']),
 ];
 
@@ -35,7 +35,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
   const [reason, setReason] = useState('');
   // Por onde as peças voltam: o mesmo jeito da entrega por padrão (antes
   // ficava sempre Correios, mesmo em pedido entregue pela Uber).
-  const [por, setPor] = useState<DevolverPor>(() => devolucaoPadrao(order));
+  const [method, setMethod] = useState<DevolverPor>(() => devolucaoPadrao(order));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -83,7 +83,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
         customerName: customerName || '',
         type,
         reason: reason.trim(),
-        devolverPor: por,
+        devolverPor: method,
         items,
         status: 'solicitada',
         restocked: false,
@@ -188,16 +188,16 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
             <div>
               <p className="mb-2 text-[15px] font-bold text-faint sm:text-[13px]">Como as peças voltam</p>
               <div role="radiogroup" aria-label="Como as peças voltam" className="flex flex-wrap gap-2">
-                {caminhosDaEquipe(order).map(v => (
+                {teamMethods(order).map(v => (
                   <button
                     key={v}
                     type="button"
                     role="radio"
-                    aria-checked={por === v}
-                    onClick={() => setPor(v)}
-                    className={`border h-9 rounded-full px-3.5 text-[15px] transition-colors sm:text-[12px] ${por === v ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-ink hover:border-ink'}`}
+                    aria-checked={method === v}
+                    onClick={() => setMethod(v)}
+                    className={`border h-9 rounded-full px-3.5 text-[15px] transition-colors sm:text-[12px] ${method === v ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-ink hover:border-ink'}`}
                   >
-                    {CAMINHO_LABEL[v]}
+                    {METHOD_NAME[v]}
                   </button>
                 ))}
               </div>

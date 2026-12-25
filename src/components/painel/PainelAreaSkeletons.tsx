@@ -12,7 +12,7 @@ const bar = 'skeleton bg-mist';
 const soft = 'skeleton';
 
 /** Vendas do Início: período, número grande, gráfico e destaques. */
-export function VendasSkeleton() {
+export function SalesSkeleton() {
   return (
     <div aria-hidden="true" className="mb-8">
       <div className="mb-3 flex items-center justify-between">
@@ -45,14 +45,14 @@ export function VendasSkeleton() {
 }
 
 /** Início: saudação, vendas e os últimos pedidos. */
-export function InicioSkeleton() {
+export function HomeSkeleton() {
   return (
     <div aria-busy="true" aria-label="Carregando o resumo" className="mx-auto max-w-6xl">
       <div className="mb-6">
         <div className={`h-8 w-40 ${bar}`} />
         <div className={`mt-2 h-4 w-72 max-w-full ${soft}`} />
       </div>
-      <VendasSkeleton />
+      <SalesSkeleton />
       <div className="mb-3 flex items-center justify-between">
         <div className={`h-5 w-36 ${bar}`} />
         <div className={`h-3.5 w-16 ${soft}`} />
@@ -73,7 +73,7 @@ export function InicioSkeleton() {
 }
 
 /** Linhas da lista de pedidos (mesma altura da linha de verdade). */
-function PedidoRows({ rows }: { rows: number }) {
+function OrderRows({ rows }: { rows: number }) {
   return (
     <div className="border border-mist divide-y divide-mist overflow-hidden rounded-xl">
       {Array.from({ length: rows }).map((_, i) => (
@@ -95,7 +95,7 @@ function PedidoRows({ rows }: { rows: number }) {
 }
 
 /** Lista de pedidos: contagem do dia, filtros, busca e linhas. */
-export function PedidosSkeleton() {
+export function OrdersSkeleton() {
   return (
     <div aria-busy="true" aria-label="Carregando pedidos" className="mx-auto max-w-6xl">
       <div className="mb-6">
@@ -110,13 +110,13 @@ export function PedidosSkeleton() {
         </div>
         <div className="border border-mist bg-white h-[42px] rounded-xl dark:bg-warm" />
       </div>
-      <PedidoRows rows={5} />
+      <OrderRows rows={5} />
     </div>
   );
 }
 
 /** Pedido: cabeçalho, resumo com os passos e os cartões. */
-export function PedidoSkeleton() {
+export function OrderSkeleton() {
   return (
     <div aria-busy="true" aria-label="Carregando o pedido" className="mx-auto max-w-5xl">
       <div className="mb-5 flex items-start gap-2">
@@ -167,7 +167,7 @@ export function PedidoSkeleton() {
 }
 
 /** Cartões de troca (só a lista: o título da tela já está na página). */
-export function TrocasListSkeleton({ rows = 3 }: { rows?: number }) {
+export function ReturnsListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <div aria-busy="true" aria-label="Carregando trocas" className="flex flex-col gap-3">
       {Array.from({ length: rows }).map((_, i) => (
@@ -192,7 +192,7 @@ export function TrocasListSkeleton({ rows = 3 }: { rows?: number }) {
 }
 
 /** Trocas inteira (rota): título, filtros e cartões. */
-export function TrocasSkeleton() {
+export function ReturnsSkeleton() {
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-6">
@@ -204,13 +204,13 @@ export function TrocasSkeleton() {
           <div key={w} className="skeleton h-11 rounded-full bg-mist/70" style={{ width: w }} />
         ))}
       </div>
-      <TrocasListSkeleton />
+      <ReturnsListSkeleton />
     </div>
   );
 }
 
 /** Mensagens: título e a caixa com a lista de conversas. */
-export function MensagensSkeleton() {
+export function MessagesSkeleton() {
   return (
     <div aria-busy="true" aria-label="Carregando mensagens" className="mx-auto max-w-6xl">
       <div className="mb-6">

@@ -45,7 +45,7 @@ const COL_OPTIONS_MOBILE = [2, 3];
 const COL_OPTIONS_DESKTOP = [3, 4, 5, 6, 8];
 const COLS_KEY = 'mikma_estoque_grid_cols';
 
-export function NovaVendaSheet({
+export function NewSaleSheet({
   items,
   onClose,
   onDone,

@@ -7,21 +7,21 @@ import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase/db';
 import { formatCurrency, formatDateTime } from '@/lib/utils/format';
 
-interface Estorno {
+interface Refund {
   status: 'processando' | 'feito' | 'falhou';
   cents: number;
   via?: 'abacatepay' | 'pix' | 'fora';
   at?: string;
   receiptUrl?: string;
 }
-interface Devolucao {
+interface ReturnEntry {
   id: string;
   type: 'troca' | 'devolucao';
   status: string;
-  estorno?: Estorno;
+  estorno?: Refund;
 }
 
-const COMO: Record<string, string> = {
+const METHOD_LABEL: Record<string, string> = {
   abacatepay: 'estorno pela AbacatePay',
   pix: 'PIX no CPF do cliente',
   fora: 'devolvido por fora',
@@ -32,7 +32,7 @@ const COMO: Record<string, string> = {
  * cliente, com valor, jeito e data. Estorno de cancelamento, devoluções e
  * diferenças de troca aparecem juntos, com o total no fim.
  */
-export function DinheiroDevolvido({
+export function RefundedMoney({
   order,
 }: {
   order: {
@@ -42,18 +42,18 @@ export function DinheiroDevolvido({
     payment: { refundStatus?: string; refundedAt?: string | null; refundForReturn?: string };
   };
 }) {
-  const [devolucoes, setDevolucoes] = useState<Devolucao[]>([]);
+  const [returns, setReturns] = useState<ReturnEntry[]>([]);
   useEffect(
     () =>
       onSnapshot(
         query(collection(db, 'returns'), where('orderId', '==', order.id)),
-        s => setDevolucoes(s.docs.map(d => ({ id: d.id, ...d.data() }) as Devolucao)),
+        s => setReturns(s.docs.map(d => ({ id: d.id, ...d.data() }) as ReturnEntry)),
         () => {},
       ),
     [order.id],
   );
 
-  const linhas: Array<{
+  const rows: Array<{
     key: string;
     cents: number;
     titulo: string;
@@ -63,7 +63,7 @@ export function DinheiroDevolvido({
   }> = [];
   // Estorno do cancelamento (o de devolução aparece pela própria devolução).
   if (order.payment.refundStatus === 'done' && !order.payment.refundForReturn) {
-    linhas.push({
+    rows.push({
       key: 'cancel',
       cents: order.totalCents,
       titulo: 'Estorno do pedido',
@@ -71,33 +71,33 @@ export function DinheiroDevolvido({
       tom: 'ok',
     });
   }
-  for (const d of devolucoes) {
+  for (const d of returns) {
     const e = d.estorno;
     if (!e) continue;
-    const titulo = d.type === 'troca' ? 'Diferença da troca' : 'Devolução';
+    const title = d.type === 'troca' ? 'Diferença da troca' : 'Devolução';
     if (e.status === 'feito') {
-      linhas.push({
+      rows.push({
         key: d.id,
         cents: e.cents,
-        titulo,
-        detalhe: `${COMO[e.via ?? 'fora']}${e.at ? ` · ${formatDateTime(e.at)}` : ''}`,
+        titulo: title,
+        detalhe: `${METHOD_LABEL[e.via ?? 'fora']}${e.at ? ` · ${formatDateTime(e.at)}` : ''}`,
         tom: 'ok',
         comprovante: e.receiptUrl,
       });
     } else if (e.status === 'processando') {
-      linhas.push({ key: d.id, cents: e.cents, titulo, detalhe: 'em andamento na AbacatePay', tom: 'andamento' });
+      rows.push({ key: d.id, cents: e.cents, titulo: title, detalhe: 'em andamento na AbacatePay', tom: 'andamento' });
     } else {
-      linhas.push({
+      rows.push({
         key: d.id,
         cents: e.cents,
-        titulo,
+        titulo: title,
         detalhe: 'o banco recusou o PIX: devolva por fora em Trocas',
         tom: 'erro',
       });
     }
   }
-  if (!linhas.length) return null;
-  const total = linhas.filter(l => l.tom === 'ok').reduce((s, l) => s + l.cents, 0);
+  if (!rows.length) return null;
+  const total = rows.filter(l => l.tom === 'ok').reduce((s, l) => s + l.cents, 0);
 
   return (
     <section
@@ -111,7 +111,7 @@ export function DinheiroDevolvido({
         </Link>
       </div>
       <ul className="flex flex-col divide-y divide-mist">
-        {linhas.map(l => (
+        {rows.map(l => (
           <li key={l.key} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
             <div className="min-w-0">
               <p className="text-[15px] font-semibold text-ink sm:text-[13px]">{l.titulo}</p>

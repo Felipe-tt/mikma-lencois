@@ -9,7 +9,7 @@ const bar = 'skeleton bg-mist';
 const soft = 'skeleton';
 const card = 'border border-mist bg-paper';
 
-export function PainelSkeleton({ rows = 5 }: { rows?: number }) {
+export function PanelSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="flex flex-col gap-5">
       {/* Header */}
@@ -35,7 +35,7 @@ export function PainelSkeleton({ rows = 5 }: { rows?: number }) {
   );
 }
 
-export function PainelDashboardSkeleton() {
+export function PanelDashboardSkeleton() {
   return (
     <div className="flex flex-col gap-6">
       <div className={`h-7 w-48 ${bar}`} />
@@ -62,7 +62,7 @@ export function PainelDashboardSkeleton() {
   );
 }
 
-export function PainelFormSkeleton() {
+export function PanelFormSkeleton() {
   return (
     <div className="flex max-w-2xl flex-col gap-5">
       <div className={`mb-2 h-7 w-48 ${bar}`} />

@@ -11,7 +11,7 @@ import { coletaComCustos } from '@/lib/returns/custosTroca';
 import type { CustosTroca } from '@/lib/returns/types';
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
-export interface ColetaUberView {
+export interface UberPickupView {
   deliveryId: string;
   trackingUrl?: string;
   status?: string;
@@ -20,7 +20,7 @@ export interface ColetaUberView {
   entregueEm?: string;
 }
 
-const hora = (iso: string) =>
+const formatTime = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
@@ -37,36 +37,36 @@ const STATUS: Record<string, string> = {
   delivered: 'Pacote entregue na loja',
 };
 
-const erroBox = 'text-[15px] sm:text-[12px] text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-xl';
-const botao =
+const errorBox = 'text-[15px] sm:text-[12px] text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-xl';
+const buttonClass =
   'self-start min-h-12 border border-ink text-ink text-[15px] font-semibold px-5 py-2 hover:bg-ink hover:text-paper transition-colors disabled:opacity-50 rounded-full';
 
 /**
  * Troca de pedido que chegou pela Uber: a loja chama um entregador para
  * buscar as peças na casa do cliente e trazer para a loja.
  */
-export function ColetaUberCard({
+export function UberPickupCard({
   returnId,
-  coleta: coletaTroca,
+  coleta: returnPickup,
   saving = false,
 }: {
   returnId: string;
-  coleta?: ColetaUberView;
+  coleta?: UberPickupView;
   saving?: boolean;
 }) {
   // Valor da corrida: nos custos internos da troca (só a equipe lê); troca
   // antiga ainda tem em coletaUber.
-  const [custos, setCustos] = useState<CustosTroca | null>(null);
-  const deliveryId = coletaTroca?.deliveryId;
+  const [costs, setCosts] = useState<CustosTroca | null>(null);
+  const deliveryId = returnPickup?.deliveryId;
   useEffect(() => {
     if (!deliveryId) return;
     return onSnapshot(
       doc(db, 'returns', returnId, CUSTOS_COLLECTION, CUSTOS_DOC),
-      snap => setCustos((snap.data() as CustosTroca | undefined) ?? null),
+      snap => setCosts((snap.data() as CustosTroca | undefined) ?? null),
       err => console.error('[painel/trocas] custos da coleta:', err),
     );
   }, [returnId, deliveryId]);
-  const coleta = coletaComCustos(coletaTroca, custos);
+  const pickup = coletaComCustos(returnPickup, costs);
   const [busy, setBusy] = useState<'' | 'chamar' | 'cancelar'>('');
   const [error, setError] = useState('');
   const url = `/api/painel/trocas/${returnId}/coleta-uber`;
@@ -76,7 +76,7 @@ export function ColetaUberCard({
     if (!res.ok) throw new Error(data.error ?? 'Não foi possível falar com a Uber.');
   }
 
-  async function chamar() {
+  async function request() {
     const { confirmed } = await confirmDialog({
       message: 'Chamar o entregador agora?',
       detail:
@@ -95,7 +95,7 @@ export function ColetaUberCard({
     }
   }
 
-  async function cancelar() {
+  async function cancel() {
     const { confirmed } = await confirmDialog({
       message: 'Cancelar a coleta?',
       detail: 'O entregador deixa de ir até o cliente. Você pode chamar outro depois.',
@@ -114,10 +114,10 @@ export function ColetaUberCard({
     }
   }
 
-  if (!coleta) {
+  if (!pickup) {
     return (
       <div className="mt-3 flex flex-col gap-2">
-        <button type="button" onClick={chamar} disabled={!!busy || saving} className={botao}>
+        <button type="button" onClick={request} disabled={!!busy || saving} className={buttonClass}>
           {busy === 'chamar' ? 'Chamando a Uber…' : 'Chamar entregador da Uber'}
         </button>
         <p className="text-[15px] leading-snug text-mid sm:text-[13px]">
@@ -125,7 +125,7 @@ export function ColetaUberCard({
           conta da loja.
         </p>
         {error && (
-          <p role="alert" className={erroBox}>
+          <p role="alert" className={errorBox}>
             {error}
           </p>
         )}
@@ -139,23 +139,23 @@ export function ColetaUberCard({
         <div className="min-w-0">
           <p className="text-[15px] font-bold text-ink sm:text-[14px]">Coleta pela Uber</p>
           <p className="text-[15px] font-semibold text-ink sm:text-[14px]">
-            {coleta.entregueEm ? STATUS.delivered : (STATUS[coleta.status ?? 'pending'] ?? 'Em andamento')}
+            {pickup.entregueEm ? STATUS.delivered : (STATUS[pickup.status ?? 'pending'] ?? 'Em andamento')}
           </p>
           <p className="text-[13px] text-mid sm:text-[12px]">
-            {coleta.entregueEm
-              ? `Chegou em ${hora(coleta.entregueEm)}. Confira as peças e conclua.`
-              : coleta.coletadoEm
-                ? `Pegou o pacote em ${hora(coleta.coletadoEm)}.`
+            {pickup.entregueEm
+              ? `Chegou em ${formatTime(pickup.entregueEm)}. Confira as peças e conclua.`
+              : pickup.coletadoEm
+                ? `Pegou o pacote em ${formatTime(pickup.coletadoEm)}.`
                 : 'O cliente recebeu um e-mail avisando que o entregador está indo.'}
-            {typeof coleta.feeCents === 'number' &&
-              coleta.feeCents > 0 &&
-              ` Corrida: ${formatCurrency(coleta.feeCents)}.`}
+            {typeof pickup.feeCents === 'number' &&
+              pickup.feeCents > 0 &&
+              ` Corrida: ${formatCurrency(pickup.feeCents)}.`}
           </p>
         </div>
-        {!coleta.coletadoEm && !coleta.entregueEm && (
+        {!pickup.coletadoEm && !pickup.entregueEm && (
           <button
             type="button"
-            onClick={cancelar}
+            onClick={cancel}
             disabled={!!busy}
             className="shrink-0 text-[15px] text-mid underline underline-offset-2 hover:text-red-600 disabled:opacity-50 sm:text-[12px]"
           >
@@ -163,9 +163,9 @@ export function ColetaUberCard({
           </button>
         )}
       </div>
-      {coleta.trackingUrl && !coleta.entregueEm && (
+      {pickup.trackingUrl && !pickup.entregueEm && (
         <a
-          href={coleta.trackingUrl}
+          href={pickup.trackingUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="self-start text-[15px] font-semibold text-clay hover:text-clay-d sm:text-[12px]"
@@ -174,7 +174,7 @@ export function ColetaUberCard({
         </a>
       )}
       {error && (
-        <p role="alert" className={erroBox}>
+        <p role="alert" className={errorBox}>
           {error}
         </p>
       )}
@@ -183,7 +183,7 @@ export function ColetaUberCard({
 }
 
 /** Troca entregue no balcão: a equipe marca quando recebe as peças. */
-export function LojaCard({
+export function StoreCard({
   recebidaEm,
   onReceber,
   busy = false,
@@ -196,13 +196,15 @@ export function LojaCard({
     return (
       <div className="border border-mist mt-3 rounded-xl bg-warm/40 px-4 py-3">
         <p className="text-[15px] font-bold text-ink sm:text-[14px]">Entrega na loja</p>
-        <p className="text-[15px] text-ink sm:text-[13px]">Peças recebidas em {hora(recebidaEm)}. Confira e conclua.</p>
+        <p className="text-[15px] text-ink sm:text-[13px]">
+          Peças recebidas em {formatTime(recebidaEm)}. Confira e conclua.
+        </p>
       </div>
     );
   }
   return (
     <div className="mt-3 flex flex-col gap-2">
-      <button type="button" onClick={onReceber} disabled={busy} className={botao}>
+      <button type="button" onClick={onReceber} disabled={busy} className={buttonClass}>
         Recebi as peças na loja
       </button>
       <p className="text-[15px] leading-snug text-mid sm:text-[13px]">

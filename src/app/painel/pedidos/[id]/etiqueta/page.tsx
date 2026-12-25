@@ -4,7 +4,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 
-import { FronhaTrocada } from '@/components/painel/FronhaTrocada';
+import { SwappedPillowcase } from '@/components/painel/FronhaTrocada';
 import { IconArrowRight, IconPrint } from '@/components/ui/Icon';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { auth } from '@/lib/firebase/client';
@@ -176,7 +176,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
                 <td className="py-2 pr-2">{it.productName}</td>
                 <td className="py-2 pr-2 text-neutral-600">
                   {itemDesc(it.variant)}
-                  {(it.note || it.swapSku) && <FronhaTrocada item={it} compacta />}
+                  {(it.note || it.swapSku) && <SwappedPillowcase item={it} compacta />}
                 </td>
                 <td className="py-2 text-right font-semibold">{it.quantity}×</td>
               </tr>

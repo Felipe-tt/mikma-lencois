@@ -82,7 +82,7 @@ export function unreadLabel(count: number): string {
   return count > UNREAD_MAX ? `${UNREAD_MAX}+` : String(count);
 }
 
-export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => void; unreadCount?: number } = {}) {
+export function PanelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => void; unreadCount?: number } = {}) {
   const pathname = usePathname();
   const { logout, user } = useAuth();
   const uid = user?.uid;

@@ -20,7 +20,7 @@ function shouldOffer() {
   return !(dismissedAt && Date.now() - dismissedAt < DISMISS_SNOOZE_MS);
 }
 
-export function PainelPushOptIn() {
+export function PanelPushOptIn() {
   const { user } = useAuth();
   const offer = useClientValue(shouldOffer, false);
   const [hidden, setHidden] = useState(false);

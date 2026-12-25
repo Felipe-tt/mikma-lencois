@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/platform/callApi';
 
-export interface PrePostagemView {
+export interface PrePostingView {
   id: string;
   codigoObjeto: string;
   coleta: boolean;
@@ -25,7 +25,7 @@ export function CorreiosLabelCard({
 }: {
   orderId: string;
   user: { getIdToken: () => Promise<string> };
-  prePostagem?: PrePostagemView;
+  prePostagem?: PrePostingView;
   /** Código de rastreio da etiqueta, para já preencher o despacho. */
   onCode: (code: string) => void;
 }) {
@@ -40,11 +40,11 @@ export function CorreiosLabelCard({
   // A etiqueta em PDF vem como arquivo; só ela monta o cabeçalho à mão.
   const auth = async () => ({ Authorization: `Bearer ${await user.getIdToken()}` });
 
-  async function generate(coleta: boolean) {
+  async function generate(withPickup: boolean) {
     setBusy('gerar');
     setError('');
     try {
-      const { res, data } = await callApi(url, { method: 'POST', body: { coleta } });
+      const { res, data } = await callApi(url, { method: 'POST', body: { coleta: withPickup } });
       if (!res.ok) setError(data.error ?? 'Não foi possível gerar a etiqueta. Tente de novo.');
     } catch {
       setError('Sem conexão. Tente de novo.');

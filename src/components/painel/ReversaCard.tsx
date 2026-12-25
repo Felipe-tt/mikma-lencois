@@ -7,13 +7,13 @@ import { useFlash } from '@/lib/hooks/useFlash';
 import { callApi } from '@/lib/platform/callApi';
 import { TIME_ZONE } from '@/lib/utils/format';
 
-export interface ReversaView {
+export interface ReverseLogisticsView {
   codigoObjeto: string;
   validade: string;
   entregueEm?: string;
 }
 
-const dia = (iso: string) =>
+const formatDay = (iso: string) =>
   new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
@@ -25,13 +25,13 @@ const dia = (iso: string) =>
  * pacote a qualquer agência com o código, sem pagar. Os Correios mandam o
  * código por e-mail; aqui dá para copiar e mandar pelo WhatsApp também.
  */
-export function ReversaCard({
+export function ReverseLogisticsCard({
   returnId,
   reversa,
   saving = false,
 }: {
   returnId: string;
-  reversa?: ReversaView;
+  reversa?: ReverseLogisticsView;
   /** A aprovação ainda está sendo gravada: a tela já mostra "Aprovada", mas o servidor ainda não sabe. */
   saving?: boolean;
 }) {
@@ -78,9 +78,9 @@ export function ReversaCard({
 
   async function copy() {
     if (!reversa) return;
-    const texto = `Seu código de devolução dos Correios é ${reversa.codigoObjeto}. Leve o pacote a qualquer agência até ${dia(reversa.validade)} e informe esse código: o envio é por nossa conta.`;
+    const message = `Seu código de devolução dos Correios é ${reversa.codigoObjeto}. Leve o pacote a qualquer agência até ${formatDay(reversa.validade)} e informe esse código: o envio é por nossa conta.`;
     try {
-      await navigator.clipboard.writeText(texto);
+      await navigator.clipboard.writeText(message);
       flashCopied();
     } catch {
       /* sem permissão */
@@ -121,8 +121,8 @@ export function ReversaCard({
           <p className="font-mono text-[15px] font-bold tracking-wide text-ink">{reversa.codigoObjeto}</p>
           <p className="text-[13px] text-mid sm:text-[12px]">
             {reversa.entregueEm
-              ? `O pacote chegou na loja em ${dia(reversa.entregueEm)}.`
-              : `O cliente posta em qualquer agência até ${dia(reversa.validade)}. Os Correios mandaram o código por e-mail para ele.`}
+              ? `O pacote chegou na loja em ${formatDay(reversa.entregueEm)}.`
+              : `O cliente posta em qualquer agência até ${formatDay(reversa.validade)}. Os Correios mandaram o código por e-mail para ele.`}
           </p>
         </div>
         {!reversa.entregueEm && (

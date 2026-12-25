@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-import { DinheiroDevolvido } from '@/components/painel/DinheiroDevolvido';
-import { NotasDevolucao } from '@/components/painel/NotasDevolucao';
+import { RefundedMoney } from '@/components/painel/DinheiroDevolvido';
+import { ReturnInvoices } from '@/components/painel/NotasDevolucao';
 import { RiskCard } from '@/components/painel/RiskCard';
 import { pagoPorFora } from '@/lib/orders/custosInternos';
 
@@ -26,8 +26,8 @@ export function OrderAlerts({ f }: { f: OrderPageModel }) {
   return (
     <>
       {/* ── Todo dinheiro que voltou ao cliente (cancelamento, devolução, troca) ── */}
-      <DinheiroDevolvido order={order as unknown as Parameters<typeof DinheiroDevolvido>[0]['order']} />
-      <NotasDevolucao orderId={order.id} />
+      <RefundedMoney order={order as unknown as Parameters<typeof RefundedMoney>[0]['order']} />
+      <ReturnInvoices orderId={order.id} />
 
       {/* ── Peça nova de troca: só envia depois de conferir as peças antigas ── */}
       {(() => {

@@ -3,7 +3,7 @@
 import { collection, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
+import { PanelSkeleton } from '@/components/painel/PainelSkeleton';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -496,7 +496,7 @@ export default function CouponsPage() {
       )}
 
       {coupons === null ? (
-        <PainelSkeleton rows={3} />
+        <PanelSkeleton rows={3} />
       ) : loadError ? (
         <PanelErrorState message="Não foi possível carregar os cupons." />
       ) : coupons.length === 0 ? (
