@@ -40,6 +40,7 @@ import {
   IconPrint,
   IconExchange,
 } from '@/components/ui/Icon';
+import { InfoRow } from '@/components/ui/InfoRow';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
@@ -214,20 +215,6 @@ function Chevron({ className = '' }: { className?: string }) {
     >
       <path d="M6 9l6 6 6-6" />
     </svg>
-  );
-}
-
-function Row({ label, value, mono }: { label: string; value?: string | null; mono?: boolean }) {
-  if (!value) return null;
-  return (
-    <div className="flex items-start justify-between gap-4 border-b border-warm py-2.5 last:border-0">
-      <span className="shrink-0 text-[15px] text-faint sm:text-[13px]">{label}</span>
-      <span
-        className={`text-right text-[15px] text-ink sm:text-[14px] ${mono ? 'font-mono text-[13px] break-all sm:text-[12px]' : 'font-medium'}`}
-      >
-        {value}
-      </span>
-    </div>
   );
 }
 
@@ -993,7 +980,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         </div>
       )}
       {/* Status do PAGAMENTO, não do pedido: "A caminho" aqui confundia. */}
-      <Row
+      <InfoRow
         label="Situação"
         value={
           order.payment.paidAt
@@ -1007,7 +994,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                   : 'Aguardando pagamento'
         }
       />
-      <Row
+      <InfoRow
         label="Como pagou"
         value={
           order.payment.method === 'card'
@@ -1017,7 +1004,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             : 'PIX'
         }
       />
-      <Row label="Quando" value={order.payment.paidAt ? quando(order.payment.paidAt) : null} />
+      <InfoRow label="Quando" value={order.payment.paidAt ? quando(order.payment.paidAt) : null} />
       {/* Mesma conta da página do pedido do cliente: produtos + frete - descontos = total. */}
       <div className="border-b border-warm py-2.5">
         {(() => {
@@ -1930,29 +1917,29 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             </summary>
             {customer ? (
               <>
-                <Row label="E-mail" value={customer.email} />
+                <InfoRow label="E-mail" value={customer.email} />
                 {/* Comprou sem cadastro: não tem senha. Para ver o pedido em
                     outro aparelho, usa "Receber link por e-mail" na página dele. */}
-                <Row
+                <InfoRow
                   label="Cadastro"
                   value={(customer as { guest?: boolean }).guest ? 'Sem cadastro (link de acesso por e-mail)' : null}
                 />
-                <Row
+                <InfoRow
                   label="CPF"
                   value={
                     customer.cpf ? customer.cpf : piiFailed ? 'Indisponível agora, tente mais tarde' : 'Não informado'
                   }
                 />
-                <Row label="Cliente desde" value={formatDateTime(customer.createdAt)} />
+                <InfoRow label="Cliente desde" value={formatDateTime(customer.createdAt)} />
                 {isPickupOrder && (
-                  <Row
+                  <InfoRow
                     label="Endereço cadastrado"
                     value={`${order.address.street}, ${order.address.number}, ${order.address.city}/${order.address.state}`}
                   />
                 )}
               </>
             ) : (
-              <Row label="ID do cliente" value={order.userId} mono />
+              <InfoRow label="ID do cliente" value={order.userId} mono />
             )}
           </details>
         </Card>
@@ -1966,15 +1953,15 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             order.delivery.estimatedDelivery ||
             (order.delivery.trackingCode && order.status !== 'shipped')) && (
             <Card variant="ficha" title="Entrega" icon={IconTruck}>
-              <Row
+              <InfoRow
                 label="Transportadora"
                 value={order.delivery.carrier ? carrierNameVendor(order.delivery.carrier) : 'Não definida'}
               />
-              <Row
+              <InfoRow
                 label="Despachado em"
                 value={order.delivery.dispatchedAt ? quando(order.delivery.dispatchedAt) : null}
               />
-              <Row
+              <InfoRow
                 label="Previsão"
                 value={order.delivery.estimatedDelivery ? formatDateTime(order.delivery.estimatedDelivery) : null}
               />
@@ -2109,11 +2096,11 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             <Chevron className="ml-auto" />
           </summary>
           <div className="px-5 py-1">
-            <Row label="ID do pedido" value={order.id} mono />
-            <Row label="ID do cliente" value={order.userId} mono />
-            {order.payment.method === 'pix' && <Row label="ID da transação" value={order.payment.txId} mono />}
-            <Row label="Criado em" value={formatDateTime(order.createdAt)} />
-            <Row label="Última atualização" value={order.updatedAt ? formatDateTime(order.updatedAt) : null} />
+            <InfoRow label="ID do pedido" value={order.id} mono />
+            <InfoRow label="ID do cliente" value={order.userId} mono />
+            {order.payment.method === 'pix' && <InfoRow label="ID da transação" value={order.payment.txId} mono />}
+            <InfoRow label="Criado em" value={formatDateTime(order.createdAt)} />
+            <InfoRow label="Última atualização" value={order.updatedAt ? formatDateTime(order.updatedAt) : null} />
           </div>
         </details>
 
