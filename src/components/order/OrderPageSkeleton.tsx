@@ -25,7 +25,7 @@ export function OrderPageSkeleton() {
         </div>
         <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[1fr_300px] lg:gap-8">
           <div className="flex flex-col gap-3">
-            <span className="skeleton h-2.5 w-14" />
+            <span className="skeleton h-[23px] w-16" />
             <div className="border border-mist flex flex-col divide-y divide-mist rounded-2xl">
               {[1, 2].map(i => (
                 <div key={i} className="flex items-center gap-4 px-5 py-4">
@@ -43,10 +43,11 @@ export function OrderPageSkeleton() {
               </div>
             </div>
           </div>
-          <div className="flex flex-col gap-4">
+          {/* Entrega, endereço e pagamento: um cartão com três blocos. */}
+          <div className="border border-mist divide-y divide-mist rounded-2xl px-5">
             {[1, 2, 3].map(i => (
-              <div key={i} className="border border-mist flex flex-col gap-2 rounded-2xl p-5">
-                <span className="skeleton mb-1 h-2.5 w-20" />
+              <div key={i} className="flex flex-col gap-2 py-5">
+                <span className="skeleton mb-1 h-3 w-20" />
                 <span className="skeleton h-3.5 w-full" />
                 <span className="skeleton h-3.5 w-3/4" />
               </div>

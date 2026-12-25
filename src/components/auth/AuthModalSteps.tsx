@@ -71,7 +71,7 @@ export function SignupForm({
       <p className="mt-2 text-center text-[11.5px] text-faint">Mais rápido: sem senha e sem e-mail de confirmação.</p>
       <div className="my-5 flex items-center gap-3">
         <div className="divider flex-1" />
-        <span className="text-xs tracking-wider text-faint uppercase">ou com e-mail</span>
+        <span className="text-[12.5px] text-faint">ou com e-mail</span>
         <div className="divider flex-1" />
       </div>
 

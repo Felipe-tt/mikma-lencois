@@ -267,7 +267,7 @@ export function ProfileHeader({ initial, email }: { initial: string; email: stri
         <div className="flex items-center gap-5">
           <span
             aria-hidden="true"
-            className="font-display flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-clay text-[1.8rem] text-paper shadow-[0_12px_28px_-14px_rgba(180,87,68,0.7)] ring-4 ring-paper"
+            className="font-display flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-clay text-[1.8rem] text-paper ring-4 ring-paper"
           >
             {initial}
           </span>

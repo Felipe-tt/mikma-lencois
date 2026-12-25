@@ -269,7 +269,7 @@ export default function ReturnPage() {
       {goBack}
 
       <header className="flex flex-col gap-2">
-        <p className="text-[10.5px] font-bold tracking-[0.14em] text-clay uppercase">
+        <p className="text-[13px] text-mid">
           {kindLabel} · pedido #{short}
         </p>
         <h1 className="font-display text-[2rem] leading-tight text-balance text-ink sm:text-[2.4rem]">{h1}</h1>
@@ -334,7 +334,7 @@ export default function ReturnPage() {
 
       {method === 'correios' && r && (r.postadoEm || r.entregueEm || atual === 'concluida') && (
         <section aria-labelledby="rastreio-volta" className="flex flex-col gap-3">
-          <h2 id="rastreio-volta" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">
+          <h2 id="rastreio-volta" className="font-display text-[1.15rem] leading-tight font-normal text-ink">
             Rastreio da devolução
           </h2>
           <div className="border border-mist rounded-2xl p-5">

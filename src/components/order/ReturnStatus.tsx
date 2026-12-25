@@ -79,7 +79,7 @@ export function ReturnStatus({
   const text = statusText(current, r, currentMethod, arrived);
   return (
     <section className="border border-mist rounded-2xl p-5" aria-label="Troca ou devolução">
-      <p className="text-[10.5px] font-bold tracking-[0.14em] text-faint uppercase">{kindLabel(current)}</p>
+      <p className="text-[13px] font-semibold text-ink">{kindLabel(current)}</p>
       <p className="mt-1 text-[14px] leading-relaxed text-ink">{text}</p>
       {current.status === 'aprovada' && r && !r.entregueEm && (
         <p className="mt-3 rounded-xl bg-warm px-3 py-2.5">
