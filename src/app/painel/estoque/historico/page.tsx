@@ -10,6 +10,8 @@ import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/inventory/stockHistory';
 import { TIME_ZONE } from '@/lib/utils/format';
 
+import { groupHistoryRows, groupTitle, historyTotals, movementSign } from './historyRows';
+
 interface MovementLog {
   type: 'in' | 'out' | 'adjust';
   quantity: number;
@@ -60,35 +62,12 @@ export default function StockHistoryPage() {
       .slice(0, 300);
   }, [items, search, typeFilter]);
 
-  // Várias peças vendidas juntas (mesma "venda" no carrinho) viram um cartão só, em vez de N linhas soltas
-  const displayRows = useMemo(() => {
-    const rows: Array<
-      { kind: 'sale'; saleId: string; date: string; lines: FlatMovement[] } | { kind: 'single'; m: FlatMovement }
-    > = [];
-    const seenSale = new Set<string>();
-    for (const m of movements) {
-      if (m.saleId) {
-        if (seenSale.has(m.saleId)) continue;
-        seenSale.add(m.saleId);
-        rows.push({
-          kind: 'sale',
-          saleId: m.saleId,
-          date: m.date,
-          lines: movements.filter(x => x.saleId === m.saleId),
-        });
-      } else {
-        rows.push({ kind: 'single', m });
-      }
-    }
-    return rows;
-  }, [movements]);
+  // Várias peças da mesma movimentação (venda no carrinho, entrada com
+  // etiqueta) viram um cartão só, em vez de N linhas soltas
+  const displayRows = useMemo(() => groupHistoryRows(movements), [movements]);
 
   const filtered = search !== '' || typeFilter !== 'todos';
-  const totals = useMemo(() => {
-    const out = movements.filter(m => m.type === 'out').reduce((s, m) => s + m.quantity, 0);
-    const inn = movements.filter(m => m.type === 'in').reduce((s, m) => s + m.quantity, 0);
-    return { out, inn };
-  }, [movements]);
+  const totals = useMemo(() => historyTotals(movements), [movements]);
 
   if (loading) {
     return (
@@ -220,7 +199,7 @@ export default function StockHistoryPage() {
                   <p
                     className={`text-[15px] font-bold sm:text-[13px] ${row.m.type === 'out' ? 'text-red-600' : row.m.type === 'adjust' ? 'text-faint' : 'text-emerald-700'}`}
                   >
-                    {row.m.type === 'out' ? '−' : row.m.type === 'adjust' ? '±' : '+'}
+                    {movementSign(row.m.type)}
                     {row.m.quantity}
                   </p>
                   <p className="text-[14px] text-faint sm:text-[12px]">
@@ -232,7 +211,7 @@ export default function StockHistoryPage() {
               <div key={i} className="rounded-xl bg-emerald-50/40 px-4 py-2.5">
                 <div className="mb-1.5 flex items-center justify-between gap-3">
                   <p className="text-[15px] font-bold text-emerald-800 sm:text-[12px]">
-                    Venda com {row.lines.length} {row.lines.length === 1 ? 'item' : 'itens'}
+                    {groupTitle(row.lines)}
                     {row.lines[0].by ? `, ${row.lines[0].by}` : ''}
                   </p>
                   <p className="shrink-0 text-[13px] text-faint sm:text-[12px]">
@@ -242,8 +221,13 @@ export default function StockHistoryPage() {
                 <div className="flex flex-col gap-0.5 pl-1">
                   {row.lines.map((l, j) => (
                     <p key={j} className="text-[15px] text-ink sm:text-[12px]">
-                      <span className="font-semibold text-red-600">−{l.quantity}</span> {l.productName} ·{' '}
-                      {l.variantLabel}
+                      <span
+                        className={`font-semibold ${l.type === 'out' ? 'text-red-600' : l.type === 'adjust' ? 'text-faint' : 'text-emerald-700'}`}
+                      >
+                        {movementSign(l.type)}
+                        {l.quantity}
+                      </span>{' '}
+                      {l.productName} · {l.variantLabel}
                     </p>
                   ))}
                 </div>
