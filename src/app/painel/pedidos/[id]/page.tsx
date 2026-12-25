@@ -63,7 +63,7 @@ import {
   isManualDispatch,
   isValidTrackingCodeFor,
 } from '@/lib/shipping/carriers';
-import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';
+import { formatCurrency, formatQuando as quando, TIME_ZONE } from '@/lib/utils/format';
 import type { Order, User } from '@/types';
 
 const STATUS_LABELS: Record<Order['status'], string> = {
@@ -184,7 +184,7 @@ function formatDateTime(value: unknown): string {
   if (!d) return '-';
   try {
     return new Intl.DateTimeFormat('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
+      timeZone: TIME_ZONE,
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',

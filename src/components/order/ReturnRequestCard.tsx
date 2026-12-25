@@ -16,7 +16,7 @@ import {
   returnWindow,
   type DevolverPor,
 } from '@/lib/returns/returnRequest';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order, ReturnRequest } from '@/types';
 
 import { NovasPecas, type Cotacao, type NovaEscolhida } from './NovasPecas';
@@ -33,8 +33,7 @@ type Devolucao = ReturnRequest & {
 };
 type Tipo = 'troca' | 'devolucao' | 'defeito';
 // Prazo vai até 23:59 de Brasília: a data é a de lá, em qualquer fuso.
-const ddmm = (d: Date) =>
-  d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+const ddmm = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: TIME_ZONE });
 
 const COMO: Record<DevolverPor, { titulo: string; texto: string; depois: string }> = {
   correios: {

@@ -15,6 +15,7 @@ import {
   usedFirebaseSecondFactor,
   type MfaClaims,
 } from '@/lib/staff/staffMfa';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 /**
  * App autenticador (TOTP) aprovado da equipe.
@@ -172,7 +173,7 @@ async function notifyTotp(kind: 'approved' | 'blocked', decoded: Decoded, info: 
   const to = await securityRecipients(decoded.email, true);
   if (to.length === 0) return;
   const when = new Date().toLocaleString('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     dateStyle: 'short',
     timeStyle: 'short',
   });

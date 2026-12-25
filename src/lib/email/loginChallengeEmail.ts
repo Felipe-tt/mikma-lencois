@@ -1,5 +1,6 @@
 import { emailCallout, emailCta, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
 import { escapeHtml } from '@/lib/shared/html';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 export interface LoginChallengeInfo {
   /** Página de "Sim, fui eu": ela pede o clique (abrir o link não confirma nada). */
@@ -26,7 +27,7 @@ export interface LoginChallengeInfo {
  * está com outra pessoa).
  */
 export function loginChallengeEmail(a: LoginChallengeInfo): { subject: string; html: string; text: string } {
-  const when = `${a.when.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })} (horário de Brasília)`;
+  const when = `${a.when.toLocaleString('pt-BR', { timeZone: TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })} (horário de Brasília)`;
   const where = a.place ? `${a.place} (IP ${a.ip})` : `IP ${a.ip}`;
   const why = {
     leaked: 'A senha usada já apareceu em vazamentos de dados de outros sites, por isso pedimos esta confirmação.',

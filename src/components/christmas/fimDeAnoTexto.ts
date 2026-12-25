@@ -9,6 +9,7 @@ import {
   type DayHours,
   type HolidayTile,
 } from '@/lib/content/businessHours';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 /**
  * Texto do aviso de fim de ano da página inicial (FimDeAno), em frases
@@ -84,7 +85,7 @@ interface HolidayNotice {
 export function holidayNotice(
   hours: BusinessHours,
   at: Date,
-  timeZone = 'America/Sao_Paulo',
+  timeZone = TIME_ZONE,
   salesPaused = false,
 ): HolidayNotice | null {
   const today = dateIn(timeZone, at);

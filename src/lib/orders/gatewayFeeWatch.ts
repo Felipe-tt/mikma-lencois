@@ -1,7 +1,7 @@
 import { repriceSite } from '@/lib/catalog/repriceSite';
 import { adminDb } from '@/lib/firebase/admin';
 import { normalizeFees } from '@/lib/payments/gatewayFees';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
 const DAY = 86_400_000;
 
@@ -27,7 +27,7 @@ export async function watchPixFee(platformFee: unknown): Promise<void> {
       }
       return;
     }
-    const day = now.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
+    const day = now.toLocaleDateString('pt-BR', { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit' });
     await ref.set(
       {
         abacateFeePixCents: fee,

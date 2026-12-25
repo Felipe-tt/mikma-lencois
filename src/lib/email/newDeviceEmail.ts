@@ -1,5 +1,6 @@
 import { emailCallout, emailCta, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
 import { escapeHtml } from '@/lib/shared/html';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 interface NewDeviceInfo {
   /** E-mail da conta. */
@@ -22,7 +23,7 @@ interface NewDeviceInfo {
  * do Google, e o que dá para fazer aqui é sair de todos os aparelhos.
  */
 export function newDeviceEmail(a: NewDeviceInfo): { subject: string; html: string; text: string } {
-  const when = `${a.when.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })} (horário de Brasília)`;
+  const when = `${a.when.toLocaleString('pt-BR', { timeZone: TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })} (horário de Brasília)`;
   const where = a.place ? `${a.place} (IP ${a.ip})` : `IP ${a.ip}`;
   const how = a.via === 'google' ? 'pelo Google' : 'com e-mail e senha';
   const notYou =

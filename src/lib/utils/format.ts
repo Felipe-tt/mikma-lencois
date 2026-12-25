@@ -11,7 +11,7 @@ export function formatCurrency(cents: number): string {
  * com o dia seguinte no HTML do servidor e o React reclamava da diferença
  * ao hidratar.
  */
-const TIME_ZONE = 'America/Sao_Paulo';
+export const TIME_ZONE = 'America/Sao_Paulo';
 
 export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat('pt-BR', {

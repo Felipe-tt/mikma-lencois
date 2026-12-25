@@ -18,6 +18,7 @@ import {
   type Remetente,
 } from '@/lib/shipping/correiosPrepostagem';
 import { packageFor } from '@/lib/shipping/shippingPricing';
+import { TIME_ZONE } from '@/lib/utils/format';
 import type { Address, Order, ReturnRequest } from '@/types';
 
 export const SERVICO_REVERSO = '03301'; // PAC reverso
@@ -68,7 +69,7 @@ export function brDate(d: Date): string {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
   });
 }
 
@@ -121,6 +122,6 @@ export function buildReversa(
     },
     // O mesmo dia mandado aos Correios (Brasília). Em UTC, depois das 21h
     // virava o dia seguinte e o cliente chegava na agência com o código vencido.
-    validade: validade.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }),
+    validade: validade.toLocaleDateString('en-CA', { timeZone: TIME_ZONE }),
   };
 }

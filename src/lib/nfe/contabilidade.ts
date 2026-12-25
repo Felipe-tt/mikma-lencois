@@ -7,6 +7,7 @@ import { BASE_URL, emailCta, emailLayout, emailParagraph, emailSignature } from 
 import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/shared/html';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 import { percent, type NfeConfig } from './config';
 
@@ -48,7 +49,7 @@ export interface ContabilState {
 /** Ano-mês e dia em Brasília (a virada do mês é a de lá, não a UTC). */
 export function brMonth(now: number): { month: string; day: number } {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -136,7 +137,7 @@ function contabilEmail(
   lembrete: boolean,
 ): { subject: string; text: string; html: string } {
   const mes = monthLabel(month);
-  const ate = new Date(expiresAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const ate = new Date(expiresAt).toLocaleDateString('pt-BR', { timeZone: TIME_ZONE });
   const subject = `${lembrete ? 'Lembrete: ' : ''}alíquotas do IBS e da CBS de ${mes} (Mikma Lençóis)`;
   const intro = `Olá! Para as notas fiscais de ${mes} da Mikma Lençóis, precisamos das alíquotas efetivas do IBS e da CBS do Simples Nacional, as mesmas da apuração do DAS do mês.`;
   const passo = 'É só abrir o link e digitar as duas. Leva um minuto e não precisa de cadastro.';

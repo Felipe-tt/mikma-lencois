@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 import { parseBRL } from '@/lib/shared/parseBRL';
 import { uberSpentCents } from '@/lib/shipping/uberCost';
 import { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/shipping/uberRefundReasons';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 type Delivery = Order['delivery'];
@@ -20,7 +20,7 @@ const when = (iso?: string) =>
           month: '2-digit',
           hour: '2-digit',
           minute: '2-digit',
-          timeZone: 'America/Sao_Paulo',
+          timeZone: TIME_ZONE,
         })
         .replace(',', '')
     : null;

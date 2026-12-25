@@ -2,6 +2,7 @@
 
 import { parseBusinessHours, getOpenStatus, groupConsecutiveDays } from '@/lib/content/businessHours';
 import { useNow } from '@/lib/hooks/useClientOnly';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 interface Props {
   businessHours: string;
@@ -15,7 +16,7 @@ interface Props {
  * calculado no servidor ficaria desatualizado por até 24h. Este componente
  * recalcula no navegador a cada minuto para sempre refletir o horário real.
  */
-export function BusinessHoursCard({ businessHours, timezone = 'America/Sao_Paulo', holidayHours }: Props) {
+export function BusinessHoursCard({ businessHours, timezone = TIME_ZONE, holidayHours }: Props) {
   // Começa em null (não Date.now()) de propósito: este componente é
   // renderizado no servidor também (SSR), e se calculássemos o status
   // "aberto/fechado" ali com Date.now(), o servidor e o primeiro render

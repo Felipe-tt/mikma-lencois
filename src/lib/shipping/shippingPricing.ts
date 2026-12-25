@@ -18,6 +18,7 @@ import { freeShippingSuspended } from '@/lib/shipping/shippingLedger';
 import { cachedCarrierQuote } from '@/lib/shipping/shippingQuoteCache';
 import type { PackageDimensions, ShippingOption } from '@/lib/shipping/types';
 import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/shipping/uberDirect';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -486,7 +487,7 @@ export async function computeShippingOptions(
   const janela = nextDispatchWindow(
     parseBusinessHours(settings.businessHours, settings.holidayHours),
     agora,
-    settings.businessHoursTimezone || 'America/Sao_Paulo',
+    settings.businessHoursTimezone || TIME_ZONE,
   );
   // Dias úteis até sair (prazo do pedido e do e-mail). Antes era sempre 1:
   // pedido de sábado à tarde ou nas férias coletivas saía com prazo de um

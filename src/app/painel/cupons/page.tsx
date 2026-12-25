@@ -14,7 +14,7 @@ import { db } from '@/lib/firebase/db';
 import { couponValueToSave, parseCouponAmount, tidyCouponAmount } from '@/lib/payments/couponAmount';
 import { couponExpired, couponExpiryDate, type CouponExpiry } from '@/lib/payments/orderPricing';
 import { formatKeepingCaret } from '@/lib/shared/maskInput';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
 interface Coupon {
   id: string;
@@ -54,7 +54,7 @@ const EMPTY: FormState = {
 };
 
 /** Hoje em Brasília, no formato do campo de data (AAAA-MM-DD). */
-const todayInBrasilia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const todayInBrasilia = () => new Date().toLocaleDateString('en-CA', { timeZone: TIME_ZONE });
 
 export default function CuponsPage() {
   const [coupons, setCoupons] = useState<Coupon[] | null>(null);
@@ -580,7 +580,7 @@ export default function CuponsPage() {
                     <strong className="text-red-700"> · vencido</strong>
                   ) : null}
                   {c.expiresAt &&
-                    ` · Válido até ${couponExpiryDate(c.expiresAt)?.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) ?? 'data ilegível'}`}
+                    ` · Válido até ${couponExpiryDate(c.expiresAt)?.toLocaleDateString('pt-BR', { timeZone: TIME_ZONE }) ?? 'data ilegível'}`}
                 </span>
                 <button
                   onClick={() => remove(c.id)}

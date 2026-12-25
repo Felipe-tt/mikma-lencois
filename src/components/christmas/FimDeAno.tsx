@@ -4,6 +4,7 @@ import { useId, useMemo } from 'react';
 
 import { parseBusinessHours, parseHolidayHours, HOLIDAY_TITLE } from '@/lib/content/businessHours';
 import { useNow } from '@/lib/hooks/useClientOnly';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 import { holidayNotice } from './fimDeAnoTexto';
 
@@ -27,7 +28,7 @@ interface Props {
 export function FimDeAno({
   businessHours,
   holidayHours,
-  timeZone = 'America/Sao_Paulo',
+  timeZone = TIME_ZONE,
   whatsappHref,
   salesPaused = false,
 }: Props) {

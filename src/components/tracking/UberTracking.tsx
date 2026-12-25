@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { displayPhone } from '@/lib/shared/masks';
 import { courierCarColor, courierVehicleLabel } from '@/lib/shipping/carriers';
+import { TIME_ZONE } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 import type { DeliveryPhase } from './LiveDeliveryMap';
@@ -57,7 +58,7 @@ function useNow(ms: number) {
 }
 
 const hhmm = (iso: string) =>
-  new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+  new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE });
 
 /** Carro de lado, pintado com a cor que a Uber informa; pacote no teto depois da coleta. */
 function CarArt({ color, loaded }: { color: string; loaded: boolean }) {

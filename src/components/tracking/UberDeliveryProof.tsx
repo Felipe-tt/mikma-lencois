@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 type Delivery = Order['delivery'];
@@ -11,7 +11,7 @@ type TokenUser = { getIdToken(): Promise<string> } | null | undefined;
 const UBER_GREEN = '#06C167';
 const hhmm = (iso?: string) =>
   iso && !Number.isNaN(Date.parse(iso))
-    ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+    ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE })
     : null;
 
 /** Endereço de cada imagem do comprovante: a equipe lê do Storage; o cliente pela API do pedido. */

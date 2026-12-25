@@ -1,4 +1,5 @@
 import { isValidCpf, isValidCep, onlyDigits } from '@/lib/shared/masks';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 import type { NfeConfig } from './config';
 
@@ -184,7 +185,7 @@ export function apportion(total: number, weights: number[]): number[] {
 /** Data/hora no fuso de Brasília no formato que a SEFAZ aceita (com -03:00). */
 export function brasiliaIso(date: Date): string {
   const p = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

@@ -43,7 +43,7 @@ import { cardMinCents } from '@/lib/payments/orderPricing';
 import { callApi } from '@/lib/platform/callApi';
 import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/settings/storeSettings';
 import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep, onlyDigits } from '@/lib/shared/masks';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
 type Tab = 'loja' | 'vitrine' | 'produto' | 'entrega' | 'fiscal' | 'equipe';
 
@@ -464,7 +464,7 @@ export default function ConfiguracoesPage() {
                 Fuso horário
               </label>
               <Select
-                value={settings.businessHoursTimezone || 'America/Sao_Paulo'}
+                value={settings.businessHoursTimezone || TIME_ZONE}
                 onChange={v => set('businessHoursTimezone', v)}
                 triggerId="config-fuso"
                 options={[
@@ -494,7 +494,7 @@ export default function ConfiguracoesPage() {
               value={settings.holidayHours ?? ''}
               onChange={v => set('holidayHours', v)}
               businessHours={settings.businessHours}
-              timeZone={settings.businessHoursTimezone || 'America/Sao_Paulo'}
+              timeZone={settings.businessHoursTimezone || TIME_ZONE}
             />
           </Card>
 
