@@ -16,6 +16,7 @@ import {
   type ResumoVendas,
 } from '@/lib/orders/relatorio';
 import { downloadBlob } from '@/lib/shared/download';
+import { centsToInput } from '@/lib/shared/parseBRL';
 import { plural } from '@/lib/shared/plural';
 import { carrierNameVendor, type CarrierKey } from '@/lib/shipping/carriers';
 import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
@@ -61,7 +62,6 @@ const STATUS_PT: Record<string, string> = {
 // CSV no formato que o Excel brasileiro abre direto: ";" como separador,
 // vírgula decimal e BOM pra acentuação.
 function exportCsv(rows: Order[], arquivo: string) {
-  const money = (c: number) => (c / 100).toFixed(2).replace('.', ',');
   const cell = csvCell;
   const header = [
     'Pedido',
@@ -84,12 +84,12 @@ function exportCsv(rows: Order[], arquivo: string) {
       STATUS_PT[o.status] ?? o.status,
       o.payment?.method === 'card' ? 'Cartão' : 'PIX',
       o.items.map(i => `${i.quantity}x ${i.productName}`).join(' + '),
-      money(partes.produtos),
-      money(partes.frete),
-      money(partes.taxaCartao),
-      money(partes.desconto),
-      money(o.totalCents),
-      money(refundedCents(o)),
+      centsToInput(partes.produtos),
+      centsToInput(partes.frete),
+      centsToInput(partes.taxaCartao),
+      centsToInput(partes.desconto),
+      centsToInput(o.totalCents),
+      centsToInput(refundedCents(o)),
     ]
       .map(v => cell(String(v)))
       .join(';');

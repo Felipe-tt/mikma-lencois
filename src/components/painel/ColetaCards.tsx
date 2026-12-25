@@ -9,6 +9,7 @@ import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
 import { callApi } from '@/lib/platform/callApi';
 import { coletaComCustos } from '@/lib/returns/custosTroca';
 import type { CustosTroca } from '@/lib/returns/types';
+import { formatCurrency } from '@/lib/utils/format';
 
 export interface ColetaUberView {
   deliveryId: string;
@@ -142,7 +143,7 @@ export function ColetaUberCard({
                 : 'O cliente recebeu um e-mail avisando que o entregador está indo.'}
             {typeof coleta.feeCents === 'number' &&
               coleta.feeCents > 0 &&
-              ` Corrida: R$ ${(coleta.feeCents / 100).toFixed(2).replace('.', ',')}.`}
+              ` Corrida: ${formatCurrency(coleta.feeCents)}.`}
           </p>
         </div>
         {!coleta.coletadoEm && !coleta.entregueEm && (

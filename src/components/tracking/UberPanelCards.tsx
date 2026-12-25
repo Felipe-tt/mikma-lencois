@@ -4,14 +4,13 @@ import { useId, useState } from 'react';
 
 import { uberSpentCents } from '@/lib/shipping/uberCost';
 import { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/shipping/uberRefundReasons';
-import { parseBrlToCents } from '@/lib/utils/format';
+import { parseBrlToCents, formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 type Delivery = Order['delivery'];
 type TokenUser = { getIdToken(): Promise<string> } | null | undefined;
 
 const UBER_GREEN = '#06C167';
-const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const when = (iso?: string) =>
   iso && !Number.isNaN(Date.parse(iso))
     ? new Date(iso)
@@ -151,14 +150,14 @@ export function UberCostCard({ delivery }: { delivery: Delivery }) {
           {rows.map(([label, v]) => (
             <div key={label} className="contents">
               <dt className="text-mid">{label}</dt>
-              <dd className="tabular-nums text-right whitespace-nowrap text-ink">{brl(v)}</dd>
+              <dd className="tabular-nums text-right whitespace-nowrap text-ink">{formatCurrency(v)}</dd>
             </div>
           ))}
           <dt className="border-mist mt-1 border-t pt-1.5 font-bold text-ink">Resultado do frete</dt>
           <dd
             className={`tabular-nums border-mist mt-1 border-t pt-1.5 text-right font-bold whitespace-nowrap ${result < 0 ? 'text-clay' : 'text-ink'}`}
           >
-            {result < 0 ? `− ${brl(-result)}` : brl(result)}
+            {result < 0 ? `− ${formatCurrency(-result)}` : formatCurrency(result)}
           </dd>
         </dl>
         <p className="mt-2 text-[11.5px] text-faint">
@@ -399,7 +398,8 @@ export function UberRefundRequest({
             {[...history].reverse().map((r, i) => (
               <li key={`${r.at}-${i}`} className="text-[12.5px]">
                 <p className="text-ink">
-                  <b>{UBER_REFUND_REASONS[r.reason as UberRefundReason] ?? r.reason}</b> · {brl(r.amountCents)}
+                  <b>{UBER_REFUND_REASONS[r.reason as UberRefundReason] ?? r.reason}</b> ·{' '}
+                  {formatCurrency(r.amountCents)}
                 </p>
                 <p className="text-mid">
                   {r.ok ? 'Enviado' : 'Não enviado'} por {r.by}
