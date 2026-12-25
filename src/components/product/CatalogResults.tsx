@@ -257,49 +257,47 @@ function BedGlyph({ widthCm, pillows, on }: { widthCm: number; pillows: 1 | 2; o
   );
 }
 
-/** "Todos": três camas de tamanhos diferentes, lado a lado. */
+/**
+ * "Todos": três camas vistas de cima, do mesmo comprimento e larguras
+ * diferentes, cada uma com o travesseiro. Antes eram três retângulos de
+ * alturas diferentes, que pareciam um gráfico de barras.
+ */
 function AllBedsGlyph({ on }: { on: boolean }) {
+  const beds = [
+    { x: 0.75, w: 9 },
+    { x: 12.25, w: 12 },
+    { x: 26.75, w: 15 },
+  ];
   return (
     <svg
       aria-hidden="true"
-      width="34"
+      width="42"
       height="26"
-      viewBox="0 0 34 26"
+      viewBox="0 0 42 26"
       className={`transition-colors duration-200 ${on ? 'text-clay' : 'text-mid group-hover:text-ink'}`}
     >
-      <rect
-        x="0.75"
-        y="10.75"
-        width="8"
-        height="14.5"
-        rx="2"
-        fill="currentColor"
-        fillOpacity="0.06"
-        stroke="currentColor"
-        strokeWidth="1.3"
-      />
-      <rect
-        x="11"
-        y="6.75"
-        width="10"
-        height="18.5"
-        rx="2"
-        fill="currentColor"
-        fillOpacity="0.06"
-        stroke="currentColor"
-        strokeWidth="1.3"
-      />
-      <rect
-        x="23.25"
-        y="0.75"
-        width="10"
-        height="24.5"
-        rx="2"
-        fill="currentColor"
-        fillOpacity={on ? 0.14 : 0.06}
-        stroke="currentColor"
-        strokeWidth="1.3"
-      />
+      {beds.map(b => (
+        <g key={b.x}>
+          <rect
+            x={b.x}
+            y="0.75"
+            width={b.w - 1.5}
+            height="24.5"
+            rx="2.5"
+            fill="currentColor"
+            fillOpacity={on ? 0.12 : 0.06}
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <rect x={b.x + 2.25} y="3.5" width={b.w - 6} height="4.5" rx="1.4" fill="currentColor" fillOpacity="0.55" />
+          <path
+            d={`M${b.x + 2.25} 12.5H${b.x + b.w - 3.75}`}
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeOpacity="0.45"
+          />
+        </g>
+      ))}
     </svg>
   );
 }
