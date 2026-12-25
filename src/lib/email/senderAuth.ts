@@ -11,7 +11,7 @@
  *    Authentication-Results falso com "pass", mas não apaga o verdadeiro.
  *  - 'none': sem cabeçalho ou sem resultado conclusivo.
  */
-export type SenderAuth = 'pass' | 'fail' | 'none';
+type SenderAuth = 'pass' | 'fail' | 'none';
 
 const FAIL = new Set(['fail', 'softfail', 'permerror', 'quarantine', 'reject']);
 

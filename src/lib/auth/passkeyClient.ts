@@ -15,7 +15,7 @@ export const passkeySupported = () => typeof window !== 'undefined' && browserSu
 export const passkeyAutofillSupported = () => browserSupportsWebAuthnAutofill();
 
 /** Erro da loja: a mensagem já vem em português e pode ir para a tela. */
-export class PasskeyServerError extends Error {}
+class PasskeyServerError extends Error {}
 
 /**
  * Falha do próprio navegador ou aparelho na passkey (WebAuthn). A mensagem

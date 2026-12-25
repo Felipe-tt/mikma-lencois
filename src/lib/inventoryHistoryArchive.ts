@@ -12,7 +12,7 @@ import type { Firestore } from 'firebase-admin/firestore';
  */
 export const KEEP = 400;
 /** Entradas por documento de arquivo: bem abaixo de 1 MB. */
-export const CHUNK = 1000;
+const CHUNK = 1000;
 
 /** Divide o histórico em [antigas para arquivar, recentes que ficam]. */
 export function splitHistory<T>(history: readonly T[], keep = KEEP): [T[], T[]] {

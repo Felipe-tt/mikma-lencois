@@ -271,16 +271,16 @@ interface UberCreateParams {
   undeliverableAction?: UberUndeliverableAction;
 }
 
-export type UberUndeliverableAction = 'return' | 'leave_at_door';
+type UberUndeliverableAction = 'return' | 'leave_at_door';
 
-export interface UberDropoffVerificationRequest {
+interface UberDropoffVerificationRequest {
   picture?: boolean;
   signature_requirement?: { enabled: true; collect_signer_name: boolean; collect_signer_relationship: boolean };
   pincode?: { enabled: true };
 }
 
 /** Opções da loja para as exigências da entrega Uber (configurações do painel). */
-export interface UberDropoffSettings {
+interface UberDropoffSettings {
   uberPinEnabled?: boolean;
   uberPinMinCents?: number;
   uberPictureRequired?: boolean;

@@ -44,7 +44,7 @@ const PERFIS: Record<Nivel, Omit<Perfil, 'nivel'>> = {
   fraco: { camera: DEGRAUS[2], leitores: 1, ocupacao: 0.4, maxPorS: 8, mapaMs: 300, dpr: 1.5, fpsCena: 30 },
 };
 
-export interface Pistas {
+interface Pistas {
   hardwareConcurrency?: number;
   deviceMemory?: number;
 }

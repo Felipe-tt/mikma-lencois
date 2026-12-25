@@ -15,7 +15,7 @@ import { cpfBlindIndex } from '@/lib/piiCrypto';
  * Só o servidor lê e grava (firestore.rules nega tudo pelo client SDK): o
  * id é o HMAC do CPF, e saber se ele existe já diria que o CPF comprou aqui.
  */
-export const CPF_DONO = 'cpfDono';
+const CPF_DONO = 'cpfDono';
 
 export const CPF_EM_OUTRA_CONTA = 'Este CPF já está em outra conta. Se for seu, fale com a loja pelo WhatsApp.';
 export const CPF_EM_OUTRA_CONTA_CODE = 'CPF_EM_OUTRA_CONTA';

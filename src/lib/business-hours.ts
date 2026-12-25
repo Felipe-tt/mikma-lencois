@@ -29,7 +29,7 @@ export interface DayHours {
  * da loja. Valem por cima do horário da semana em tudo que olha o horário:
  * "aberto agora", WhatsApp, retirada e entrega local.
  */
-export type SpecialDays = Record<string, DayHours>;
+type SpecialDays = Record<string, DayHours>;
 
 export type BusinessHours = Record<WeekdayKey, DayHours> & { especiais?: SpecialDays };
 
@@ -304,7 +304,7 @@ export interface HolidayHours {
 }
 
 export const HOLIDAY_TITLE = 'Horário de fim de ano';
-export const EMPTY_HOLIDAY: HolidayHours = { on: false, title: '', note: '', days: {} };
+const EMPTY_HOLIDAY: HolidayHours = { on: false, title: '', note: '', days: {} };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;

@@ -10,7 +10,7 @@ import { doc, getDoc, type DocumentData } from 'firebase/firestore';
 import { isPermissionDenied } from '@/lib/cartPrices';
 import { db } from '@/lib/firebase/db';
 
-export interface ShopProductRead {
+interface ShopProductRead {
   id: string;
   active: boolean;
   price: unknown;

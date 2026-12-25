@@ -220,7 +220,7 @@ export function createCardCharge(input: {
  * continuam no histórico). Sem isso, cada pedido não pago deixava um
  * "Pedido #..." para sempre no catálogo da AbacatePay.
  */
-export function archiveProduct(id: string, sandbox: boolean) {
+function archiveProduct(id: string, sandbox: boolean) {
   return request<{ id: string; status: string }>('/products/delete', sandbox, {
     method: 'POST',
     body: { id },

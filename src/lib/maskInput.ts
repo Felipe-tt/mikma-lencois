@@ -118,4 +118,3 @@ export function formatKeepingCaret(
 }
 
 export const isDigit = (ch: string) => ch >= '0' && ch <= '9';
-export const isAlnum = (ch: string) => /[0-9A-Za-z]/.test(ch);

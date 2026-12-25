@@ -13,7 +13,7 @@ import { getSettingsNow } from '@/lib/settings';
 
 type Settings = Awaited<ReturnType<typeof getSettingsNow>>['settings'];
 
-export interface PaymentCaller {
+interface PaymentCaller {
   decoded: DecodedIdToken;
   uid: string;
   settings: Settings;

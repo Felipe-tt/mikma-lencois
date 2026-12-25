@@ -60,7 +60,7 @@ async function download(url: string): Promise<{ buf: Buffer; type: string } | nu
   return type ? { buf, type } : null;
 }
 
-export interface ProofImages {
+interface ProofImages {
   picture?: string;
   signature?: string;
   signerName?: string;

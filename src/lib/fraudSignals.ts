@@ -69,9 +69,9 @@ export function computeFraudSignals(order: OrderLike, candidates: OrderLike[]): 
 // nota automática) até alguém da equipe conferir e liberar. O pagamento e o
 // pedido seguem normais; o cliente não vê nada disso.
 
-export type RiskLevel = 'baixo' | 'atencao' | 'alto';
+type RiskLevel = 'baixo' | 'atencao' | 'alto';
 
-export interface RiskSignal extends FraudSignal {
+interface RiskSignal extends FraudSignal {
   points: number;
 }
 

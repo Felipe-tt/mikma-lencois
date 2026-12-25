@@ -14,7 +14,7 @@ import { emailOptOutMac } from '@/lib/piiCrypto';
  * alheio sem ter recebido a mensagem, e o link não expõe o endereço.
  */
 
-export const EMAIL_OPT_OUTS = 'emailOptOuts';
+const EMAIL_OPT_OUTS = 'emailOptOuts';
 export const UNSUBSCRIBE_PATH = '/api/email/descadastrar';
 
 const normalize = (email: string) => email.trim().toLowerCase();

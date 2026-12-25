@@ -67,7 +67,7 @@ function nextOpenDay(hours: BusinessHours, today: string): string | null {
   return null;
 }
 
-export interface HolidayNotice {
+interface HolidayNotice {
   /** Aberto ou fechado agora (vazio nas férias, que já dizem). */
   now: string;
   /** Até quando fica fechada e quando volta. */

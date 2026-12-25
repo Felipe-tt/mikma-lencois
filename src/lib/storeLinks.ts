@@ -19,9 +19,9 @@ export const STORE_LINK_PATTERNS = {
   googleBusinessUrl: `https://([a-z0-9-]+\\.)*(google\\.com(\\.[a-z]{2})?|google\\.[a-z]{2}|g\\.page|goo\\.gl)${PATH}`,
 } as const;
 
-export type StoreLinkField = keyof typeof STORE_LINK_PATTERNS;
+type StoreLinkField = keyof typeof STORE_LINK_PATTERNS;
 export const STORE_LINK_FIELDS = Object.keys(STORE_LINK_PATTERNS) as StoreLinkField[];
-export const STORE_LINK_MAX = 500;
+const STORE_LINK_MAX = 500;
 
 const LABEL: Record<StoreLinkField, string> = {
   instagramUrl: 'O link do Instagram precisa começar com https://instagram.com/',

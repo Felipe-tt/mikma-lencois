@@ -2,9 +2,9 @@ import { codigoLegivel } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
 
 /** Até 200 por chamada: o limite da rota (uma transação por lote). */
-export const LOTE_PECAS = 200;
+const LOTE_PECAS = 200;
 
-export interface ResultadoLotes {
+interface ResultadoLotes {
   /** Códigos que o servidor aceitou. */
   feitos: string[];
   /** Códigos de lotes que falharam (nada deles mudou: cada lote é uma transação). */

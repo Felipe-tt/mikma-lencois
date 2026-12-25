@@ -20,7 +20,7 @@ async function carregar(): Promise<Lib> {
 }
 
 /** Conecta (o navegador mostra a lista para escolher a impressora). */
-export async function conectarImpressora(): Promise<string> {
+async function conectarImpressora(): Promise<string> {
   const l = await carregar();
   if (!client?.isConnected()) {
     client = new l.NiimbotBluetoothClient();

@@ -11,11 +11,11 @@
 
 /** Alfabeto de Crockford: sem I, L, O e U, que se confundem lendo a etiqueta. */
 const ALFABETO = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-export const CODIGO_TAMANHO = 8;
+const CODIGO_TAMANHO = 8;
 /** Prefixo dentro do QR: separa as etiquetas da loja de qualquer outro QR. */
-export const QR_PREFIXO = 'MKP:';
+const QR_PREFIXO = 'MKP:';
 
-export type StatusPeca = 'estoque' | 'pedido' | 'saida';
+type StatusPeca = 'estoque' | 'pedido' | 'saida';
 export type MotivoSaida = 'balcao' | 'defeito' | 'brinde' | 'perdida';
 
 export const MOTIVO_SAIDA_LABEL: Record<MotivoSaida, string> = {

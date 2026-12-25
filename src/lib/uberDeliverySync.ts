@@ -399,7 +399,7 @@ export function courierUpdate(
  * Número anônimo da Uber + código que liga a loja ao entregador. O cliente
  * não usa (liga pelo telefone mascarado), então fica em interno/custos.
  */
-export function ligacaoEntregador(
+function ligacaoEntregador(
   courier: CourierInfo | null | undefined,
   deliveryId: string,
 ): NonNullable<CustosInternos['courierCall']> | null {
@@ -488,7 +488,7 @@ export async function syncUberDelivery(orderId: string): Promise<string | null> 
 const cents = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
 
 /** Reembolso que a Uber registrou na corrida (event.refund_request), já resumido. */
-export interface UberRefund {
+interface UberRefund {
   id: string;
   at: string;
   currency?: string;

@@ -36,11 +36,11 @@ export interface Caixa {
 }
 
 /** Lado maior da imagem mandada ao leitor: acima disso ele fica lento (é o Full HD de antes). */
-export const SAIDA_MAX = 1920;
+const SAIDA_MAX = 1920;
 /** Abaixo disso a janela é ampliada (o leitor acha melhor módulos maiores). */
 const SAIDA_MIN = 960;
 /** Lado do QR, na imagem mandada ao leitor, que já lê com folga. */
-export const LADO_BOM = 72;
+const LADO_BOM = 72;
 /** Lado do QR que a janela `seguir` procura deixar. */
 const LADO_SEGUIR = 160;
 
@@ -120,7 +120,7 @@ export function janelaSeguir(chave: string, b: Caixa, vw: number, vh: number): J
 }
 
 /** Janela em volta de um foco do mapa de atenção (atencao.ts), ampliada para o grupo ficar com ~300 px. */
-export function janelaFoco(i: number, b: Caixa, vw: number, vh: number, realce: boolean): Janela {
+function janelaFoco(i: number, b: Caixa, vw: number, vh: number, realce: boolean): Janela {
   const lado = Math.max(b.w, b.h);
   const L = Math.min(Math.max(lado * 1.8, 96), vw, vh);
   const cx = b.x + b.w / 2,
@@ -170,7 +170,7 @@ const CICLO = [
   'inteiro+',
 ] as const;
 
-export interface Ajustes {
+interface Ajustes {
   /** Celular mexendo rápido: quadro borrado, só vale a passada barata da imagem inteira. */
   movendo?: boolean;
   /** Lado maior da passada `inteiro` (ver inteiroPara). */

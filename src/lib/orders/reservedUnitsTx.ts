@@ -13,13 +13,13 @@ import { unitsOf } from '@/lib/orders/reservedUnits';
  * rodar de novo e já ver o pedido da outra. Sem dado pessoal (o id é o uid
  * ou o HMAC do CPF); expireAt deixa o TTL apagar depois.
  */
-export const RESERVA_LOCKS = 'reservaCliente';
+const RESERVA_LOCKS = 'reservaCliente';
 const LOCK_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 
 /** Ainda não pagos: reservam estoque. */
 const PENDING = 'pending_payment';
 
-export interface PendingUnits {
+interface PendingUnits {
   /** Peças em pedidos aguardando pagamento deste cliente (conta e CPF). */
   units: number;
   /** Quantas dessas peças estão em pedidos de outras contas (pelo CPF). */

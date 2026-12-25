@@ -242,7 +242,7 @@ export async function consult(
  * só lança quando o motivo diz "Rejeição": o lote vem com 128 e o evento pode
  * ter sido recusado com outro texto. Sem retEvento no retorno: null.
  */
-export function eventoRetorno(res: unknown): { cStat: string; motivo: string } | null {
+function eventoRetorno(res: unknown): { cStat: string; motivo: string } | null {
   const visit = (v: unknown, dentroRet: boolean): { cStat: string; motivo: string } | null => {
     if (Array.isArray(v)) {
       for (const x of v) {

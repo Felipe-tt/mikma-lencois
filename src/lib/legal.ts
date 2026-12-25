@@ -9,8 +9,7 @@ import { storeWhatsapp } from '@/lib/whatsapp';
  * users/{uid}.lgpdConsent.version no cadastro, para provar a qual texto cada
  * cliente deu o aceite. Atualizar sempre que houver mudança relevante.
  */
-export const LEGAL_UPDATED_AT = '2026-12-18';
-export const LEGAL_VERSION = LEGAL_UPDATED_AT;
+export const LEGAL_VERSION = '2026-12-18';
 
 /**
  * Registro da marca mista "Mikma Lençóis" no INPI (classe 24: lençóis e
@@ -41,7 +40,7 @@ const MONTHS = [
 // Montado à mão a partir da string: new Date('2026-10-07') é meia-noite UTC
 // e no fuso do Brasil viraria 6 de outubro.
 export const LEGAL_UPDATED_LABEL = (() => {
-  const [y, m, d] = LEGAL_UPDATED_AT.split('-').map(Number);
+  const [y, m, d] = LEGAL_VERSION.split('-').map(Number);
   return `${d} de ${MONTHS[m - 1]} de ${y}`;
 })();
 

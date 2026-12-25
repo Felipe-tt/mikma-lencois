@@ -107,7 +107,7 @@ async function activeProduct(db: Firestore, id: string): Promise<Product | null>
   return p && p.active !== false ? p : null;
 }
 
-export interface SwapFields {
+interface SwapFields {
   note: string;
   swapSku: string;
   swapQtyPerUnit: number;

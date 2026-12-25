@@ -146,15 +146,7 @@ function NfeBlock({
 }
 
 /** Nota fiscal do pedido no painel: produção e teste (homologação). */
-export function NfeCard({
-  order,
-  user,
-  hasCertificate,
-}: {
-  order: Order;
-  user: { getIdToken: () => Promise<string> } | null;
-  hasCertificate: boolean;
-}) {
+export function NfeCard({ order, hasCertificate }: { order: Order; hasCertificate: boolean }) {
   const [busy, setBusy] = useState<NfeEnvironment | null>(null);
   const [busyAction, setBusyAction] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -3,7 +3,7 @@
  * `code`. Os outros campos que a tela lê vêm em T, todos opcionais (a
  * resposta pode vir vazia).
  */
-export type ApiData<T = object> = { error?: string; code?: string; [key: string]: unknown } & Partial<T>;
+type ApiData<T = object> = { error?: string; code?: string; [key: string]: unknown } & Partial<T>;
 
 /**
  * Chamada à API do site com o login de quem está no navegador: token do

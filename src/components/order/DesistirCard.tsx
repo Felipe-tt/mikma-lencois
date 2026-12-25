@@ -13,7 +13,7 @@ import type { Order } from '@/types';
  * Decreto 7.962/2013, art. 5º). O cliente pede aqui, recebe a confirmação
  * por e-mail na hora, e a equipe cancela e devolve o dinheiro.
  */
-export function DesistirCard({ order, user }: { order: Order; user: { getIdToken: () => Promise<string> } }) {
+export function DesistirCard({ order }: { order: Order }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const saiu = order.status === 'shipped';

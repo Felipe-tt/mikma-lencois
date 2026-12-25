@@ -32,7 +32,7 @@ const L1_TTL_MS = 60_000;
 const L1_MAX = 500;
 const MAX_BYTES = 8 * 1024;
 
-export interface QuoteKey {
+interface QuoteKey {
   carrier: 'correios' | 'melhorenvio' | 'jadlog';
   sandbox: boolean;
   fromCep: string;
