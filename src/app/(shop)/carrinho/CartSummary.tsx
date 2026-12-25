@@ -35,7 +35,7 @@ export function CartSummary({ f }: { f: CartModel }) {
     <div className="w-full lg:sticky lg:top-6">
       <div className="border border-mist overflow-hidden rounded-2xl bg-warm/30">
         <div className="border-mist border-b px-5 py-4">
-          <h2 className="font-sans text-xs font-bold tracking-[0.2em] text-faint uppercase">Resumo do pedido</h2>
+          <h2 className="font-sans text-[15px] font-semibold text-ink">Resumo do pedido</h2>
         </div>
 
         <div className="flex flex-col gap-3 px-5 py-4">

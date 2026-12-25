@@ -156,9 +156,7 @@ export default async function ProductsPage({ searchParams }: Props) {
       <div className="container-shop pt-6 pb-4 sm:pt-9 sm:pb-5">
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="mb-2 text-[10px] font-semibold tracking-[0.24em] text-faint uppercase">
-              {search ? 'Resultado da busca' : 'Catálogo'}
-            </p>
+            <p className="mb-1.5 text-[13px] font-semibold text-faint">{search ? 'Resultado da busca' : 'Catálogo'}</p>
             <h1 className="font-display text-[1.9rem] leading-tight font-normal text-ink sm:text-4xl">{heading}</h1>
             <p className="tabular-nums mt-1.5 text-[12px] font-semibold text-faint">
               {shownTotal}{' '}

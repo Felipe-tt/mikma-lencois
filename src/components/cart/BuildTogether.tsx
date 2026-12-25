@@ -119,7 +119,7 @@ export function BuildTogether({
   const othersLog = log.filter(e => e.by !== me);
   const chat = share?.chat ?? [];
   const joined = !!share?.joinedAt || othersLog.length > 0 || chat.some(m => m.by !== me);
-  const eyebrow = 'font-sans text-xs font-bold tracking-[0.2em] uppercase text-faint';
+  const eyebrow = 'font-sans text-[15px] font-semibold text-ink';
 
   if (active) {
     return (

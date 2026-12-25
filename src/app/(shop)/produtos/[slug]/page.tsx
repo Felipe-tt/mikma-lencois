@@ -262,10 +262,8 @@ export default async function ProductPage({ params }: Props) {
             {/* Detalhes: antes eram blocos soltos com larguras diferentes
                 (texto 60ch, tabela e selos 520px, sanfona na coluna toda).
                 Agora tudo segue a largura da coluna, com título de seção. */}
-            {/* Cada bloco sobe ao entrar na tela, guiado pela rolagem (CSS
-                .sd-rise). Sem suporte ou com movimento reduzido, fica parado. */}
             <div className="flex flex-col gap-9 lg:pt-4">
-              <div className="sd-rise">
+              <div>
                 <span className="eyebrow mb-3 block">Sobre o produto</span>
                 {product.description && (
                   <p className="max-w-[62ch] text-[15px] leading-relaxed whitespace-pre-line text-ink/80">
@@ -286,7 +284,7 @@ export default async function ProductPage({ params }: Props) {
                       {productTrusts.map((text, i) => (
                         <li
                           key={i}
-                          className="sd-rise flex min-w-0 items-center gap-3 px-4 py-4 text-[13px] leading-snug text-mid @xl:px-5"
+                          className="flex min-w-0 items-center gap-3 px-4 py-4 text-[13px] leading-snug text-mid @xl:px-5"
                         >
                           <span
                             aria-hidden="true"
@@ -311,10 +309,7 @@ export default async function ProductPage({ params }: Props) {
                       meia largura e a divisória ficava desencontrada. */}
                   <dl className={`border-mist grid gap-x-10 border-t ${specRows.length > 1 ? 'sm:grid-cols-2' : ''}`}>
                     {specRows.map((row, i) => (
-                      <div
-                        key={i}
-                        className="border-mist sd-rise flex items-baseline justify-between gap-4 border-b py-3"
-                      >
+                      <div key={i} className="border-mist flex items-baseline justify-between gap-4 border-b py-3">
                         <dt className="text-[12px] text-mid">{row.k}</dt>
                         <dd className={`text-right text-[13px] font-semibold ${row.clay ? 'text-clay' : 'text-ink'}`}>
                           {row.v}
