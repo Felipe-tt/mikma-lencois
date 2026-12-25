@@ -3,6 +3,7 @@ import Image from 'next/image';
 
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
+import { IconArrowLong } from '@/components/ui/Icon';
 import { parseBusinessHours, WEEKDAYS } from '@/lib/content/businessHours';
 import { shareMeta, STORE_SUMMARY } from '@/lib/content/seo';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
@@ -221,16 +222,10 @@ export default async function SobrePage() {
                 </address>
                 <span className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink">
                   Como chegar
-                  <svg
-                    aria-hidden="true"
-                    className="h-3.5 w-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
-                    fill="none"
-                    stroke="currentColor"
+                  <IconArrowLong
                     strokeWidth={2}
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                  </svg>
+                    className="h-3.5 w-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+                  />
                 </span>
               </a>
             )}
@@ -243,16 +238,10 @@ export default async function SobrePage() {
                 className="group flex items-center justify-between rounded-2xl bg-ink px-6 py-4 text-paper transition-colors duration-200 hover:bg-clay"
               >
                 <span className="text-[14px] font-semibold">{whatsappLabel}</span>
-                <svg
-                  aria-hidden="true"
-                  className="h-4 w-4 opacity-60 transition-[opacity,translate] duration-150 ease-out group-hover:translate-x-0.5 group-hover:opacity-100 motion-reduce:transition-none"
-                  fill="none"
-                  stroke="currentColor"
+                <IconArrowLong
                   strokeWidth={2}
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                </svg>
+                  className="h-4 w-4 opacity-60 transition-[opacity,translate] duration-150 ease-out group-hover:translate-x-0.5 group-hover:opacity-100 motion-reduce:transition-none"
+                />
               </a>
             )}
           </div>

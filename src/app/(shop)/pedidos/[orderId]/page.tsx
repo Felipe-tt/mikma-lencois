@@ -29,6 +29,7 @@ import {
   IconProducts,
   IconTruck,
   IconX,
+  IconArrowRightShort,
 } from '@/components/ui/Icon';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
@@ -890,19 +891,11 @@ export default function OrderDetailPage() {
                 const row =
                   'group flex items-center justify-between rounded-xl px-3 py-3 -mx-3 text-[13.5px] text-ink hover:bg-warm transition-colors';
                 const arrow = (
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    aria-hidden="true"
+                  <IconArrowRightShort
+                    size={14}
+                    strokeLinejoin="miter"
                     className="text-faint transition-transform duration-200 group-hover:translate-x-0.5"
-                  >
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
+                  />
                 );
                 return (
                   <section className="border border-mist rounded-2xl p-5">

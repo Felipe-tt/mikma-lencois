@@ -47,7 +47,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/components/providers/AuthContext';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconAlert, IconCamera, IconCheck, IconX } from '@/components/ui/Icon';
+import { IconAlert, IconCamera, IconCheck, IconX, IconChevronRight } from '@/components/ui/Icon';
 import { Stepper } from '@/components/ui/Stepper';
 import { colorKey, formatColorName, matchColorName, sortBySimilarity } from '@/lib/catalog/colorNameMatch';
 import { hexToColorName, sampleDominantColor, TEXTILE_COLORS } from '@/lib/catalog/colorNames';
@@ -1474,18 +1474,13 @@ export default function ProductForm({ initial }: Props) {
         aria-expanded={moreOpen}
         className="flex min-h-11 items-center gap-1.5 self-start text-[15px] font-semibold text-clay transition-colors hover:text-clay-d sm:text-[12.5px]"
       >
-        <svg
-          aria-hidden="true"
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
+        <IconChevronRight
+          size={13}
+          strokeWidth={2}
+          strokeLinecap="butt"
+          strokeLinejoin="miter"
           className={`transition-transform duration-200 ease-out ${moreOpen ? 'rotate-90' : ''}`}
-        >
-          <path d="M9 18l6-6-6-6" />
-        </svg>
+        />
         <span className="text-left">
           {moreOpen ? 'Menos campos' : 'Mais campos'}
           {!moreOpen && (

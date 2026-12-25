@@ -7,7 +7,7 @@ import { ChristmasHero } from '@/components/christmas/ChristmasHero';
 import { FimDeAno } from '@/components/christmas/FimDeAno';
 import { NeveAcumulada } from '@/components/christmas/NatalDecor';
 import { ProductCard } from '@/components/product/ProductCard';
-import { IconClock, IconShield, IconTruck } from '@/components/ui/Icon';
+import { IconClock, IconShield, IconTruck, IconArrowRightShort } from '@/components/ui/Icon';
 import { getCatalog } from '@/lib/catalog/catalog';
 import { pickFeatured } from '@/lib/catalog/featuredPicks';
 import { parseHolidayHours } from '@/lib/content/businessHours';
@@ -118,19 +118,7 @@ export default async function HomePage() {
                     className="bg-paper inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[14px] font-semibold text-ink transition-[background-color,transform] duration-200 hover:bg-warm active:scale-[0.98]"
                   >
                     Ver produtos
-                    <svg
-                      aria-hidden="true"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg>
+                    <IconArrowRightShort size={15} strokeWidth={2} />
                   </Link>
                   <Link
                     href="/sobre"

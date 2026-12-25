@@ -2,6 +2,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 
+import { IconArrowUpRight } from '@/components/ui/Icon';
 import { displayPhone } from '@/lib/shared/masks';
 import { courierCarColor, courierVehicleLabel } from '@/lib/shipping/carriers';
 import { TIME_ZONE } from '@/lib/utils/format';
@@ -367,18 +368,7 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
           className="border-mist flex items-center justify-center gap-1.5 border-t px-5 py-3 text-[12.5px] font-semibold text-ink transition-colors hover:bg-warm"
         >
           Abrir no site da Uber
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-3.5 w-3.5"
-          >
-            <path d="M7 17L17 7M8 7h9v9" />
-          </svg>
+          <IconArrowUpRight strokeWidth={2} className="h-3.5 w-3.5" />
         </a>
       )}
       <style jsx>{`

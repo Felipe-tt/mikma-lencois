@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconLogOut, IconUser } from '@/components/ui/Icon';
+import { IconLogOut, IconUser, IconArrowRightShort } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { auth } from '@/lib/firebase/client';
@@ -297,20 +297,7 @@ export default function ContaPage() {
                     </span>
                   )}
                 </span>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="shrink-0 text-faint transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-ink"
-                >
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
+                <IconArrowRightShort className="shrink-0 text-faint transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-ink" />
               </Link>
             );
           })}
@@ -399,20 +386,7 @@ function CurrentOrderCard({ order }: { order: Order }) {
       </div>
       <p className="border-mist mt-5 flex items-center justify-between border-t pt-4 text-[13px] font-medium text-ink">
         {pending ? 'Pagar ou ver detalhes' : 'Acompanhar pedido'}
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className="transition-transform duration-200 group-hover:translate-x-0.5"
-        >
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
+        <IconArrowRightShort className="transition-transform duration-200 group-hover:translate-x-0.5" />
       </p>
     </Link>
   );

@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+import { IconArrowRightShort } from '@/components/ui/Icon';
 import { loadCatalog } from '@/lib/catalog/catalog.client';
 import { foldText } from '@/lib/shared/text';
 import { formatCurrency } from '@/lib/utils/format';
@@ -63,20 +64,7 @@ export function SearchSuggestions({
       <span className="min-w-0 truncate">
         {matches.length === 0 ? <>Buscar “{query.trim()}” no catálogo</> : <>Ver todos os resultados</>}
       </span>
-      <svg
-        aria-hidden="true"
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="shrink-0 text-faint"
-      >
-        <path d="M5 12h14M13 6l6 6-6 6" />
-      </svg>
+      <IconArrowRightShort size={14} className="shrink-0 text-faint" />
     </Link>
   );
 

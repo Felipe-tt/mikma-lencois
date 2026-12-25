@@ -9,7 +9,16 @@ import { PedidosSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconAlert, IconBox, IconTruck, IconCheck, IconHourglass, IconX, IconSearch } from '@/components/ui/Icon';
+import {
+  IconAlert,
+  IconBox,
+  IconTruck,
+  IconCheck,
+  IconHourglass,
+  IconX,
+  IconSearch,
+  IconChevronRight,
+} from '@/components/ui/Icon';
 import { Toast } from '@/components/ui/Toast';
 import { db } from '@/lib/firebase/db';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
@@ -615,19 +624,7 @@ export default function PainelPedidos() {
                   aria-label={`Ver pedido #${order.id.slice(-8).toUpperCase()}`}
                   className="flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full text-faint transition-colors after:absolute after:inset-0 after:content-[''] hover:bg-warm hover:text-ink"
                 >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M9 18l6-6-6-6" />
-                  </svg>
+                  <IconChevronRight strokeWidth={2} />
                 </Link>
               </div>
 

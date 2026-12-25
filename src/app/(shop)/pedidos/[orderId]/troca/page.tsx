@@ -11,7 +11,7 @@ import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { IconCheck } from '@/components/ui/Icon';
+import { IconCheck, IconChevronLeft } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
@@ -201,19 +201,12 @@ export default function TrocaPage() {
       href={`/pedidos/${orderId}`}
       className="group -my-3 inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] text-mid transition-colors hover:text-ink"
     >
-      <svg
-        aria-hidden="true"
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
+      <IconChevronLeft
+        size={14}
+        strokeWidth={2}
+        strokeLinejoin="miter"
         className="transition-transform duration-150 group-hover:-translate-x-0.5"
-      >
-        <path d="M15 18l-6-6 6-6" />
-      </svg>
+      />
       Pedido #{short}
     </Link>
   );

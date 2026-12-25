@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useState, ViewTransition } from 'react';
 
 import 'photoswipe/style.css';
+import { IconChevronLeft, IconChevronRight } from '@/components/ui/Icon';
 
 // productId: liga a foto grande à foto do cartão do produto (transição).
 interface Props {
@@ -433,18 +434,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
                   onClick={prev}
                   aria-label="Foto anterior"
                 >
-                  <svg
-                    aria-hidden="true"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  >
-                    <path d="M15 18l-6-6 6-6" />
-                  </svg>
+                  <IconChevronLeft size={14} strokeWidth={2} strokeLinejoin="miter" />
                 </button>
                 <button
                   type="button"
@@ -452,18 +442,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
                   onClick={next}
                   aria-label="Próxima foto"
                 >
-                  <svg
-                    aria-hidden="true"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  >
-                    <path d="M9 18l6-6-6-6" />
-                  </svg>
+                  <IconChevronRight size={14} strokeWidth={2} strokeLinejoin="miter" />
                 </button>
               </>
             )}

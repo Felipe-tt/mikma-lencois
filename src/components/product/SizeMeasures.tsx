@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 
+import { IconArrowRightShort } from '@/components/ui/Icon';
 import { foldText } from '@/lib/shared/text';
 import type { PackageLine, PackagePiece } from '@/lib/shipping/packageContents';
 
@@ -54,19 +55,12 @@ export function SizeMeasures({ line, note }: { line: PackageLine; note?: string 
               className="group relative inline-flex shrink-0 items-center gap-1 py-1 text-[11.5px] font-medium text-clay before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] hover:text-clay-d"
             >
               Qual é o meu tamanho?
-              <svg
-                aria-hidden="true"
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
+              <IconArrowRightShort
+                size={12}
+                strokeWidth={2}
+                strokeLinejoin="miter"
                 className="transition-transform duration-150 group-hover:translate-x-0.5"
-              >
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
+              />
             </Link>
           )}
         </div>

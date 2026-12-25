@@ -8,7 +8,7 @@ import { LinhaDeLuzes } from '@/components/christmas/NatalDecor';
 import { useWhatsApp, WhatsAppIcon } from '@/components/contact/WhatsApp';
 import { useAuth } from '@/components/providers/AuthContext';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { IconCheck, IconProducts, IconSearch } from '@/components/ui/Icon';
+import { IconCheck, IconProducts, IconSearch, IconArrowRightShort } from '@/components/ui/Icon';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { NavLink } from '@/components/ui/NavLink';
 import { WithPathname } from '@/components/ui/Pathname';
@@ -575,20 +575,10 @@ function HeaderView({
                         className={`font-display group flex items-center justify-between py-4 text-[1.6rem] leading-none tracking-[-0.01em] transition-colors ${active ? 'text-clay' : 'text-ink hover:text-clay'}`}
                       >
                         {label}
-                        <svg
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
+                        <IconArrowRightShort
+                          strokeWidth={1.6}
                           className={`shrink-0 transition-[transform,color] duration-200 group-hover:translate-x-0.5 ${active ? 'text-clay' : 'text-faint'}`}
-                        >
-                          <path d="M5 12h14M13 6l6 6-6 6" />
-                        </svg>
+                        />
                       </NavLink>
                     </li>
                   );

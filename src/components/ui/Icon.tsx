@@ -345,3 +345,10 @@ export const IconArrowLeft = base(
     <polyline points="12 19 5 12 12 5" />
   </>,
 );
+
+// Setas e divisas de navegação
+export const IconArrowRightShort = base(<path d="M5 12h14M13 6l6 6-6 6" />);
+export const IconArrowLong = base(<path d="M17 8l4 4m0 0l-4 4m4-4H3" />);
+export const IconArrowUpRight = base(<path d="M7 17L17 7M8 7h9v9" />);
+export const IconChevronRight = base(<path d="M9 18l6-6-6-6" />);
+export const IconChevronLeft = base(<path d="M15 18l-6-6 6-6" />);
