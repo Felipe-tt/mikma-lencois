@@ -301,7 +301,7 @@ export default function ReportsPage() {
               <IconTrophy size={14} className="shrink-0 text-clay" />
               <div>
                 <p className="text-[15px] leading-tight font-bold text-ink sm:text-[13px]">Produtos mais vendidos</p>
-                <p className="text-[13px] text-faint sm:text-[12px]">Por receita gerada no período</p>
+                <p className="text-[14px] text-faint sm:text-[12px]">Os que mais renderam no período</p>
               </div>
             </header>
             <div className="divide-y divide-mist/70">
@@ -310,15 +310,25 @@ export default function ReportsPage() {
                 const pct = maxRevenue > 0 ? Math.round((p.revenue / maxRevenue) * 100) : 0;
                 return (
                   <div key={i} className="px-5 py-4">
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="tabular-nums w-4 shrink-0 text-[13px] font-bold text-faint/70 sm:text-[12px]">
+                    {/* No celular a quantidade desce para baixo do nome: lado a
+                        lado, o nome virava "Lençol Casal …" e não dava para
+                        saber qual lençol era. */}
+                    <div className="mb-2 flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="tabular-nums w-4 shrink-0 pt-px text-[14px] font-bold text-faint/70 sm:text-[12px]">
                           {i + 1}
                         </span>
-                        <span className="truncate text-[15px] font-medium text-ink sm:text-[13px]">{p.name}</span>
+                        <span className="min-w-0">
+                          <span className="line-clamp-2 text-[15px] leading-snug font-medium text-ink sm:text-[13px]">
+                            {p.name}
+                          </span>
+                          <span className="tabular-nums block text-[14px] text-faint sm:hidden">
+                            {plural(p.qty, 'unidade vendida', 'unidades vendidas')}
+                          </span>
+                        </span>
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
-                        <span className="tabular-nums text-[13px] text-faint sm:text-[12px]">
+                        <span className="tabular-nums hidden text-[13px] text-faint sm:inline sm:text-[12px]">
                           {plural(p.qty, 'unidade', 'unidades')}
                         </span>
                         <span className="tabular-nums text-[15px] font-semibold text-ink sm:text-[13px]">
@@ -348,7 +358,7 @@ export default function ReportsPage() {
                 <IconTruck size={14} className="shrink-0 text-clay" />
                 <div>
                   <p className="text-[15px] leading-tight font-bold text-ink sm:text-[13px]">Formas de entrega</p>
-                  <p className="text-[13px] text-faint sm:text-[12px]">Quantos pedidos por transportadora</p>
+                  <p className="text-[14px] text-faint sm:text-[12px]">Como os pedidos foram entregues</p>
                 </div>
               </header>
               <div className="divide-y divide-mist/70">
