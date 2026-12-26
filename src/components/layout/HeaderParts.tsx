@@ -6,7 +6,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { WhatsAppIcon } from '@/components/contact/WhatsApp';
 import type { useAuth } from '@/components/providers/AuthContext';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { IconCheck, IconSearch, IconArrowRightShort, IconClose } from '@/components/ui/Icon';
+import { IconCheck, IconSearch, IconArrowRightShort, IconClose, IconUser } from '@/components/ui/Icon';
 import { NavLink } from '@/components/ui/NavLink';
 import { CATEGORIES } from '@/lib/catalog/productOptions';
 import { christmasCountdownText } from '@/lib/content/christmas';
@@ -113,6 +113,50 @@ export function FreeShippingProgress({
 }
 
 type Auth = ReturnType<typeof useAuth>;
+
+/**
+ * Conta no celular: antes só existia dentro do menu, e quem queria entrar
+ * não achava. Deslogado, o boneco leva ao login (e volta para a página onde
+ * a pessoa estava); logado, a inicial leva à conta, como a pílula do
+ * computador. Enquanto a sessão carrega, só o espaço (sem pulo).
+ */
+export function MobileAccountLink({
+  user,
+  loading,
+  rememberHere,
+}: {
+  user: Auth['user'];
+  loading: boolean;
+  rememberHere: () => void;
+}) {
+  if (loading) return <span aria-hidden="true" className="h-11 w-11 md:hidden" />;
+  if (user) {
+    return (
+      <NavLink
+        href="/conta"
+        aria-label="Minha conta"
+        className="flex h-11 w-11 items-center justify-center rounded-full transition-[background-color,scale] duration-150 hover:bg-warm active:scale-90 md:hidden"
+      >
+        <span
+          aria-hidden="true"
+          className="font-display flex h-7 w-7 items-center justify-center rounded-full bg-clay text-[0.95rem] text-paper"
+        >
+          {(user.displayName || user.email || '?').trim().charAt(0).toUpperCase()}
+        </span>
+      </NavLink>
+    );
+  }
+  return (
+    <NavLink
+      href="/entrar"
+      onClick={rememberHere}
+      aria-label="Entrar na sua conta"
+      className="flex h-11 w-11 items-center justify-center rounded-full text-mid transition-[color,background-color,scale] duration-150 hover:bg-warm hover:text-ink active:scale-90 md:hidden"
+    >
+      <IconUser size={18} strokeWidth={1.7} />
+    </NavLink>
+  );
+}
 
 interface HeaderDrawerProps {
   drawer: ReturnType<typeof useOverlay>;

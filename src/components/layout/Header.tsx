@@ -17,7 +17,14 @@ import { useCartTotal } from '@/lib/hooks/useCartTotal';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { useOverlay } from '@/lib/hooks/useOverlay';
 
-import { FreeShippingProgress, HeaderDrawer, HeaderTopbar, NAV_LINKS, SearchSuggestions } from './HeaderParts';
+import {
+  FreeShippingProgress,
+  HeaderDrawer,
+  HeaderTopbar,
+  MobileAccountLink,
+  NAV_LINKS,
+  SearchSuggestions,
+} from './HeaderParts';
 
 interface Props {
   topbarText?: string;
@@ -337,6 +344,8 @@ function HeaderView({
                 </NavLink>
               </>
             )}
+
+            <MobileAccountLink user={user} loading={authLoading} rememberHere={rememberHere} />
 
             {/* Tema: no celular fica dentro do menu (a barra ficava com 5 ícones). */}
             <div className="hidden md:block">
