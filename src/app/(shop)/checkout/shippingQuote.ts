@@ -11,7 +11,7 @@ import type { ShippingOption } from '@/lib/shipping/types';
 import type { CheckoutState } from './checkoutState';
 import type { PaymentState } from './paymentState';
 
-const SHIP_FAIL = 'Não conseguimos calcular o frete agora. Toque em Tentar de novo.';
+const SHIP_FAIL = 'Não conseguimos calcular o frete agora.';
 const SHIP_OFFLINE = 'Sem internet para calcular o frete. Assim que a conexão voltar, calculamos de novo.';
 
 // Cotação do frete pelo CEP (a resposta de um CEP antigo é descartada).

@@ -43,11 +43,13 @@ export function OfflineNotice() {
       setBlocked(0);
       setState(e => (e === 'offline' ? 'voltou' : e));
     };
-    // Captura no document: roda antes do clique do <Link> (React escuta na raiz).
+    // Captura no document: roda antes do clique do <Link> (React escuta na
+    // raiz) e, registrado antes dela, da barra de carregamento do topo, que
+    // ficava parada esperando uma página que não vem.
     const click = (e: MouseEvent) => {
       if (!offlinePageLink(e)) return;
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       setState('offline');
       setBlocked(n => n + 1);
     };
