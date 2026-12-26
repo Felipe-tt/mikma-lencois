@@ -6,6 +6,9 @@
  * componentes servem ao loading.tsx da rota e à espera dos dados.
  * Usam o .skeleton compartilhado (brilho que passa, parado com "menos
  * movimento") no lugar do animate-pulse, que piscava a tela inteira.
+ * O "Carregando" vai num texto só para leitor de tela: aria-label numa div
+ * sem papel é proibido pelo ARIA e o leitor o ignora (o axe acusava
+ * aria-prohibited-attr quando a tela ainda estava no esqueleto).
  */
 
 const bar = 'skeleton bg-mist';
@@ -47,7 +50,8 @@ export function SalesSkeleton() {
 /** Início: saudação, vendas e os últimos pedidos. */
 export function HomeSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando o resumo" className="mx-auto max-w-6xl">
+    <div aria-busy="true" className="mx-auto max-w-6xl">
+      <span className="sr-only">Carregando o resumo</span>
       <div className="mb-6">
         <div className={`h-8 w-40 ${bar}`} />
         <div className={`mt-2 h-4 w-72 max-w-full ${soft}`} />
@@ -97,7 +101,8 @@ function OrderRows({ rows }: { rows: number }) {
 /** Lista de pedidos: contagem do dia, filtros, busca e linhas. */
 export function OrdersSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando pedidos" className="mx-auto max-w-6xl">
+    <div aria-busy="true" className="mx-auto max-w-6xl">
+      <span className="sr-only">Carregando pedidos</span>
       <div className="mb-6">
         <div className={`hidden h-8 w-32 lg:block ${bar}`} />
         <div className={`mt-1 h-3.5 w-40 ${soft}`} />
@@ -118,7 +123,8 @@ export function OrdersSkeleton() {
 /** Pedido: cabeçalho, resumo com os passos e os cartões. */
 export function OrderSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando o pedido" className="mx-auto max-w-5xl">
+    <div aria-busy="true" className="mx-auto max-w-5xl">
+      <span className="sr-only">Carregando o pedido</span>
       <div className="mb-5 flex items-start gap-2">
         <div className="-ml-2 h-10 w-10 shrink-0" />
         <div className="min-w-0 flex-1">
@@ -169,7 +175,8 @@ export function OrderSkeleton() {
 /** Cartões de troca (só a lista: o título da tela já está na página). */
 export function ReturnsListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div aria-busy="true" aria-label="Carregando trocas" className="flex flex-col gap-3">
+    <div aria-busy="true" className="flex flex-col gap-3">
+      <span className="sr-only">Carregando trocas</span>
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="border border-mist bg-paper flex flex-col gap-2.5 rounded-xl p-4">
           <div className="flex items-center justify-between gap-2">
@@ -212,7 +219,8 @@ export function ReturnsSkeleton() {
 /** Mensagens: título e a caixa com a lista de conversas. */
 export function MessagesSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando mensagens" className="mx-auto max-w-6xl">
+    <div aria-busy="true" className="mx-auto max-w-6xl">
+      <span className="sr-only">Carregando mensagens</span>
       <div className="mb-6">
         <div className={`h-8 w-36 ${bar}`} />
         <div className={`mt-2 h-3.5 w-80 max-w-full ${soft}`} />
