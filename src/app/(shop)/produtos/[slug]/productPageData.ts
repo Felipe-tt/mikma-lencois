@@ -1,6 +1,7 @@
 import { AggregateField } from 'firebase-admin/firestore';
 import { cacheLife, cacheTag } from 'next/cache';
 
+import { getCatalog } from '@/lib/catalog/catalog';
 import { toPublicReview } from '@/lib/catalog/reviews';
 import { summarizeReviews, type ReviewSummary } from '@/lib/catalog/reviewSummary';
 import type { PublicReview } from '@/lib/catalog/types';
@@ -23,29 +24,26 @@ async function getInventory(id: string): Promise<InventoryItem[]> {
     .get();
   return snap.docs.map(d => serialize<InventoryItem>({ sku: d.id, ...d.data() }));
 }
-async function getRelated(product: Product): Promise<Product[]> {
-  try {
-    // limit(13) em vez de 12 já que filtramos o próprio produto
-    const snap = await adminDb
-      .collection('products')
-      .where('active', '==', true)
-      .where('category', '==', product.category)
-      .limit(13)
-      .get();
-    const same = snap.docs
-      .map(d => publicProduct<Product>({ id: d.id, ...d.data() }))
-      .filter(p => p.id !== product.id)
-      .slice(0, 12);
-    if (same.length >= 4) return same;
-    // Categoria com poucos produtos: completa com outros da loja pra não
-    // sobrar meia linha vazia.
-    const more = await adminDb.collection('products').where('active', '==', true).limit(12).get();
-    const seen = new Set([product.id, ...same.map(p => p.id)]);
-    const extra = more.docs.map(d => publicProduct<Product>({ id: d.id, ...d.data() })).filter(p => !seen.has(p.id));
-    return [...same, ...extra].slice(0, 8);
-  } catch {
-    return [];
-  }
+// Ordem do id do documento, a mesma que o Firestore usava nas consultas
+// sem orderBy que montavam estas listas antes.
+const byId = (a: Product, b: Product) => Number(a.id > b.id) - Number(a.id < b.id);
+
+// Relacionados e fronhas saem do catálogo em cache (getCatalog, o mesmo de
+// /produtos): antes eram duas consultas por produto, e com todas as páginas
+// pré-renderizadas no build isso virava dezenas de leituras por deploy.
+function getRelated(product: Product, catalog: Product[]): Product[] {
+  const active = [...catalog].sort(byId);
+  const same = active
+    .filter(p => p.category === product.category)
+    .slice(0, 13)
+    .filter(p => p.id !== product.id)
+    .slice(0, 12);
+  if (same.length >= 4) return same;
+  // Categoria com poucos produtos: completa com outros da loja pra não
+  // sobrar meia linha vazia.
+  const seen = new Set([product.id, ...same.map(p => p.id)]);
+  const extra = active.slice(0, 12).filter(p => !seen.has(p.id));
+  return [...same, ...extra].slice(0, 8);
 }
 
 const REVIEWS_LIMIT = 100;
@@ -88,24 +86,23 @@ async function getReviews(productId: string): Promise<{ reviews: PublicReview[];
 // Só pra produtos "Jogos de cama" (já vêm com fronha inclusa): lista as
 // Fronhas ativas do catálogo, pro cliente trocar a fronha padrão por
 // outra cor/estampa na hora de comprar.
-async function getPillowcaseOptions(product: Product): Promise<Product[]> {
+function getPillowcaseOptions(product: Product, catalog: Product[]): Product[] {
   if (product.category !== 'Jogos de cama') return [];
-  try {
-    const snap = await adminDb
-      .collection('products')
-      .where('active', '==', true)
-      .where('category', '==', 'Fronhas')
-      .limit(30)
-      .get();
-    return snap.docs.map(d => publicProduct<Product>({ id: d.id, ...d.data() }));
-  } catch {
-    return [];
-  }
+  return catalog
+    .filter(p => p.category === 'Fronhas')
+    .sort(byId)
+    .slice(0, 30);
 }
 
 // Estoque de cada Fronha candidata à troca, pra não deixar escolher uma
 // que já está esgotada.
+// Em cache à parte: os Jogos de cama mostram as mesmas fronhas, então o
+// build e o servidor leem esse estoque uma vez para todos eles. A venda de
+// uma fronha limpa a tag dela (lib/inventory/revalidateStock.ts).
 async function getPillowcaseInventory(pillowcaseIds: string[]): Promise<InventoryItem[]> {
+  'use cache';
+  cacheLife({ stale: 60, revalidate: 300, expire: 86_400 });
+  cacheTag('products', ...pillowcaseIds.map(id => `produto-${id}`));
   if (pillowcaseIds.length === 0) return [];
   try {
     const snap = await adminDb
@@ -131,13 +128,11 @@ export async function getProductPage(id: string) {
   cacheLife({ stale: 60, revalidate: 300, expire: 86_400 });
   cacheTag('products', `produto-${id}`, `avaliacoes-${id}`);
   if (!isDocId(id)) return null;
-  const [product, inventory] = await Promise.all([getProduct(id), getInventory(id)]);
+  const [product, inventory, catalog] = await Promise.all([getProduct(id), getInventory(id), getCatalog()]);
   if (!product) return null;
-  const [related, { reviews, summary: reviewSummary }, pillowcaseOptions] = await Promise.all([
-    getRelated(product),
-    getReviews(product.id),
-    getPillowcaseOptions(product),
-  ]);
+  const { reviews, summary: reviewSummary } = await getReviews(product.id);
+  const related = getRelated(product, catalog);
+  const pillowcaseOptions = getPillowcaseOptions(product, catalog);
   // A página do Jogo de Cama mostra o estoque das fronhas para troca: a
   // venda de uma fronha também limpa esta entrada (lib/inventory/revalidateStock.ts).
   if (pillowcaseOptions.length) cacheTag(...pillowcaseOptions.map(f => `produto-${f.id}`));
