@@ -13,6 +13,7 @@ import { useProductWeight } from './productWeight';
 import type { FieldKey, Props } from './shared';
 import { useStartAnother } from './startAnother';
 import { useSubmitShortcut } from './submitShortcut';
+import { useWizardHistory } from './wizardHistory';
 
 // Todo o estado do cadastro de produto, na mesma ordem de antes: cada parte
 // recebe o que as anteriores já definiram.
@@ -39,6 +40,7 @@ export function useProductForm(initial: Props['initial']) {
     ...another,
   });
   useSubmitShortcut({ ...status, ...submit });
+  useWizardHistory({ ...basics, ...status });
   return {
     ...basics,
     ...suggestion,
