@@ -59,6 +59,10 @@ export function useFormDraft({
   const [pendingDraft, setPendingDraft] = useState<DraftShape | null>(null);
   const draftRestoredRef = useRef(false);
   const autoRestoreRef = useRef(false);
+  // Este cadastro já gravou rascunho próprio: ao reabrir a tela (o Next a
+  // guarda escondida e refaz os efeitos), o rascunho guardado é ele mesmo, e
+  // oferecer "continuar" depois de publicar criava um produto repetido.
+  const ownDraftRef = useRef(false);
   useEffect(() => {
     if (pendingDraft && autoRestoreRef.current) {
       autoRestoreRef.current = false;
@@ -68,7 +72,7 @@ export function useFormDraft({
   }, [pendingDraft]);
 
   useEffect(() => {
-    if (isEdit) return;
+    if (isEdit || ownDraftRef.current) return;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
       // localStorage só existe no navegador; lido uma vez ao abrir.
@@ -166,6 +170,7 @@ export function useFormDraft({
         step: wizardStep,
       };
       try {
+        ownDraftRef.current = true;
         localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
       } catch {
         /* quota cheia ou indisponível, ignora silenciosamente */
@@ -204,6 +209,7 @@ export function useFormDraft({
     } catch {
       /* ignora */
     }
+    setPendingDraft(null);
   }
 
   /* ─────────────────────── Duplicar produto existente ──────────────────── */
