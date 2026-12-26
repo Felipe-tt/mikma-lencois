@@ -164,6 +164,14 @@ export const USERS = {
     role: 'customer',
     cpf: '71428793860',
   },
+  // Visitante que entra pela página do carrinho (convidado.spec.ts).
+  carrinho: {
+    email: 'carrinho@e2e.mikma',
+    password: 'senha-e2e-123',
+    name: 'Cecília Ramos',
+    role: 'customer',
+    cpf: '71428793860',
+  },
   // Montar junto: dono do carrinho compartilhado (montar.spec.ts).
   junto: {
     email: 'junto@e2e.mikma',

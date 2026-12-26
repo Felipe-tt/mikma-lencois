@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 
 import { cartOf, db, emptyCart, readOrder } from './db';
-import { charges, payPix, prepare } from './helpers';
+import { addToCart, charges, login, payPix, prepare } from './helpers';
 
 /** Link de acesso do convidado, como o e-mail manda (chave de PII dos testes, ver e2e/run.mjs). */
 function guestLink(orderId: string, uid: string, validForMs = 60 * 60_000) {
@@ -47,6 +47,35 @@ test('visitante põe no carrinho sem login e, ao entrar na conta no checkout, o 
   await expect(page).toHaveURL(/\/checkout/);
   await expect(page.getByText('Lençol Queen Malha Areia').first()).toBeVisible();
   await expect.poll(async () => (await cartOf('volta@e2e.mikma')).map(i => i.sku)).toEqual(['p2_v1']);
+});
+
+test('visitante entra pelo carrinho, volta para ele e o mesmo item vira uma linha só', async ({ page, browser }) => {
+  const email = 'carrinho@e2e.mikma';
+  await emptyCart(email);
+  // A conta já tinha o mesmo lençol no carrinho, de outro aparelho.
+  const other = await browser.newContext();
+  await prepare(other);
+  const otherPage = await other.newPage();
+  await login(otherPage, email, 'senha-e2e-123');
+  await addToCart(otherPage, 'p2');
+  await other.close();
+
+  // Sem login, põe o mesmo lençol e abre o carrinho.
+  await addToCart(page, 'p2');
+  await page.goto('/carrinho');
+  await page.getByRole('button', { name: 'Entre e seus itens vão junto' }).click();
+  await expect(page).toHaveURL(/\/entrar/);
+  await expect(page.getByText('Entre para ver seu carrinho.')).toBeVisible();
+  await page.fill('#login-email', email);
+  await page.fill('input[type=password]', 'senha-e2e-123');
+  await page.locator('form button[type=submit]').last().click();
+
+  // Volta para o carrinho (não para a página inicial), já na conta, com as
+  // duas peças numa linha só.
+  await expect(page).toHaveURL(/\/carrinho$/);
+  await expect(page.getByRole('button', { name: 'Entre e seus itens vão junto' })).toHaveCount(0);
+  await expect.poll(async () => cartOf(email)).toEqual([expect.objectContaining({ sku: 'p2_v1', quantity: 2 })]);
+  await expect(page.getByRole('button', { name: /Aumentar quantidade/ })).toHaveCount(1);
 });
 
 test('carrinho mostra o frete pelo CEP e o total já com ele', async ({ page }) => {
