@@ -126,6 +126,10 @@ export function CartItemList({ f }: { f: CartModel }) {
                     alt=""
                     fill
                     sizes="96px"
+                    // As primeiras aparecem sem rolar: sem esperar o lazy.
+                    // Mesmas props do preloadCartImage (cartPrefetch).
+                    loading={index < 2 ? 'eager' : undefined}
+                    fetchPriority={index === 0 ? 'high' : undefined}
                     className="object-cover transition-transform duration-300 hover:scale-105"
                   />
                 ) : (

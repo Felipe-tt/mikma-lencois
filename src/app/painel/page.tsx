@@ -10,6 +10,7 @@ import { SalesPanel } from '@/components/panel/sales/SalesPanel';
 import { useAuth } from '@/components/providers/AuthContext';
 import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
+import { prefetchPeriodSales } from '@/lib/hooks/usePeriodSales';
 import { PAID_STATUSES, salesTodayAndMonth } from '@/lib/orders/report';
 import { dayBr, formatCurrency, formatWhen, monthStartBr } from '@/lib/utils/format';
 import type { Order } from '@/types';
@@ -107,6 +108,9 @@ export default function PanelDashboard() {
     const t = setInterval(() => setDay(dayBr(new Date())), 60_000);
     return () => clearInterval(t);
   }, []);
+
+  // As vendas do quadro saem junto com as consultas daqui, não depois delas.
+  useEffect(() => prefetchPeriodSales(currentMonth), [currentMonth]);
 
   useEffect(() => {
     const unsubMonthly = onSnapshot(

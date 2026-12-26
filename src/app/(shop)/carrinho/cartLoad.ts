@@ -6,6 +6,7 @@ import { readShopProducts } from '@/lib/catalog/shopProducts.client';
 import type { CartItem, Product } from '@/types';
 
 import { changeCart } from './cartHelpers';
+import { cartSkus, rememberCart, stockFor } from './cartPrefetch';
 import type { CartState } from './cartState';
 
 // Carrinho ao vivo, estoque e produtos das linhas, fronhas avulsas e foco.
@@ -24,18 +25,20 @@ export function useCartLoad({
   focusAfterRemoveRef,
   headingRef,
 }: CartState) {
+  // O estoque da última visita já foi pedido pelo layout (CartPrefetch):
+  // stockFor usa essa resposta quando os SKUs são os mesmos.
+  const uid = user?.uid;
+
   useEffect(() => {
     const items: CartItem[] = cart?.items ?? [];
-    if (items.length === 0) return;
+    if (uid && cart) rememberCart(uid, items);
+    if (!uid || items.length === 0) return;
     // Inclui a fronha trocada (Jogo de Cama): ela também precisa ter estoque.
-    const skus = Array.from(new Set(items.flatMap(i => (i.swapSku ? [i.sku, i.swapSku] : [i.sku]))));
-    // Pelo servidor: o documento de estoque não é mais público (tem o histórico).
-    fetch(`/api/stock?skus=${encodeURIComponent(skus.join(','))}`)
-      .then(res => (res.ok ? res.json() : {}))
+    stockFor(uid, cartSkus(items))
       .then((map: Record<string, number>) => setStockMap(map))
       .catch(() => {})
       .finally(() => setStockReady(true));
-  }, [cart, setStockMap, setStockReady]);
+  }, [cart, uid, setStockMap, setStockReady]);
 
   // Depois que o item sai da lista, o foco vai pro botão de remover da
   // linha que ocupou o lugar dele (ou da anterior, ou o título). Sem isso

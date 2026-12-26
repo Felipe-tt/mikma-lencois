@@ -214,12 +214,16 @@ for (const { nome, tema, tela } of VARIANTS) {
         // No computador o menu lateral tem 12 links antes da tela: o
         // primeiro Tab oferece o atalho, e ele leva o foco ao conteúdo.
         await page.goto('/painel');
-        await page.locator('#painel-conteudo').waitFor();
+        // Pelo papel, não pelo id: a moldura vem no HTML e, enquanto o React
+        // troca o trecho que chegou em streaming, uma cópia escondida dela
+        // fica alguns quadros no documento (fora da árvore de acessibilidade).
+        const main = page.getByRole('main');
+        await main.waitFor();
         await page.keyboard.press('Tab');
         const skip = page.getByRole('link', { name: 'Pular para o conteúdo' });
         await expect(skip).toBeFocused();
         await page.keyboard.press('Enter');
-        await expect(page.locator('#painel-conteudo')).toBeFocused();
+        await expect(main).toBeFocused();
       }
       // Com login, o Firestore mantém a conexão aberta: espera fixa, sem "rede parada".
       const problems = await check(page, baseURL!, PANEL_PATHS, 2500, tema);

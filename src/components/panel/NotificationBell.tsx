@@ -60,7 +60,8 @@ function timeAgo(ms: number): string {
   return `${d}d`;
 }
 
-export function NotificationBell() {
+/** enabled: só depois de o login confirmar que é da equipe (antes, nada é lido). */
+export function NotificationBell({ enabled }: { enabled: boolean }) {
   const router = useRouter();
   const [items, setItems] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
@@ -75,6 +76,7 @@ export function NotificationBell() {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     const q = query(collection(db, 'notifications', 'seller', 'items'), orderBy('createdAt', 'desc'), limit(30));
     // Falha aqui degrada em silêncio de propósito: o sino é um extra no
     // topo do painel, não pode virar erro na cara de quem está no meio
@@ -84,7 +86,7 @@ export function NotificationBell() {
       snap => setItems(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Notification)),
       err => console.error('[NotificationBell] onSnapshot:', err),
     );
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
@@ -136,6 +138,9 @@ export function NotificationBell() {
   }, [open]);
 
   function toggleOpen() {
+    // Antes de o login confirmar a lista estaria vazia, e "nenhuma
+    // notificação" seria mentira.
+    if (!enabled) return;
     if (!open) computePos();
     setOpen(o => !o);
   }
