@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { IconArrowRightShort } from '@/components/ui/Icon';
 import { loadCatalog } from '@/lib/catalog/catalog.client';
+import { searchProducts } from '@/lib/catalog/productSearch';
 import { foldText } from '@/lib/shared/text';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
@@ -44,17 +45,15 @@ export function SearchSuggestions({
 
   if (!term) return null;
   const words = term.split(/\s+/);
-  const matches = (products ?? [])
-    .filter(p => {
-      const hay = foldText(`${p.name} ${p.category}`);
-      return words.every(w => hay.includes(w));
-    })
-    .slice(0, 5);
+  // A mesma busca da página de resultados (acento, plural, erro de
+  // digitação, cor clara): antes a sugestão só conferia as letras, e
+  // "lençol quen" dizia "nenhuma sugestão" enquanto o Enter achava o Queen.
+  const matches = searchProducts(products ?? [], query).slice(0, 5);
 
-  // A página de busca acha erro de digitação e medida ("lencol kng",
-  // "158x198"); a sugestão só confere as letras. Por isso a última linha
-  // sempre leva à busca completa: antes "Nenhum produto com..." parecia o
-  // fim da linha, e a pessoa nem apertava Enter.
+  // A página de busca ainda acha pela medida ("158x198") e mostra os mais
+  // parecidos. Por isso a última linha sempre leva à busca completa: antes
+  // "Nenhum produto com..." parecia o fim da linha, e a pessoa nem
+  // apertava Enter.
   const all = (
     <Link
       href={`/produtos?q=${encodeURIComponent(query.trim())}`}
@@ -83,6 +82,9 @@ export function SearchSuggestions({
         </>
       ) : (
         <>
+          <p role="status" className="sr-only">
+            {matches.length === 1 ? '1 sugestão' : `${matches.length} sugestões`}
+          </p>
           <ul aria-label="Sugestões" className="pt-1.5">
             {matches.map(p => (
               <li key={p.id}>
@@ -100,8 +102,13 @@ export function SearchSuggestions({
                     </span>
                     <span className="block text-[11px] text-faint">{p.category}</span>
                   </span>
-                  <span className="tabular-nums shrink-0 text-[13px] font-semibold text-ink">
-                    {formatCurrency(p.price)}
+                  {/* O preço da sugestão é o do PIX: sem dizer, "R$ 259,90" aqui
+                      e "R$ 274,22" no cartão do produto pareciam preços diferentes. */}
+                  <span className="shrink-0 text-right leading-tight">
+                    <span className="tabular-nums block text-[13px] font-semibold text-ink">
+                      {formatCurrency(p.price)}
+                    </span>
+                    <span className="block text-[11px] text-faint">no PIX</span>
                   </span>
                 </Link>
               </li>
