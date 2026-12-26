@@ -131,9 +131,9 @@ describe('conteúdo', () => {
     expect(html).toContain(`Código de rastreio · ${label}`);
     expect(html).toContain('AB123456789BR');
     expect(html).toContain('https://rastreamento.correios.com.br/app/index.php?objetos=AB123456789BR');
-    expect(text).toContain(
-      'Rastreio: AB123456789BR (https://rastreamento.correios.com.br/app/index.php?objetos=AB123456789BR).',
-    );
+    expect(text).toContain(`Código de rastreio (${label}): AB123456789BR`);
+    // Link em linha própria: sem parêntese nem ponto colados, que quebram o link no texto puro.
+    expect(text).toContain('\nhttps://rastreamento.correios.com.br/app/index.php?objetos=AB123456789BR\n');
   });
 });
 
@@ -167,7 +167,7 @@ describe('desistência recebida (Decreto 7.962, art. 5º, § 4º)', () => {
   const at = new Date('2026-11-20T14:30:00Z');
   it('confirma na hora, com o valor e o horário de Brasília', () => {
     const e = buildWithdrawalReceived(base, 'Ana', { at });
-    expect(e.subject).toBe('Pedido #12345678 desistência recebida | Mikma Lençóis');
+    expect(e.subject).toBe('Pedido #12345678 com desistência recebida | Mikma Lençóis');
     expect(e.text).toContain('20/11, 11:30');
     expect(e.text).toContain('devolver todo o valor pago, R$');
     expect(e.text).not.toContain('recusar');
@@ -238,7 +238,7 @@ describe('convidado: avaliar e pós-venda pelo link de acesso', () => {
   it('entregue: o "Avaliar" do convidado abre o pedido, não Minha conta', () => {
     for (const o of [one, two]) {
       const { text, html } = buildDelivered(o, 'Ana', link);
-      expect(text).toContain(`Avalie sua compra: ${link}.`);
+      expect(text).toContain(`\n${link}\n`);
       expect(html).not.toContain('/conta/pedidos');
       expect(html).not.toContain('/produtos/p1#avaliacoes');
     }
@@ -253,7 +253,8 @@ describe('convidado: avaliar e pós-venda pelo link de acesso', () => {
     expect(e.subject).toContain('retirado');
     expect(e.html).toContain('Pedido retirado');
     expect(e.html).not.toContain('chegou');
-    expect(e.text).toContain('retirado na loja');
+    expect(e.text).toContain('Você retirou seu pedido na loja');
+    expect(e.text).not.toContain('chegou');
     const delivered = buildDelivered(one, 'Ana');
     expect(delivered.subject).toContain('entregue');
     expect(delivered.html).toContain('Seu pedido chegou');

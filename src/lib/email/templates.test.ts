@@ -52,4 +52,18 @@ describe('e-mails de ação e de entrega', () => {
     });
     expect(html).not.toContain('href="javascript:');
   });
+
+  it('com título, a saudação desce para o texto e o nome sai escapado', () => {
+    const html = actionButtonEmailHtml({
+      greetingName: '<b>Ana</b>',
+      title: 'Confirme seu e-mail',
+      introText: 'Confirme pelo botão abaixo.',
+      buttonLabel: 'Confirmar',
+      actionUrl: 'https://mikma.com.br/x',
+      securityNote: 'y',
+      expiryNote: 'z',
+    });
+    expect(html).toContain('Confirme seu e-mail</h1>');
+    expect(html).toContain('Olá, <strong>&lt;b&gt;Ana&lt;/b&gt;</strong>! Confirme pelo botão abaixo.');
+  });
 });
