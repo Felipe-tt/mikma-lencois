@@ -1,8 +1,8 @@
 import { ProductCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 
 // Mesmo desenho da página de produtos (título com a ordem ao lado, abas de
-// categoria, tamanhos e grade). Antes desenhava uma lateral de filtros que
-// a página não tem mais: a grade chegava mais larga e tudo pulava de lugar.
+// categoria, tamanhos, preço e cor, grade). Antes desenhava uma lateral de
+// filtros que a página não tem mais: a grade chegava mais larga e tudo pulava.
 export default function ProductsLoading() {
   return (
     <div aria-busy="true" aria-label="Carregando produtos">
@@ -28,6 +28,21 @@ export default function ProductsLoading() {
           {[1, 2, 3, 4, 5].map(i => (
             <Skeleton key={i} className="h-[5.4rem] w-[5.6rem] shrink-0 !rounded-2xl" />
           ))}
+        </div>
+        {/* Preço e cor: duas linhas no celular, uma no computador. */}
+        <div className="mb-6 flex flex-col gap-1.5 overflow-hidden sm:mb-8 sm:flex-row sm:gap-10">
+          <div className="flex h-11 items-center gap-2">
+            <Skeleton className="h-3 w-[4.75rem] shrink-0" />
+            {['w-28', 'w-32', 'w-36'].map(w => (
+              <Skeleton key={w} className={`h-11 shrink-0 !rounded-full ${w}`} />
+            ))}
+          </div>
+          <div className="flex h-11 items-center gap-4">
+            <Skeleton className="h-3 w-[4.75rem] shrink-0 sm:w-8" />
+            {[1, 2, 3, 4].map(i => (
+              <Skeleton key={i} className="size-7 shrink-0 !rounded-full" />
+            ))}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 xl:grid-cols-4">
           {Array.from({ length: 12 }).map((_, i) => (

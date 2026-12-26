@@ -1,12 +1,20 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { ActiveFilters, ColorFilter, PriceFilter } from '@/components/product/CatalogFilters';
 import { CatalogResults, CategoryTabs, LoadMoreLabel, SizeFilter } from '@/components/product/CatalogResults';
 import { ProductCard } from '@/components/product/ProductCard';
 import { SortSelect } from '@/components/product/SortSelect';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconCube } from '@/components/ui/Icon';
 import { getCatalog } from '@/lib/catalog/catalog';
+import {
+  colorGroups,
+  filterCatalog,
+  parsePriceRange,
+  priceRanges,
+  type CatalogFilter,
+} from '@/lib/catalog/catalogFilters';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { searchCatalog } from '@/lib/catalog/productSearch';
 import { catalogIndexing, shareMeta } from '@/lib/content/seo';
@@ -15,7 +23,15 @@ import { linesForProduct, packageContents, parseTable, type PackageLine } from '
 import type { Product } from '@/types';
 
 interface Props {
-  searchParams: Promise<{ categoria?: string; tamanho?: string; q?: string; ordem?: string; pagina?: string }>;
+  searchParams: Promise<{
+    categoria?: string;
+    tamanho?: string;
+    preco?: string;
+    cor?: string;
+    q?: string;
+    ordem?: string;
+    pagina?: string;
+  }>;
 }
 
 const PAGE_SIZE = 48;
@@ -80,10 +96,13 @@ function getProducts(
   search?: string,
   page = 1,
   lines: PackageLine[] = [],
-  size?: string,
+  filter: CatalogFilter = {},
 ): { products: Product[]; hasMore: boolean; approximate: boolean; total: number } {
-  // Tamanho: tocar em "Casal" mostra só os produtos casal.
-  const inCat = all.filter(p => (!cat || p.category === cat) && (!size || hasSize(p, size)));
+  // Tamanho, cor e preço: tocar em "Casal" mostra só os produtos casal.
+  const inCat = filterCatalog(
+    all.filter(p => !cat || p.category === cat),
+    filter,
+  );
   // Busca e ordem por preço usam o catálogo inteiro; o resto pagina de 48 em 48.
   const wantsAll = !!search || sortOrder === 'preco_asc' || sortOrder === 'preco_desc';
   const max = wantsAll ? inCat.length : PAGE_SIZE * page;
@@ -106,7 +125,7 @@ function getProducts(
 }
 
 export default async function ProductsPage({ searchParams }: Props) {
-  const { categoria, tamanho: sizeParam, q, ordem, pagina } = await searchParams;
+  const { categoria, tamanho: sizeParam, preco, cor, q, ordem, pagina } = await searchParams;
   const search = q?.trim() || undefined;
 
   const page = Math.min(10, Math.max(1, Number(pagina) || 1));
@@ -117,9 +136,21 @@ export default async function ProductsPage({ searchParams }: Props) {
   })();
   // Tamanhos com produto na categoria escolhida. Trocar para uma categoria
   // sem aquele tamanho (ex.: Fronhas) volta a mostrar tudo, sem lista vazia.
-  const sizes = getSizes(categoria ? all.filter(p => p.category === categoria) : all);
+  const inCategory = categoria ? all.filter(p => p.category === categoria) : all;
+  const sizes = getSizes(inCategory);
   const size = sizeParam && sizes.some(sz => sz.key === sizeParam) ? sizeParam : undefined;
-  const { products, hasMore, approximate, total } = getProducts(all, categoria, ordem, search, page, lines, size);
+  // Cores com o nome agrupado no catálogo inteiro (a chave da URL não muda
+  // de uma categoria para outra); só valem as que a categoria tem, como o tamanho.
+  const colors = colorGroups(all).filter(g => filterCatalog(inCategory, { color: g }).length > 0);
+  const color = colors.find(g => g.key === cor);
+  // Faixas tiradas dos preços da categoria (fronha e jogo não cabem nas
+  // mesmas). A da URL vale mesmo fora delas: o link compartilhado abre igual.
+  const price = parsePriceRange(preco) ?? undefined;
+  const ranges = priceRanges(inCategory);
+  if (price && !ranges.some(r => r.key === price.key)) ranges.push(price);
+  ranges.sort((a, b) => (a.min ?? 0) - (b.min ?? 0));
+  const filter = { size, color, price };
+  const { products, hasMore, approximate, total } = getProducts(all, categoria, ordem, search, page, lines, filter);
   const categories = getCategories(all);
   // Total real da categoria (a lista pode estar paginada), não só o que veio.
   const catalogTotal = total;
@@ -127,7 +158,7 @@ export default async function ProductsPage({ searchParams }: Props) {
   // Links mantêm busca e ordem (antes a lateral do desktop perdia os dois).
   const hrefWith = (changes: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
-    const merged = { categoria, tamanho: size, q: search, ordem, ...changes };
+    const merged = { categoria, tamanho: size, preco: price?.key, cor: color?.key, q: search, ordem, ...changes };
     for (const [k, v] of Object.entries(merged)) if (v) params.set(k, v);
     const qs = params.toString();
     return qs ? `/produtos?${qs}` : '/produtos';
@@ -145,9 +176,48 @@ export default async function ProductsPage({ searchParams }: Props) {
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.name.localeCompare(b.name);
   });
   const allCount = categories.reduce((n, c) => n + c.count, 0);
-  const hasFilter = !!(categoria || size);
-  // Filtros da busca sem resultado, em palavras: "Lençóis, Queen".
-  const filterLabel = [categoria, sizeLabel].filter(Boolean).join(', ');
+  const priceLabel = price ? `${price.label} no PIX` : undefined;
+  const hasFilter = !!(categoria || size || price || color);
+  // Filtros da busca sem resultado, em palavras: "Lençóis, Queen, Branco".
+  const filterLabel = [categoria, sizeLabel, color?.name, priceLabel].filter(Boolean).join(', ');
+  const clearHref = hrefWith({
+    categoria: undefined,
+    tamanho: undefined,
+    preco: undefined,
+    cor: undefined,
+    pagina: undefined,
+  });
+  // Cada opção só aparece se a lista com ela não ficar vazia (com os outros filtros ligados).
+  const inCatalog = (f: CatalogFilter) => filterCatalog(inCategory, { ...filter, ...f }).length > 0;
+  const priceItems = ranges
+    .filter(r => r.key === price?.key || inCatalog({ price: r }))
+    .map(r => ({
+      key: r.key,
+      label: r.label,
+      href: hrefWith({ preco: r.key, pagina: undefined }),
+      offHref: hrefWith({ preco: undefined, pagina: undefined }),
+      on: r.key === price?.key,
+    }));
+  const colorItems = colors
+    .filter(g => g.key === color?.key || inCatalog({ color: g }))
+    .map(g => ({
+      key: g.key,
+      label: g.name,
+      hex: g.hex,
+      light: g.light,
+      href: hrefWith({ cor: g.key, pagina: undefined }),
+      offHref: hrefWith({ cor: undefined, pagina: undefined }),
+      on: g.key === color?.key,
+    }));
+  // Uma opção só não filtra nada; a marcada continua à vista mesmo sozinha.
+  const showPrice = priceItems.length > 1 || !!price;
+  const showColor = colorItems.length > 1 || !!color;
+  const chips = [
+    categoria && { label: categoria, href: hrefWith({ categoria: undefined, pagina: undefined }) },
+    sizeLabel && { label: sizeLabel, href: hrefWith({ tamanho: undefined, pagina: undefined }) },
+    priceLabel && { label: priceLabel, href: hrefWith({ preco: undefined, pagina: undefined }) },
+    color && { label: color.name, href: hrefWith({ cor: undefined, pagina: undefined }) },
+  ].filter((c): c is { label: string; href: string } => !!c);
   // "Todos" do tamanho conta a categoria inteira, não o que o filtro deixou.
   // Na busca não mostra conta: dizia "4 itens" ao lado de "0 resultados".
   const catCount = categoria ? (categories.find(c => c.name === categoria)?.count ?? total) : allCount;
@@ -163,15 +233,6 @@ export default async function ProductsPage({ searchParams }: Props) {
             <p className="tabular-nums mt-1.5 text-[12px] font-semibold text-faint">
               {shownTotal}{' '}
               {search ? (shownTotal === 1 ? 'resultado' : 'resultados') : shownTotal === 1 ? 'produto' : 'produtos'}
-              {hasFilter && (
-                <Link
-                  href={hrefWith({ categoria: undefined, tamanho: undefined, pagina: undefined })}
-                  scroll={false}
-                  className="relative ml-2.5 font-medium text-clay underline-offset-4 before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-[''] hover:text-clay-d hover:underline"
-                >
-                  Limpar filtros
-                </Link>
-              )}
             </p>
           </div>
           <div className="shrink-0 pb-0.5">
@@ -232,9 +293,32 @@ export default async function ProductsPage({ searchParams }: Props) {
             </nav>
           )}
 
+          {/* ── Preço e cor: uma linha cada, rolando de lado no celular ── */}
+          {(showPrice || showColor) && (
+            <div className="mb-6 flex flex-col gap-1.5 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-10 sm:gap-y-2">
+              {showPrice && (
+                <nav
+                  aria-label="Preço no PIX"
+                  className="-mx-4 scrollbar-none overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:px-0"
+                >
+                  <PriceFilter items={priceItems} />
+                </nav>
+              )}
+              {showColor && (
+                <nav
+                  aria-label="Cor"
+                  className="-mx-4 scrollbar-none overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:px-0"
+                >
+                  <ColorFilter items={colorItems} />
+                </nav>
+              )}
+            </div>
+          )}
+
           {/* Grid */}
           <div className="min-w-0">
             <CatalogResults>
+              <ActiveFilters chips={chips} clearHref={clearHref} />
               {approximate && products.length > 0 && (
                 <p
                   role="status"
@@ -265,34 +349,37 @@ export default async function ProductsPage({ searchParams }: Props) {
                       <IconCube size={40} strokeWidth={1.5} strokeLinejoin="miter" />
                     )
                   }
-                  title={search ? `Nada encontrado para “${search}”` : 'Nenhum produto encontrado'}
+                  title={
+                    search
+                      ? `Nada encontrado para “${search}”`
+                      : hasFilter
+                        ? 'Nenhum produto com esses filtros'
+                        : 'Nenhum produto encontrado'
+                  }
                   description={
-                    search && filterLabel
+                    search && hasFilter
                       ? `Nenhum em ${filterLabel}. Pode haver em outro tamanho ou categoria.`
                       : search
                         ? 'Confira a grafia ou tente uma palavra mais geral, como “lençol”, “casal” ou “fronha”.'
-                        : categoria
-                          ? `Não há produtos em “${categoria}”. Tente outra categoria.`
+                        : hasFilter
+                          ? `Nada em ${filterLabel}. Tire um dos filtros acima.`
                           : 'Ainda não há produtos cadastrados.'
                   }
                   actions={
-                    search && filterLabel
+                    search && hasFilter
                       ? [
                           // Mantém o que foi digitado e tira só os filtros.
-                          {
-                            label: 'Buscar em todo o catálogo',
-                            href: hrefWith({ categoria: undefined, tamanho: undefined, pagina: undefined }),
-                          },
+                          { label: 'Buscar em todo o catálogo', href: clearHref },
                           { label: 'Ver todos os produtos', href: '/produtos', variant: 'outline' as const },
                         ]
-                      : search || categoria
-                        ? [
-                            { label: 'Ver todos os produtos', href: '/produtos' },
-                            ...(search
-                              ? [{ label: 'Guia de tamanhos', href: '/guia-de-tamanhos', variant: 'outline' as const }]
-                              : []),
-                          ]
-                        : []
+                      : hasFilter
+                        ? [{ label: 'Limpar filtros', href: clearHref }]
+                        : search
+                          ? [
+                              { label: 'Ver todos os produtos', href: '/produtos' },
+                              { label: 'Guia de tamanhos', href: '/guia-de-tamanhos', variant: 'outline' as const },
+                            ]
+                          : []
                   }
                 />
               ) : (
