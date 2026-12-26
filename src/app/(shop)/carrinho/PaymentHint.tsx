@@ -43,7 +43,7 @@ export function PaymentHint({
     <ul className="-mt-1 flex flex-col gap-1.5 px-5 pb-4 text-[12.5px]">
       {pixPrice != null && (
         <li className="flex justify-between gap-3 text-emerald-700 dark:text-emerald-400">
-          <span>No PIX ({pixRule!.pct}% off)</span>
+          <span>No PIX, com {pixRule!.pct}% de desconto</span>
           <span className="tabular-nums font-semibold">{formatCurrency(pixPrice)}</span>
         </li>
       )}
