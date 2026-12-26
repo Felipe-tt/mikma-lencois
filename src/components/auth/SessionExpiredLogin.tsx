@@ -4,7 +4,7 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { useAuthModal } from '@/components/providers/AuthModalContext';
 
 /** A mensagem que a API (e o callApi) devolve quando a sessão não vale mais. */
-export const isSessionExpired = (message: string | null | undefined): boolean =>
+const isSessionExpired = (message: string | null | undefined): boolean =>
   !!message && message.startsWith('Sua sessão expirou');
 
 /**

@@ -16,7 +16,7 @@ export interface Photo {
   path?: string;
 }
 
-export const METHOD_INFO: Record<ReturnMethod, { titulo: string; texto: string; depois: string }> = {
+const METHOD_INFO: Record<ReturnMethod, { titulo: string; texto: string; depois: string }> = {
   correios: {
     titulo: 'Pelos Correios',
     texto: 'Em qualquer agência, sem pagar.',
