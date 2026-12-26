@@ -4,8 +4,9 @@ import { doc, getDoc } from 'firebase/firestore';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 
+import { PanelBackLink } from '@/components/panel/PanelBackLink';
 import { SwappedPillowcase } from '@/components/panel/SwappedPillowcase';
-import { IconArrowRight, IconPrint } from '@/components/ui/Icon';
+import { IconPrint } from '@/components/ui/Icon';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
@@ -85,10 +86,10 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
   if (notFound || !order) {
     return (
       <div className="panel-card panel-empty max-w-2xl">
-        <p className="text-[13px] font-medium text-ink">Pedido não encontrado.</p>
-        <p className="mt-1 text-[12px] text-faint">Ele pode ter sido apagado, ou o link está incompleto.</p>
-        <Link href="/painel/pedidos" className="btn-outline mt-4 inline-flex min-h-11 items-center px-5 text-[12px]">
-          Voltar pros pedidos
+        <p className="text-[15px] font-medium text-ink">Pedido não encontrado.</p>
+        <p className="mt-1 text-[15px] text-mid">Ele pode ter sido apagado, ou o link está incompleto.</p>
+        <Link href="/painel/pedidos" className="btn-outline mt-4 inline-flex min-h-12 items-center px-5 text-[15px]">
+          Voltar aos pedidos
         </Link>
       </div>
     );
@@ -104,12 +105,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
       {/* A parte da tela (fora do papel) segue o resto do painel: letra de
           ler sem óculos e botão de imprimir grande, sem caixa alta. */}
       <div data-no-print className="mb-6 flex items-center justify-between gap-3">
-        <Link
-          href={`/painel/pedidos/${order.id}`}
-          className="-ml-2 flex min-h-12 items-center gap-2 px-2 text-[15px] font-semibold text-mid transition-colors hover:text-ink"
-        >
-          <IconArrowRight size={15} className="rotate-180" /> Voltar ao pedido
-        </Link>
+        <PanelBackLink href={`/painel/pedidos/${order.id}`}>Voltar ao pedido</PanelBackLink>
         <button
           onClick={() => window.print()}
           type="button"

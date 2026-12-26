@@ -286,7 +286,7 @@ export default function PanelProductsPage() {
           <button
             type="button"
             onClick={() => setErrorMsg('')}
-            className="min-h-11 shrink-0 rounded-lg px-3 font-medium text-red-700 opacity-80 hover:bg-black/5 hover:opacity-100"
+            className="min-h-12 shrink-0 rounded-lg px-3 font-medium text-red-700 opacity-80 hover:bg-black/5 hover:opacity-100"
           >
             Fechar
           </button>
@@ -302,7 +302,7 @@ export default function PanelProductsPage() {
           <button
             type="button"
             onClick={() => setNotice('')}
-            className="min-h-11 shrink-0 rounded-lg px-3 text-[15px] font-medium text-emerald-800/70 hover:bg-black/5 hover:text-emerald-900 sm:text-[12px]"
+            className="min-h-12 shrink-0 rounded-lg px-3 text-[15px] font-medium text-emerald-800/70 hover:bg-black/5 hover:text-emerald-900 sm:text-[12px]"
           >
             Fechar
           </button>
@@ -334,13 +334,13 @@ export default function PanelProductsPage() {
         <div className="grid grid-cols-[1fr_auto] gap-3 sm:flex">
           <Link
             href="/painel/produtos/novo"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 py-2.5 text-[15px] font-semibold tracking-normal whitespace-nowrap text-paper normal-case transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] sm:text-[14px]"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-ink px-5 py-2.5 text-[15px] font-semibold tracking-normal whitespace-nowrap text-paper normal-case transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] sm:text-[14px]"
           >
             + Novo produto
           </Link>
           <Link
             href="/painel/produtos/importar-csv"
-            className="border border-mist inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-[15px] font-semibold tracking-normal whitespace-nowrap text-ink normal-case transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] sm:text-[14px]"
+            className="border border-mist inline-flex min-h-12 items-center justify-center rounded-xl px-4 py-2.5 text-[15px] font-semibold tracking-normal whitespace-nowrap text-ink normal-case transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] sm:text-[14px]"
           >
             Importar planilha
           </Link>

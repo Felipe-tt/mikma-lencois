@@ -35,7 +35,7 @@ export function ViewSwitch({ f }: { f: StockModel }) {
               role="tab"
               aria-selected={subview === id}
               onClick={() => setSubview(id)}
-              className={`relative flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-[15px] font-semibold transition-colors duration-200 sm:text-[13.5px] ${subview === id ? 'text-ink' : 'text-mid hover:text-ink'}`}
+              className={`relative flex min-h-12 items-center justify-center gap-1.5 rounded-xl text-[15px] font-semibold transition-colors duration-200 sm:text-[13.5px] ${subview === id ? 'text-ink' : 'text-mid hover:text-ink'}`}
             >
               {icon} {label}
             </button>

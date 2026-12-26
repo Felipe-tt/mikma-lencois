@@ -267,7 +267,7 @@ export default function MaintenancePage() {
               {waiting.length > 0 && (
                 <button
                   onClick={releaseAll}
-                  className="min-h-11 rounded-lg bg-ink px-4 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 sm:min-h-8 sm:px-3 sm:text-[12px]"
+                  className="min-h-12 rounded-lg bg-ink px-4 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 sm:min-h-8 sm:px-3 sm:text-[12px]"
                 >
                   Liberar todos
                 </button>
@@ -275,7 +275,7 @@ export default function MaintenancePage() {
               {queue.length > 0 && (
                 <button
                   onClick={clearQueue}
-                  className="border border-mist min-h-11 rounded-xl px-4 text-[15px] font-semibold text-mid transition-colors hover:bg-warm sm:min-h-8 sm:px-3 sm:text-[12px]"
+                  className="border border-mist min-h-12 rounded-xl px-4 text-[15px] font-semibold text-mid transition-colors hover:bg-warm sm:min-h-8 sm:px-3 sm:text-[12px]"
                 >
                   Limpar fila
                 </button>
@@ -290,7 +290,7 @@ export default function MaintenancePage() {
                 key={t}
                 onClick={() => setTab(t)}
                 aria-pressed={tab === t}
-                className={`min-h-11 px-4 text-[15px] font-semibold transition-colors sm:min-h-8 sm:px-3 sm:text-[12px] ${tab === t ? 'bg-ink text-paper' : 'border border-mist text-mid hover:bg-warm'} rounded-lg`}
+                className={`min-h-12 px-4 text-[15px] font-semibold transition-colors sm:min-h-8 sm:px-3 sm:text-[12px] ${tab === t ? 'bg-ink text-paper' : 'border border-mist text-mid hover:bg-warm'} rounded-lg`}
               >
                 {t === 'ips' ? `Sem conta (${ipEntries.length})` : `Com conta (${userEntries.length})`}
               </button>
@@ -378,7 +378,7 @@ export default function MaintenancePage() {
                     <button
                       onClick={() => releaseEntry(entry)}
                       disabled={releasing === (entry.uid ?? entry.ip)}
-                      className="min-h-11 shrink-0 rounded-lg bg-ink px-4 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:min-h-8 sm:px-3 sm:text-[12px]"
+                      className="min-h-12 shrink-0 rounded-lg bg-ink px-4 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:min-h-8 sm:px-3 sm:text-[12px]"
                     >
                       {releasing === (entry.uid ?? entry.ip) ? '…' : 'Liberar'}
                     </button>

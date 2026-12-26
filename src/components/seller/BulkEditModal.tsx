@@ -144,7 +144,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
         setAction(a);
         setError('');
       }}
-      className={`min-h-11 flex-1 rounded-lg px-2 py-2 text-[13px] leading-tight font-semibold transition-[background-color,color,box-shadow] duration-150 sm:min-h-9 ${action === a ? 'bg-paper text-ink shadow-sm' : 'text-faint hover:text-ink'}`}
+      className={`min-h-12 flex-1 rounded-lg px-2 py-2 text-[13px] leading-tight font-semibold transition-[background-color,color,box-shadow] duration-150 sm:min-h-9 ${action === a ? 'bg-paper text-ink shadow-sm' : 'text-faint hover:text-ink'}`}
     >
       {label}
     </button>
@@ -330,7 +330,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
               type="submit"
               disabled={saving || !changes}
               aria-busy={saving}
-              className="btn-primary min-h-11 flex-1 py-2.5 text-[13px] disabled:opacity-50"
+              className="btn-primary min-h-12 flex-1 py-2.5 text-[13px] disabled:opacity-50"
             >
               {saving ? (
                 <>
@@ -345,7 +345,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
               type="button"
               onClick={close}
               disabled={saving}
-              className="border border-mist min-h-11 rounded-xl px-4 py-2.5 text-[13px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50"
+              className="border border-mist min-h-12 rounded-xl px-4 py-2.5 text-[13px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50"
             >
               Cancelar
             </button>

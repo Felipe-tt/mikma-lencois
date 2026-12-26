@@ -25,7 +25,7 @@ export function ProductNameField({ f }: { f: ProductFormModel }) {
               setName(currentNameSuggestion);
               setNameEditedManually(false);
             }}
-            className="-my-2 flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:min-h-9 sm:gap-1 sm:text-[11px] sm:font-medium"
+            className="-my-2 flex min-h-12 items-center gap-1.5 text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:min-h-9 sm:gap-1 sm:text-[11px] sm:font-medium"
           >
             <svg
               aria-hidden="true"

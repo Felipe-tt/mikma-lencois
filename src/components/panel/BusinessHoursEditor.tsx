@@ -215,7 +215,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                       <button
                         type="button"
                         onClick={() => removeRange(key, idx)}
-                        className="-mx-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
+                        className="-mx-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                         aria-label="Remover intervalo"
                       >
                         <IconClose size={13} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />

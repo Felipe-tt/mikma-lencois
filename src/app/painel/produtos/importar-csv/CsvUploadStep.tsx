@@ -179,7 +179,7 @@ export function CsvUploadStep({ f }: { f: CsvImportModel }) {
                         <button
                           onClick={() => removeStaging(idx)}
                           aria-label={`Tirar ${it.name || 'esta linha'} da lista`}
-                          className="inline-flex size-11 items-center justify-center rounded-lg text-faint transition-colors hover:bg-red-50 hover:text-red-600"
+                          className="inline-flex size-12 items-center justify-center rounded-lg text-faint transition-colors hover:bg-red-50 hover:text-red-600"
                         >
                           <IconX size={16} />
                         </button>

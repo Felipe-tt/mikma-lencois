@@ -115,7 +115,7 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
             <button
               onClick={onClose}
               type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-paper/60 transition-[color,background-color,transform] duration-150 hover:bg-paper/10 hover:text-paper active:scale-90"
+              className="-my-2 -mr-2 flex h-12 w-12 items-center justify-center rounded-lg text-paper/60 transition-[color,background-color,transform] duration-150 hover:bg-paper/10 hover:text-paper active:scale-90"
               aria-label="Fechar pré-visualização"
             >
               <IconClose size={15} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
@@ -157,7 +157,7 @@ export function PreviewButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="-my-2 flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-clay transition-colors hover:text-ink sm:text-[12px]"
+      className="-my-2 flex min-h-12 shrink-0 items-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-clay transition-colors hover:text-ink sm:text-[12px]"
     >
       <svg
         aria-hidden="true"

@@ -98,7 +98,7 @@ export function InventoryAuditPanel() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex-1">
           <p className="text-[15px] font-semibold text-ink sm:text-[13px]">Peças presas em pedidos não pagos</p>
-          <p className="mt-0.5 text-[13px] leading-relaxed text-faint sm:text-[12px]">
+          <p className="mt-0.5 text-[14px] leading-relaxed text-mid sm:text-[12px]">
             Peças separadas para pedidos que nunca foram pagos podem ficar presas e sumir da venda. Aqui você confere e
             libera.
           </p>
@@ -106,7 +106,7 @@ export function InventoryAuditPanel() {
         <button
           onClick={run}
           disabled={running || fixing}
-          className="border border-mist bg-white flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 sm:text-[13px] dark:bg-warm"
+          className="border border-mist bg-white flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 sm:text-[13px] dark:bg-warm"
         >
           <IconListCheck size={13} />
           {running ? 'Verificando…' : 'Verificar agora'}

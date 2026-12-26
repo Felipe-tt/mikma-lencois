@@ -59,12 +59,12 @@ export default function PanelOrderDetail({ params }: { params: Promise<{ id: str
           <IconBox size={20} />
         </span>
         <p className="text-[15px] font-medium text-ink sm:text-[13px]">Pedido não encontrado</p>
-        <p className="mt-1 max-w-[40ch] text-[13px] text-faint sm:text-[12px]">
+        <p className="mt-1 max-w-[40ch] text-[14px] text-faint sm:text-[12px]">
           Ele pode ter sido apagado, ou o link está incompleto.
         </p>
         <Link
           href="/painel/pedidos"
-          className="btn-outline mt-4 inline-flex min-h-11 items-center px-5 text-[15px] sm:text-[12px]"
+          className="btn-outline mt-4 inline-flex min-h-12 items-center px-5 text-[15px] sm:text-[12px]"
         >
           Ver todos os pedidos
         </Link>

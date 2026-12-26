@@ -141,8 +141,14 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
                   {/* Sem autocorreção nem maiúscula automática: o corretor do
                       celular "consertava" AA123456789BR. Colar lê a área de
                       transferência direto (o app dos Correios copia o código). */}
+                  {/* Rótulo à vista: só com o exemplo dentro da caixa, a pessoa
+                      não sabia o que digitar para o botão de baixo acender. */}
+                  <label htmlFor="codigo-rastreio" className="-mb-1 text-[15px] font-semibold text-ink sm:text-[13px]">
+                    Código de rastreio
+                  </label>
                   <div className="relative">
                     <input
+                      id="codigo-rastreio"
                       type="text"
                       value={trackingCode}
                       // Maiúscula sem o cursor pular para o fim ao corrigir uma letra no meio.
@@ -164,7 +170,6 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
                         if (codeOk && !updating) advanceStatus();
                       }}
                       placeholder={isCorreiosCarrier ? 'AA123456789BR' : 'Código de rastreio'}
-                      aria-label="Código de rastreio"
                       autoCapitalize="characters"
                       autoCorrect="off"
                       autoComplete="off"
@@ -188,7 +193,7 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
                           setPasteFailed(true);
                         }
                       }}
-                      className={`absolute top-1/2 right-1.5 h-10 -translate-y-1/2 rounded-full px-4 text-[15px] font-semibold transition-colors sm:text-[14px] ${pasted ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-warm text-ink hover:bg-mist'}`}
+                      className={`absolute top-1/2 right-1 h-11 -translate-y-1/2 rounded-full px-4 text-[15px] font-semibold transition-colors sm:text-[14px] ${pasted ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-warm text-ink hover:bg-mist'}`}
                     >
                       <SwapText show={pasted ? 'Colado' : 'Colar'} options={['Colar', 'Colado']} />
                     </button>

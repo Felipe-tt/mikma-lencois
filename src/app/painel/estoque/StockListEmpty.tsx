@@ -17,7 +17,7 @@ export function StockListEmpty({ f }: { f: StockModel }) {
         <button
           type="button"
           onClick={() => setSearch('')}
-          className="mt-2 inline-flex min-h-11 items-center px-3 text-[15px] font-semibold text-clay-d underline underline-offset-2 sm:text-[14px] dark:text-clay"
+          className="mt-2 inline-flex min-h-12 items-center px-3 text-[15px] font-semibold text-clay-d underline underline-offset-2 sm:text-[14px] dark:text-clay"
         >
           Apagar a busca
         </button>

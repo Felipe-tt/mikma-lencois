@@ -21,12 +21,13 @@ export function WizardIntro({ f }: { f: ProductFormModel }) {
       {/* ── Progresso do passo a passo ── */}
       {!isEdit && (
         <div className="mb-5">
-          <div className="mb-2 flex items-center justify-between">
-            <p aria-live="polite" className="text-[13px] font-semibold text-mid sm:text-[12px]">
+          {/* Só "Passo 2 de 4": o nome do passo, ao lado, repetia o título logo
+              abaixo ("O que é" e "Que produto é esse?") e saía cortado. */}
+          <div className="mb-2">
+            <p aria-live="polite" className="text-[15px] font-semibold text-ink sm:text-[13px]">
               Passo {wizardStep} de {WIZARD_STEPS.length}
               <span className="sr-only">: {WIZARD_STEPS[wizardStep - 1]}</span>
             </p>
-            <p className="text-[13px] text-faint sm:text-[12px]">{WIZARD_STEPS[wizardStep - 1]}</p>
           </div>
           <div className="flex gap-1.5" aria-hidden="true">
             {WIZARD_STEPS.map((_, i) => (
@@ -47,13 +48,13 @@ export function WizardIntro({ f }: { f: ProductFormModel }) {
           <div className="flex shrink-0 gap-2">
             <button
               onClick={restoreDraft}
-              className="min-h-11 rounded-lg px-2 text-[15px] font-semibold text-clay hover:bg-clay/10 hover:text-clay-d sm:text-[12px]"
+              className="min-h-12 rounded-lg px-2 text-[15px] font-semibold text-clay hover:bg-clay/10 hover:text-clay-d sm:text-[12px]"
             >
               Continuar rascunho
             </button>
             <button
               onClick={discardDraft}
-              className="min-h-11 rounded-lg px-2 text-[15px] font-semibold text-mid hover:bg-warm hover:text-ink sm:text-[12px] sm:text-faint sm:hover:text-mid"
+              className="min-h-12 rounded-lg px-2 text-[15px] font-semibold text-mid hover:bg-warm hover:text-ink sm:text-[12px] sm:text-faint sm:hover:text-mid"
             >
               Descartar
             </button>

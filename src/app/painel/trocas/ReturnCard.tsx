@@ -214,7 +214,7 @@ export function ReturnCard({
                 onClick={() => {
                   if (!currentSnap) onChangeMethod(v);
                 }}
-                className={`border min-h-11 rounded-full px-4 text-[15px] transition-colors sm:text-[14px] ${currentSnap ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist-d text-ink hover:border-ink'}`}
+                className={`border min-h-12 rounded-full px-4 text-[15px] transition-colors sm:text-[14px] ${currentSnap ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist-d text-ink hover:border-ink'}`}
               >
                 {METHOD_NAME[v]}
               </button>

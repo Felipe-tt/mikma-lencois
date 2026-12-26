@@ -13,7 +13,7 @@ export function OrderHistory({ f }: { f: OrderPageModel }) {
         <IconClock size={16} className="shrink-0 text-clay" />
         <span className="shrink-0 text-[15px] font-semibold text-ink">Histórico</span>
         {timeline[0] && (
-          <span className="ml-auto truncate pl-2 text-[13px] text-faint sm:text-[12px]">
+          <span className="ml-auto truncate pl-2 text-[14px] text-faint sm:text-[12px]">
             {timelineLabel(timeline[0].status, order)}, {quando(timeline[0].at)}
           </span>
         )}
@@ -21,7 +21,7 @@ export function OrderHistory({ f }: { f: OrderPageModel }) {
       </summary>
       <div className="px-5 pt-1 pb-4">
         {timeline.length === 0 ? (
-          <p className="py-3 text-center text-[13px] text-faint sm:text-[12px]">Sem histórico registrado.</p>
+          <p className="py-3 text-center text-[14px] text-faint sm:text-[12px]">Sem histórico registrado.</p>
         ) : (
           <div className="relative">
             {timeline.length > 1 && <div className="absolute top-4 bottom-4 left-[15px] w-px bg-mist" />}
@@ -47,9 +47,9 @@ export function OrderHistory({ f }: { f: OrderPageModel }) {
                         {timelineLabel(ev.status, order)}
                       </p>
                       {ev.note && (
-                        <p className="mt-0.5 text-[13px] leading-relaxed text-faint italic sm:text-[12px]">{ev.note}</p>
+                        <p className="mt-0.5 text-[14px] leading-relaxed text-faint italic sm:text-[12px]">{ev.note}</p>
                       )}
-                      <p className="tabular-nums mt-1 text-[13px] text-faint sm:text-[12px]">{quando(ev.at)}</p>
+                      <p className="tabular-nums mt-1 text-[14px] text-faint sm:text-[12px]">{quando(ev.at)}</p>
                     </div>
                   </div>
                 );

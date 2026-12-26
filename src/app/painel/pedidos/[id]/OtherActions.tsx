@@ -75,7 +75,7 @@ export function OtherActions({ f }: { f: OrderPageModel }) {
         <button
           onClick={handleDelete}
           disabled={deleting}
-          className="self-center border-0 bg-transparent py-2 text-[15px] text-red-700 underline underline-offset-2 transition-colors hover:text-red-800 disabled:opacity-50 sm:text-[13px]"
+          className="min-h-12 self-center border-0 bg-transparent px-2 text-[15px] text-red-700 underline underline-offset-2 transition-colors hover:text-red-800 disabled:opacity-50 sm:text-[13px]"
         >
           {deleting
             ? 'Apagando…'

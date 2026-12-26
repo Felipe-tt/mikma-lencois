@@ -53,7 +53,7 @@ export function ProductPriceField({ f }: { f: ProductFormModel }) {
         <button
           type="button"
           onClick={() => setPrice(maskBRL(String(priceSuggestion)))}
-          className="border mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-clay/30 bg-clay/5 px-3.5 py-1.5 text-[15px] font-semibold text-clay transition-[background-color,transform] duration-150 hover:bg-clay/10 active:scale-[0.97] sm:text-[12px]"
+          className="border mt-2 inline-flex min-h-12 items-center gap-1.5 rounded-full border-clay/30 bg-clay/5 px-3.5 py-1.5 text-[15px] font-semibold text-clay transition-[background-color,transform] duration-150 hover:bg-clay/10 active:scale-[0.97] sm:text-[12px]"
         >
           Usar {formatCurrency(priceSuggestion)}
           <span className="font-normal text-faint">· média dos parecidos</span>

@@ -19,7 +19,7 @@ export function ProductPhotosField({ f }: { f: ProductFormModel }) {
               className="border border-mist aspect-square w-full rounded-xl object-cover sm:h-20"
             />
             {i === 0 ? (
-              <span className="flex min-h-11 items-center justify-center text-[13px] font-semibold text-ink sm:min-h-0 sm:text-[12px]">
+              <span className="flex min-h-12 items-center justify-center text-[13px] font-semibold text-ink sm:min-h-0 sm:text-[12px]">
                 Capa
               </span>
             ) : (
@@ -27,7 +27,7 @@ export function ProductPhotosField({ f }: { f: ProductFormModel }) {
                 type="button"
                 onClick={() => makeCover(i)}
                 aria-label={`Usar de capa (foto ${i + 1})`}
-                className="min-h-11 rounded-lg px-1 text-[15px] leading-tight font-semibold text-clay transition-colors hover:bg-clay/10 hover:text-clay-d sm:min-h-0 sm:py-1 sm:text-[12px]"
+                className="min-h-12 rounded-lg px-1 text-[15px] leading-tight font-semibold text-clay transition-colors hover:bg-clay/10 hover:text-clay-d sm:min-h-0 sm:py-1 sm:text-[12px]"
                 title="Usar esta foto de capa"
               >
                 Usar de capa
@@ -39,7 +39,7 @@ export function ProductPhotosField({ f }: { f: ProductFormModel }) {
             <button
               type="button"
               onClick={() => removeImage(i)}
-              className="group/rm absolute top-0 right-0 flex h-10 w-10 items-center justify-center"
+              className="group/rm absolute top-0 right-0 flex h-12 w-12 items-center justify-center"
               aria-label={`Remover a foto ${i + 1}`}
             >
               {/* Círculo de 28px, área de toque de 40px. */}

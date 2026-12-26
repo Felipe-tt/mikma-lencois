@@ -1,14 +1,14 @@
 'use client';
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
+import { PanelBackLink } from '@/components/panel/PanelBackLink';
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
-import { IconArrowRight, IconBox, IconSearch } from '@/components/ui/Icon';
+import { IconBox, IconSearch } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/inventory/stockHistory';
-import { TIME_ZONE } from '@/lib/utils/format';
+import { formatDateTime } from '@/lib/utils/format';
 
 import { groupHistoryRows, groupTitle, historyTotals, movementSign } from './historyRows';
 
@@ -30,6 +30,20 @@ interface InventoryItem {
 }
 
 type FlatMovement = MovementLog & { itemId: string; productName: string; variantLabel: string };
+
+// Cartão agrupado: entrada com um verde de leve, saída com o fundo neutro
+// da loja. Antes os dois eram verdes e a venda parecia mercadoria chegando.
+type GroupKind = 'in' | 'out' | 'mixed';
+function groupKind(lines: Array<{ type: MovementLog['type'] }>): GroupKind {
+  if (lines.every(l => l.type === 'in')) return 'in';
+  if (lines.every(l => l.type === 'out')) return 'out';
+  return 'mixed';
+}
+const GROUP_TONE: Record<GroupKind, { box: string; title: string }> = {
+  in: { box: 'bg-emerald-50/50 dark:bg-emerald-500/10', title: 'text-emerald-800 dark:text-emerald-300' },
+  out: { box: 'bg-warm/50', title: 'text-ink' },
+  mixed: { box: '', title: 'text-ink' },
+};
 
 export default function StockHistoryPage() {
   const { items, loading, loadError } = useInventoryItems<InventoryItem>('estoque/historico');
@@ -92,12 +106,7 @@ export default function StockHistoryPage() {
       {/* Voltar em cima do título: ao lado, espremia o título e o texto em
           quatro linhas no celular. */}
       <div className="mb-6">
-        <Link
-          href="/painel/estoque"
-          className="mb-1 -ml-2 inline-flex min-h-12 items-center gap-2 px-2 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:min-h-10 sm:text-[13px]"
-        >
-          <IconArrowRight size={15} className="rotate-180" /> Voltar ao estoque
-        </Link>
+        <PanelBackLink href="/painel/estoque">Voltar ao estoque</PanelBackLink>
         <h1 className="font-display text-2xl font-normal text-ink">Histórico de estoque</h1>
         <p className="mt-1 text-[15px] text-mid sm:text-[13px]">
           Tudo o que entrou e saiu do estoque, do mais novo para o mais antigo.
@@ -202,21 +211,17 @@ export default function StockHistoryPage() {
                     {movementSign(row.m.type)}
                     {row.m.quantity}
                   </p>
-                  <p className="text-[14px] text-faint sm:text-[12px]">
-                    {new Date(row.m.date).toLocaleString('pt-BR', { timeZone: TIME_ZONE })}
-                  </p>
+                  <p className="text-[14px] text-faint sm:text-[12px]">{formatDateTime(row.m.date)}</p>
                 </div>
               </div>
             ) : (
-              <div key={i} className="rounded-xl bg-emerald-50/40 px-4 py-2.5">
+              <div key={i} className={`px-4 py-2.5 ${GROUP_TONE[groupKind(row.lines)].box}`}>
                 <div className="mb-1.5 flex items-center justify-between gap-3">
-                  <p className="text-[15px] font-bold text-emerald-800 sm:text-[12px]">
+                  <p className={`text-[15px] font-bold sm:text-[12px] ${GROUP_TONE[groupKind(row.lines)].title}`}>
                     {groupTitle(row.lines)}
                     {row.lines[0].by ? `, ${row.lines[0].by}` : ''}
                   </p>
-                  <p className="shrink-0 text-[13px] text-faint sm:text-[12px]">
-                    {new Date(row.date).toLocaleString('pt-BR', { timeZone: TIME_ZONE })}
-                  </p>
+                  <p className="shrink-0 text-[13px] text-faint sm:text-[12px]">{formatDateTime(row.date)}</p>
                 </div>
                 <div className="flex flex-col gap-0.5 pl-1">
                   {row.lines.map((l, j) => (

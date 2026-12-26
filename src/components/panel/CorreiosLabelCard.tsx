@@ -114,7 +114,7 @@ export function CorreiosLabelCard({
           type="button"
           onClick={() => generate(false)}
           disabled={!!busy}
-          className="min-h-11 self-center px-2 text-[15px] text-mid underline underline-offset-2 hover:text-ink disabled:opacity-50 sm:text-[14px]"
+          className="min-h-12 self-center px-2 text-[15px] text-mid underline underline-offset-2 hover:text-ink disabled:opacity-50 sm:text-[14px]"
         >
           Só gerar a etiqueta (eu levo à agência)
         </button>
@@ -155,7 +155,7 @@ export function CorreiosLabelCard({
         type="button"
         onClick={cancel}
         disabled={!!busy}
-        className="min-h-11 self-center px-2 text-[15px] text-mid underline underline-offset-2 transition-colors hover:text-red-700 disabled:opacity-50 sm:text-[14px]"
+        className="min-h-12 self-center px-2 text-[15px] text-mid underline underline-offset-2 transition-colors hover:text-red-700 disabled:opacity-50 sm:text-[14px]"
       >
         {busy === 'cancelar' ? 'Cancelando…' : 'Cancelar esta etiqueta'}
       </button>

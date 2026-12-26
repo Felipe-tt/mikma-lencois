@@ -34,7 +34,7 @@ export function ReplyArea({ f }: { f: ThreadModel }) {
               <p className="text-[15px] font-semibold text-mid sm:text-[13px]">Assim o cliente vai receber</p>
               <button
                 onClick={() => setShowPreview(false)}
-                className="-my-2 min-h-11 px-2 text-[15px] font-semibold text-mid hover:text-ink sm:text-[14px]"
+                className="-my-2 min-h-12 px-2 text-[15px] font-semibold text-mid hover:text-ink sm:text-[14px]"
               >
                 Fechar
               </button>
@@ -72,7 +72,7 @@ export function ReplyArea({ f }: { f: ThreadModel }) {
                   setShowSubject(false);
                   setSubject('');
                 }}
-                className="min-h-11 shrink-0 px-1 text-[15px] text-mid hover:text-ink sm:text-[14px]"
+                className="min-h-12 shrink-0 px-1 text-[15px] text-mid hover:text-ink sm:text-[14px]"
               >
                 Remover
               </button>
@@ -105,7 +105,7 @@ export function ReplyArea({ f }: { f: ThreadModel }) {
               {!showSubject && (
                 <button
                   onClick={() => setShowSubject(true)}
-                  className="min-h-11 text-[15px] whitespace-nowrap text-mid transition-colors hover:text-ink sm:text-[14px]"
+                  className="min-h-12 text-[15px] whitespace-nowrap text-mid transition-colors hover:text-ink sm:text-[14px]"
                 >
                   + Assunto
                 </button>
@@ -113,7 +113,7 @@ export function ReplyArea({ f }: { f: ThreadModel }) {
               {reply.trim() && (
                 <button
                   onClick={() => setShowPreview(v => !v)}
-                  className="min-h-11 text-[15px] whitespace-nowrap text-mid transition-colors hover:text-ink sm:text-[14px]"
+                  className="min-h-12 text-[15px] whitespace-nowrap text-mid transition-colors hover:text-ink sm:text-[14px]"
                 >
                   {showPreview ? 'Esconder' : 'Ver como fica'}
                 </button>

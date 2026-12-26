@@ -97,13 +97,13 @@ export function ShippedActions({ f }: { f: OrderPageModel }) {
               <div className="flex items-center gap-1">
                 <button
                   onClick={fixTrackingCode}
-                  className="min-h-11 rounded-lg px-2.5 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:text-[14px]"
+                  className="min-h-12 rounded-lg px-2.5 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:text-[14px]"
                 >
                   Corrigir
                 </button>
                 <button
                   onClick={() => copy(order.delivery!.trackingCode!, 'tracking')}
-                  className="min-h-11 rounded-lg px-2.5 text-[15px] font-semibold text-clay transition-colors hover:text-clay-d sm:text-[14px]"
+                  className="min-h-12 rounded-lg px-2.5 text-[15px] font-semibold text-clay transition-colors hover:text-clay-d sm:text-[14px]"
                 >
                   <SwapText show={copied === 'tracking' ? 'Copiado!' : 'Copiar'} options={['Copiar', 'Copiado!']} />
                 </button>
@@ -115,7 +115,7 @@ export function ShippedActions({ f }: { f: OrderPageModel }) {
               href={order.delivery.trackingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center text-[15px] font-semibold text-clay hover:underline sm:text-[14px]"
+              className="inline-flex min-h-12 items-center text-[15px] font-semibold text-clay hover:underline sm:text-[14px]"
             >
               Ver onde o pacote está
             </a>
@@ -165,7 +165,7 @@ export function ShippedActions({ f }: { f: OrderPageModel }) {
             <button
               onClick={cancelDelivery}
               disabled={cancellingDelivery}
-              className="border min-h-11 w-full rounded-xl border-red-200 text-[15px] font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 sm:text-[14px] dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
+              className="border min-h-12 w-full rounded-xl border-red-200 text-[15px] font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 sm:text-[14px] dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
             >
               {cancellingDelivery ? 'Cancelando…' : 'Cancelar entrega'}
             </button>

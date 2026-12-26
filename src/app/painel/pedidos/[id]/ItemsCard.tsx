@@ -49,7 +49,7 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
                       ))}
                     </div>
                   )}
-                  <p className="mt-1.5 text-[13px] text-faint sm:text-[12px]">
+                  <p className="mt-1.5 text-[14px] text-faint sm:text-[12px]">
                     {formatCurrency(item.unitPrice)} cada · <span className="font-mono">{item.sku}</span>
                   </p>
                   {(item.note || item.swapSku) && <SwappedPillowcase item={item} />}
@@ -67,7 +67,7 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
         {(order.status === 'paid' || order.status === 'preparing') && (
           <Link
             href={`/painel/pedidos/${order.id}/etiqueta`}
-            className="border border-mist mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+            className="border border-mist mt-1 flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
           >
             <IconPrint size={14} /> Imprimir lista para separar
           </Link>

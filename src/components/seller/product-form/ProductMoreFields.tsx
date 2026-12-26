@@ -37,7 +37,7 @@ export function ProductMoreFields({ f }: { f: ProductFormModel }) {
         type="button"
         onClick={() => setMoreOpen(o => !o)}
         aria-expanded={moreOpen}
-        className="flex min-h-11 items-center gap-1.5 self-start text-[15px] font-semibold text-clay transition-colors hover:text-clay-d sm:text-[12.5px]"
+        className="flex min-h-12 items-center gap-1.5 self-start text-[15px] font-semibold text-clay transition-colors hover:text-clay-d sm:text-[12.5px]"
       >
         <IconChevronRight
           size={13}
@@ -101,7 +101,7 @@ export function ProductMoreFields({ f }: { f: ProductFormModel }) {
                 type="button"
                 onClick={() => setWeightsModalOpen(true)}
                 // Era um texto de 10px sem área de toque; agora 44px de altura sem mexer na linha.
-                className="-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-[15px] font-semibold whitespace-nowrap text-clay hover:text-clay-d sm:text-[12px]"
+                className="-my-3 -mr-2 inline-flex min-h-12 items-center px-2 text-[15px] font-semibold whitespace-nowrap text-clay hover:text-clay-d sm:text-[12px]"
               >
                 Editar padrões
               </button>

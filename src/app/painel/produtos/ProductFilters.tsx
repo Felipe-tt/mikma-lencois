@@ -7,7 +7,7 @@ import { CATEGORIES, SIZE_LABEL } from '@/lib/catalog/productOptions';
 const sizeChipLabel = (s: string) => (s === 'unico' ? 'Fronha' : (SIZE_LABEL[s] ?? s));
 
 const chip = (on: boolean) =>
-  `border min-h-11 rounded-full px-3.5 text-[15px] sm:text-[12.5px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'}`;
+  `border min-h-12 rounded-full px-3.5 text-[15px] sm:text-[12.5px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'}`;
 
 export function ProductFilters({
   cat,
@@ -75,7 +75,7 @@ export function ProductFilters({
         </div>
       )}
       {filteredCount > 0 && (
-        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[15px] font-semibold text-mid sm:text-[12.5px]">
+        <label className="flex min-h-12 w-fit cursor-pointer items-center gap-2.5 text-[15px] font-semibold text-mid sm:text-[12.5px]">
           <Checkbox checked={allFilteredSelected} onChange={toggleAllFiltered} />
           {allFilteredSelected ? 'Desmarcar' : 'Selecionar'} {hasFilter ? 'os filtrados' : 'todos'} ({filteredCount})
         </label>

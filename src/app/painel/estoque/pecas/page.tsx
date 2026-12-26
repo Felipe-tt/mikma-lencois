@@ -1,11 +1,11 @@
 'use client';
-import Link from 'next/link';
 import { useState } from 'react';
 
+import { PanelBackLink } from '@/components/panel/PanelBackLink';
 import { LabelPieces, type LabelStart } from '@/components/panel/pieces/LabelPieces';
 import { ScanOut } from '@/components/panel/pieces/ScanOut';
 import { StockTake } from '@/components/panel/pieces/StockTake';
-import { IconArrowLeft, IconListCheck, IconPrint, IconCamera } from '@/components/ui/Icon';
+import { IconListCheck, IconPrint, IconCamera } from '@/components/ui/Icon';
 import { SegmentPill } from '@/components/ui/SegmentPill';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 
@@ -32,13 +32,7 @@ export default function PiecesPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-4">
-        <Link
-          href="/painel/estoque"
-          className="-ml-1 inline-flex h-10 items-center gap-1.5 rounded-full px-1 text-[15px] font-semibold text-faint hover:text-ink"
-        >
-          <IconArrowLeft size={18} />
-          Estoque
-        </Link>
+        <PanelBackLink href="/painel/estoque">Voltar ao estoque</PanelBackLink>
         <h1 className="font-display mt-1 text-[28px] leading-tight font-normal text-ink">Etiquetas</h1>
         <p className="mt-1 text-[15.5px] text-mid">{TABS.find(a => a.id === tab)?.ajuda}</p>
       </div>

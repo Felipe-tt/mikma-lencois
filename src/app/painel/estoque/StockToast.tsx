@@ -24,7 +24,7 @@ export function StockToast({ f }: { f: StockModel }) {
                 toast.onUndo!();
                 setToast(null);
               }}
-              className="-my-3 -mr-2 min-h-11 shrink-0 px-2 underline decoration-white/50 underline-offset-2 hover:decoration-white"
+              className="-my-3 -mr-2 min-h-12 shrink-0 px-2 underline decoration-white/50 underline-offset-2 hover:decoration-white"
             >
               Desfazer
             </button>

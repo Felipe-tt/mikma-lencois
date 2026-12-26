@@ -29,7 +29,7 @@ export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem;
           type="button"
           onClick={() => setCountDraft(d => ({ ...d, [item.id]: Math.max(0, val - 1) }))}
           aria-label={`Tirar 1 de ${item.productName}`}
-          className="border border-mist bg-white flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"
+          className="border border-mist bg-white flex h-12 w-12 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"
         >
           <span aria-hidden="true">−</span>
         </button>
@@ -58,13 +58,13 @@ export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem;
             } else document.getElementById('salvar-contagem')?.focus();
           }}
           onChange={e => setCountDraft(d => ({ ...d, [item.id]: Number(e.target.value) }))}
-          className="border-mist bg-white tabular-nums h-11 w-14 border-y text-center font-bold text-ink focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
+          className="border-mist bg-white tabular-nums h-12 w-14 border-y text-center font-bold text-ink focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
         />
         <button
           type="button"
           onClick={() => setCountDraft(d => ({ ...d, [item.id]: val + 1 }))}
           aria-label={`Somar 1 a ${item.productName}`}
-          className="border border-mist bg-white flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"
+          className="border border-mist bg-white flex h-12 w-12 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"
         >
           <span aria-hidden="true">+</span>
         </button>

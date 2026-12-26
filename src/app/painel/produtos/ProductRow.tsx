@@ -113,7 +113,7 @@ export function ProductRow({
         {/* Chave, e não etiqueta: antes "Aparece no site" parecia só
             um aviso e um toque sem querer escondia o produto. */}
         <label
-          className={`flex min-h-11 items-center gap-2.5 select-none lg:hidden ${isBusy ? 'opacity-50' : 'cursor-pointer'}`}
+          className={`flex min-h-12 items-center gap-2.5 select-none lg:hidden ${isBusy ? 'opacity-50' : 'cursor-pointer'}`}
         >
           <button
             type="button"
@@ -140,7 +140,7 @@ export function ProductRow({
             href={`/painel/produtos/${p.id}`}
             onClick={rememberPlace}
             // Com borda no celular: era só texto e não parecia botão.
-            className="border inline-flex min-h-11 items-center rounded-xl border-clay-l/50 px-4 text-[15px] font-semibold text-clay-d transition-colors hover:bg-warm active:bg-warm lg:min-h-9 lg:border-transparent lg:px-3 lg:text-[13px] dark:text-clay"
+            className="border inline-flex min-h-12 items-center rounded-xl border-clay-l/50 px-4 text-[15px] font-semibold text-clay-d transition-colors hover:bg-warm active:bg-warm lg:min-h-9 lg:border-transparent lg:px-3 lg:text-[13px] dark:text-clay"
           >
             Editar
           </Link>
@@ -148,7 +148,7 @@ export function ProductRow({
             onClick={onDelete}
             disabled={isBusy}
             aria-label={`Apagar ${p.name}`}
-            className="inline-flex min-h-11 items-center rounded-xl px-3 text-[15px] font-semibold text-faint transition-colors hover:bg-red-50 hover:text-red-700 active:bg-red-50 disabled:opacity-50 lg:min-h-9 lg:text-[13px]"
+            className="inline-flex min-h-12 items-center rounded-xl px-3 text-[15px] font-semibold text-faint transition-colors hover:bg-red-50 hover:text-red-700 active:bg-red-50 disabled:opacity-50 lg:min-h-9 lg:text-[13px]"
           >
             {busyAction === 'apagar' ? 'Apagando…' : 'Apagar'}
           </button>
@@ -166,18 +166,18 @@ export function ProductsSkeleton() {
         <div className="skeleton mt-1 h-4 w-3/4 max-w-md rounded-sm" />
       </div>
       <div className="mb-3 flex flex-col gap-3 sm:flex-row">
-        <div className="skeleton h-11 flex-1 rounded-xl" />
+        <div className="skeleton h-12 flex-1 rounded-xl" />
         <div className="grid grid-cols-[1fr_auto] gap-3 sm:flex">
-          <div className="skeleton h-11 rounded-xl sm:w-40" />
-          <div className="skeleton h-11 w-36 rounded-xl" />
+          <div className="skeleton h-12 rounded-xl sm:w-40" />
+          <div className="skeleton h-12 w-36 rounded-xl" />
         </div>
       </div>
       <div className="mb-4 flex gap-1.5 overflow-hidden">
         {[64, 76, 76, 112].map((w, i) => (
-          <div key={i} className="skeleton h-11 shrink-0 rounded-full" style={{ width: w }} />
+          <div key={i} className="skeleton h-12 shrink-0 rounded-full" style={{ width: w }} />
         ))}
       </div>
-      <div className="mb-4 h-11" />
+      <div className="mb-4 h-12" />
       <div className="border border-mist bg-paper overflow-hidden rounded-xl">
         {[1, 2, 3, 4].map(i => (
           <div
@@ -190,7 +190,7 @@ export function ProductsSkeleton() {
               <div className="skeleton h-4 w-2/3 max-w-xs rounded-sm" />
               <div className="skeleton h-3.5 w-1/3 max-w-[10rem] rounded-sm" />
             </div>
-            <div className="col-span-3 h-11 lg:hidden" />
+            <div className="col-span-3 h-12 lg:hidden" />
           </div>
         ))}
       </div>
@@ -225,7 +225,7 @@ export function ProductsEmpty({
       {!hasProducts ? (
         <Link
           href="/painel/produtos/novo"
-          className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] sm:text-[14px]"
+          className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-ink px-5 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] sm:text-[14px]"
         >
           Cadastrar o primeiro produto
         </Link>
@@ -233,7 +233,7 @@ export function ProductsEmpty({
         <button
           type="button"
           onClick={onClear}
-          className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-xl px-5 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] sm:text-[13px]"
+          className="border border-mist mt-4 inline-flex min-h-12 items-center rounded-xl px-5 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] sm:text-[13px]"
         >
           Limpar busca e filtros
         </button>
@@ -269,7 +269,7 @@ export function BulkBar({
           <button
             type="button"
             onClick={onClear}
-            className="min-h-11 rounded-xl px-3 text-[15px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink active:bg-warm sm:text-[13px]"
+            className="min-h-12 rounded-xl px-3 text-[15px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink active:bg-warm sm:text-[13px]"
           >
             Limpar
           </button>
@@ -277,7 +277,7 @@ export function BulkBar({
             type="button"
             onClick={onEdit}
             disabled={!canEdit}
-            className="min-h-11 rounded-xl bg-ink px-4 text-[15px] font-semibold whitespace-nowrap text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50 sm:text-[13px]"
+            className="min-h-12 rounded-xl bg-ink px-4 text-[15px] font-semibold whitespace-nowrap text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50 sm:text-[13px]"
           >
             {/* No celular só "Alterar": o número já está ao lado. */}
             Alterar<span className="sr-only sm:not-sr-only"> selecionados</span>

@@ -2,8 +2,8 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 
+import { PanelField as Field } from '@/components/panel/PanelField';
 import { Checkbox } from '@/components/ui/Checkbox';
-import { Field } from '@/components/ui/Field';
 import { IconAlert, IconInfo } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { couponValueToSave, parseCouponAmount, tidyCouponAmount } from '@/lib/payments/couponAmount';
@@ -227,7 +227,7 @@ export function CouponForm({
             />
             <span className="text-[15px] leading-snug text-ink sm:text-[13px]">
               Só na primeira compra
-              <span className="block text-[13px] text-faint sm:text-[12px]">
+              <span className="block text-[14px] text-mid sm:text-[12px]">
                 Uma vez por cliente, e só para quem ainda não tem pedido pago.
               </span>
             </span>
@@ -331,7 +331,7 @@ export function CouponCard({
         <button
           onClick={onToggle}
           aria-label={`${c.active ? 'Pausar' : 'Reativar'} o cupom ${c.code}`}
-          className={`border inline-flex h-11 shrink-0 items-center px-4 text-[15px] font-semibold transition-colors sm:text-[13px] ${c.active ? 'border-mist text-ink hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80'} rounded-full`}
+          className={`border inline-flex h-12 shrink-0 items-center px-4 text-[15px] font-semibold transition-colors sm:text-[13px] ${c.active ? 'border-mist text-ink hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80'} rounded-full`}
         >
           {c.active ? 'Pausar' : 'Reativar'}
         </button>
@@ -363,7 +363,7 @@ export function CouponCard({
         <button
           onClick={onRemove}
           aria-label={`Apagar o cupom ${c.code}`}
-          className="-mr-2 -mb-1 inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 font-semibold text-red-700 transition-colors hover:text-red-800"
+          className="-mr-2 -mb-1 inline-flex min-h-12 shrink-0 items-center rounded-lg px-2 font-semibold text-red-700 transition-colors hover:text-red-800"
         >
           Apagar
         </button>

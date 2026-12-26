@@ -55,7 +55,7 @@ export function OrderFilters({
             type="button"
             onClick={() => setFilter(f.id)}
             aria-pressed={filter === f.id}
-            className={`border flex min-h-11 shrink-0 items-center gap-1.5 px-3.5 py-2 text-[15px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] sm:text-[14px] ${filter === f.id ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm'} rounded-full`}
+            className={`border flex min-h-12 shrink-0 items-center gap-1.5 px-3.5 py-2 text-[15px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] sm:text-[14px] ${filter === f.id ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm'} rounded-full`}
           >
             {f.Icon && <f.Icon size={14} className="shrink-0" />}
             {f.label}
@@ -110,7 +110,7 @@ export function OrderSearch({
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        className="border border-mist bg-white peer w-full rounded-xl py-3 pr-11 pl-9 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm [&::-webkit-search-cancel-button]:appearance-none"
+        className="border border-mist bg-white peer min-h-12 w-full rounded-xl py-3 pr-12 pl-9 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm [&::-webkit-search-cancel-button]:appearance-none"
       />
       {!search && <ShortcutHint className="right-3.5" />}
       {search && (
@@ -121,7 +121,7 @@ export function OrderSearch({
             searchRef.current?.focus();
           }}
           aria-label="Limpar busca"
-          className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-faint transition-colors hover:text-ink"
+          className="absolute top-1/2 right-0 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-xl text-faint transition-colors hover:text-ink"
         >
           <IconX size={14} />
         </button>
@@ -151,7 +151,7 @@ export function OrdersEmpty({
         <button
           type="button"
           onClick={() => setSearch('')}
-          className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+          className="border border-mist mt-4 inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
         >
           Limpar busca
         </button>
@@ -160,7 +160,7 @@ export function OrdersEmpty({
           <button
             type="button"
             onClick={() => setFilter('todos')}
-            className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+            className="border border-mist mt-4 inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
           >
             Ver todos os pedidos
           </button>
@@ -186,7 +186,7 @@ export function LoadMore({
           type="button"
           onClick={onMore}
           disabled={loadingMore}
-          className="border border-mist bg-paper mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.99] disabled:opacity-60 sm:text-[14px]"
+          className="border border-mist bg-paper mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.99] disabled:opacity-60 sm:text-[14px]"
         >
           {loadingMore ? (
             <>
@@ -199,7 +199,7 @@ export function LoadMore({
         </button>
       )}
       {searching && (
-        <p className="mt-3 text-center text-[13px] text-faint sm:text-[12px]">
+        <p className="mt-3 text-center text-[14px] text-faint sm:text-[12px]">
           A busca olha os pedidos já carregados.{' '}
           <button type="button" onClick={onMore} className="font-semibold text-clay underline underline-offset-2">
             Carregar mais
@@ -218,7 +218,7 @@ export function CancelledBar({ count, onDelete }: { count: number; onDelete: () 
       </p>
       <button
         onClick={onDelete}
-        className="border min-h-11 rounded-full border-red-200 px-4 text-[15px] font-semibold text-red-700 transition-colors hover:bg-red-50 sm:text-[14px] dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
+        className="border min-h-12 rounded-full border-red-200 px-4 text-[15px] font-semibold text-red-700 transition-colors hover:bg-red-50 sm:text-[14px] dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
       >
         Apagar cancelados antigos
       </button>

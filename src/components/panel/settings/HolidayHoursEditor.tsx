@@ -145,7 +145,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                   type="button"
                   aria-label="Mês anterior"
                   onClick={() => setMonth(m => shiftMonth(m, -1))}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-mid transition-colors hover:bg-paper hover:text-ink"
+                  className="flex h-12 w-12 items-center justify-center rounded-full text-mid transition-colors hover:bg-paper hover:text-ink"
                 >
                   <IconChevronLeft size={15} strokeWidth={2} />
                 </button>
@@ -159,7 +159,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                   type="button"
                   aria-label="Próximo mês"
                   onClick={() => setMonth(m => shiftMonth(m, 1))}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-mid transition-colors hover:bg-paper hover:text-ink"
+                  className="flex h-12 w-12 items-center justify-center rounded-full text-mid transition-colors hover:bg-paper hover:text-ink"
                 >
                   <svg
                     aria-hidden="true"

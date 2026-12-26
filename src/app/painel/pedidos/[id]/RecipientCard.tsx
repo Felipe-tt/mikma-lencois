@@ -63,7 +63,7 @@ export function RecipientCard({ f }: { f: OrderPageModel }) {
         )}
       </div>
       <details className="group border-t border-warm">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[15px] font-medium text-mid sm:text-[13px]">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[15px] font-medium text-mid sm:text-[13px]">
           Mais dados do cliente
           <IconChevronDown size={14} strokeWidth={2} className={ARROW} />
         </summary>

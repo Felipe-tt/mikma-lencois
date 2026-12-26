@@ -26,7 +26,7 @@ export function LowStockAlert({ f }: { f: StockModel }) {
                 setSubview('lista');
                 setOnlyLow(true);
               }}
-              className="-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-[15px] font-semibold text-amber-800 underline underline-offset-2 transition-colors hover:text-amber-900 sm:text-[13px]"
+              className="-my-2 -mr-2 inline-flex min-h-12 shrink-0 items-center px-2 text-[15px] font-semibold text-amber-800 underline underline-offset-2 transition-colors hover:text-amber-900 sm:text-[13px]"
             >
               Ver quais
             </button>
