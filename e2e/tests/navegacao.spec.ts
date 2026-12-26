@@ -125,7 +125,11 @@ test('compartilhar sem folha do aparelho copia o link e avisa', async ({ page })
   await page.goto('/produtos/p1');
   await page.getByRole('button', { name: 'Compartilhar produto' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Link copiado' })).toHaveCount(1);
-  await expect(page.getByText('Link copiado', { exact: true }).filter({ visible: true })).toBeVisible();
+  // O aviso também aparece na tela, perto do botão (não só para o leitor de tela).
+  await expect(page.locator('span[aria-hidden="true"]').filter({ hasText: /^Link copiado$/ })).toHaveCSS(
+    'opacity',
+    '1',
+  );
   expect(await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied)).toEqual([
     `${new URL(page.url()).origin}/produtos/p1`,
   ]);
