@@ -8,8 +8,9 @@ export interface CameraError {
   retry: boolean;
 }
 
-export function cameraError(name: string | undefined): CameraError {
-  switch (name) {
+/** Recebe o erro do getUserMedia (ou qualquer coisa: lê só o nome). */
+export function cameraError(err: unknown): CameraError {
+  switch (err instanceof Error ? err.name : undefined) {
     case 'NotAllowedError':
     case 'SecurityError':
       return {
@@ -32,3 +33,20 @@ export function cameraError(name: string | undefined): CameraError {
       };
   }
 }
+
+/** Erros sem Tentar de novo: navegador sem câmera ou sem leitor, câmera bloqueada. */
+export const NO_CAMERA_API: CameraError = {
+  text: 'Este navegador não abre a câmera. Digite o código abaixo.',
+  retry: false,
+};
+export const CAMERA_BLOCKED: CameraError = {
+  text: 'A câmera está bloqueada nesta página. Feche e abra o painel de novo, ou digite o código abaixo.',
+  retry: false,
+};
+export const NO_QR_READER: CameraError = {
+  text: 'Este navegador não lê QR pela câmera. Digite o código abaixo.',
+  retry: false,
+};
+
+export const isCameraError = (v: unknown): v is CameraError =>
+  typeof v === 'object' && v !== null && 'retry' in v && 'text' in v;
