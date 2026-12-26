@@ -4,7 +4,7 @@ import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 import { Field, FieldError } from '@/components/ui/Field';
 import { maskCpf, maskPhone, isValidCpf, isValidPhone } from '@/lib/shared/masks';
 
-import { EMAIL_RE, phoneDigits, phoneMask } from './checkoutHelpers';
+import { EMAIL_RE, clearGuestDraft, phoneDigits, phoneMask, saveGuestDraft } from './checkoutHelpers';
 import { Input } from './CheckoutInput';
 import type { CheckoutModel } from './checkoutModel';
 import { Section } from './CheckoutSection';
@@ -75,6 +75,7 @@ export function IdentificationStep({ f }: { f: CheckoutModel }) {
                   <button
                     type="button"
                     onClick={() => {
+                      clearGuestDraft();
                       void logout().then(() => router.push('/'));
                     }}
                     className="underline decoration-mist-d underline-offset-4 hover:text-ink"
@@ -100,7 +101,10 @@ export function IdentificationStep({ f }: { f: CheckoutModel }) {
                       Você quis dizer{' '}
                       <button
                         type="button"
-                        onClick={() => setCustomer(c => ({ ...c, email: emailSuggestion }))}
+                        onClick={() => {
+                          setCustomer(c => ({ ...c, email: emailSuggestion }));
+                          saveGuestDraft({ email: emailSuggestion });
+                        }}
                         className="font-medium text-clay underline underline-offset-2"
                       >
                         {emailSuggestion}
@@ -118,7 +122,10 @@ export function IdentificationStep({ f }: { f: CheckoutModel }) {
                 <Input
                   {...f}
                   value={customer.email}
-                  onChange={v => setCustomer(c => ({ ...c, email: v }))}
+                  onChange={v => {
+                    setCustomer(c => ({ ...c, email: v }));
+                    saveGuestDraft({ email: v.trim() });
+                  }}
                   type="email"
                   placeholder="seu@email.com"
                   required
@@ -183,7 +190,10 @@ export function IdentificationStep({ f }: { f: CheckoutModel }) {
                   id="co-terms"
                   type="checkbox"
                   checked={termsOk}
-                  onChange={e => setTermsOk(e.target.checked)}
+                  onChange={e => {
+                    setTermsOk(e.target.checked);
+                    saveGuestDraft({ terms: e.target.checked });
+                  }}
                   aria-invalid={!!shownErrors.terms}
                   aria-describedby={shownErrors.terms ? 'co-terms-err' : undefined}
                   className={`mt-px h-5 w-5 shrink-0 rounded-sm accent-clay ${shownErrors.terms ? 'outline-2 outline-offset-1 outline-red-400' : ''}`}

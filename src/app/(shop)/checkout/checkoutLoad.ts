@@ -15,7 +15,7 @@ import { toAddress } from '@/lib/shipping/address';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
 import type { Cart, CartItem, Address } from '@/types';
 
-import { EMAIL_RE } from './checkoutHelpers';
+import { EMAIL_RE, readGuestDraft } from './checkoutHelpers';
 import type { CheckoutState } from './checkoutState';
 import type { PaymentState } from './paymentState';
 import type { ShippingQuote } from './shippingQuote';
@@ -139,15 +139,18 @@ export function useCheckoutLoad({
         if (formTouchedRef.current) return;
         const savedAddr: Address | null = norm ? { ...norm, cep: maskCep(norm.cep) } : null;
         if (savedAddr) setAddr(savedAddr);
+        // Convidado que recarregou a página no meio da compra: o e-mail e o
+        // aceite que ele já deu nesta aba (ainda não foram ao servidor).
+        const draft = user.isAnonymous ? readGuestDraft() : {};
         const c = {
           name: d?.name ?? user.displayName ?? '',
           cpf: pii.cpf ? maskCpf(pii.cpf) : '',
           phone: pii.phone ? maskPhone(pii.phone) : '',
           // Convidado: o e-mail que ele deu numa compra anterior (servidor).
-          email: user.email ?? (typeof d?.email === 'string' ? d.email : ''),
+          email: user.email ?? (typeof d?.email === 'string' && d.email ? d.email : (draft.email ?? '')),
         };
         // Aceite só vale se for da versão atual dos termos.
-        const consentCurrent = d?.lgpdConsent?.version === LEGAL_VERSION;
+        const consentCurrent = d?.lgpdConsent?.version === LEGAL_VERSION || !!draft.terms;
         const guestOk = !user.isAnonymous || (EMAIL_RE.test(c.email) && consentCurrent);
         if (user.isAnonymous && consentCurrent) setTermsOk(true);
         setCustomer(c);

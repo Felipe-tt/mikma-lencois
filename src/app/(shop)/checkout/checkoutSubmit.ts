@@ -8,6 +8,7 @@ import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
 import { userMessage } from '@/lib/platform/userMessage';
 import { onlyDigits } from '@/lib/shared/masks';
 
+import { clearGuestDraft } from './checkoutHelpers';
 import type { CheckoutState } from './checkoutState';
 import type { CheckoutSteps } from './checkoutSteps';
 import type { CheckoutTotals } from './checkoutTotals';
@@ -81,6 +82,8 @@ export function useCheckoutSubmit({
           }),
         });
         if (!g.ok) throw new Error((await g.json().catch(() => ({}))).error ?? 'Confira o e-mail e tente de novo.');
+        // Já está no perfil do convidado: a cópia desta aba não é mais precisa.
+        clearGuestDraft();
       }
       await setDoc(doc(db, 'users', user.uid), { address: addr, name: customer.name }, { merge: true });
       // O pagamento lê o CPF e o telefone do perfil: grava antes de cobrar.
