@@ -7,6 +7,7 @@ import { TeamPanel } from '@/components/panel/settings/TeamPanel';
 
 import { DeliveryTab } from './DeliveryTab';
 import { FiscalTab } from './FiscalTab';
+import { NotificationsCard } from './NotificationsCard';
 import { ProductTab } from './ProductTab';
 import { SaveBar } from './SaveBar';
 import { useSettingsForm } from './settingsForm';
@@ -25,6 +26,7 @@ export default function SettingsPage() {
     loadError,
     saving,
     saved,
+    savedAt,
     saveError,
     tab,
     setTab,
@@ -75,6 +77,16 @@ export default function SettingsPage() {
           Escolha um assunto abaixo. Depois de mudar o que precisa, toque em{' '}
           <strong className="font-semibold text-ink">Salvar alterações</strong>, no fim da tela.
         </p>
+        {/* Situação à vista depois que a barra de salvar some. */}
+        {savedAt && (
+          <p
+            className={`mt-2 text-[15px] leading-snug font-semibold sm:text-[14px] ${dirty ? 'text-clay-d' : 'text-emerald-700 dark:text-emerald-400'}`}
+          >
+            {dirty
+              ? 'Você mudou algo depois de salvar. Toque em Salvar alterações.'
+              : `Tudo salvo às ${savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. O site já mostra.`}
+          </p>
+        )}
       </div>
 
       {/* Tabs */}
@@ -107,7 +119,14 @@ export default function SettingsPage() {
       </div>
 
       {/* ── MINHA LOJA ── */}
-      {tab === 'loja' && <StoreTab settings={settings} set={set} setPreview={setPreview} />}
+      {tab === 'loja' && (
+        <>
+          <StoreTab settings={settings} set={set} setPreview={setPreview} />
+          <div className="mt-5">
+            <NotificationsCard />
+          </div>
+        </>
+      )}
 
       {/* ── VITRINE ── */}
       {/* Dia a dia: a faixa de aviso e o banner. Textos que se escrevem uma
