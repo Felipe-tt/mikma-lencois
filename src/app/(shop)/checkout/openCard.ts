@@ -27,7 +27,7 @@ export function useOpenCard({
       message: 'Cancelar este pedido?',
       detail: 'O pagamento no cartão não foi concluído. Esta ação não pode ser desfeita.',
       confirmLabel: 'Cancelar pedido',
-      cancelLabel: 'Manter o pedido',
+      cancelLabel: 'Não cancelar',
       variant: 'danger',
     });
     if (!confirmed) return;

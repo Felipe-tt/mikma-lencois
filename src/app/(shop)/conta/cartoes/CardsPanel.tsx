@@ -73,6 +73,7 @@ export function CardsPanel() {
       detail:
         'Ele sai da sua conta e não aparece mais no checkout. Para usar de novo, é só digitar e salvar numa próxima compra.',
       confirmLabel: 'Remover',
+      cancelLabel: 'Manter o cartão',
       variant: 'danger',
     });
     if (confirmed) await act(() => deleteSavedCard(card.id), 'Cartão removido.');
