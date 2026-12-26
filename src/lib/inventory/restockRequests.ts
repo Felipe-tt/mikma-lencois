@@ -65,7 +65,8 @@ export function restockEmail(
         title: 'Voltou ao estoque',
         html:
           emailParagraph(`Boa notícia: <strong>${name}</strong> está disponível de novo.`) +
-          emailParagraph('As unidades são limitadas e vendem por ordem de compra, então vale garantir logo.', {
+          // Sem pressa inventada ("unidades limitadas, garanta logo"): só o fato.
+          emailParagraph('O aviso não reserva a peça: ela fica para quem finalizar a compra primeiro.', {
             muted: true,
           }) +
           emailCta('Ver o produto', productUrl),
@@ -77,7 +78,7 @@ export function restockEmail(
       },
     ),
     text:
-      `${full} voltou ao estoque.\n\nVer o produto: ${productUrl}\n\nVocê pediu este aviso na página do produto. Ele é enviado uma vez só.` +
+      `${full} voltou ao estoque. O aviso não reserva a peça: ela fica para quem finalizar a compra primeiro.\n\nVer o produto:\n${productUrl}\n\nVocê pediu este aviso na página do produto. Ele é enviado uma vez só.` +
       (optOutUrl ? `\n\nNão quero mais receber estes e-mails: ${optOutUrl}` : ''),
   };
 }

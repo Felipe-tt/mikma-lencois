@@ -123,7 +123,7 @@ export function buildWithdrawalReceived(
     { preheader: `Vamos cancelar o pedido e devolver ${total}.` },
   );
   return {
-    subject: orderSubject(id, 'desistência recebida'),
+    subject: orderSubject(id, 'com desistência recebida'),
     html,
     text: [
       `Olá, ${name}. Recebemos em ${when} o seu pedido para desistir da compra #${id}.`,

@@ -99,13 +99,13 @@ export function emailLayout(
 <head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><title>${STORE_NAME}</title><style>${DARK_CSS}</style></head>
 <body class="e-bg" style="margin:0;padding:0;background:#F5F0EB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
 ${preheaderHtml}
-<table class="e-bg" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0EB;padding:32px 12px;">
+<table role="presentation" class="e-bg" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0EB;padding:32px 12px;">
 <tr><td align="center">
-<table width="100%" style="max-width:600px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
 
   <tr><td style="padding:0 4px 20px;">
-    <table width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td><a href="${BASE_URL}" style="text-decoration:none;"><img class="e-logo" src="${BASE_URL}/logo-email.png" width="144" height="54" alt="${STORE_NAME}" style="display:block;border:0;border-radius:8px;width:144px;height:54px;margin:-7px 0;font-family:Georgia,serif;font-size:22px;color:#1E1208;"/><!--[if !mso]><!--><img class="e-logo-escuro" src="${BASE_URL}/logo-white.png" width="132" height="40" alt="${STORE_NAME}" style="display:none;border:0;width:132px;height:40px;"/><!--<![endif]--></a></td>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td><a href="${BASE_URL}" style="text-decoration:none;"><img class="e-logo" src="${BASE_URL}/logo-email.png" width="144" height="54" alt="${STORE_NAME}" style="display:block;border:0;border-radius:8px;width:144px;height:54px;margin:-7px 0;font-family:Georgia,serif;font-size:18px;line-height:54px;color:#1E1208;"/><!--[if !mso]><!--><img class="e-logo-escuro" src="${BASE_URL}/logo-white.png" width="132" height="40" alt="${STORE_NAME}" style="display:none;border:0;width:132px;height:40px;font-family:Georgia,serif;font-size:18px;line-height:40px;color:#F1E9E0;"/><!--<![endif]--></a></td>
       <td align="right"><span style="font-size:12px;color:${MUTED};">Blumenau, SC</span></td>
     </tr></table>
   </td></tr>
@@ -115,7 +115,7 @@ ${preheaderHtml}
   <tr><td style="padding:22px 4px 0;">
     <p style="margin:0;font-size:12px;color:${MUTED};text-align:center;line-height:1.7;">
       ${replyHint ? 'Dúvidas? Responda este e-mail ou escreva para ' : 'Dúvidas? Escreva para '}<a href="mailto:${CONTACT_EMAIL}" style="${FOOT_LINK}">${CONTACT_EMAIL}</a>
-      &nbsp;·&nbsp;<a href="${BASE_URL}" style="${FOOT_LINK}">mikma.com.br</a>
+      <br><a href="${BASE_URL}" style="${FOOT_LINK}">mikma.com.br</a>
       ${footerNote ? `<br><span style="color:${MUTED};">${escapeHtml(footerNote)}</span>` : ''}
       ${unsubscribeUrl ? `<br><a href="${emailHref(unsubscribeUrl)}" style="${FOOT_LINK}text-decoration:underline;">Não quero mais receber estes e-mails</a>` : ''}
     </p>
@@ -148,13 +148,13 @@ export function emailParagraph(html: string, { muted = false }: { muted?: boolea
 /** Botão principal em tinta escura (o terracota com texto branco ficava em 3,6:1). Rótulo é texto (escapado). */
 export function emailCta(label: string, url: string, { secondary = false }: { secondary?: boolean } = {}): string {
   if (secondary) {
-    return `<table cellpadding="0" cellspacing="0" style="margin:10px 0 8px;">
+    return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:10px 0 8px;">
     <tr><td class="e-btn2" style="border:1px solid #1E1208;border-radius:999px;">
       <a class="e-btn2-a" href="${emailHref(url)}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:bold;color:#1E1208;text-decoration:none;letter-spacing:.02em;">${escapeHtml(label)}</a>
     </td></tr>
   </table>`;
   }
-  return `<table cellpadding="0" cellspacing="0" style="margin:22px 0 8px;">
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;">
     <tr><td class="e-btn" style="background:#1E1208;border-radius:999px;">
       <a class="e-btn-a" href="${emailHref(url)}" style="display:inline-block;padding:14px 30px;font-size:14px;font-weight:bold;color:#fff;text-decoration:none;letter-spacing:.02em;">${escapeHtml(label)}</a>
     </td></tr>

@@ -81,10 +81,10 @@ describe('buildReturnEmail', () => {
 
   it('recebida: confirma na hora que o pedido chegou (Decreto 7.962, art. 5º, § 4º)', () => {
     const exchange = buildReturnEmail({ ...base, kind: 'recebida' });
-    expect(exchange.subject).toMatch(/^Recebemos seu pedido de troca, pedido #XYZ98765/);
-    expect(exchange.text).toContain('Recebemos o seu pedido de troca');
+    expect(exchange.subject).toMatch(/^Recebemos sua solicitação de troca, pedido #XYZ98765/);
+    expect(exchange.text).toContain('Recebemos a sua solicitação de troca');
     const refundEmail = buildReturnEmail({ ...base, type: 'devolucao', kind: 'recebida' });
-    expect(refundEmail.subject).toMatch(/^Recebemos seu pedido de devolução/);
+    expect(refundEmail.subject).toMatch(/^Recebemos sua solicitação de devolução/);
     // Devolução parcial volta por PIX no CPF: o e-mail não promete o mesmo meio de pagamento sempre.
     expect(refundEmail.html).toContain('por PIX no CPF');
   });

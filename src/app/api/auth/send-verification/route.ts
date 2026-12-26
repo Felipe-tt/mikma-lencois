@@ -97,12 +97,12 @@ export async function POST(req: NextRequest) {
   if (alreadyRegistered) {
     const html = actionButtonEmailHtml({
       greetingName: firstName,
-      introText: `Você tentou criar uma conta na <strong>Mikma Lençóis</strong> com este e-mail, mas já existe uma conta cadastrada com ele. Clique no botão abaixo para entrar:`,
+      title: 'Você já tem uma conta',
+      introText: `Você tentou criar uma conta na <strong>Mikma Lençóis</strong> com este e-mail, mas ele já tem uma conta cadastrada. É só entrar com a sua senha:`,
       buttonLabel: 'Entrar na minha conta',
       actionUrl: `${APP_URL}/entrar`,
       expiryNote: 'Esqueceu sua senha? Você pode redefini-la na tela de login.',
-      securityNote:
-        '<strong>Não foi você?</strong> Pode ignorar este e-mail com segurança, ninguém acessará sua conta sem a senha.',
+      securityNote: '<strong>Não foi você?</strong> Pode ignorar este e-mail. Sem a senha, ninguém entra na sua conta.',
     });
     try {
       await sendEmail({
@@ -138,19 +138,20 @@ export async function POST(req: NextRequest) {
 
   const html = actionButtonEmailHtml({
     greetingName: firstName,
-    introText: `Você pediu para criar uma conta na <strong>Mikma Lençóis</strong>. Clique no botão abaixo para confirmar que este e-mail é seu:`,
+    title: 'Confirme seu e-mail',
+    introText: `Você pediu para criar uma conta na <strong>Mikma Lençóis</strong>. Confirme pelo botão abaixo que este e-mail é seu.`,
     buttonLabel: 'Confirmar meu e-mail',
     actionUrl,
-    expiryNote: 'Este link é válido por 15 minutos.',
+    expiryNote: 'O link vale por 15 minutos.',
     securityNote:
-      '<strong>Não pediu isso?</strong> Pode ignorar este e-mail. Ninguém acessará sua conta sem clicar no link.',
+      '<strong>Não pediu isso?</strong> Pode ignorar este e-mail. Sem a confirmação, nenhuma conta é criada.',
   });
 
   try {
     await sendEmail({
       to: email,
       subject: 'Confirme seu e-mail | Mikma Lençóis',
-      text: `Olá, ${firstName}!\n\nVocê pediu para criar uma conta na Mikma Lençóis.\n\nClique no link abaixo para confirmar seu e-mail (válido por 15 minutos):\n${actionUrl}\n\nSe não pediu isso, ignore este e-mail.\n\nMikma Lençóis`,
+      text: `Olá, ${firstName}!\n\nVocê pediu para criar uma conta na Mikma Lençóis.\n\nAbra o link abaixo para confirmar seu e-mail (vale por 15 minutos):\n${actionUrl}\n\nSe não pediu isso, pode ignorar este e-mail: sem a confirmação, nenhuma conta é criada.\n\nMikma Lençóis`,
       html,
       from: 'noreply',
     });

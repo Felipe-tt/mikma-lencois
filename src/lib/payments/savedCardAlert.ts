@@ -1,4 +1,4 @@
-import { BASE_URL, emailCta, emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { BASE_URL, emailCta, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
 import { sendEmail } from '@/lib/email/send';
 import { brandLabel } from '@/lib/payments/savedCards';
 import { escapeHtml } from '@/lib/shared/html';
@@ -20,7 +20,9 @@ export async function notifyCardSaved(a: {
     dateStyle: 'short',
     timeStyle: 'short',
   });
-  const card = `${brandLabel(a.brand)} final ${a.lastFour}`;
+  // Bandeira desconhecida: "cartão final 4242", não "cartão Cartão final 4242".
+  const brand = brandLabel(a.brand);
+  const card = brand === 'Cartão' ? `final ${a.lastFour}` : `${brand} final ${a.lastFour}`;
   const place = a.place || 'local desconhecido';
   const url = `${BASE_URL}/conta/cartoes`;
   const html = emailLayout(
@@ -44,9 +46,19 @@ export async function notifyCardSaved(a: {
           { muted: true },
         ),
       ].join(''),
-    }),
-    { replyHint: false, footerNote: 'E-mail automático de segurança.', preheader: `${card} salvo na sua conta` },
+    }) + emailSignature(),
+    { replyHint: false, footerNote: 'E-mail automático de segurança.', preheader: `Cartão ${card} salvo na sua conta` },
   );
-  const text = `O cartão ${card} foi salvo na sua conta da Mikma em ${when}, ${place} (IP ${a.ip}). Não foi você? Remova em ${url} e troque a senha agora.`;
+  const text = [
+    `O cartão ${card} foi salvo na sua conta da Mikma para as próximas compras.`,
+    '',
+    `Quando: ${when}`,
+    `De onde: ${place} (IP ${a.ip})`,
+    '',
+    'Não foi você? Remova o cartão e troque a senha agora:',
+    url,
+    '',
+    'Mikma Lençóis',
+  ].join('\n');
   await sendEmail({ to: a.to, subject: 'Cartão salvo na sua conta da Mikma', text, html });
 }
