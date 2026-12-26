@@ -105,7 +105,7 @@ ${preheaderHtml}
 
   <tr><td style="padding:0 4px 20px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td><a href="${BASE_URL}" style="text-decoration:none;"><img class="e-logo" src="${BASE_URL}/logo-email.png" width="144" height="54" alt="${STORE_NAME}" style="display:block;border:0;border-radius:8px;width:144px;height:54px;margin:-7px 0;font-family:Georgia,serif;font-size:22px;color:#1E1208;"/><!--[if !mso]><!--><img class="e-logo-escuro" src="${BASE_URL}/logo-white.png" width="132" height="40" alt="${STORE_NAME}" style="display:none;border:0;width:132px;height:40px;font-family:Georgia,serif;font-size:22px;color:#F1E9E0;"/><!--<![endif]--></a></td>
+      <td><a href="${BASE_URL}" style="text-decoration:none;"><img class="e-logo" src="${BASE_URL}/logo-email.png" width="144" height="54" alt="${STORE_NAME}" style="display:block;border:0;border-radius:8px;width:144px;height:54px;margin:-7px 0;font-family:Georgia,serif;font-size:18px;line-height:54px;color:#1E1208;"/><!--[if !mso]><!--><img class="e-logo-escuro" src="${BASE_URL}/logo-white.png" width="132" height="40" alt="${STORE_NAME}" style="display:none;border:0;width:132px;height:40px;font-family:Georgia,serif;font-size:18px;line-height:40px;color:#F1E9E0;"/><!--<![endif]--></a></td>
       <td align="right"><span style="font-size:12px;color:${MUTED};">Blumenau, SC</span></td>
     </tr></table>
   </td></tr>
