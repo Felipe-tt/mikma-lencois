@@ -94,7 +94,9 @@ test('carrinho mostra o frete pelo CEP e o total já com ele', async ({ page }) 
   // A entrega mais barata (a que o checkout marca) e o total com ela.
   await expect(page.getByText(/Correios PAC · Chega até/)).toBeVisible();
   await expect(page.getByText(/^R\$\s?21,90$/)).toBeVisible();
-  await expect(page.getByText(/^R\$\s?211,80$/)).toBeVisible();
+  // O total e a linha "No PIX" (o cartão tem taxa: o total é o preço no PIX).
+  await expect(page.getByText(/^R\$\s?211,80$/)).toHaveCount(2);
+  await expect(page.getByRole('listitem').filter({ hasText: /^No PIXR\$\s?211,80$/ })).toBeVisible();
 
   // No checkout, o endereço já começa pelo CEP digitado no carrinho.
   await page.goto('/checkout');
