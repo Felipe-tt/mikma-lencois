@@ -61,7 +61,12 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
           <p className={`tabular-nums text-xl font-bold ${low ? 'text-amber-600' : 'text-ink'}`}>
             <Rolling value={avail}>{avail.toLocaleString('pt-BR')}</Rolling>
           </p>
-          <p className="mt-1 text-sm text-faint sm:text-[12px]">para vender</p>
+          {/* Zero com "para vender" embaixo parecia número que faltou carregar. */}
+          <p
+            className={`mt-1 text-sm sm:text-[12px] ${avail <= 0 ? 'font-semibold text-amber-700 dark:text-amber-400' : 'text-faint'}`}
+          >
+            {avail <= 0 ? 'acabou' : 'para vender'}
+          </p>
         </div>
         <IconChevronDown
           size={14}

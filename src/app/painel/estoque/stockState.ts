@@ -67,7 +67,9 @@ export function useStockState() {
     })
     .filter(i => !onlyLow || isLow(i));
   const lowCount = items.filter(isLow).length;
-  const lowItems = items.filter(isLow);
+  // Os que acabaram vêm primeiro nos nomes do aviso.
+  const lowItems = items.filter(isLow).sort((a, b) => Number(available(a) > 0) - Number(available(b) > 0));
+  const soldOutCount = lowItems.filter(i => available(i) <= 0).length;
   const lowProductNames = Array.from(new Set(lowItems.map(i => i.productName || i.productId)));
   const lowNames =
     lowProductNames.slice(0, 2).join(', ') +
@@ -125,6 +127,7 @@ export function useStockState() {
     isLow,
     filtered,
     lowCount,
+    soldOutCount,
     lowItems,
     lowProductNames,
     lowNames,
