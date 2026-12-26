@@ -274,6 +274,22 @@ export const USERS = {
       state: 'SP',
     },
   },
+  // Internet que cai e servidor fora no meio da compra (falhas.spec.ts).
+  falhas: {
+    email: 'falhas@e2e.mikma',
+    password: 'senha-e2e-123',
+    name: 'Lia Moura',
+    role: 'customer',
+    cpf: '48392017579',
+    address: {
+      cep: '01310100',
+      street: 'Avenida Paulista',
+      number: '1500',
+      neighborhood: 'Bela Vista',
+      city: 'São Paulo',
+      state: 'SP',
+    },
+  },
   // Vendedor (não admin) que salva as Configurações (configuracoes-vendedor.spec.ts).
   vendedor: { email: 'vendedor@e2e.mikma', password: 'senha-e2e-123', name: 'Vendedor E2E', role: 'seller' },
 };

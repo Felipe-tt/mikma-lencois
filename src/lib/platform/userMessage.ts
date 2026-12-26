@@ -17,6 +17,7 @@ export function userMessage(err: unknown, fallback = 'Não foi possível conclui
   if (err instanceof Error) msg = err.message.trim();
   if (!msg) return fallback;
   if (NETWORK.test(msg)) return 'Erro de conexão. Verifique sua internet e tente de novo.';
-  if (TECHNICAL.test(msg) || msg.length > 220) return fallback;
+  // O nome da empresa do pagamento nunca vai para o cliente.
+  if (TECHNICAL.test(msg) || /abacate/i.test(msg) || msg.length > 220) return fallback;
   return msg;
 }

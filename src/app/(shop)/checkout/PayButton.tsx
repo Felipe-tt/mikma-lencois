@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
 import { WhatsAppInline } from '@/components/contact/WhatsApp';
 import { IconCard, IconLock } from '@/components/ui/Icon';
@@ -19,6 +21,17 @@ export function PayButton({ f }: { f: CheckoutModel }) {
     total,
     totalItems,
   } = f;
+  // Rede lenta: depois de alguns segundos girando, diz que ainda está
+  // indo e que é para ficar na página (antes só o spinner, sem fim à vista).
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!submitting) return;
+    const t = setTimeout(() => setSlow(true), 10_000);
+    return () => {
+      clearTimeout(t);
+      setSlow(false);
+    };
+  }, [submitting]);
   return (
     <>
       {/* CTA, Trust signals adjacent */}
@@ -80,6 +93,9 @@ export function PayButton({ f }: { f: CheckoutModel }) {
             'Selecione a entrega para continuar'
           )}
         </button>
+        <p role="status" className="text-center text-[12.5px] leading-relaxed text-mid empty:-mt-3">
+          {submitting && slow ? 'A conexão está lenta. Fique nesta página, ainda estamos terminando.' : ''}
+        </p>
       </div>
     </>
   );

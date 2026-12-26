@@ -11,6 +11,7 @@ export function useGuestPurchase({
   startGuest,
   setAdding,
   setBuyingNow,
+  setCartError,
   addedOpen,
   setAddedOpen,
   requireAuth,
@@ -57,6 +58,12 @@ export function useGuestPurchase({
     }
     busy(false);
     guestIntentRef.current = null;
+    // A conexão caiu no meio: o login nem carregaria (e a tela inteira
+    // virava a de erro). Diz o que houve e o toque seguinte retoma.
+    if (!navigator.onLine) {
+      setCartError('Sem internet no momento. Toque de novo quando a conexão voltar.');
+      return;
+    }
     requireAuth(
       () => {},
       action === 'cart'

@@ -47,7 +47,10 @@ export function ShippingOptions({ f }: { f: CheckoutModel }) {
             ))}
           </div>
         ) : shippingError ? (
-          <div className="border flex items-center justify-between rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-600">
+          <div
+            role="alert"
+            className="border flex items-center justify-between rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-600"
+          >
             {shippingError}
             <button
               type="button"
@@ -57,7 +60,7 @@ export function ShippingOptions({ f }: { f: CheckoutModel }) {
               }}
               className="ml-3 inline-flex min-h-11 shrink-0 items-center px-1 text-xs font-semibold text-red-700 underline underline-offset-2"
             >
-              Tentar novamente
+              Tentar de novo
             </button>
           </div>
         ) : shippingOptions.length > 0 ? (

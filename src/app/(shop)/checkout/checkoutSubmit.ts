@@ -15,6 +15,24 @@ import type { CheckoutTotals } from './checkoutTotals';
 import type { PaymentState } from './paymentState';
 import type { ShippingQuote } from './shippingQuote';
 
+const OFFLINE = 'Sem internet no momento. Seus dados continuam aqui: toque em Pagar quando a conexão voltar.';
+const PIX_FAIL = 'Não conseguimos gerar o PIX agora. Seus dados continuam aqui: toque em Pagar de novo.';
+const PAY_FAIL = 'Não conseguimos concluir o pagamento agora. Seus dados continuam aqui: tente de novo.';
+
+/**
+ * Gravação no Firestore só termina quando o servidor confirma: se a conexão
+ * cai no meio, desiste ao ficar sem internet (a gravação segue na fila e
+ * vale na próxima tentativa) em vez de prender o botão.
+ */
+function untilOffline<T>(p: Promise<T>): Promise<T> {
+  let off = () => {};
+  const offline = new Promise<never>((_, reject) => {
+    off = () => reject(new Error('network request failed'));
+    window.addEventListener('offline', off, { once: true });
+  });
+  return Promise.race([p, offline]).finally(() => window.removeEventListener('offline', off));
+}
+
 // Gerar o pedido: PIX, cartão no site ou página de pagamento.
 export function useCheckoutSubmit({
   user,
@@ -66,6 +84,12 @@ export function useCheckoutSubmit({
       goToStep(2);
       return;
     }
+    // Sem internet a gravação dos dados esperava a conexão voltar e o botão
+    // ficava em "Gerando PIX…" sem fim. Avisa e deixa tudo preenchido.
+    if (!navigator.onLine) {
+      setApiErr(OFFLINE);
+      return;
+    }
     setSub(true);
     setApiErr('');
     try {
@@ -85,7 +109,7 @@ export function useCheckoutSubmit({
         // Já está no perfil do convidado: a cópia desta aba não é mais precisa.
         clearGuestDraft();
       }
-      await setDoc(doc(db, 'users', user.uid), { address: addr, name: customer.name }, { merge: true });
+      await untilOffline(setDoc(doc(db, 'users', user.uid), { address: addr, name: customer.name }, { merge: true }));
       // O pagamento lê o CPF e o telefone do perfil: grava antes de cobrar.
       await saveMyPii(user, { cpf: onlyDigits(customer.cpf), phone: onlyDigits(customer.phone) });
 
@@ -96,7 +120,7 @@ export function useCheckoutSubmit({
           body: JSON.stringify({ address: addr, shipping: selectedShipping, pixDiscount }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error ?? 'Erro ao gerar PIX. Tente novamente.');
+        if (!res.ok) throw new Error(data.error ?? PIX_FAIL);
         pixShownRef.current = true;
         setPixData(data);
       } else if (savedChosen) {
@@ -112,7 +136,7 @@ export function useCheckoutSubmit({
           body: JSON.stringify({ address: addr, shipping: selectedShipping, installments }),
         });
         const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(d.error ?? 'Erro ao gerar checkout. Tente novamente.');
+        if (!res.ok) throw new Error(d.error ?? PAY_FAIL);
         // Fica "enviando" até a página do pagamento abrir: antes o botão
         // voltava a ficar clicável durante o redirecionamento e um segundo
         // clique criava outro pedido.
@@ -121,7 +145,7 @@ export function useCheckoutSubmit({
       }
       setSub(false);
     } catch (err: unknown) {
-      setApiErr(userMessage(err, 'Erro ao finalizar pedido.'));
+      setApiErr(navigator.onLine ? userMessage(err, PAY_FAIL) : OFFLINE);
       setSub(false);
     }
   }
@@ -191,7 +215,7 @@ export function useCheckoutSubmit({
       setRefreshTick(t => t + 1);
       void quoteShipping(addr.cep, { force: true, keep: selectedShipping?.carrier });
     }
-    throw new Error(d.error ?? 'Não foi possível concluir o pagamento. Tente novamente.');
+    throw new Error(d.error ?? PAY_FAIL);
   }
 
   return { submit, payCardOnSite, payOnSite };

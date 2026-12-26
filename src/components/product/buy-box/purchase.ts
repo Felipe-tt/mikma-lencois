@@ -10,6 +10,8 @@ import type { ProductVariant, CartItem } from '@/types';
 import type { BuyState } from './buyState';
 import type { GuestPurchase } from './guestPurchase';
 
+const OFFLINE_ADD = 'Sem internet no momento. Toque de novo quando a conexão voltar.';
+
 // Preço, parcelas e PIX; adicionar ao carrinho, comprar agora e retomar a compra do visitante.
 export function usePurchase({
   product,
@@ -111,6 +113,12 @@ export function usePurchase({
 
   async function addToCart(variant = selectedVariant, amount = qty) {
     if (loading) return;
+    // Sem internet: diz na hora, em vez de girar até a gravação desistir
+    // (ou, para o visitante, abrir o login que não carrega).
+    if (!navigator.onLine) {
+      setCartError(OFFLINE_ADD);
+      return;
+    }
     if (!user) {
       askLogin('cart');
       return;
@@ -139,6 +147,10 @@ export function usePurchase({
 
   async function buyNow(variant = selectedVariant, amount = qty) {
     if (loading) return;
+    if (!navigator.onLine) {
+      setCartError(OFFLINE_ADD);
+      return;
+    }
     if (!user) {
       askLogin('buy');
       return;
