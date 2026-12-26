@@ -16,6 +16,7 @@ export function ReplyArea({ f }: { f: ThreadModel }) {
     showSubject,
     setShowSubject,
     sending,
+    sent,
     error,
     showPreview,
     setShowPreview,
@@ -96,6 +97,20 @@ export function ReplyArea({ f }: { f: ThreadModel }) {
             rows={3}
             className="border border-mist bg-white [field-sizing:content] max-h-64 min-h-[5.25rem] w-full resize-none rounded-xl px-3 py-2.5 text-[16px] leading-snug text-ink placeholder:text-faint focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-[14px] dark:bg-warm"
           />
+
+          {/* Sempre na tela (vazia quando não há o que dizer): o leitor de
+              tela anuncia a troca. Enviou: diz que saiu. Escrevendo: lembra
+              que o texto não se perde se sair da conversa. */}
+          <p
+            role="status"
+            className={`min-h-5 px-1 text-[14px] leading-5 sm:text-[13px] ${sent && !reply.trim() ? 'font-semibold text-emerald-700 dark:text-emerald-400' : 'text-faint'}`}
+          >
+            {sent && !reply.trim()
+              ? 'Resposta enviada. O cliente recebe no e-mail.'
+              : reply.trim()
+                ? 'Rascunho guardado até você enviar.'
+                : ''}
+          </p>
 
           {/* Barra de ações */}
           <div className="flex items-center justify-between gap-2">

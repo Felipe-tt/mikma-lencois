@@ -46,7 +46,12 @@ export const NAV = [
   { href: '/painel/estoque', label: 'Estoque', desc: 'Quantidades disponíveis', Icon: IconInventory },
   { href: '/painel/relatorios', label: 'Relatórios', desc: 'Vendas e faturamento', Icon: IconReports },
   { href: '/painel/cupons', label: 'Cupons', desc: 'Descontos para clientes', Icon: IconCoupons },
-  { href: '/painel/configuracoes', label: 'Configurações', desc: 'Textos e informações', Icon: IconSettings },
+  {
+    href: '/painel/configuracoes',
+    label: 'Configurações',
+    desc: 'Horário, frete, avisos e equipe',
+    Icon: IconSettings,
+  },
   { href: '/painel/manutencao', label: 'Manutenção', desc: 'Controle de acesso ao site', Icon: IconMaintenance },
   { href: '/painel/avaliacoes', label: 'Avaliações', desc: 'Aprovar o que clientes dizem', Icon: IconStar },
   { href: '/painel/seguranca', label: 'Segurança', desc: 'Verificação em duas etapas', Icon: IconShield },
@@ -221,8 +226,13 @@ export function PanelSidebar({
     return () => window.removeEventListener('keydown', onKey);
   }, [editing]);
 
+  // No celular a gaveta é mais larga que a barra do computador: com 256px o
+  // "Painel" encostava no sino e as descrições saíam cortadas.
   return (
-    <aside aria-label="Menu do painel" className="bg-paper flex h-full w-64 shrink-0 flex-col border-r border-mist/70">
+    <aside
+      aria-label="Menu do painel"
+      className="bg-paper flex h-full w-[min(20rem,86vw)] shrink-0 flex-col border-r border-mist/70 lg:w-64"
+    >
       {/* Brand */}
       <div className="flex h-16 items-center justify-between px-4">
         {/* <a> normal (não <Link>) de propósito: sair do painel precisa de
@@ -339,7 +349,9 @@ export function PanelSidebar({
                         </span>
                       )}
                     </span>
-                    <span className="truncate text-sm leading-tight text-mid lg:text-[12px] lg:text-faint">{desc}</span>
+                    <span className="text-sm leading-tight text-mid lg:truncate lg:text-[12px] lg:text-faint">
+                      {desc}
+                    </span>
                   </span>
                   {editing && (
                     <svg

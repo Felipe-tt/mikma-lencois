@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/providers/AuthContext';
 import { STORE_LINK_FIELDS, normalizeStoreLink, storeLinksError } from '@/lib/content/storeLinks';
 import { db } from '@/lib/firebase/db';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { loadStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
@@ -22,6 +23,13 @@ export interface ShippingLedger {
   balanceCents: number;
 }
 
+const ALL_TABS: Tab[] = ['loja', 'vitrine', 'produto', 'entrega', 'fiscal', 'equipe'];
+/** Aba na URL (?aba=entrega), lida depois de montar. */
+function readTabFromUrl(): Tab | null {
+  const a = new URLSearchParams(window.location.search).get('aba');
+  return ALL_TABS.includes(a as Tab) ? (a as Tab) : null;
+}
+
 // Estado da tela de configurações: carregar, saber o que mudou, salvar só
 // a diferença e o atalho Ctrl+S. As abas só leem e chamam `set`.
 export function useSettingsForm() {
@@ -35,7 +43,22 @@ export function useSettingsForm() {
   // primeiro e a barra encolhia embaixo do dedo.
   const [saved, flashSaved] = useFlash(1500);
   const [saveError, setSaveError] = useState('');
-  const [tab, setTab] = useState<Tab>('loja');
+  // Aba fica na URL: recarregar a página ou voltar de outra tela abre a
+  // mesma aba (antes sempre voltava para Minha loja).
+  const urlTab = useClientValue(readTabFromUrl, null);
+  const [chosenTab, setChosenTab] = useState<Tab | null>(null);
+  const wanted = chosenTab ?? urlTab ?? 'loja';
+  const tab: Tab = visibleTabs.some(t => t.id === wanted) ? wanted : 'loja';
+  const setTab = (next: Tab) => {
+    setChosenTab(next);
+    const url = new URL(window.location.href);
+    if (next === 'loja') url.searchParams.delete('aba');
+    else url.searchParams.set('aba', next);
+    window.history.replaceState(window.history.state, '', url);
+  };
+  // Hora do último salvamento nesta visita: "Salvo às 14:32" fica no topo
+  // depois que a barra de salvar some.
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [preview, setPreview] = useState<null | PreviewId>(null);
   const [shippingLedger, setShippingLedger] = useState<ShippingLedger | null>(null);
   const [recalculating, setRecalculating] = useState(false);
@@ -211,6 +234,7 @@ export function useSettingsForm() {
       /* ignora, cache expira sozinho de qualquer forma */
     }
     setSaving(false);
+    setSavedAt(new Date());
     flashSaved();
   };
 
@@ -241,6 +265,7 @@ export function useSettingsForm() {
     loadError,
     saving,
     saved,
+    savedAt,
     saveError,
     tab,
     setTab,

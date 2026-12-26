@@ -1,6 +1,7 @@
 'use client';
 import React, { useId, useState } from 'react';
 
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import {
   IconStore,
   IconImage,
@@ -186,6 +187,7 @@ export function Toggle({
   hint,
   warn,
   disabled,
+  confirmOn,
 }: {
   label: string;
   checked: boolean;
@@ -193,7 +195,16 @@ export function Toggle({
   hint?: string;
   warn?: string;
   disabled?: boolean;
+  /** Ligar para a venda ou a cobrança de verdade: pergunta em palavras antes. */
+  confirmOn?: { message: string; detail: string; confirmLabel: string };
 }) {
+  async function toggle() {
+    if (!checked && confirmOn) {
+      const { confirmed } = await confirmDialog({ ...confirmOn, cancelLabel: 'Deixar como está' });
+      if (!confirmed) return;
+    }
+    onChange(!checked);
+  }
   // Chave maior e com "Ligado"/"Desligado" escrito ao lado: só a cor da
   // bolinha não dizia a quem não está acostumado se a opção estava valendo.
   return (
@@ -206,7 +217,7 @@ export function Toggle({
           role="switch"
           aria-checked={checked}
           disabled={disabled}
-          onClick={() => onChange(!checked)}
+          onClick={toggle}
           className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-150 ${checked ? 'bg-clay' : 'bg-mist-d'}`}
         >
           <span

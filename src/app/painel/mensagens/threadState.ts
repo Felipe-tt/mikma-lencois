@@ -3,23 +3,34 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { db } from '@/lib/firebase/db';
 import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
+import { useFlash } from '@/lib/hooks/useFlash';
 import { callApi } from '@/lib/platform/callApi';
 import { escapeHtml } from '@/lib/shared/html';
 import type { EmailMessage, Conversation } from '@/types';
+
+import { clearDraft, readDraft, writeDraft } from './replyDraft';
 
 // Mensagens da conversa ao vivo, rolagem, resposta, assunto e envio.
 export function useThreadState(conversation: Conversation) {
   const [messages, setMessages] = useState<EmailMessage[]>([]);
   const [loading, setLoading] = useState(true);
-  const [reply, setReply] = useState('');
+  // Rascunho guardado neste aparelho (ver replyDraft): a conversa só abre
+  // no navegador, então ler o localStorage aqui não dá diferença com o servidor.
+  const [draft] = useState(() => readDraft(conversation.id));
+  const [reply, setReply] = useState(draft?.text ?? '');
   // Dica do Ctrl+Enter só com mouse/teclado; no celular não faz sentido.
   const finePointer = useMediaQuery('(pointer: fine)');
   // No Mac o atalho é ⌘+Enter (o Ctrl também funciona, mas ninguém tenta).
   const mac = useClientValue(() => /Mac|iP(hone|ad|od)/.test(navigator.platform || navigator.userAgent), false);
   const replyRef = useRef<HTMLTextAreaElement>(null);
-  const [subject, setSubject] = useState('');
-  const [showSubject, setShowSubject] = useState(false);
+  const [subject, setSubject] = useState(draft?.subject ?? '');
+  const [showSubject, setShowSubject] = useState(!!draft?.subject.trim());
   const [sending, setSending] = useState(false);
+  // "Resposta enviada" por alguns segundos: antes a caixa só esvaziava.
+  const [sent, flashSent] = useFlash(4000);
+  useEffect(() => {
+    writeDraft(conversation.id, { text: reply, subject });
+  }, [conversation.id, reply, subject]);
   const [error, setError] = useState('');
   const [showPreview, setShowPreview] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -71,10 +82,12 @@ export function useThreadState(conversation: Conversation) {
       if (!res.ok) {
         setError(e.error || 'A mensagem não saiu. Tente de novo.');
       } else {
+        clearDraft(conversation.id);
         setReply('');
         setSubject('');
         setShowSubject(false);
         setShowPreview(false);
+        flashSent();
       }
     } catch (err) {
       // Falha de rede chega como "Failed to fetch": a frase em inglês não
@@ -146,6 +159,8 @@ export function useThreadState(conversation: Conversation) {
     setShowSubject,
     sending,
     setSending,
+    restoredDraft: !!draft,
+    sent,
     error,
     setError,
     showPreview,
