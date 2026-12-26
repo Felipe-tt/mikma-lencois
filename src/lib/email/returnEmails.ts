@@ -148,9 +148,13 @@ export function buildReturnEmail({
     },
   }[kind];
 
+  // Depois da recusa não há o que acompanhar: o botão só abre os detalhes.
+  let ctaLabel = `Acompanhar ${what}`;
+  if (kind === 'codigo' || (kind === 'aprovada' && devolverPor === 'correios')) ctaLabel = 'Ver código e como enviar';
+  else if (kind === 'recusada') ctaLabel = `Ver detalhes da ${what}`;
   const html = emailLayout(
     `
-    ${emailSection({ eyebrow: `Pedido #${id}`, title: c.title, html: `${c.body}${kind === 'coleta' && coletaUrl ? emailCta('Acompanhar o entregador', coletaUrl) : emailCta(kind === 'codigo' || (kind === 'aprovada' && devolverPor === 'correios') ? 'Ver código e como enviar' : `Acompanhar ${what}`, url)}` })}
+    ${emailSection({ eyebrow: `Pedido #${id}`, title: c.title, html: `${c.body}${kind === 'coleta' && coletaUrl ? emailCta('Acompanhar o entregador', coletaUrl) : emailCta(ctaLabel, url)}` })}
     ${emailSignature()}`,
     { preheader: c.text.slice(0, 110) },
   );
