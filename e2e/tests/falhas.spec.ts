@@ -1,0 +1,74 @@
+import { test, expect } from '@playwright/test';
+
+import { emptyCart } from './db';
+import { addToCart, goToPayment, login, prepare } from './helpers';
+
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
+
+test('sem internet, o link não troca a loja pela tela do navegador e o produto avisa', async ({ page, context }) => {
+  await page.goto('/produtos/p1');
+  const add = page.getByRole('button', { name: /^Adicionar ao carrinho$/ }).first();
+  await expect(add).toBeEnabled();
+
+  await context.setOffline(true);
+  await expect(page.getByText('Sem internet.', { exact: true })).toBeVisible();
+
+  // Adicionar: o aviso aparece ali mesmo (na barra de compra do celular) e
+  // a página continua.
+  await add.click();
+  await expect(
+    page.getByText('Sem internet no momento. Toque de novo quando a conexão voltar.').filter({ visible: true }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  // Link para outra página: fica onde está, com o aviso.
+  await page.locator('a[href="/carrinho"]').first().click();
+  await expect(page).toHaveURL(/\/produtos\/p1/);
+  await expect(page.getByText('Abra de novo quando a conexão voltar.')).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByText('Conectado de novo')).toBeVisible();
+  await add.click();
+  await expect(page.getByText(/adicionado|no carrinho/i).first()).toBeVisible();
+});
+
+test('checkout: frete e PIX fora do ar e internet caindo, sem perder nada', async ({ page, context }) => {
+  test.setTimeout(150_000);
+  await emptyCart('falhas@e2e.mikma');
+  await login(page, 'falhas@e2e.mikma', 'senha-e2e-123');
+  await addToCart(page, 'p2');
+
+  // Frete fora do ar: texto simples e "Tentar de novo" que funciona sem recarregar.
+  await page.route('**/api/shipping/quote', r =>
+    r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"Erro ao calcular frete"}' }),
+  );
+  await page.goto('/checkout');
+  const shipAlert = page.getByRole('alert').filter({ hasText: 'Não conseguimos calcular o frete agora.' });
+  await expect(shipAlert).toBeVisible({ timeout: 30_000 });
+  await page.unroute('**/api/shipping/quote');
+  await shipAlert.getByRole('button', { name: 'Tentar de novo' }).click();
+  const pay = await goToPayment(page);
+
+  // Sem internet ao pagar: avisa na hora, sem botão girando sem fim.
+  await context.setOffline(true);
+  await pay.click();
+  await expect(page.getByText(/Sem internet no momento\. Seus dados continuam aqui/)).toBeVisible();
+  await expect(pay).toBeEnabled();
+  await context.setOffline(false);
+
+  // Servidor do PIX fora: mensagem sem termo técnico, nem o nome do meio de pagamento.
+  await page.route('**/api/payment/create-pix', r =>
+    r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"AbacatePay indisponível"}' }),
+  );
+  await pay.click();
+  const payAlert = page.getByRole('alert').filter({ hasText: 'Não conseguimos gerar o PIX agora.' });
+  await expect(payAlert).toBeVisible();
+  await expect(page.getByText(/abacate/i)).toHaveCount(0);
+
+  // Voltou: o mesmo botão gera o PIX, com os dados que já estavam ali.
+  await page.unroute('**/api/payment/create-pix');
+  await pay.click();
+  await expect(page.getByText('Pague com PIX').first()).toBeVisible();
+});
