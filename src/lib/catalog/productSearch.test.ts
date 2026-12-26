@@ -90,6 +90,31 @@ describe('busca tolerante', () => {
     expect(r.products[0].category).toBe('Lençóis');
     expect(searchProducts(catalog, 'lencol solteiro', opts)).toEqual([]);
   });
+  it('claro e escuro acham pelo tom da cor', () => {
+    const c = (name: string, size: string, colorName: string, color: string) => ({
+      ...base,
+      name,
+      category: 'Lençóis',
+      variants: [{ id: 'v1', size, color, colorName, fabric: 'malha' }] as never[],
+    });
+    const cores = [
+      c('Lençol Queen Malha Areia', 'queen', 'Areia', '#D9C7A8'),
+      c('Lençol Queen Malha Grafite', 'queen', 'Grafite', '#3A3A3A'),
+      c('Lençol Casal Malha Branco', 'casal', 'Branco', '#F5F1EA'),
+    ];
+    const achados = (q: string) => searchProducts(cores, q).map(p => p.name);
+    expect(achados('lençol quen claro')).toEqual(['Lençol Queen Malha Areia']);
+    expect(achados('cor clara')).toEqual(['Lençol Queen Malha Areia', 'Lençol Casal Malha Branco']);
+    expect(achados('queen escuro')).toEqual(['Lençol Queen Malha Grafite']);
+  });
+  it('lençol de elástico acha o lençol e o jogo, não a fronha', () => {
+    expect(names('lencol de elastico queen')).toEqual(['Lençol Queen Malha Areia']);
+    expect(names('elástico').sort()).toEqual([
+      'Jogo de Cama King Malha Cinza',
+      'Lençol Casal Malha Branco',
+      'Lençol Queen Malha Areia',
+    ]);
+  });
   it('palavra sem sentido não acha nada, nem parecido', () => {
     expect(searchCatalog(catalog, 'xyzabc', opts)).toEqual({ products: [], approximate: false });
   });

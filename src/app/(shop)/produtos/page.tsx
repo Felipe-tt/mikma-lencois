@@ -146,6 +146,8 @@ export default async function ProductsPage({ searchParams }: Props) {
   });
   const allCount = categories.reduce((n, c) => n + c.count, 0);
   const hasFilter = !!(categoria || size);
+  // Filtros da busca sem resultado, em palavras: "Lençóis, Queen".
+  const filterLabel = [categoria, sizeLabel].filter(Boolean).join(', ');
   // "Todos" do tamanho conta a categoria inteira, não o que o filtro deixou.
   // Na busca não mostra conta: dizia "4 itens" ao lado de "0 resultados".
   const catCount = categoria ? (categories.find(c => c.name === categoria)?.count ?? total) : allCount;
@@ -173,7 +175,7 @@ export default async function ProductsPage({ searchParams }: Props) {
             </p>
           </div>
           <div className="shrink-0 pb-0.5">
-            <SortSelect current={ordem} />
+            <SortSelect current={ordem} search={!!search} />
           </div>
         </div>
       </div>
@@ -265,21 +267,32 @@ export default async function ProductsPage({ searchParams }: Props) {
                   }
                   title={search ? `Nada encontrado para “${search}”` : 'Nenhum produto encontrado'}
                   description={
-                    search
-                      ? 'Confira a grafia ou tente uma palavra mais geral, como “lençol”, “casal” ou “fronha”.'
-                      : categoria
-                        ? `Não há produtos em “${categoria}”. Tente outra categoria.`
-                        : 'Ainda não há produtos cadastrados.'
+                    search && filterLabel
+                      ? `Nenhum em ${filterLabel}. Pode haver em outro tamanho ou categoria.`
+                      : search
+                        ? 'Confira a grafia ou tente uma palavra mais geral, como “lençol”, “casal” ou “fronha”.'
+                        : categoria
+                          ? `Não há produtos em “${categoria}”. Tente outra categoria.`
+                          : 'Ainda não há produtos cadastrados.'
                   }
                   actions={
-                    search || categoria
+                    search && filterLabel
                       ? [
-                          { label: 'Ver todos os produtos', href: '/produtos' },
-                          ...(search
-                            ? [{ label: 'Guia de tamanhos', href: '/guia-de-tamanhos', variant: 'outline' as const }]
-                            : []),
+                          // Mantém o que foi digitado e tira só os filtros.
+                          {
+                            label: 'Buscar em todo o catálogo',
+                            href: hrefWith({ categoria: undefined, tamanho: undefined, pagina: undefined }),
+                          },
+                          { label: 'Ver todos os produtos', href: '/produtos', variant: 'outline' as const },
                         ]
-                      : []
+                      : search || categoria
+                        ? [
+                            { label: 'Ver todos os produtos', href: '/produtos' },
+                            ...(search
+                              ? [{ label: 'Guia de tamanhos', href: '/guia-de-tamanhos', variant: 'outline' as const }]
+                              : []),
+                          ]
+                        : []
                   }
                 />
               ) : (

@@ -26,7 +26,12 @@ async function getHomeData(): Promise<{ products: Product[]; categories: string[
   cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
   try {
     const all = await getCatalog();
-    const categories = Array.from(new Set(all.map(p => p.category).filter(Boolean))).sort();
+    // Mesma ordem das abas do catálogo: jogo, lençol, fronha, depois o resto.
+    const order = ['Jogos de cama', 'Lençóis', 'Fronhas'];
+    const rank = (c: string) => (order.includes(c) ? order.indexOf(c) : 99);
+    const categories = Array.from(new Set(all.map(p => p.category).filter(Boolean))).sort(
+      (a, b) => rank(a) - rank(b) || a.localeCompare(b),
+    );
     // Variadas (categorias, tamanhos) e trocadas a cada semana, ver lib/catalog/featuredPicks.
     return { products: pickFeatured(all, 8), categories };
   } catch {
