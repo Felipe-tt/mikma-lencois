@@ -8,11 +8,15 @@ import { Select } from '@/components/ui/Select';
 
 interface Props {
   current?: string;
+  /** Na busca a ordem padrão é a de quem mais bate com o que foi digitado. */
+  search?: boolean;
 }
 
-export function SortSelect({ current }: Props) {
+export function SortSelect({ current, search = false }: Props) {
   const options = [
-    { value: '', label: 'Mais recentes' },
+    // Na busca a lista vem do mais parecido para o menos; "Mais recentes"
+    // ali descrevia uma ordem que não era a da tela.
+    { value: '', label: search ? 'Mais relevantes' : 'Mais recentes' },
     { value: 'preco_asc', label: 'Menor preço' },
     { value: 'preco_desc', label: 'Maior preço' },
   ];

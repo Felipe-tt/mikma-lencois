@@ -28,6 +28,8 @@ const STOPWORDS = new Set([
   'size',
   'tamanho',
   'tam',
+  'cor',
+  'core',
   'um',
   'uma',
 ]);
@@ -39,7 +41,29 @@ const SYNONYMS: Record<string, string[]> = {
   queensize: ['queen'],
   solteirao: ['solteiro'],
   duplo: ['casal'],
+  clara: ['claro'],
+  escura: ['escuro'],
+  ajustavel: ['elastico'],
 };
+
+/**
+ * Tom da cor da variação, pela claridade do hex (L* do CIELAB): "lençol
+ * claro" acha Branco, Areia e Bege sem a loja ter escrito "claro" no nome.
+ * Cor sem hex válido não ganha tom.
+ */
+function toneOf(hex: string | undefined): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex?.trim() ?? '');
+  if (!m) return '';
+  const [r, g, b] = [0, 2, 4].map(i => {
+    const c = parseInt(m[1].slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const l = y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+  if (l >= 78) return 'claro';
+  if (l <= 45) return 'escuro';
+  return '';
+}
 
 /** Singular simples do português: lençóis → lencol, fronhas → fronha, colchões → colchao. */
 function stem(word: string): string {
@@ -96,12 +120,16 @@ function fieldsOf<T extends Searchable>(p: T, opts?: SearchOptions<T>): Field[] 
   const category = normalizeSearch(p.category ?? '');
   // Jogo de cama tem lençol e fronha: "jogo de lençol" e "lençol casal"
   // também mostram o jogo (depois do lençol, que bate pelo nome).
-  const contains = category.startsWith('jogo') ? 'lencol fronha' : '';
+  // O lençol da Mikma é de elástico (o do jogo também): "lençol de
+  // elástico" acha o lençol em vez de cair nos "mais parecidos".
+  let contains = '';
+  if (category.startsWith('jogo')) contains = 'lencol fronha elastico';
+  else if (category.startsWith('lenc')) contains = 'elastico';
   return [
     { tokens: tokenize(p.name ?? ''), weight: 3 },
     {
       tokens: tokenize(
-        `${p.category ?? ''} ${(p.variants ?? []).map(v => `${v.size} ${v.colorName ?? ''}`).join(' ')}`,
+        `${p.category ?? ''} ${(p.variants ?? []).map(v => `${v.size} ${v.colorName ?? ''} ${toneOf(v.color)}`).join(' ')}`,
       ),
       weight: 2,
     },
