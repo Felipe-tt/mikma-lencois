@@ -8,6 +8,7 @@ import { Select } from '@/components/ui/Select';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/inventory/stockHistory';
+import { foldText } from '@/lib/shared/text';
 import { formatDateTime } from '@/lib/utils/format';
 
 import { groupHistoryRows, groupTitle, historyTotals, movementSign } from './historyRows';
@@ -65,14 +66,14 @@ export default function StockHistoryPage() {
     return flat
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .filter(m => typeFilter === 'todos' || m.type === typeFilter)
-      .filter(
-        m =>
-          !search ||
-          m.productName.toLowerCase().includes(search.toLowerCase()) ||
-          m.reason.toLowerCase().includes(search.toLowerCase()) ||
-          (m.source ? ORDER_STOCK_SOURCE_LABEL[m.source].toLowerCase().includes(search.toLowerCase()) : false) ||
-          (m.by || '').toLowerCase().includes(search.toLowerCase()),
-      )
+      .filter(m => {
+        // Sem acento e sem maiúscula: "lencol" acha "Lençol" (antes não achava).
+        if (!search) return true;
+        const q = foldText(search);
+        return [m.productName, m.reason, m.source ? ORDER_STOCK_SOURCE_LABEL[m.source] : '', m.by || ''].some(t =>
+          foldText(t).includes(q),
+        );
+      })
       .slice(0, 300);
   }, [items, search, typeFilter]);
 
@@ -116,13 +117,13 @@ export default function StockHistoryPage() {
       <div className="mb-5 grid grid-cols-2 gap-3">
         <div className="bg-paper border border-mist rounded-xl px-3 py-3 text-center">
           <p className="mb-1 text-[15px] font-semibold text-mid sm:text-[13px]">
-            {filtered ? 'Saíram (nesta busca)' : 'Saíram'}
+            {filtered ? 'Peças que saíram (nesta busca)' : 'Peças que saíram'}
           </p>
           <p className="text-2xl font-bold text-ink">{totals.out}</p>
         </div>
         <div className="bg-paper border border-mist rounded-xl px-3 py-3 text-center">
           <p className="mb-1 text-[15px] font-semibold text-mid sm:text-[13px]">
-            {filtered ? 'Entraram (nesta busca)' : 'Entraram'}
+            {filtered ? 'Peças que entraram (nesta busca)' : 'Peças que entraram'}
           </p>
           <p className="text-2xl font-bold text-emerald-700">{totals.inn}</p>
         </div>
@@ -189,10 +190,12 @@ export default function StockHistoryPage() {
             row.kind === 'single' ? (
               <div key={i} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold text-ink sm:text-[13px]">
+                  {/* Nome inteiro: cortado em "Lençol Casal Malha Bra…" não dava
+                      para saber qual peça era. */}
+                  <p className="text-[15px] leading-snug font-semibold text-ink sm:text-[13px]">
                     {row.m.productName} <span className="font-normal text-faint">· {row.m.variantLabel}</span>
                   </p>
-                  <p className="truncate text-[14px] text-mid sm:text-[12px]">
+                  <p className="text-[14px] text-mid sm:text-[12px]">
                     {row.m.source && (
                       <span
                         className={`mr-1.5 inline-block rounded-full px-1.5 py-px text-sm font-semibold sm:text-[12px] ${row.m.source === 'online_sale' ? 'bg-clay-l/10 text-clay-d' : 'bg-warm text-mid'}`}

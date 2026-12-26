@@ -42,13 +42,16 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
     }
   }
 
-  async function applyMovement(item: InventoryItem, type: 'in' | 'out', qty: number, reason: string) {
+  /** `loss`: peça estragada ou perdida, que sai sem ser venda. */
+  async function applyMovement(item: InventoryItem, type: 'in' | 'out', qty: number, reason: string, loss = false) {
     if (!Number.isFinite(qty) || qty <= 0) return;
     if (type === 'out') {
       const avail = available(item);
       if (qty > avail) {
         const { confirmed } = await confirmDialog({
-          message: `Só tem ${avail} disponível pra venda`,
+          message: loss
+            ? `Só tem ${plural(avail, 'peça', 'peças')} no estoque`
+            : `Só tem ${avail} disponível pra venda`,
           detail: `Você está registrando ${qty}. O estoque vai ficar negativo. Continuar mesmo assim?`,
           confirmLabel: 'Continuar',
           variant: 'danger',
@@ -57,7 +60,7 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
       }
     }
     setSubmittingId(item.id);
-    const log = baseLog(type, qty, reason);
+    const log = baseLog(type, qty, loss ? `Estragou ou sumiu${reason.trim() ? `: ${reason.trim()}` : ''}` : reason);
     try {
       await updateDoc(doc(db, 'inventory', item.id), {
         quantity: increment(type === 'out' ? -qty : qty),
@@ -68,9 +71,10 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
       setActionFor(null);
       // Diz o que foi salvo e como ficou, em vez de só "Venda registrada".
       const remaining = available(item) + (type === 'out' ? -qty : qty);
-      showToast(
-        `${type === 'out' ? 'Venda' : 'Chegada'} de ${qty} salva. Agora: ${plural(remaining, 'peça', 'peças')} para vender.`,
-        () => reverseMovement(item, log),
+      let what = type === 'out' ? 'Venda' : 'Chegada';
+      if (loss) what = 'Perda';
+      showToast(`${what} de ${qty} salva. Agora: ${plural(remaining, 'peça', 'peças')} para vender.`, () =>
+        reverseMovement(item, log),
       );
     } catch (err) {
       console.error('[estoque] falha ao registrar movimentação', err);

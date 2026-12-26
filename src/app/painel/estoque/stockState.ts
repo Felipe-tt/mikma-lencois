@@ -8,6 +8,7 @@ import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { writeLocal } from '@/lib/platform/safeStorage';
 import { foldText } from '@/lib/shared/text';
 
+import type { StockActionKind } from './stockQty';
 import { type InventoryItem, VIEW_KEY, type MainView, readView } from './stockShared';
 
 // Itens, busca, visão escolhida, filtros, aviso de baixo e grupos por produto.
@@ -34,7 +35,7 @@ export function useStockState() {
   }
 
   // Modo dia-a-dia: qual item tem um formulário de ação aberto
-  const [actionFor, setActionFor] = useState<{ id: string; kind: 'venda' | 'entrada' | 'correcao' } | null>(null);
+  const [actionFor, setActionFor] = useState<{ id: string; kind: StockActionKind } | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [thresholdDraft, setThresholdDraft] = useState<Record<string, number>>({});
@@ -66,7 +67,9 @@ export function useStockState() {
     })
     .filter(i => !onlyLow || isLow(i));
   const lowCount = items.filter(isLow).length;
-  const lowItems = items.filter(isLow);
+  // Os que acabaram vêm primeiro nos nomes do aviso.
+  const lowItems = items.filter(isLow).sort((a, b) => Number(available(a) > 0) - Number(available(b) > 0));
+  const soldOutCount = lowItems.filter(i => available(i) <= 0).length;
   const lowProductNames = Array.from(new Set(lowItems.map(i => i.productName || i.productId)));
   const lowNames =
     lowProductNames.slice(0, 2).join(', ') +
@@ -124,6 +127,7 @@ export function useStockState() {
     isLow,
     filtered,
     lowCount,
+    soldOutCount,
     lowItems,
     lowProductNames,
     lowNames,

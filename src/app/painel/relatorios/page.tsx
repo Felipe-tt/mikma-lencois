@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { IconReports, IconAlert } from '@/components/ui/Icon';
@@ -163,6 +164,17 @@ export default function ReportsPage() {
         <div>
           <h1 className="font-display text-2xl font-normal text-ink">Relatórios</h1>
           <p className="mt-1 text-[15px] text-faint sm:text-[13px]">Como a loja se saiu {phrase}.</p>
+          {/* Sem isso, a venda do balcão "sumia" do total e parecia erro. */}
+          <p className="mt-1 text-[15px] text-faint sm:text-[13px]">
+            Conta só as vendas pelo site. As do balcão ficam no{' '}
+            <Link
+              href="/painel/estoque/historico"
+              className="font-semibold text-clay-d underline underline-offset-2 dark:text-clay"
+            >
+              histórico do estoque
+            </Link>
+            .
+          </p>
         </div>
         {stats && stats.orders > 0 && (
           <button
@@ -224,7 +236,12 @@ export default function ReportsPage() {
             <IconReports size={20} />
           </span>
           <p className="text-[15px] font-medium text-ink sm:text-[13px]">Nenhuma venda {phrase}</p>
-          <p className="mt-1 text-[15px] text-mid sm:text-[13px]">Escolha um período maior para ver mais histórico.</p>
+          {/* Em 90 dias, o maior período, não há período maior para sugerir. */}
+          <p className="mt-1 text-[15px] text-mid sm:text-[13px]">
+            {period === '90d'
+              ? 'Quando um pedido do site for pago, ele aparece aqui.'
+              : 'Escolha um período maior para ver mais histórico.'}
+          </p>
         </div>
       ) : (
         <div
@@ -240,9 +257,9 @@ export default function ReportsPage() {
               {
                 label: 'Total vendido',
                 value: formatCurrency(stats.revenue),
-                desc: 'pedidos pagos, menos devoluções',
+                desc: 'pedidos pagos no site, menos devoluções',
               },
-              { label: 'Pedidos pagos', value: String(stats.orders), desc: 'trocas não entram' },
+              { label: 'Pedidos pagos', value: String(stats.orders), desc: 'sem contar as trocas' },
               {
                 label: 'Média por pedido',
                 value: formatCurrency(stats.avgTicket),
@@ -281,12 +298,16 @@ export default function ReportsPage() {
                 : []),
               { label: 'Descontos', value: -stats.discountCents, hint: 'cupons usados' },
             ].map(r => (
-              <div key={r.label} className="flex items-baseline justify-between gap-1 sm:flex-col sm:items-start">
+              <div
+                key={r.label}
+                className="flex flex-wrap items-baseline justify-between gap-x-1 sm:flex-col sm:flex-nowrap sm:items-start sm:gap-1"
+              >
                 <span className="text-[15px] font-semibold text-faint sm:text-[12px]">{r.label}</span>
                 <span className="tabular-nums text-[15px] font-semibold text-ink">
                   {r.value < 0 ? `− ${formatCurrency(-r.value)}` : formatCurrency(Math.abs(r.value))}
                 </span>
-                <span className="hidden text-sm text-faint sm:block sm:text-[12px]">{r.hint}</span>
+                {/* No celular a explicação ia embora e "Frete cobrado" ficava sem dizer para onde vai. */}
+                <span className="basis-full text-sm text-faint sm:basis-auto sm:text-[12px]">{r.hint}</span>
               </div>
             ))}
           </section>
@@ -295,7 +316,7 @@ export default function ReportsPage() {
             <header className="panel-card-header">
               <div>
                 <p className="text-[15px] leading-tight font-bold text-ink sm:text-[13px]">Produtos mais vendidos</p>
-                <p className="text-[14px] text-faint sm:text-[12px]">Os que mais renderam no período</p>
+                <p className="text-[14px] text-faint sm:text-[12px]">Os que mais trouxeram dinheiro no período</p>
               </div>
             </header>
             <div className="divide-y divide-mist/70">
@@ -333,7 +354,7 @@ export default function ReportsPage() {
                     <div
                       className="h-1.5 overflow-hidden rounded-full bg-mist/70"
                       role="img"
-                      aria-label={`${pct}% da receita do produto mais vendido`}
+                      aria-label={`${pct}% do valor do primeiro da lista`}
                     >
                       <div
                         className="h-full w-[var(--w)] rounded-full bg-clay-l transition-[width] duration-500 ease-out"

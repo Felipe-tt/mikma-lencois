@@ -1,8 +1,10 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconCheck } from '@/components/ui/Icon';
 import { plural } from '@/lib/shared/plural';
 
+import { isBigJump, qtyProblem, type StockActionKind } from './stockQty';
 import type { InventoryItem } from './stockShared';
 
 export function InlineActionForm({
@@ -14,29 +16,71 @@ export function InlineActionForm({
   onConfirm,
 }: {
   item: InventoryItem;
-  kind: 'venda' | 'entrada' | 'correcao';
+  kind: StockActionKind;
   available: number;
   submitting: boolean;
   onCancel: () => void;
   onConfirm: (qty: number, note: string) => void;
 }) {
-  const [qty, setQty] = useState(kind === 'correcao' ? item.quantity : 1);
+  // Texto, não número: o campo apagado virava 0 e a correção zerava o
+  // estoque sem ninguém ter digitado zero.
+  const [qty, setQty] = useState(String(kind === 'correcao' ? item.quantity : 1));
   const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const qtyRef = useRef<HTMLInputElement>(null);
   const qtyId = useId();
   const noteId = useId();
+  const errorId = useId();
   const title =
     kind === 'venda'
       ? 'Quantas você vendeu na loja?'
       : kind === 'entrada'
         ? 'Quantas chegaram?'
-        : 'Quantas peças você tem agora, contando na mão?';
+        : kind === 'perda'
+          ? 'Quantas estragaram ou sumiram?'
+          : 'Quantas peças você tem agora, contando na mão?';
   const qtyLabel = kind === 'correcao' ? 'Tenho agora' : 'Quantidade';
   const placeholder =
     kind === 'venda'
       ? 'Ex.: cliente do bairro'
       : kind === 'entrada'
         ? 'Ex.: chegou do fornecedor'
-        : 'Ex.: contei na terça';
+        : kind === 'perda'
+          ? 'Ex.: manchou na vitrine'
+          : 'Ex.: contei na terça';
+
+  async function submit() {
+    if (submitting || checking) return;
+    const problem = qtyProblem(qty, kind);
+    if (problem) {
+      setError(problem);
+      qtyRef.current?.focus();
+      return;
+    }
+    const n = Number(qty);
+    // 100 no lugar de 10: um número grande pede uma conferência em
+    // palavras. Venda ou perda acima do que tem já pergunta lá no salvar.
+    const overStock = (kind === 'venda' || kind === 'perda') && n > available;
+    if (!overStock && isBigJump(kind, n, item.quantity)) {
+      setChecking(true);
+      const { confirmed } = await confirmDialog({
+        message: kind === 'correcao' ? `Mudar de ${item.quantity} para ${n} peças?` : `São ${n} peças mesmo?`,
+        detail:
+          kind === 'correcao'
+            ? `O estoque vai ficar com ${plural(n, 'peça', 'peças')}. Confira se não digitou um zero a mais.`
+            : `Você digitou ${n}. Confira se não digitou um zero a mais.`,
+        confirmLabel: `Sim, ${n}`,
+        cancelLabel: 'Corrigir o número',
+      });
+      setChecking(false);
+      if (!confirmed) {
+        requestAnimationFrame(() => qtyRef.current?.focus());
+        return;
+      }
+    }
+    onConfirm(n, note);
+  }
 
   return (
     // Formulário de verdade: Enter no número ou na observação confirma, Esc
@@ -44,7 +88,7 @@ export function InlineActionForm({
     <form
       onSubmit={e => {
         e.preventDefault();
-        if (!submitting) onConfirm(qty, note);
+        submit();
       }}
       onKeyDown={e => {
         if (e.key === 'Escape' && !submitting) {
@@ -55,6 +99,11 @@ export function InlineActionForm({
       className="border bg-white flex flex-col gap-2.5 rounded-xl border-clay-l/30 p-3 dark:bg-warm"
     >
       <p className="text-[15px] font-bold text-ink sm:text-[14px]">{title}</p>
+      {kind === 'perda' && (
+        <p className="-mt-1 text-[15px] text-mid sm:text-[12.5px]">
+          Elas saem do estoque e ficam no histórico como estragadas ou perdidas.
+        </p>
+      )}
       {kind === 'correcao' && (
         <p className="-mt-1 text-[15px] text-mid sm:text-[12.5px]">
           O sistema tinha {plural(item.quantity, 'peça', 'peças')}. Digite o número certo e confirme.
@@ -70,14 +119,20 @@ export function InlineActionForm({
             type="number"
             min={0}
             inputMode="numeric"
+            ref={qtyRef}
             value={qty}
             autoFocus
             disabled={submitting}
+            aria-invalid={error ? true : false}
+            aria-describedby={error ? errorId : undefined}
             // Abre com o número selecionado: digitar 3 troca o 1 por 3 (antes virava 13).
             onFocus={e => e.currentTarget.select()}
             enterKeyHint="done"
-            onChange={e => setQty(Number(e.target.value))}
-            className="border h-12 w-full rounded-xl border-clay-l/40 text-center text-[18px] font-bold focus:outline-none disabled:opacity-50"
+            onChange={e => {
+              setQty(e.target.value);
+              if (error) setError(null);
+            }}
+            className={`border h-12 w-full rounded-xl text-center text-[18px] font-bold focus:outline-none disabled:opacity-50 ${error ? 'border-red-600' : 'border-clay-l/40'}`}
           />
         </div>
         <div className="flex-1">
@@ -96,6 +151,15 @@ export function InlineActionForm({
           />
         </div>
       </div>
+      {error && (
+        <p
+          id={errorId}
+          role="alert"
+          className="text-[15px] font-semibold text-red-700 sm:text-[13px] dark:text-red-400"
+        >
+          {error}
+        </p>
+      )}
       {kind !== 'correcao' && (
         <p className="text-[15px] text-faint sm:text-[12.5px]">
           Tem {plural(available, 'peça', 'peças')} para vender agora.
@@ -104,7 +168,7 @@ export function InlineActionForm({
       <div className="mt-0.5 flex gap-2">
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || checking}
           aria-busy={submitting || undefined}
           className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-ink text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50 sm:text-[14px]"
         >
