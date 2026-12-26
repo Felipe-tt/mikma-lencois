@@ -59,7 +59,8 @@ export function buildReturnEmail({
   const url = link ?? `${BASE_URL}/pedidos/${orderId}/troca`;
   const what = type === 'troca' ? 'troca' : 'devolução';
   const What = type === 'troca' ? 'Troca' : 'Devolução';
-  const greeting = `Olá, <strong>${escapeHtml(name)}</strong>!`;
+  // Notícia ruim (recusa) não leva ponto de exclamação na saudação.
+  const greeting = `Olá, <strong>${escapeHtml(name)}</strong>${kind === 'recusada' ? '.' : '!'}`;
   const codeBlock = reversa
     ? emailCallout(`<p style="margin:0 0 4px;font-size:12px;color:#705A48;">Código de postagem dos Correios</p>
         <p style="margin:0;font-family:monospace;font-size:20px;font-weight:bold;color:#1E1208;letter-spacing:.06em;">${escapeHtml(reversa.codigoObjeto)}</p>`)
@@ -95,15 +96,16 @@ export function buildReturnEmail({
   const c = {
     // Confirmação imediata de que o pedido chegou (Decreto 7.962/2013, art. 5º, § 4º).
     recebida: {
-      subject: `Recebemos seu pedido de ${what}, pedido #${id}`,
-      title: `Pedido de ${what} recebido`,
-      body: `${emailParagraph(`${greeting} Recebemos o seu pedido de ${what} e já estamos analisando.`)}${emailParagraph(
+      // "Solicitação": "pedido de troca do pedido #X" repetia a palavra.
+      subject: `Recebemos sua solicitação de ${what}, pedido #${id}`,
+      title: `Solicitação de ${what} recebida`,
+      body: `${emailParagraph(`${greeting} Recebemos a sua solicitação de ${what} e já estamos analisando.`)}${emailParagraph(
         type === 'devolucao'
           ? 'Quando as peças chegarem e forem conferidas, devolvemos o dinheiro: o pedido inteiro, pelo mesmo meio de pagamento; só parte dele, por PIX no CPF de quem comprou. Te avisamos por e-mail em cada etapa.'
           : 'Te avisamos por e-mail quando a troca for aprovada, com o jeito de mandar as peças, sem custo.',
         { muted: true },
       )}`,
-      text: `Olá, ${name}! Recebemos o seu pedido de ${what} do pedido #${id} e já estamos analisando. Te avisamos por e-mail em cada etapa.`,
+      text: `Olá, ${name}! Recebemos a sua solicitação de ${what} do pedido #${id} e já estamos analisando. Te avisamos por e-mail em cada etapa.`,
     },
     aprovada:
       devolverPor === 'uber'
@@ -124,7 +126,7 @@ export function buildReturnEmail({
       subject: `Entregador a caminho para buscar sua ${what}, pedido #${id}`,
       title: 'O entregador está indo buscar',
       body: `${emailParagraph(`${greeting} Chamamos um entregador da Uber para buscar as peças da sua ${what}.`)}${emailParagraph('Deixe o pacote pronto e entregue a ele quando chegar. O envio é por nossa conta.')}`,
-      text: `Olá, ${name}! Um entregador da Uber está indo buscar as peças da ${what} do pedido #${id}. Deixe o pacote pronto; o envio é por nossa conta.${coletaUrl ? ` Acompanhe o entregador: ${coletaUrl}` : ''}`,
+      text: `Olá, ${name}! Um entregador da Uber está indo buscar as peças da ${what} do pedido #${id}. Deixe o pacote pronto; o envio é por nossa conta.${coletaUrl ? `\n\nAcompanhe o entregador:\n${coletaUrl}` : ''}`,
     },
     chegou: {
       subject: `Recebemos as peças da sua ${what}, pedido #${id}`,
@@ -135,8 +137,8 @@ export function buildReturnEmail({
     recusada: {
       subject: `Sobre a sua ${what}, pedido #${id}`,
       title: `${What} não aprovada`,
-      body: `${emailParagraph(`${greeting} Analisamos o seu pedido de ${what} e, desta vez, não conseguimos aprovar.`)}${motivoRecusa ? emailCallout(`<p style="margin:0 0 4px;font-size:12px;color:#705A48;">Motivo</p><p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;">${escapeHtml(motivoRecusa)}</p>`) : ''}${emailParagraph(`Se não concordar ou tiver alguma dúvida, é só responder este e-mail ou escrever para ${escapeHtml(CONTACT_EMAIL)}.`, { muted: true })}`,
-      text: `Olá, ${name}! Não conseguimos aprovar a ${what} do pedido #${id}.${motivoRecusa ? ` Motivo: ${motivoRecusa}` : ''} Responda este e-mail se tiver dúvida.`,
+      body: `${emailParagraph(`${greeting} Analisamos a sua solicitação de ${what} e, desta vez, não conseguimos aprovar.`)}${motivoRecusa ? emailCallout(`<p style="margin:0 0 4px;font-size:12px;color:#705A48;">Motivo</p><p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;">${escapeHtml(motivoRecusa)}</p>`) : ''}${emailParagraph(`Se não concordar ou tiver alguma dúvida, é só responder este e-mail ou escrever para ${escapeHtml(CONTACT_EMAIL)}.`, { muted: true })}`,
+      text: `Olá, ${name}. Não conseguimos aprovar a ${what} do pedido #${id}.${motivoRecusa ? ` Motivo: ${motivoRecusa}` : ''} Responda este e-mail se tiver dúvida.`,
     },
     concluida: {
       subject: `${What} concluída, pedido #${id}`,
@@ -152,5 +154,5 @@ export function buildReturnEmail({
     ${emailSignature()}`,
     { preheader: c.text.slice(0, 110) },
   );
-  return { subject: `${c.subject} | ${STORE_NAME}`, html, text: `${c.text} Acompanhe em: ${url}` };
+  return { subject: `${c.subject} | ${STORE_NAME}`, html, text: `${c.text}\n\nAcompanhe a ${what}:\n${url}` };
 }
