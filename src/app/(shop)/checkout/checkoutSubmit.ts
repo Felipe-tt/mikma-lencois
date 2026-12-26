@@ -120,7 +120,7 @@ export function useCheckoutSubmit({
           body: JSON.stringify({ address: addr, shipping: selectedShipping, pixDiscount }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(res.status >= 500 ? PIX_FAIL : (data.error ?? PIX_FAIL));
+        if (!res.ok) throw new Error(data.error ?? PIX_FAIL);
         pixShownRef.current = true;
         setPixData(data);
       } else if (savedChosen) {
@@ -136,7 +136,7 @@ export function useCheckoutSubmit({
           body: JSON.stringify({ address: addr, shipping: selectedShipping, installments }),
         });
         const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(res.status >= 500 ? PAY_FAIL : (d.error ?? PAY_FAIL));
+        if (!res.ok) throw new Error(d.error ?? PAY_FAIL);
         // Fica "enviando" até a página do pagamento abrir: antes o botão
         // voltava a ficar clicável durante o redirecionamento e um segundo
         // clique criava outro pedido.

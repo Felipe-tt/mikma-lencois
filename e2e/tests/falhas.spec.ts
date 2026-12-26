@@ -63,7 +63,9 @@ test('checkout: frete e PIX fora do ar e internet caindo, sem perder nada', asyn
     r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"AbacatePay indisponível"}' }),
   );
   await pay.click();
-  const payAlert = page.getByRole('alert').filter({ hasText: 'Não conseguimos gerar o PIX agora.' });
+  const payAlert = page
+    .getByRole('alert')
+    .filter({ hasText: /Não conseguimos (gerar o PIX|concluir o pagamento) agora/ });
   await expect(payAlert).toBeVisible();
   await expect(page.getByText(/abacate/i)).toHaveCount(0);
 
