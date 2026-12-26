@@ -235,7 +235,7 @@ export function PanelSidebarWrapper({ children, ready }: { children: React.React
                 <TabIcon badge={badge}>
                   <Icon size={21} />
                 </TabIcon>
-                <span className="panel-tabbar-label">
+                <span className="panel-tabbar-label text-[0.8125rem] whitespace-nowrap">
                   {label}
                   {badge && <span className="sr-only">, {badge} não lidas</span>}
                 </span>
@@ -268,7 +268,7 @@ export function PanelSidebarWrapper({ children, ready }: { children: React.React
                   ("Configurações", "Manutenção" saíam cortados no celular de
                   360px). Fora da barra (Trocas, Cupons...) o Menu fica aceso e
                   o nome da tela já está grande no topo. */}
-            <span className="panel-tabbar-label">Menu</span>
+            <span className="panel-tabbar-label text-[0.8125rem] whitespace-nowrap">Menu</span>
           </button>
         </nav>
       </div>
