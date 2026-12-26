@@ -196,6 +196,12 @@ export function DeliveryMoreOptions({
           label="Fazer entregas de teste"
           checked={!!settings.uberDirectSandboxMode}
           onChange={v => set('uberDirectSandboxMode', v)}
+          confirmOn={{
+            message: 'Ligar as entregas de teste?',
+            detail:
+              'Depois de salvar, nenhum motoboy da Uber é chamado de verdade, nem para pedidos de clientes. Só ligue para testar o site.',
+            confirmLabel: 'Ligar o teste',
+          }}
           hint="Ligado: o site mostra o preço do motoboy normalmente, mas nenhum motoboy é chamado e nada é cobrado. Desligado: as entregas são de verdade."
           warn="Teste ligado: nenhuma entrega sai de verdade, e o cliente não fica sabendo. Desligue antes de vender."
         />
@@ -231,6 +237,12 @@ export function DeliveryMoreOptions({
           disabled={abacateTestKey === false && !settings.abacatePaySandboxMode}
           checked={!!settings.abacatePaySandboxMode}
           onChange={v => set('abacatePaySandboxMode', v)}
+          confirmOn={{
+            message: 'Ligar os pagamentos de teste?',
+            detail:
+              'Depois de salvar, nenhum PIX ou cartão cobra de verdade, nem de clientes. Só ligue para testar o site e desligue antes de vender.',
+            confirmLabel: 'Ligar o teste',
+          }}
           hint="Ligado: o PIX e o cartão gerados são de mentira e ninguém é cobrado. No pedido aparece um botão para marcar como pago na hora, só para testar. Desligado: pagamentos de verdade."
           warn="Teste ligado: os PIX e cartões gerados não cobram nada de verdade. Desligue antes de vender."
         />

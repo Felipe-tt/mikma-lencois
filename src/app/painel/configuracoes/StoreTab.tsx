@@ -36,6 +36,12 @@ export function StoreTab({
           label="Pausar as vendas agora"
           checked={!!settings.salesPaused}
           onChange={v => set('salesPaused', v)}
+          confirmOn={{
+            message: 'Pausar as vendas?',
+            detail:
+              'Depois de salvar, ninguém consegue pagar no site até você desligar de novo. O cliente continua vendo os produtos.',
+            confirmLabel: 'Pausar as vendas',
+          }}
           hint="Ligado: aparece um aviso no topo do site e ninguém consegue pagar. O carrinho do cliente fica guardado. Desligado: a loja vende normalmente."
           warn="As vendas estão pausadas. Lembre de desligar (e salvar) quando voltar a atender."
         />
