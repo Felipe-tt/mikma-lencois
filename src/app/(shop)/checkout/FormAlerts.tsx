@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { IconAlertSolid } from '@/components/ui/Icon';
 import { formatCurrency } from '@/lib/utils/format';
 
@@ -35,7 +37,22 @@ export function FormAlerts({ f }: { f: CheckoutModel }) {
           className="border flex animate-fade-in scroll-mt-36 items-start gap-3 rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-700"
         >
           <IconAlertSolid viewBox="0 0 24 24" className="mt-px shrink-0 text-red-500" />
-          {apiError}
+          <span>
+            {apiError}
+            {/* "Remova do carrinho", "Atualize o carrinho": o caminho fica no
+                próprio aviso, sem a pessoa procurar o ícone lá em cima. */}
+            {/carrinho|estoque/i.test(apiError) && (
+              <>
+                {' '}
+                <Link
+                  href="/carrinho"
+                  className="relative font-semibold whitespace-nowrap text-red-800 underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3"
+                >
+                  Abrir o carrinho
+                </Link>
+              </>
+            )}
+          </span>
         </div>
       )}
     </>
