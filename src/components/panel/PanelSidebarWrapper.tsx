@@ -135,6 +135,15 @@ export function PanelSidebarWrapper({ children }: { children: React.ReactNode })
 
   return (
     <div className="painel-scope flex min-h-screen bg-warm" data-typing={typing ? '' : undefined}>
+      {/* Atalho de teclado, como na loja: no computador o primeiro Tab
+          passava pelos 12 links do menu lateral antes de chegar na tela. */}
+      <a
+        href="#painel-conteudo"
+        data-no-print
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-2.5 focus:text-[13px] focus:font-medium focus:text-paper"
+      >
+        Pular para o conteúdo
+      </a>
       {/* Sidebar desktop */}
       <div data-no-print className="sticky top-0 hidden h-screen self-start overflow-hidden lg:block">
         <PanelSidebar unreadCount={unread} />
@@ -182,7 +191,11 @@ export function PanelSidebarWrapper({ children }: { children: React.ReactNode })
             um main com overflow virava o contêiner das barras "sticky"
             (Confirmar venda, Salvar contagem), que por isso nunca grudavam.
             O clip só corta sobra horizontal sem criar contêiner de rolagem. */}
-        <main className="flex-1 animate-fade-in overflow-x-clip p-5 pb-[calc(var(--panel-tabbar-h)+env(safe-area-inset-bottom)+1rem)] sm:p-8 lg:pb-8">
+        <main
+          id="painel-conteudo"
+          tabIndex={-1}
+          className="flex-1 animate-fade-in overflow-x-clip p-5 pb-[calc(var(--panel-tabbar-h)+env(safe-area-inset-bottom)+1rem)] focus:outline-none sm:p-8 lg:pb-8"
+        >
           {children}
         </main>
 

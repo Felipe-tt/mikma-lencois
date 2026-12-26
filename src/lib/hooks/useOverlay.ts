@@ -31,6 +31,22 @@ const FOCUSABLE = [
 const stack: symbol[] = [];
 let lockCount = 0;
 
+// Último elemento que perdeu o foco. Um botão com autoFocus no modal
+// (ConfirmDialog, "Adicionado ao carrinho") pega o foco no commit, antes do
+// efeito abaixo rodar: lido ali, o "quem abriu" já era o próprio botão do
+// modal, e ao fechar o foco ia para ele e caía no <body> quando o modal
+// saía da página. Quem perdeu o foco por último é quem abriu.
+let lastBlurred: HTMLElement | null = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'focusout',
+    e => {
+      if (e.target instanceof HTMLElement) lastBlurred = e.target;
+    },
+    true,
+  );
+}
+
 function lockScroll() {
   // overflow no <html>, não no <body>: o html já reserva a calha da
   // barra de rolagem (scrollbar-gutter), então a página não pula.
@@ -78,7 +94,11 @@ export function useOverlayBehavior({
     stack.push(id);
     lockScroll();
 
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panelNow = panelRef.current;
+    const inPanel = (el: HTMLElement | null) => !!el && !!panelNow?.contains(el);
+    let opener = focused;
+    if (inPanel(focused)) opener = inPanel(lastBlurred) ? null : lastBlurred;
 
     // O painel pode ainda não estar no DOM no primeiro frame (useOverlay
     // monta no render seguinte ao `open`): tenta por alguns frames.

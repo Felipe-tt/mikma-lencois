@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { registerSecondFactorPrompt } from '@/lib/auth/secondFactor';
+import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { onlyDigits } from '@/lib/shared/masks';
 
 interface Pending {
@@ -16,6 +17,7 @@ export function SecondFactorPromptHost() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [value, setValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     registerSecondFactorPrompt(
@@ -28,22 +30,17 @@ export function SecondFactorPromptHost() {
     return () => registerSecondFactorPrompt(null);
   }, []);
 
-  useEffect(() => {
-    if (pending) inputRef.current?.focus();
-  }, [pending]);
-
-  // Esc cancela, como nas outras janelas da loja.
-  useEffect(() => {
-    if (!pending) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      pending.resolve(null);
+  // Esc cancela, o foco fica preso na janela (antes o Tab saía para a
+  // página de trás) e volta para quem abriu ao fechar.
+  useOverlayBehavior({
+    active: pending !== null,
+    onClose: () => {
+      pending?.resolve(null);
       setPending(null);
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [pending]);
+    },
+    panelRef: formRef,
+    initialFocusRef: inputRef,
+  });
 
   if (!pending) return null;
 
@@ -63,7 +60,9 @@ export function SecondFactorPromptHost() {
       {/* Entrada igual à dos outros modais (overlay-enter: sobe e aparece,
           só fade com menos movimento). Antes surgia seco. */}
       <form
-        className="bg-paper overlay-enter w-full max-w-sm rounded-2xl p-6 shadow-xl"
+        ref={formRef}
+        tabIndex={-1}
+        className="bg-paper overlay-enter w-full max-w-sm rounded-2xl p-6 shadow-xl outline-none"
         onSubmit={e => {
           e.preventDefault();
           if (digits.length === 6) finish(digits);

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, devices, type Page } from '@playwright/test';
 
 import { db, forgetPasskeys } from './db';
-import { prepare, staffLogin } from './helpers';
+import { addToCart, login, prepare, staffLogin } from './helpers';
 
 /**
  * Acessibilidade (axe, WCAG 2.1 A/AA e boas práticas) e erros nas páginas
@@ -31,7 +31,14 @@ const PAGES = [
   '/politica-de-cookies',
   // Página do link do e-mail de confirmação de login (pergunta "Foi você?").
   `/confirmar-login?email=alguem%40e2e.mikma&token=${'t'.repeat(43)}`,
+  // 404 fora da loja (sem header) e dentro dela (produto que não existe).
+  '/rota-que-nao-existe',
+  '/produtos/produto-que-nao-existe',
 ];
+/** Respondem 404 de propósito: o documento não conta como erro do site. */
+const NOT_FOUND = new Set(['/rota-que-nao-existe', '/produtos/produto-que-nao-existe']);
+/** Área do cliente, com login (a pílula da conta só aparece assim). */
+const CUSTOMER_PAGES = ['/conta', '/conta/pedidos', '/conta/cartoes', '/perfil', '/pedidos', '/favoritos'];
 
 /** Pedido só deste arquivo (apagado no fim), para abrir o detalhe no painel. */
 const ORDER_ID = 'e2e-acessibilidade';
@@ -120,11 +127,14 @@ async function check(page: Page, baseURL: string, paths: string[], wait: number,
   const problems: string[] = [];
   let current = '';
   page.on('console', m => {
+    // O próprio 404 da página que não existe também aparece no console.
+    if (NOT_FOUND.has(current) && m.text().includes('status of 404')) return;
     if (m.type() === 'error') problems.push(`${current} [console] ${m.text().slice(0, 200)}`);
   });
   page.on('pageerror', e => problems.push(`${current} [js] ${String(e).slice(0, 200)}`));
   page.on('response', r => {
-    if (r.status() >= 400 && r.url().startsWith(baseURL) && !r.url().includes('/api/app-check')) {
+    const expected404 = r.status() === 404 && r.request().resourceType() === 'document' && NOT_FOUND.has(current);
+    if (r.status() >= 400 && r.url().startsWith(baseURL) && !r.url().includes('/api/app-check') && !expected404) {
       problems.push(`${current} [http ${r.status()}] ${r.url().replace(baseURL, '')}`);
     }
   });
@@ -138,7 +148,8 @@ async function check(page: Page, baseURL: string, paths: string[], wait: number,
     const violations = await page.evaluate(async () => {
       // @ts-expect-error axe vem do script acima
       const r = await window.axe.run(document, {
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+        // wcag22aa: área de toque mínima (target-size), entre outras.
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
       });
       return r.violations.map(
         (v: { id: string; impact: string; help: string; nodes: Array<{ target: string[] }> }) =>
@@ -175,12 +186,41 @@ for (const { nome, tema, tela } of VARIANTS) {
       expect(problems, problems.join('\n')).toEqual([]);
     });
 
+    // Carrinho e checkout vazios não mostram as etapas da compra, e sem
+    // login não aparece a pílula da conta no topo: as duas tinham falhas.
+    test('carrinho e checkout com produto, e área do cliente', async ({ page, baseURL }) => {
+      test.setTimeout(180_000);
+      await addToCart(page, 'p1');
+      const cart = await check(page, baseURL!, ['/carrinho', '/checkout'], 1500, tema);
+      expect(cart, cart.join('\n')).toEqual([]);
+      // Outro IP para a área do cliente: cada página consulta a manutenção
+      // e o limite é 20 por minuto por IP (o carrinho e o login já gastaram).
+      await page.context().setExtraHTTPHeaders({
+        'x-mikma-edge': 'e2e-edge',
+        'cf-connecting-ip': `198.51.100.${VARIANTS.findIndex(v => v.nome === nome) + 1}`,
+      });
+      await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+      const account = await check(page, baseURL!, CUSTOMER_PAGES, 2000, tema);
+      expect(account, account.join('\n')).toEqual([]);
+    });
+
     test('telas do painel acessíveis e sem erro', async ({ page, baseURL }) => {
       test.setTimeout(300_000);
       // Conta só deste arquivo: cada variação cria uma passkey, e o limite
       // é 10 por conta a cada 10 minutos (o correios.spec usa equipe1 a 6).
       await forgetPasskeys('equipe8@e2e.mikma');
       await staffLogin(page, 'equipe8@e2e.mikma', 'senha-e2e-123');
+      if (tela) {
+        // No computador o menu lateral tem 12 links antes da tela: o
+        // primeiro Tab oferece o atalho, e ele leva o foco ao conteúdo.
+        await page.goto('/painel');
+        await page.locator('#painel-conteudo').waitFor();
+        await page.keyboard.press('Tab');
+        const skip = page.getByRole('link', { name: 'Pular para o conteúdo' });
+        await expect(skip).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#painel-conteudo')).toBeFocused();
+      }
       // Com login, o Firestore mantém a conexão aberta: espera fixa, sem "rede parada".
       const problems = await check(page, baseURL!, PANEL_PATHS, 2500, tema);
       expect(problems, problems.join('\n')).toEqual([]);
@@ -213,6 +253,41 @@ test.describe('teclado e movimento', () => {
     await expect(page).toHaveURL(/ordem=preco_asc/);
     await expect(button).toBeFocused();
     await expect(button).toHaveText(/Menor preço/);
+  });
+
+  test('modal de adicionado: o Tab fica nele e o Esc devolve o foco ao botão', async ({ page }) => {
+    await page.goto('/produtos/p1');
+    // No celular o botão que aparece é o da barra fixa de baixo.
+    const add = page
+      .getByRole('button', { name: /^Adicionar ao carrinho$/ })
+      .filter({ visible: true })
+      .first();
+    const dialog = page.getByRole('dialog', { name: 'Adicionado ao carrinho' });
+    // Antes de a página hidratar o Enter não faz nada: tenta de novo.
+    await expect(async () => {
+      await add.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog.getByRole('button', { name: /^Ver carrinho/ })).toBeFocused({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('Tab');
+      expect(await dialog.evaluate(d => d.contains(document.activeElement))).toBe(true);
+    }
+    // O "Ver carrinho" tem autoFocus: o foco voltava para ele e caía no
+    // <body> quando o modal saía (o próximo Tab começava do topo).
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(add).toBeFocused();
+  });
+
+  test('entrar: e-mail sem conta deixa o foco na senha, com o erro anunciado', async ({ page }) => {
+    await page.goto('/entrar');
+    await page.fill('#login-email', 'ninguem@e2e.mikma');
+    await page.fill('#login-senha', 'senha-errada-123');
+    await page.locator('#login-senha').press('Enter');
+    await expect(page.locator('#login-erro')).toHaveText(/E-mail ou senha incorretos/);
+    // O botão desabilitado enquanto entrava jogava o foco no <body>.
+    await expect(page.locator('#login-senha')).toBeFocused();
   });
 
   test.describe('movimento reduzido', () => {

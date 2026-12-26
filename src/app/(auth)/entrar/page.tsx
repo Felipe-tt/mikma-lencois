@@ -103,6 +103,9 @@ export default function LoginPage() {
         if (msg.includes('Muitas tentativas')) {
           setError(msg);
         } else if (
+          // O servidor responde assim para e-mail sem conta (antes de chegar
+          // ao Firebase): mesma mensagem, mesmo foco na senha.
+          msg.includes('E-mail ou senha incorretos') ||
           msg.includes('auth/invalid-credential') ||
           msg.includes('auth/wrong-password') ||
           msg.includes('auth/user-not-found')
@@ -127,6 +130,11 @@ export default function LoginPage() {
       } else {
         setError('Não foi possível entrar. Tente de novo.');
       }
+      // O botão fica desabilitado enquanto entra e o foco caía no <body>:
+      // com teclado, o próximo Tab voltava ao topo da página.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) document.getElementById('login-senha')?.focus();
+      });
     } finally {
       setLoading(false);
     }

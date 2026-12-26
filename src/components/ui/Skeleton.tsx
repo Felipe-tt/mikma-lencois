@@ -133,55 +133,64 @@ export function OrdersListSkeleton() {
 }
 
 /* ─── Checkout Skeleton ─────────────────────────────────────────── */
+// O título aparece já na espera, no mesmo lugar e tamanho do checkout
+// carregado (abaixo da faixa das etapas): antes era só leitor de tela e o
+// maior texto da tela (LCP) só pintava depois do login e do carrinho, uns
+// 3 s mais tarde no celular.
 export function CheckoutSkeleton() {
   return (
-    <div className="container-shop py-10 pb-20">
-      <h1 className="sr-only">Finalizar compra</h1>
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1fr_340px]">
-        <div className="flex flex-col gap-6">
-          <Skeleton className="h-7 w-48" />
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-2.5 w-8" />
-              <Skeleton className="h-12 w-full !rounded-xl" />
+    <div className="bg-paper min-h-screen">
+      <div aria-hidden="true" className="border-mist h-14 border-b" />
+      <div className="container-shop py-6 pb-20 sm:py-10">
+        <h1 className="font-display mb-5 text-[1.9rem] leading-tight font-normal text-ink sm:mb-7 sm:text-[2.4rem]">
+          Finalizar compra
+        </h1>
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1fr_340px]">
+          <div className="flex flex-col gap-6">
+            <Skeleton className="h-7 w-48" />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Skeleton className="h-2.5 w-8" />
+                <Skeleton className="h-12 w-full !rounded-xl" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Skeleton className="h-2.5 w-12" />
+                <Skeleton className="h-12 w-full !rounded-xl" />
+              </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-2.5 w-12" />
+              <Skeleton className="h-2.5 w-16" />
               <Skeleton className="h-12 w-full !rounded-xl" />
             </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Skeleton className="h-2.5 w-12" />
+                <Skeleton className="h-12 w-full !rounded-xl" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Skeleton className="h-2.5 w-20" />
+                <Skeleton className="h-12 w-full !rounded-xl" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Skeleton className="h-2.5 w-10" />
+                <Skeleton className="h-12 w-full !rounded-xl" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Skeleton className="h-2.5 w-10" />
+                <Skeleton className="h-12 w-full !rounded-xl" />
+              </div>
+            </div>
+            <Skeleton className="mt-2 h-14 w-full !rounded-full" />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Skeleton className="h-2.5 w-16" />
-            <Skeleton className="h-12 w-full !rounded-xl" />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-2.5 w-12" />
-              <Skeleton className="h-12 w-full !rounded-xl" />
+          <div className="border border-mist flex flex-col gap-4 rounded-2xl p-7">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-3.5 w-full" />
+            <Skeleton className="h-3.5 w-3/4" />
+            <div className="border-mist border-t pt-3">
+              <Skeleton className="h-7 w-28" />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-2.5 w-20" />
-              <Skeleton className="h-12 w-full !rounded-xl" />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-2.5 w-10" />
-              <Skeleton className="h-12 w-full !rounded-xl" />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-2.5 w-10" />
-              <Skeleton className="h-12 w-full !rounded-xl" />
-            </div>
-          </div>
-          <Skeleton className="mt-2 h-14 w-full !rounded-full" />
-        </div>
-        <div className="border border-mist flex flex-col gap-4 rounded-2xl p-7">
-          <Skeleton className="h-6 w-32" />
-          <Skeleton className="h-3.5 w-full" />
-          <Skeleton className="h-3.5 w-3/4" />
-          <div className="border-mist border-t pt-3">
-            <Skeleton className="h-7 w-28" />
           </div>
         </div>
       </div>
