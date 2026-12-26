@@ -61,29 +61,56 @@ export function PriceFilter({ items }: { items: Option[] }) {
   );
 }
 
-/** Cores do catálogo em bolinhas, da mais clara para a mais escura. O nome vai para o leitor de tela e na dica do mouse. */
-export function ColorFilter({ items }: { items: Array<Option & { hex: string; light: boolean }> }) {
-  const { active, choose } = usePicked(items.find(i => i.on)?.key ?? null);
-  const shown = items.find(i => i.key === active);
+/** Cores tocadas marcam na hora; quando a lista nova chega (ou a pessoa volta pelo navegador), valem as do servidor. */
+function usePickedSet(serverOn: string[]) {
+  const server = serverOn.join(',');
+  const [picked, setPicked] = useState<string[] | undefined>(undefined);
+  const [lastServer, setLastServer] = useState(server);
+  if (server !== lastServer) {
+    setLastServer(server);
+    setPicked(undefined);
+  }
+  const active = picked ?? serverOn;
+  function toggle(e: React.MouseEvent<HTMLAnchorElement>, key: string) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    setPicked(active.includes(key) ? active.filter(k => k !== key) : [...active, key]);
+  }
+  return { active, toggle };
+}
+
+/**
+ * Cores do catálogo em bolinhas, da mais clara para a mais escura. Dá para
+ * marcar mais de uma (Areia e Branco mostra as duas); tocar numa marcada
+ * tira só ela. O nome vai para o leitor de tela e na dica do mouse.
+ */
+export function ColorFilter({ items }: { items: Array<Omit<Option, 'offHref'> & { hex: string; light: boolean }> }) {
+  const { active, toggle } = usePickedSet(items.filter(i => i.on).map(i => i.key));
+  const shown = items.filter(i => active.includes(i.key));
   return (
     <div className="flex items-center gap-2">
       <span className={rowLabel}>
         Cor
-        {/* O nome da cor marcada, à vista: a bolinha sozinha não diz se é Areia ou Bege. */}
-        {shown && <span className="block truncate font-semibold text-ink sm:ml-1 sm:inline">{shown.label}</span>}
+        {/* O nome da cor marcada, à vista: a bolinha sozinha não diz se é
+            Areia ou Bege. Com mais de uma, quantas (os nomes vão nos filtros
+            ligados, logo abaixo). */}
+        {shown.length > 0 && (
+          <span className="block truncate font-semibold text-ink sm:ml-1 sm:inline">
+            {shown.length === 1 ? shown[0].label : `${shown.length} cores`}
+          </span>
+        )}
       </span>
       <ul className="flex w-max gap-0.5">
         {items.map(o => {
-          const on = active === o.key;
+          const on = active.includes(o.key);
           return (
             <li key={o.key}>
               <Link
-                href={o.on ? o.offHref : o.href}
+                href={o.href}
                 scroll={false}
-                onClick={e => choose(e, on ? null : o.key)}
-                aria-current={o.on ? 'page' : undefined}
+                onClick={e => toggle(e, o.key)}
+                aria-current={o.on ? 'true' : undefined}
                 aria-label={o.label}
-                title={o.label}
+                title={o.on ? `${o.label} (toque para tirar)` : o.label}
                 className="group grid size-11 place-items-center rounded-full"
               >
                 <span

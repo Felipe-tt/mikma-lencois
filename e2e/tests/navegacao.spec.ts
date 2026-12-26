@@ -82,3 +82,55 @@ test('WhatsApp discreto: produto abre a conversa com o nome do produto', async (
   // Na página do produto não tem botão flutuante (já tem o link e a barra de compra).
   await expect(page.locator('.wa-float')).toHaveCount(0);
 });
+
+test('compartilhar produto: folha do aparelho e, sem ela, copia o link', async ({ page }) => {
+  // Aparelho com folha de compartilhar: recebe nome e link limpo do produto.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shared: unknown[] };
+    w.__shared = [];
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data: unknown) => {
+        w.__shared.push(data);
+      },
+    });
+  });
+  await page.goto('/produtos/p1?utm_source=teste');
+  await page.getByRole('button', { name: 'Compartilhar produto' }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared))
+    .toEqual([
+      {
+        title: 'Lençol Casal Malha Branco',
+        text: 'Lençol Casal Malha Branco',
+        url: `${new URL(page.url()).origin}/produtos/p1`,
+      },
+    ]);
+});
+
+test('compartilhar sem folha do aparelho copia o link e avisa', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __copied: string[] };
+    w.__copied = [];
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (t: string) => {
+          w.__copied.push(t);
+        },
+      },
+    });
+  });
+  await page.goto('/produtos/p1');
+  await page.getByRole('button', { name: 'Compartilhar produto' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Link copiado' })).toHaveCount(1);
+  // O aviso também aparece na tela, perto do botão (não só para o leitor de tela).
+  await expect(page.locator('span[aria-hidden="true"]').filter({ hasText: /^Link copiado$/ })).toHaveCSS(
+    'opacity',
+    '1',
+  );
+  expect(await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied)).toEqual([
+    `${new URL(page.url()).origin}/produtos/p1`,
+  ]);
+});
