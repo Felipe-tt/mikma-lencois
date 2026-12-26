@@ -70,6 +70,7 @@ export function useProductSubmit({
   colorPending,
   colorPendingMsg,
   finalColorName,
+  saving,
   setSaving,
   setError,
   setCreated,
@@ -96,6 +97,8 @@ export function useProductSubmit({
   const pendingCreatedIdRef = useRef('');
 
   async function handleSubmit(mode: 'list' | 'another' = 'list') {
+    // O botão fica com aria-disabled enquanto salva: o toque repetido para aqui.
+    if (saving) return;
     // Na mesma ordem da tela, de cima para baixo.
     if (images.length === 0) return failField('fotos', 'Tire pelo menos uma foto do produto.', 'fotos');
     if (!name.trim()) return failField('nome', 'Escreva o nome do produto.', 'nome');

@@ -390,8 +390,9 @@ export function NewSaleSheet({
         ) : (
           <button
             onClick={confirmAll}
-            disabled={saving}
-            className="flex h-12 flex-1 animate-fade-in items-center justify-center gap-2 rounded-xl bg-ink text-[15px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-40 sm:text-[13px]"
+            aria-disabled={saving || undefined}
+            aria-busy={saving}
+            className="btn-sending flex h-12 flex-1 animate-fade-in items-center justify-center gap-2 rounded-xl bg-ink text-[15px] font-bold text-paper transition-colors hover:bg-ink/80 sm:text-[13px]"
           >
             <IconCheck size={15} />
             {saving

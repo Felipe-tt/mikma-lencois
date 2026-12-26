@@ -54,6 +54,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
   }
 
   async function submit() {
+    if (saving) return; // botão com aria-disabled enquanto registra
     const chosenIndexes = Object.keys(selected).map(Number);
     if (chosenIndexes.length === 0) {
       setError('Escolha ao menos um item.');
@@ -227,8 +228,9 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
           <div className="border-mist shrink-0 border-t px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4">
             <button
               onClick={submit}
-              disabled={saving}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ink py-3 text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 sm:text-[13px]"
+              aria-disabled={saving || undefined}
+              aria-busy={saving}
+              className="btn-sending inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ink py-3 text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] aria-disabled:active:scale-100 sm:text-[13px]"
             >
               {saving ? (
                 <>

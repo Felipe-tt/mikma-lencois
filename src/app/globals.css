@@ -348,8 +348,17 @@ button[aria-busy='true'] {
   /* Enviando: o botão fica com aria-disabled (não disabled, que tirava o
      foco dele) e o spinner dentro. Mantém a cor, só perde um pouco de
      força e não afunda no toque repetido: cinza parecia erro. Vale na loja
-     e no painel. */
-  :is(.btn-primary, .btn-primary-lg, .btn-outline, .btn-outline-lg, .btn-ghost, .btn-clay)[aria-disabled='true'] {
+     e no painel. .btn-sending leva o mesmo estado aos botões desenhados
+     na mão (barras de salvar do painel). */
+  :is(
+    .btn-primary,
+    .btn-primary-lg,
+    .btn-outline,
+    .btn-outline-lg,
+    .btn-ghost,
+    .btn-clay,
+    .btn-sending
+  )[aria-disabled='true'] {
     cursor: wait;
     opacity: 0.85;
     scale: none;
