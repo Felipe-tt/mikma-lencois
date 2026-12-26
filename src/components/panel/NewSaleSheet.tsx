@@ -20,6 +20,7 @@ import { staffActor } from '@/lib/staff/staffActor';
 import type { MovementLog } from '@/types';
 
 import { SaleTile } from './NewSaleTile';
+import { soldToday } from './soldToday';
 
 export interface InventoryItem {
   id: string;
@@ -123,16 +124,7 @@ export function NewSaleSheet({
     setDeltas(d => applyTapDelta(d, item.id, next));
   }
 
-  const soldToday = useMemo(() => {
-    const todayStr = new Date().toDateString();
-    return items.reduce((sum, item) => {
-      const logs = item.history || [];
-      const todayOut = logs
-        .filter(l => l.type === 'out' && new Date(l.date).toDateString() === todayStr)
-        .reduce((s, l) => s + l.quantity, 0);
-      return sum + todayOut;
-    }, 0);
-  }, [items]);
+  const soldTodayCount = useMemo(() => soldToday(items.map(i => i.history)), [items]);
 
   const filteredItems = useMemo(() => {
     if (!search) return items;
@@ -304,9 +296,9 @@ export function NewSaleSheet({
           </button>
         </div>
 
-        {soldToday > 0 && (
+        {soldTodayCount > 0 && (
           <p className="-mb-1 flex items-center gap-1.5 text-[15px] font-semibold text-emerald-700 sm:text-[12px] dark:text-emerald-500">
-            <IconReceipt size={13} /> {soldToday} {soldToday === 1 ? 'peça vendida' : 'peças vendidas'} hoje
+            <IconReceipt size={13} /> {soldTodayCount} {soldTodayCount === 1 ? 'peça vendida' : 'peças vendidas'} hoje
           </p>
         )}
 
