@@ -4,6 +4,7 @@ import { PixPayBlock, PaidCheck } from '@/components/checkout/PixPayBlock';
 import { GoogleReviewsOptIn } from '@/components/order/GoogleReviewsOptIn';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { setReturnTo } from '@/lib/auth/returnTo';
+import { findPendingPayments } from '@/lib/orders/pendingPayment';
 import { formatCurrency } from '@/lib/utils/format';
 
 import type { CustomerOrderModel } from './orderModel';
@@ -56,33 +57,8 @@ export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
           </div>
         )}
 
-      {/* ── PIX pendente: mesmo bloco do modal (tempo, copiar, QR, passos) ── */}
+      {/* ── PIX pendente: mesmo bloco do modal (tempo, copiar e QR) ── */}
       {/* ── Acabou de pagar (com a página aberta) ── */}
-      {/* Convidado: convite para criar a conta e ver os pedidos de qualquer
-            aparelho. Ao entrar, os pedidos deste aparelho vão para a conta. */}
-      {isGuest && (
-        <div className="border border-mist mb-8 flex flex-col gap-3 rounded-2xl bg-warm/50 px-5 py-4 sm:flex-row sm:items-center sm:gap-5">
-          <p className="flex-1 text-[13.5px] leading-relaxed text-ink">
-            <strong className="font-semibold">Acompanhe de qualquer lugar.</strong>{' '}
-            <span className="text-mid">Crie sua conta com o mesmo e-mail e este pedido passa a aparecer nela.</span>
-          </p>
-          <div className="flex shrink-0 items-center gap-4">
-            <Link href="/cadastro" onClick={() => setReturnTo(`/pedidos/${orderId}`)} className="btn-outline">
-              Criar conta
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                void logout().then(() => router.push('/'));
-              }}
-              className="inline-flex min-h-11 items-center text-[12.5px] text-mid underline decoration-mist-d underline-offset-4 hover:text-ink"
-            >
-              Não é você? Sair
-            </button>
-          </div>
-        </div>
-      )}
-
       {justPaid && (
         <GoogleReviewsOptIn
           orderId={order.id}
@@ -124,6 +100,68 @@ export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
             />
           </div>
         )}
+      {/* Cartão ainda sem resposta: antes a página só dizia "Aguardando
+            pagamento", sem explicar se a compra tinha passado nem o que fazer.
+            Página de pagamento aberta e não concluída: o link para voltar a ela. */}
+      {order.status === 'pending_payment' &&
+        order.payment.method === 'card' &&
+        (() => {
+          const open = findPendingPayments([order]).card;
+          return (
+            <div
+              role="status"
+              className="border border-mist mb-8 flex flex-col gap-3 rounded-2xl bg-warm/50 px-5 py-4 sm:flex-row sm:items-center sm:gap-5"
+            >
+              <p className="flex-1 text-[13.5px] leading-relaxed text-ink">
+                {open ? (
+                  <>
+                    <strong className="font-semibold">Falta concluir o pagamento no cartão.</strong>{' '}
+                    <span className="text-mid">Nada foi cobrado ainda.</span>
+                  </>
+                ) : (
+                  <>
+                    <strong className="font-semibold">O banco está conferindo o pagamento.</strong>{' '}
+                    <span className="text-mid">
+                      Esta página muda sozinha quando ele responder. Não precisa pagar de novo.
+                    </span>
+                  </>
+                )}
+              </p>
+              {open && (
+                <a href={open.checkoutUrl} className="btn-primary shrink-0">
+                  Concluir pagamento
+                </a>
+              )}
+            </div>
+          );
+        })()}
+
+      {/* Convidado: convite para criar a conta e ver os pedidos de qualquer
+            aparelho. Ao entrar, os pedidos deste aparelho vão para a conta.
+            Depois da confirmação e do PIX a pagar: antes vinha em cima deles e
+            era a primeira coisa vista logo depois de pagar. */}
+      {isGuest && (
+        <div className="border border-mist mb-8 flex flex-col gap-3 rounded-2xl bg-warm/50 px-5 py-4 sm:flex-row sm:items-center sm:gap-5">
+          <p className="flex-1 text-[13.5px] leading-relaxed text-ink">
+            <strong className="font-semibold">Acompanhe de qualquer lugar.</strong>{' '}
+            <span className="text-mid">Crie sua conta com o mesmo e-mail e este pedido passa a aparecer nela.</span>
+          </p>
+          <div className="flex shrink-0 items-center gap-4">
+            <Link href="/cadastro" onClick={() => setReturnTo(`/pedidos/${orderId}`)} className="btn-outline">
+              Criar conta
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                void logout().then(() => router.push('/'));
+              }}
+              className="inline-flex min-h-11 items-center text-[12.5px] text-mid underline decoration-mist-d underline-offset-4 hover:text-ink"
+            >
+              Não é você? Sair
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
