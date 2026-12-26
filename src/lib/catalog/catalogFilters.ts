@@ -174,6 +174,16 @@ export function parseColorParam(param: string | undefined, groups: ColorGroup[])
 }
 
 /**
+ * Valor de "cor" na URL com `key` trocada (entra se não estava, sai se
+ * estava); sem `key`, as marcadas. Sempre na ordem do filtro: a mesma
+ * escolha dá o mesmo link.
+ */
+export function colorParamToggling(groups: ColorGroup[], picked: string[], key?: string): string | undefined {
+  const keys = groups.filter(g => picked.includes(g.key) !== (g.key === key)).map(g => g.key);
+  return keys.join(',') || undefined;
+}
+
+/**
  * Produtos que passam em todos os filtros. Tamanho e cor valem para a
  * mesma variação: "King" e "Branco" não mostra o jogo que só é branco no
  * Casal. Duas cores somam: "Areia" e "Branco" mostra os dois.

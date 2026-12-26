@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { colorGroups, filterCatalog, parseColorParam, parsePriceRange, priceRanges } from './catalogFilters';
+import {
+  colorGroups,
+  colorParamToggling,
+  filterCatalog,
+  parseColorParam,
+  parsePriceRange,
+  priceRanges,
+} from './catalogFilters';
 
 const v = (size: string, color: string, colorName?: string) => ({ id: `${size}-${color}`, size, color, colorName });
 const product = (price: number, variants: Array<ReturnType<typeof v>> = []) =>
@@ -117,6 +124,13 @@ describe('parseColorParam', () => {
     expect(keys('areia')).toEqual(['areia']);
     expect(keys('areia,branco').sort()).toEqual(['areia', 'branco']);
     expect(keys('areia,areia, AREIA')).toEqual(['areia']);
+  });
+  it('tocar numa cor junta ou tira só ela, sempre na mesma ordem', () => {
+    const order = groups.map(g => g.key);
+    expect(colorParamToggling(groups, ['areia'], 'branco')).toBe(order.filter(k => k !== 'azul').join(','));
+    expect(colorParamToggling(groups, ['branco', 'areia'], 'branco')).toBe('areia');
+    expect(colorParamToggling(groups, ['areia'], 'areia')).toBeUndefined();
+    expect(colorParamToggling(groups, ['areia', 'branco'])).toBe(colorParamToggling(groups, ['branco', 'areia']));
   });
   it('ignora cor que não existe e valor vazio', () => {
     expect(keys('roxo,azul')).toEqual(['azul']);

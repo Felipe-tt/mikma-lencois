@@ -10,6 +10,7 @@ import { IconCube } from '@/components/ui/Icon';
 import { getCatalog } from '@/lib/catalog/catalog';
 import {
   colorGroups,
+  colorParamToggling,
   filterCatalog,
   parseColorParam,
   parsePriceRange,
@@ -146,11 +147,6 @@ export default async function ProductsPage({ searchParams }: Props) {
   // Mais de uma cor: "cor=areia,branco" mostra as duas (na ordem do filtro).
   const picked = parseColorParam(cor, colors);
   const pickedKeys = picked.map(g => g.key);
-  const colorParam = (keys: string[]) =>
-    colors
-      .filter(g => keys.includes(g.key))
-      .map(g => g.key)
-      .join(',') || undefined;
   // Faixas tiradas dos preços da categoria (fronha e jogo não cabem nas
   // mesmas). A da URL vale mesmo fora delas: o link compartilhado abre igual.
   const price = parsePriceRange(preco) ?? undefined;
@@ -170,7 +166,7 @@ export default async function ProductsPage({ searchParams }: Props) {
       categoria,
       tamanho: size,
       preco: price?.key,
-      cor: colorParam(pickedKeys),
+      cor: colorParamToggling(colors, pickedKeys),
       q: search,
       ordem,
       ...changes,
@@ -210,7 +206,7 @@ export default async function ProductsPage({ searchParams }: Props) {
   // Tocar numa cor junta ela às marcadas; tocar numa marcada tira só ela.
   const toggleColor = (key: string) =>
     hrefWith({
-      cor: colorParam(pickedKeys.includes(key) ? pickedKeys.filter(k => k !== key) : [...pickedKeys, key]),
+      cor: colorParamToggling(colors, pickedKeys, key),
       pagina: undefined,
     });
   const priceItems = ranges
