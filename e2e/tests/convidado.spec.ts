@@ -68,7 +68,7 @@ test('visitante entra pelo carrinho, volta para ele e o mesmo item vira uma linh
   await expect(page.getByText('Entre para ver seu carrinho.')).toBeVisible();
   await page.fill('#login-email', email);
   await page.fill('input[type=password]', 'senha-e2e-123');
-  await page.locator('form button[type=submit]').last().click();
+  await page.getByRole('button', { name: 'Entrar na minha conta' }).click();
 
   // Volta para o carrinho (não para a página inicial), já na conta, com as
   // duas peças numa linha só.
