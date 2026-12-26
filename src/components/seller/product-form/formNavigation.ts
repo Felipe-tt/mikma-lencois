@@ -13,11 +13,12 @@ import type { ProductBasics } from './productBasics';
 import type { ProductSpecs } from './productSpecs';
 import type { ProductVariants } from './productVariants';
 import type { ProductWeight } from './productWeight';
-import { smoothScroll, colorFieldId, parseDecimal, type FabricRow, type FieldKey } from './shared';
+import { smoothScroll, colorFieldKey, parseDecimal, type FabricRow, type FieldKey } from './shared';
 
 // Duplicar produto, fotos, aviso junto do campo e etapas do passo a passo.
 export function useFormNavigation({
   initial,
+  fid,
   isEdit,
   setTouched,
   name,
@@ -159,14 +160,14 @@ export function useFormNavigation({
     if (ok) setFieldError(null);
   }
 
-  function failField(field: FieldKey, msg: string, elementId: string) {
+  function failField(field: FieldKey, msg: string, fieldKey: string) {
     setError('');
     setFieldError({ field, msg });
     if (!isEdit) setWizardStep({ fotos: 1, nome: 3, preco: 3, cor: 3, peso: 4 }[field]);
     vibrate([30, 60, 30]);
     // Espera o campo aparecer (o peso fica em "Mais campos") e leva até ele.
     setTimeout(() => {
-      const el = document.getElementById(elementId);
+      const el = document.getElementById(fid(fieldKey));
       el?.scrollIntoView({ behavior: smoothScroll(), block: 'center' });
       (el as HTMLElement | null)?.focus?.({ preventScroll: true });
     }, 60);
@@ -183,19 +184,21 @@ export function useFormNavigation({
 
   function goNext() {
     if (wizardStep === 1 && images.length === 0) {
-      return failField('fotos', 'Tire pelo menos uma foto do produto.', 'prod-fotos');
+      return failField('fotos', 'Tire pelo menos uma foto do produto.', 'fotos');
     }
     if (wizardStep === 3) {
-      if (!name.trim()) return failField('nome', 'Escreva o nome do produto.', 'prod-nome');
+      if (!name.trim()) return failField('nome', 'Escreva o nome do produto.', 'nome');
       if (!priceValid) {
         return failField(
           'preco',
           price ? 'Preço inválido. Digite o valor, por exemplo 8990 para R$ 89,90.' : 'Digite o preço de venda.',
-          'prod-preco',
+          'preco',
         );
       }
-      if (colorUnchosen) return failField('cor', 'Escreva o nome da cor.', colorFieldId(rows[0]?.fabric ?? FABRICS[0]));
-      if (colorPending) return failField('cor', colorPendingMsg, colorFieldId(rows[0]?.fabric ?? FABRICS[0]));
+      if (colorUnchosen) {
+        return failField('cor', 'Escreva o nome da cor.', colorFieldKey(rows[0]?.fabric ?? FABRICS[0]));
+      }
+      if (colorPending) return failField('cor', colorPendingMsg, colorFieldKey(rows[0]?.fabric ?? FABRICS[0]));
     }
     setFieldError(null);
     vibrate();
