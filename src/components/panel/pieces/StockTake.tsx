@@ -99,6 +99,8 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
         message: 'Começar de novo?',
         detail: `As ${plural(codes.length, 'etiqueta bipada', 'etiquetas bipadas')} saem da lista.`,
         confirmLabel: 'Recomeçar',
+        cancelLabel: 'Continuar bipando',
+        variant: 'danger',
       });
       if (!confirmed) return;
     }

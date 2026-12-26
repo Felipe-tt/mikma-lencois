@@ -85,6 +85,7 @@ export function useOrderShipping({
           ? 'A corrida será cancelada na Uber e o pedido voltará para Separando.'
           : 'O pedido voltará para Separando e o código de rastreio será removido.',
       confirmLabel: 'Cancelar entrega',
+      cancelLabel: 'Não cancelar',
       variant: 'danger',
     });
     if (!confirmed) return;
@@ -150,6 +151,7 @@ export function useOrderShipping({
       withInput: true,
       inputPlaceholder: 'Motivo, o cliente vai ver (opcional)',
       confirmLabel: refundsHere ? 'Cancelar e estornar' : 'Cancelar pedido',
+      cancelLabel: 'Não cancelar',
       variant: 'danger',
     });
     if (!confirmed) return;

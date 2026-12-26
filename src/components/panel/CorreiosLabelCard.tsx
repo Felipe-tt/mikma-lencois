@@ -83,6 +83,7 @@ export function CorreiosLabelCard({
         ? 'O código de rastreio deixa de valer. Se a coleta já foi agendada, avise os Correios caso eles ainda passem na loja.'
         : 'O código de rastreio deixa de valer e você pode gerar outra.',
       confirmLabel: 'Cancelar etiqueta',
+      cancelLabel: 'Manter a etiqueta',
       variant: 'danger',
     });
     if (!confirmed) return;

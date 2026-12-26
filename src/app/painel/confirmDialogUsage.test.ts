@@ -28,3 +28,20 @@ describe('uso do confirmDialog no painel', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+// Na ação perigosa do painel o foco começa no botão de fechar. Ao lado de
+// "Cancelar pedido" ou "Cancelar entrega", um fechar chamado "Cancelar" (o
+// padrão da loja) parecia a própria ação: ele precisa de rótulo próprio.
+describe('rótulo do botão seguro nas confirmações do painel', () => {
+  it('cancelar algo traz um cancelLabel próprio', () => {
+    const offenders = ['src/app/painel', 'src/components/panel', 'src/components/seller']
+      .flatMap(listFiles)
+      .flatMap(f => {
+        const calls = readFileSync(f, 'utf8').match(/confirmDialog\(\{[\s\S]*?\}\)/g) ?? [];
+        return calls
+          .filter(c => /confirmLabel:[^,]*'Cancelar/.test(c) && !/cancelLabel:/.test(c))
+          .map(c => `${f}: ${c.slice(0, 80)}`);
+      });
+    expect(offenders).toEqual([]);
+  });
+});
