@@ -24,6 +24,7 @@ describe('userMessage', () => {
       'Erro interno',
       'Invalid token',
       'Pedido não pode ter PIX gerado neste status pending_payment',
+      'AbacatePay indisponível',
     ]) {
       expect(userMessage(new Error(m), 'X')).toBe('X');
     }
