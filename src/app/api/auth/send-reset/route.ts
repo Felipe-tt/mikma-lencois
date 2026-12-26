@@ -104,6 +104,7 @@ export async function POST(req: NextRequest) {
 
   const html = actionButtonEmailHtml({
     greetingName: firstName,
+    title: 'Crie uma senha nova',
     introText:
       'Recebemos um pedido para criar uma senha nova para a sua conta. Use o botão abaixo para escolher a nova senha.',
     buttonLabel: 'Criar nova senha',

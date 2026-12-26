@@ -12,6 +12,11 @@ import { escapeHtml, htmlToText } from '@/lib/shared/html';
 /** introText, securityNote e expiryNote são HTML fixo do código (levam <strong>): nunca dado de fora. */
 interface ActionEmailInput {
   greetingName: string;
+  /**
+   * Título do e-mail: o que é para fazer ("Confirme seu e-mail"). Com ele a
+   * saudação desce para o primeiro parágrafo; sem ele o título é "Olá, nome!".
+   */
+  title?: string;
   /** Texto explicando o que aconteceu e o que o botão faz */
   introText: string;
   buttonLabel: string;
@@ -93,6 +98,7 @@ function plainPreview(html: string): string {
  */
 export function actionButtonEmailHtml({
   greetingName,
+  title,
   introText,
   buttonLabel,
   actionUrl,
@@ -102,9 +108,9 @@ export function actionButtonEmailHtml({
   return emailLayout(
     `
     ${emailSection({
-      title: `Olá, ${greetingName}!`,
+      title: title ?? `Olá, ${greetingName}!`,
       html: `
-        ${emailParagraph(introText)}
+        ${emailParagraph(title ? `Olá, <strong>${escapeHtml(greetingName)}</strong>! ${introText}` : introText)}
         ${emailCta(buttonLabel, actionUrl)}
         <p style="margin:0 0 18px;font-size:12px;color:#705A48;">${expiryNote}</p>
         <p style="margin:0 0 6px;font-size:12px;color:#705A48;line-height:1.6;">

@@ -97,12 +97,12 @@ export async function POST(req: NextRequest) {
   if (alreadyRegistered) {
     const html = actionButtonEmailHtml({
       greetingName: firstName,
+      title: 'Você já tem uma conta',
       introText: `Você tentou criar uma conta na <strong>Mikma Lençóis</strong> com este e-mail, mas ele já tem uma conta cadastrada. É só entrar com a sua senha:`,
       buttonLabel: 'Entrar na minha conta',
       actionUrl: `${APP_URL}/entrar`,
       expiryNote: 'Esqueceu sua senha? Você pode redefini-la na tela de login.',
-      securityNote:
-        '<strong>Não foi você?</strong> Pode ignorar este e-mail. Sem a senha, ninguém entra na sua conta.',
+      securityNote: '<strong>Não foi você?</strong> Pode ignorar este e-mail. Sem a senha, ninguém entra na sua conta.',
     });
     try {
       await sendEmail({
@@ -138,6 +138,7 @@ export async function POST(req: NextRequest) {
 
   const html = actionButtonEmailHtml({
     greetingName: firstName,
+    title: 'Confirme seu e-mail',
     introText: `Você pediu para criar uma conta na <strong>Mikma Lençóis</strong>. Confirme pelo botão abaixo que este e-mail é seu.`,
     buttonLabel: 'Confirmar meu e-mail',
     actionUrl,
