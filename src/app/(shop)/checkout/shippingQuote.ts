@@ -4,15 +4,21 @@ import { useEffect, useCallback, useRef } from 'react';
 import { CHECKOUT_LOCK_MS } from '@/lib/cart/constants';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
+import { userMessage } from '@/lib/platform/userMessage';
 import { onlyDigits } from '@/lib/shared/masks';
 import type { ShippingOption } from '@/lib/shipping/types';
 
 import type { CheckoutState } from './checkoutState';
 import type { PaymentState } from './paymentState';
 
+const SHIP_FAIL = 'Não conseguimos calcular o frete agora. Toque em Tentar de novo.';
+const SHIP_OFFLINE = 'Sem internet para calcular o frete. Assim que a conexão voltar, calculamos de novo.';
+
 // Cotação do frete pelo CEP (a resposta de um CEP antigo é descartada).
 export function useShippingQuote({
   user,
+  addr,
+  shippingError,
   setShipOpts,
   setSelShip,
   setShipLoad,
@@ -39,7 +45,11 @@ export function useShippingQuote({
           body: JSON.stringify({ destCep: clean }),
         });
         if (!res.ok) {
-          const msg = (await res.json().catch(() => ({}))).error ?? 'Erro ao calcular frete';
+          // Falha do servidor vira um texto com o próximo passo (antes
+          // aparecia "Erro ao calcular frete"); recusa (CEP, sessão) passa
+          // se for texto para o cliente (ver userMessage).
+          const body = await res.json().catch(() => ({}));
+          const msg = res.status >= 500 ? SHIP_FAIL : userMessage(body.error, SHIP_FAIL);
           if (!stale()) setShipErr(msg);
           return;
         }
@@ -53,13 +63,22 @@ export function useShippingQuote({
         setSelShip(options.find(o => o.carrier === opts.keep) ?? options.find(o => o.carrier !== 'pickup') ?? null);
         setQuotedCep(clean);
       } catch {
-        if (!stale()) setShipErr('Não foi possível calcular o frete. Tente novamente.');
+        if (!stale()) setShipErr(navigator.onLine ? SHIP_FAIL : SHIP_OFFLINE);
       } finally {
         if (!stale()) setShipLoad(false);
       }
     },
     [quotedCep, setQuotedCep, setSelShip, setShipErr, setShipLoad, setShipOpts],
   );
+
+  // A cotação falhou (sem internet, servidor fora): quando a conexão volta,
+  // cota de novo sozinha. Antes ficava o erro até a pessoa achar o botão.
+  useEffect(() => {
+    if (!shippingError) return;
+    const again = () => void quoteShipping(addr.cep, { force: true });
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [shippingError, addr.cep, quoteShipping]);
 
   // "Montar junto" ligado: trava o carrinho para quem tem o link enquanto o
   // dono está aqui (renova a cada 5 min; some ao voltar pro carrinho ou
