@@ -42,12 +42,22 @@ export function AddressStep({ f }: { f: CheckoutModel }) {
             label="CEP"
             error={shownErrors.cep}
             extra={
-              !shownErrors.cep &&
-              cepMiss &&
-              cepMiss === onlyDigits(addr.cep) && (
+              !shownErrors.cep && cepMiss && cepMiss === onlyDigits(addr.cep) ? (
                 <p role="status" className="mt-1.5 animate-fade-in text-[12px] text-mid">
                   Não achamos esse CEP. Confira os números ou preencha o endereço abaixo.
                 </p>
+              ) : (
+                !isValidCep(addr.cep) && (
+                  // Quem não sabe o CEP de cabeça parava aqui.
+                  <a
+                    href="https://buscacepinter.correios.com.br/app/endereco/index.php"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex min-h-8 items-center text-[12px] text-mid underline decoration-mist-d underline-offset-4 hover:text-ink"
+                  >
+                    Não sei meu CEP
+                  </a>
+                )
               )
             }
           >
@@ -67,7 +77,8 @@ export function AddressStep({ f }: { f: CheckoutModel }) {
                   mask={maskCep}
                   required
                   hasError={!!shownErrors.cep}
-                  isValid={isValidCep(addr.cep)}
+                  // CEP que não existe: sem o ✓ verde ao lado do "Não achamos".
+                  isValid={isValidCep(addr.cep) && cepMiss !== onlyDigits(addr.cep)}
                   autoComplete="postal-code"
                 />
                 {(cepLoading || shippingLoading) && (
@@ -120,7 +131,7 @@ export function AddressStep({ f }: { f: CheckoutModel }) {
                   value={addr.complement ?? ''}
                   onChange={v => setAddr(a => ({ ...a, complement: v }))}
                   placeholder="Apto, bloco…"
-                  autoComplete="address-line3"
+                  autoComplete="address-line2"
                 />
               )}
             </Field>
