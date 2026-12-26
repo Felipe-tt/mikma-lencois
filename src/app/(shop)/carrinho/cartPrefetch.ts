@@ -32,7 +32,7 @@ function fetchStock(skus: string[]): Promise<Record<string, number>> {
 }
 
 /** Mesmas props do <Image> da linha (CartItemList): o navegador reaproveita o download. */
-export function preloadCartImage(src: string, high: boolean) {
+function preloadCartImage(src: string, high: boolean) {
   const { props } = getImageProps({ src, alt: '', fill: true, sizes: '96px' });
   preload(props.src, {
     as: 'image',
