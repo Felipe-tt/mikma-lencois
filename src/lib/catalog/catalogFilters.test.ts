@@ -46,8 +46,9 @@ describe('parsePriceRange', () => {
     expect(parsePriceRange('acima-1000')).toMatchObject({ min: 100000, label: 'Acima de R$ 1.000' });
   });
   it('ignora valor estranho', () => {
-    for (const bad of [undefined, '', 'barato', '250-150', 'ate--1', 'ate-1e9'])
+    for (const bad of [undefined, '', 'barato', '250-150', 'ate--1', 'ate-1e9']) {
       expect(parsePriceRange(bad)).toBeNull();
+    }
   });
 });
 

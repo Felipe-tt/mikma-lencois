@@ -40,7 +40,7 @@ export function parsePriceRange(key: string | undefined): PriceRange | null {
   return min < max ? rangeOf(min, max) : null;
 }
 
-export const inPriceRange = (p: Pick<Product, 'price'>, r: PriceRange) =>
+const inPriceRange = (p: Pick<Product, 'price'>, r: PriceRange) =>
   (r.min === undefined || p.price > r.min) && (r.max === undefined || p.price <= r.max);
 
 /** Valor redondo (100, 50, 10, 5 ou 1 real) entre dois preços: o mais barato fica "até" ele, o outro acima. */
