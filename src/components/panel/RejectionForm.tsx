@@ -85,7 +85,7 @@ export function RejectionForm({
               // ainda vazio, o cursor já vai para a caixa.
               if (!details.trim()) detailsRef.current?.focus({ preventScroll: true });
             }}
-            className={`border h-8 rounded-full px-3 text-sm transition-colors sm:text-[12px] ${reason === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist bg-paper text-ink hover:border-ink'}`}
+            className={`border min-h-12 rounded-full px-4 text-[15px] transition-colors sm:min-h-8 sm:px-3 sm:text-[12px] ${reason === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist bg-paper text-ink hover:border-ink'}`}
           >
             {m}
           </button>
@@ -128,7 +128,7 @@ export function RejectionForm({
           onClick={handleConfirm}
           disabled={busy}
           aria-busy={busy || undefined}
-          className="rounded-full bg-red-600 px-3.5 py-2 text-[15px] font-bold text-white hover:bg-red-700 disabled:opacity-50 sm:text-[13px]"
+          className="min-h-12 rounded-full bg-red-600 px-5 py-2 text-[15px] font-bold text-white hover:bg-red-700 disabled:opacity-50 sm:min-h-0 sm:px-3.5 sm:text-[13px]"
         >
           <BusyLabel busy={busy} idle="Confirmar recusa" busyText="Recusando…" spinner="none" />
         </button>
@@ -136,7 +136,7 @@ export function RejectionForm({
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="border border-mist rounded-full px-3.5 py-2 text-[15px] font-bold text-mid hover:bg-warm sm:text-[13px]"
+          className="border border-mist min-h-12 rounded-full px-5 py-2 text-[15px] font-bold text-mid hover:bg-warm sm:min-h-0 sm:px-3.5 sm:text-[13px]"
         >
           Voltar
         </button>
