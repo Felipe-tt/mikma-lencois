@@ -12,7 +12,7 @@ import { UndoBar } from './UndoBar';
 export function EmptyCart({ f }: { f: CartModel }) {
   const { user, cart } = f;
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-12 text-center sm:py-16">
       <div className="border border-mist mb-6 flex h-16 w-16 items-center justify-center rounded-full">
         <IconProducts size={22} strokeWidth={1.5} strokeLinejoin="miter" className="text-faint" />
       </div>
