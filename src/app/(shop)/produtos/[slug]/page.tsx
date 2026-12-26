@@ -11,6 +11,7 @@ import { ShareButton } from '@/components/product/ShareButton';
 import { TrackViewItem } from '@/components/product/TrackViewItem';
 import { PackageIcon, PixSealIcon, TruckIcon } from '@/components/product/TrustIcons';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { getCatalog } from '@/lib/catalog/catalog';
 import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/content/seo';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
@@ -22,6 +23,17 @@ import { getProductPage } from './productPageData';
 
 interface Props {
   params: Promise<{ slug: string }>;
+}
+
+// Página de cada produto ativo pronta no build, servida do cache (ISR) e
+// refeita quando o painel ou uma venda limpa as tags dela (getProductPage).
+// Antes toda visita que passava da Cloudflare montava a página de novo: o
+// Lighthouse media ~900 ms só de resposta do servidor. Produto criado depois do deploy sai
+// como antes (esqueleto e conteúdo em seguida). Build sem acesso ao banco
+// (catálogo vazio): um id que não existe, só para validar a rota.
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  const ids = (await getCatalog()).map(p => ({ slug: p.id }));
+  return ids.length ? ids : [{ slug: 'sem-produtos' }];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
