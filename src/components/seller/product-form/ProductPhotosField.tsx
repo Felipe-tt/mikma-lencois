@@ -51,7 +51,7 @@ export function ProductPhotosField({ f }: { f: ProductFormModel }) {
         ))}
 
         <button
-          id="prod-fotos"
+          id={f.fid('fotos')}
           type="button"
           onClick={() => setShowCamera(true)}
           className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-clay/40 text-clay-d transition-colors hover:border-clay dark:text-clay ${images.length === 0 ? 'h-32 w-full bg-clay/[0.04]' : 'aspect-square w-full sm:h-20 sm:w-20'}`}

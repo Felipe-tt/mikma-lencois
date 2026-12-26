@@ -21,10 +21,10 @@ export function ProductTypeField({ f }: { f: ProductFormModel }) {
   return (
     <>
       <div>
-        <label id="prod-categoria-label" className="label">
+        <label id={f.fid('categoria-label')} className="label">
           Tipo de produto
         </label>
-        <div role="group" aria-labelledby="prod-categoria-label" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div role="group" aria-labelledby={f.fid('categoria-label')} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {CATEGORIES.map(c => (
             <button
               key={c}
@@ -47,10 +47,10 @@ export function ProductTypeField({ f }: { f: ProductFormModel }) {
       </div>
 
       <div>
-        <label id="prod-tamanho-label" className="label">
+        <label id={f.fid('tamanho-label')} className="label">
           Tamanho
         </label>
-        <div role="group" aria-labelledby="prod-tamanho-label" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <div role="group" aria-labelledby={f.fid('tamanho-label')} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {SIZES.map(s => (
             <button
               key={s}
@@ -75,10 +75,16 @@ export function ProductTypeField({ f }: { f: ProductFormModel }) {
       {category === 'Jogos de cama' &&
         (fronhaOpen ? (
           <div>
-            <label id="prod-fronhas-label" className="label">
+            <label id={f.fid('fronhas-label')} className="label">
               Quantas fronhas vêm no jogo?
             </label>
-            <Stepper labelledBy="prod-fronhas-label" value={fronhaCount} min={1} max={10} onChange={setFronhaCount} />
+            <Stepper
+              labelledBy={f.fid('fronhas-label')}
+              value={fronhaCount}
+              min={1}
+              max={10}
+              onChange={setFronhaCount}
+            />
             <p className="mt-1.5 text-[15px] text-faint sm:text-[11.5px]">
               Padrão: berço e solteiro com 1, casal, queen e king com 2.
               {fronhaOverride !== null && (

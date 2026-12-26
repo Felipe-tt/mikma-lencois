@@ -348,8 +348,17 @@ button[aria-busy='true'] {
   /* Enviando: o botão fica com aria-disabled (não disabled, que tirava o
      foco dele) e o spinner dentro. Mantém a cor, só perde um pouco de
      força e não afunda no toque repetido: cinza parecia erro. Vale na loja
-     e no painel. */
-  :is(.btn-primary, .btn-primary-lg, .btn-outline, .btn-outline-lg, .btn-ghost, .btn-clay)[aria-disabled='true'] {
+     e no painel. .btn-sending leva o mesmo estado aos botões desenhados
+     na mão (barras de salvar do painel). */
+  :is(
+    .btn-primary,
+    .btn-primary-lg,
+    .btn-outline,
+    .btn-outline-lg,
+    .btn-ghost,
+    .btn-clay,
+    .btn-sending
+  )[aria-disabled='true'] {
     cursor: wait;
     opacity: 0.85;
     scale: none;
@@ -616,15 +625,23 @@ html.dark * {
     }
   }
 
-  /* Mesma ideia, mas pra toasts flutuantes que já tinham uma folga própria
-   da borda (ex.: bottom-6) — mantém essa folga, só soma a altura da
-   tabbar no mobile em vez de flutuar por cima dela. */
-  .above-panel-tabbar-toast {
-    bottom: calc(var(--panel-tabbar-h) + env(safe-area-inset-bottom) + 1rem);
+  /* Aviso do painel (PanelToast): acima da barra de baixo, com folga
+   própria da borda. Com uma barra fixa de ações na tela (data-panel-bar,
+   ex.: "Alterar vários" em Produtos) ele sobe para cima dela em vez de
+   cobrir os botões. 4.75rem = altura dessa barra. */
+  .panel-toast {
+    --panel-toast-bar: 0px;
+    bottom: calc(var(--panel-tabbar-h) + env(safe-area-inset-bottom) + var(--panel-toast-bar) + 1rem);
+  }
+  :root:has([data-panel-bar]) .panel-toast {
+    --panel-toast-bar: 4.75rem;
   }
   @media (min-width: 1024px) {
-    .above-panel-tabbar-toast {
-      bottom: 1.5rem;
+    .panel-toast {
+      bottom: calc(var(--panel-toast-bar) + 1.5rem);
+    }
+    :root:has([data-panel-bar]) .panel-toast {
+      --panel-toast-bar: calc(4.75rem + env(safe-area-inset-bottom));
     }
   }
 

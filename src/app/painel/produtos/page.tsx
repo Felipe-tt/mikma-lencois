@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { PanelToast } from '@/components/panel/PanelToast';
 import { ShortcutHint, useSearchShortcut } from '@/components/panel/SearchShortcut';
 import { BulkEditModal } from '@/components/seller/BulkEditModal';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -17,7 +18,7 @@ import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import type { Product } from '@/types';
 
-import { ActionToast, useActionToast } from './ActionToast';
+import { useActionToast } from './ActionToast';
 import { ProductFilters } from './ProductFilters';
 import { BulkBar, ProductRow, ProductsEmpty, ProductsSkeleton } from './ProductRow';
 
@@ -413,7 +414,7 @@ export default function PanelProductsPage() {
         />
       )}
 
-      <ActionToast msg={toast} onDone={() => setToast('')} />
+      <PanelToast msg={toast} onDone={() => setToast('')} />
 
       {bulkOpen && rule && (
         <BulkEditModal

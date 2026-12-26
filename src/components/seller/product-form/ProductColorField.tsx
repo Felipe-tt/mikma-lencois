@@ -6,7 +6,7 @@ import { colorKey, sortBySimilarity } from '@/lib/catalog/colorNameMatch';
 
 import { ColorNameField } from '../ColorNameField';
 import type { ProductFormModel } from './productForm';
-import { colorFieldId } from './shared';
+import { colorFieldKey } from './shared';
 
 // Cor e estoque de cada tecido, com a conferência do nome da cor.
 export function ProductColorField({ f }: { f: ProductFormModel }) {
@@ -43,11 +43,11 @@ export function ProductColorField({ f }: { f: ProductFormModel }) {
 
           <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto]">
             <div>
-              <label htmlFor={colorFieldId(r.fabric)} className="label">
+              <label htmlFor={f.fid(colorFieldKey(r.fabric))} className="label">
                 Nome da cor
               </label>
               <ColorNameField
-                id={colorFieldId(r.fabric)}
+                id={f.fid(colorFieldKey(r.fabric))}
                 value={r.color}
                 colorName={r.colorName}
                 check={colorChecks[rows.indexOf(r)] ?? { state: 'ok' }}
@@ -65,11 +65,11 @@ export function ProductColorField({ f }: { f: ProductFormModel }) {
 
             {!isEdit && (
               <div>
-                <label htmlFor={`prod-estoque-${r.fabric}`} className="label">
+                <label htmlFor={f.fid(`estoque-${r.fabric}`)} className="label">
                   Quantas peças você tem
                 </label>
                 <Stepper
-                  id={`prod-estoque-${r.fabric}`}
+                  id={f.fid(`estoque-${r.fabric}`)}
                   value={r.qty}
                   min={0}
                   max={9999}

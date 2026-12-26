@@ -37,7 +37,7 @@ import type { ProductSpecs } from './productSpecs';
 import type { ProductVariants } from './productVariants';
 import type { ProductWeight } from './productWeight';
 import { rememberSaved } from './savedNotice';
-import { colorFieldId, parseDecimal } from './shared';
+import { colorFieldKey, parseDecimal } from './shared';
 import type { StartAnother } from './startAnother';
 
 // Salvar o produto (novo ou edição) e começar outro parecido.
@@ -70,6 +70,7 @@ export function useProductSubmit({
   colorPending,
   colorPendingMsg,
   finalColorName,
+  saving,
   setSaving,
   setError,
   setCreated,
@@ -96,28 +97,30 @@ export function useProductSubmit({
   const pendingCreatedIdRef = useRef('');
 
   async function handleSubmit(mode: 'list' | 'another' = 'list') {
+    // O botão fica com aria-disabled enquanto salva: o toque repetido para aqui.
+    if (saving) return;
     // Na mesma ordem da tela, de cima para baixo.
-    if (images.length === 0) return failField('fotos', 'Tire pelo menos uma foto do produto.', 'prod-fotos');
-    if (!name.trim()) return failField('nome', 'Escreva o nome do produto.', 'prod-nome');
+    if (images.length === 0) return failField('fotos', 'Tire pelo menos uma foto do produto.', 'fotos');
+    if (!name.trim()) return failField('nome', 'Escreva o nome do produto.', 'nome');
     if (!priceValid) {
       return failField(
         'preco',
         price ? 'Preço inválido. Digite só o valor, por exemplo 89,90.' : 'Digite o preço de venda.',
-        'prod-preco',
+        'preco',
       );
     }
     if (!weightKgValid) {
       setMoreOpen(true);
-      return failField('peso', 'Digite o peso de uma peça em kg, por exemplo 1,2.', 'prod-peso');
+      return failField('peso', 'Digite o peso de uma peça em kg, por exemplo 1,2.', 'peso');
     }
     if (rows.length === 0 || colorUnchosen) {
       return failField(
         'cor',
         rows.length === 0 ? 'Escolha a cor do produto.' : 'Escreva o nome da cor.',
-        colorFieldId(rows[0]?.fabric ?? FABRICS[0]),
+        colorFieldKey(rows[0]?.fabric ?? FABRICS[0]),
       );
     }
-    if (colorPending) return failField('cor', colorPendingMsg, colorFieldId(rows[0]?.fabric ?? FABRICS[0]));
+    if (colorPending) return failField('cor', colorPendingMsg, colorFieldKey(rows[0]?.fabric ?? FABRICS[0]));
 
     // A confirmação vem antes de qualquer upload ou exclusão: cancelar aqui
     // não pode deixar nada pela metade. Com o estoque lido agora, não o
