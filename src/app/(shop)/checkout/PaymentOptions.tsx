@@ -307,6 +307,18 @@ export function PaymentOptions({ f }: { f: CheckoutModel }) {
                     </div>
                   )}
 
+                  {/* Sem o formulário do cartão aqui: o pagar abre outra página.
+                      Antes não havia aviso e o "Redirecionando…" pegava de surpresa. */}
+                  {!savedChosen && !cardKey && (
+                    <p className="flex items-start gap-1.5 text-[12px] leading-snug text-mid">
+                      <IconLock size={12} strokeWidth={2.2} strokeLinejoin="miter" className="mt-0.5 shrink-0" />
+                      <span>
+                        Os dados do cartão você digita na próxima tela, numa página de pagamento segura. Aprovado, você
+                        volta para o seu pedido aqui na loja.
+                      </span>
+                    </p>
+                  )}
+
                   {!savedChosen && cardKey && creditTotal >= 100 && (
                     <div>
                       <p className="mb-1.5 text-[12px] font-semibold text-mid">
