@@ -4,14 +4,21 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { PanelField as Field } from '@/components/panel/PanelField';
 import { Checkbox } from '@/components/ui/Checkbox';
-import { IconAlert, IconInfo } from '@/components/ui/Icon';
+import { IconAlert } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
-import { couponValueToSave, parseCouponAmount, tidyCouponAmount } from '@/lib/payments/couponAmount';
-import { couponExpired, couponExpiryDate, type CouponExpiry } from '@/lib/payments/orderPricing';
+import {
+  couponValueToSave,
+  formatCouponAmount,
+  parseCouponAmount,
+  tidyCouponAmount,
+} from '@/lib/payments/couponAmount';
+import { couponExpiryDate, type CouponExpiry } from '@/lib/payments/orderPricing';
 import { formatKeepingCaret } from '@/lib/shared/maskInput';
-import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
+import { TIME_ZONE } from '@/lib/utils/format';
 
-// Partes da tela de cupons do painel: formulário do cupom novo e o cartão de cada cupom.
+import { couponOffer, longDate, perCustomerText } from './couponText';
+
+// Formulário da tela de cupons do painel (novo ou mudando um cupom).
 
 export interface Coupon {
   id: string;
@@ -39,20 +46,40 @@ export interface FormState {
   firstPurchaseOnly: boolean;
 }
 
-/** Formulário do cupom novo. */
+/** Cupom salvo para os campos do formulário (editar). */
+export function couponToForm(c: Coupon): FormState {
+  const end = c.expiresAt ? couponExpiryDate(c.expiresAt) : null;
+  return {
+    code: c.code || c.id,
+    type: c.type,
+    value: formatCouponAmount(c.type === 'fixed' ? c.value / 100 : c.value, c.type),
+    minOrderReais: c.minOrderCents > 0 ? formatCouponAmount(c.minOrderCents / 100, 'fixed') : '',
+    maxUses: c.maxUses ? String(c.maxUses) : '',
+    expiresAt: end ? end.toLocaleDateString('en-CA', { timeZone: TIME_ZONE }) : '',
+    perCustomer: c.maxUsesPerCustomer ?? 0,
+    firstPurchaseOnly: !!c.firstPurchaseOnly,
+  };
+}
+
+/** Formulário do cupom: novo ou editando um que já existe (`editing`, o código não muda). */
 export function CouponForm({
   form,
   setForm,
   saving,
   error,
   onCreate,
+  editing,
 }: {
   form: FormState;
   setForm: Dispatch<SetStateAction<FormState>>;
   saving: boolean;
   error: string;
   onCreate: () => void;
+  editing: boolean;
 }) {
+  const amount = parseCouponAmount(form.value);
+  const minReais = parseCouponAmount(form.minOrderReais);
+  const uses = Number(form.maxUses);
   return (
     <form
       onSubmit={e => {
@@ -64,7 +91,13 @@ export function CouponForm({
       className="bg-paper border border-mist mb-6 rounded-xl p-5 motion-safe:animate-fade-down"
     >
       <h2 id="cupom-novo-titulo" className="mb-4 text-[15px] font-bold text-ink sm:text-[14px]">
-        Novo cupom
+        {editing ? (
+          <>
+            Mudar o cupom <span className="font-mono">{form.code}</span>
+          </>
+        ) : (
+          'Novo cupom'
+        )}
       </h2>
       {error && (
         <div
@@ -77,12 +110,21 @@ export function CouponForm({
       )}
 
       <div className="flex flex-col gap-4">
-        <Field label="Código do cupom" required hint="É o que o cliente digita na hora de comprar.">
+        <Field
+          label="Código do cupom"
+          required={!editing}
+          hint={
+            editing
+              ? 'O código não muda. Para usar outro código, crie um cupom novo.'
+              : 'É o que o cliente digita na hora de comprar.'
+          }
+        >
           {p => (
             <input
               {...p}
               value={form.code}
-              autoFocus
+              readOnly={editing}
+              autoFocus={!editing}
               // Código não é palavra: sem corretor trocando "VERAO20" e já em maiúsculas no teclado.
               autoCapitalize="characters"
               autoCorrect="off"
@@ -99,7 +141,7 @@ export function CouponForm({
                 setForm(f => ({ ...f, code }));
               }}
               placeholder="Ex: VERAO20, BEMVINDO10"
-              className="panel-input font-mono uppercase placeholder:font-sans placeholder:normal-case"
+              className="panel-input font-mono uppercase placeholder:font-sans placeholder:normal-case read-only:bg-warm read-only:text-mid"
             />
           )}
         </Field>
@@ -246,28 +288,26 @@ export function CouponForm({
           )}
         </Field>
 
-        {form.code && parseCouponAmount(form.value) > 0 && (
-          <div className="border rounded-xl border-clay-l/20 bg-clay-l/5 px-4 py-3">
-            <p className="text-[15px] text-ink sm:text-[12px]">
-              <IconInfo size={13} className="text-mid" /> <strong>Resumo:</strong> O cupom{' '}
-              <strong className="font-mono">{form.code || '...'}</strong> vai dar{' '}
+        {/* A frase que o cliente entenderia, montada com o que está nos
+            campos: a pessoa confere antes de criar. */}
+        {amount > 0 && (
+          <div className="border rounded-xl border-clay-l/25 bg-clay-l/5 px-4 py-3">
+            <p className="text-[14px] font-semibold text-mid sm:text-[12px]">Como fica para o cliente</p>
+            <p className="mt-1 text-[15px] leading-snug text-ink sm:text-[13px]">
+              Quem digitar <strong className="font-mono">{form.code || 'o código'}</strong> ganha{' '}
               <strong>
-                {form.type === 'percent'
-                  ? `${parseCouponAmount(form.value).toLocaleString('pt-BR')}%`
-                  : formatCurrency(couponValueToSave(parseCouponAmount(form.value), 'fixed'))}{' '}
-                de desconto
+                {couponOffer(
+                  form.type,
+                  form.type === 'fixed' ? couponValueToSave(amount, 'fixed') : amount,
+                  minReais > 0 ? couponValueToSave(minReais, 'fixed') : 0,
+                )}
               </strong>
-              {parseCouponAmount(form.minOrderReais) > 0 &&
-                ` em pedidos acima de ${formatCurrency(couponValueToSave(parseCouponAmount(form.minOrderReais), 'fixed'))}`}
-              {Number(form.maxUses) > 0 &&
-                ` e pode ser usado ${Number(form.maxUses)} vez${Number(form.maxUses) !== 1 ? 'es' : ''}`}
-              {form.firstPurchaseOnly
-                ? ' (1 vez por cliente, só na primeira compra)'
-                : form.perCustomer > 0 &&
-                  ` (${form.perCustomer === 1 ? '1 vez' : `${form.perCustomer} vezes`} por cliente)`}
-              {form.expiresAt &&
-                ` até ${new Date(form.expiresAt + 'T00:00:00-03:00').toLocaleDateString('pt-BR', { timeZone: TIME_ZONE })}`}
-              .
+              .{' '}
+              {Number.isInteger(uses) && uses > 0 ? `Vale ${uses} ${uses === 1 ? 'vez' : 'vezes'} no total, ` : 'Vale '}
+              {perCustomerText(form.perCustomer, form.firstPurchaseOnly)}
+              {form.expiresAt
+                ? `, até ${longDate(new Date(form.expiresAt + 'T12:00:00-03:00'))}.`
+                : ', sem data para acabar.'}
             </p>
           </div>
         )}
@@ -282,92 +322,14 @@ export function CouponForm({
         {saving ? (
           <>
             <span className="spinner" />
-            Criando…
+            {editing ? 'Salvando…' : 'Criando…'}
           </>
+        ) : editing ? (
+          'Salvar mudanças'
         ) : (
           'Criar cupom'
         )}
       </button>
     </form>
-  );
-}
-
-export function CouponCard({
-  c,
-  label,
-  onToggle,
-  onRemove,
-}: {
-  c: Coupon;
-  label: string;
-  onToggle: () => void;
-  onRemove: () => void;
-}) {
-  return (
-    // Pausado esmaece só o código e o desconto: a situação e o botão
-    // de reativar continuam nítidos.
-    <div className="border border-mist bg-paper rounded-2xl px-5 py-4">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className={`transition-opacity ${!c.active ? 'opacity-50' : ''}`}>
-            <span className="font-mono text-lg font-bold tracking-wider text-ink">{c.code}</span>
-            <p className="mt-0.5 text-[15px] text-mid sm:text-[13px]">
-              {label}
-              {c.minOrderCents > 0 && ` em pedidos acima de ${formatCurrency(c.minOrderCents)}`}
-            </p>
-          </div>
-          {/* A situação fica escrita; o botão diz o que o toque faz
-              (antes era uma pílula "Ativo" que pausava sem avisar). */}
-          <p
-            className={`mt-1 flex items-center gap-1.5 text-[15px] font-semibold sm:text-[13px] ${c.active ? 'text-emerald-700 dark:text-emerald-400' : 'text-mid'}`}
-          >
-            <span
-              aria-hidden="true"
-              className={`h-1.5 w-1.5 rounded-full ${c.active ? 'bg-emerald-600' : 'bg-faint'}`}
-            />
-            {c.active ? 'Valendo na loja' : 'Pausado, não vale na loja'}
-          </p>
-        </div>
-        <button
-          onClick={onToggle}
-          aria-label={`${c.active ? 'Pausar' : 'Reativar'} o cupom ${c.code}`}
-          className={`border inline-flex h-12 shrink-0 items-center px-4 text-[15px] font-semibold transition-colors sm:text-[13px] ${c.active ? 'border-mist text-ink hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80'} rounded-full`}
-        >
-          {c.active ? 'Pausar' : 'Reativar'}
-        </button>
-      </div>
-      <div
-        className={`border-mist flex items-center justify-between gap-3 border-t pt-3 text-[15px] text-faint sm:text-[12px] ${!c.active ? '[&>span]:opacity-60' : ''}`}
-      >
-        <span>
-          Usado <strong>{c.usedCount ?? 0}</strong>
-          {c.maxUses ? (
-            <>
-              {' '}
-              de <strong>{c.maxUses}</strong>
-            </>
-          ) : null}{' '}
-          {(c.usedCount ?? 0) === 1 && !c.maxUses ? 'vez' : 'vezes'}
-          {!c.maxUses && ' · sem limite'}
-          {c.maxUsesPerCustomer
-            ? ` · ${c.maxUsesPerCustomer === 1 ? '1 vez' : `${c.maxUsesPerCustomer} vezes`} por cliente`
-            : ''}
-          {c.firstPurchaseOnly ? ' · só primeira compra' : ''}
-          {/* Ativo, mas o cliente já não consegue usar: sem o aviso o
-              lojista achava que o cupom ainda valia. */}
-          {c.maxUses && (c.usedCount ?? 0) >= c.maxUses ? <strong className="text-red-700"> · esgotado</strong> : null}
-          {c.expiresAt && couponExpired(c.expiresAt) ? <strong className="text-red-700"> · vencido</strong> : null}
-          {c.expiresAt &&
-            ` · Válido até ${couponExpiryDate(c.expiresAt)?.toLocaleDateString('pt-BR', { timeZone: TIME_ZONE }) ?? 'data ilegível'}`}
-        </span>
-        <button
-          onClick={onRemove}
-          aria-label={`Apagar o cupom ${c.code}`}
-          className="-mr-2 -mb-1 inline-flex min-h-12 shrink-0 items-center rounded-lg px-2 font-semibold text-red-700 transition-colors hover:text-red-800"
-        >
-          Apagar
-        </button>
-      </div>
-    </div>
   );
 }

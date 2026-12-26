@@ -9,9 +9,10 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCoupons } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { couponValueToSave, parseCouponAmount } from '@/lib/payments/couponAmount';
-import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
+import { TIME_ZONE } from '@/lib/utils/format';
 
-import { CouponCard, CouponForm, type Coupon, type FormState } from './CouponParts';
+import { CouponCard } from './CouponCard';
+import { CouponForm, couponToForm, type Coupon, type FormState } from './CouponParts';
 
 /** perCustomer 0 = sem limite por cliente. Novo cupom: 1 uso por cliente. */
 const EMPTY: FormState = {
@@ -33,6 +34,8 @@ export default function CouponsPage() {
   const [loadError, setLoadError] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY);
   const [showForm, setShowForm] = useState(false);
+  // Código do cupom sendo mudado; null = criando um novo.
+  const [editing, setEditing] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   // Confirmação depois de criar: antes o formulário só fechava, sem dizer nada.
@@ -55,7 +58,7 @@ export default function CouponsPage() {
 
   const handleCreate = async () => {
     if (saving) return;
-    const code = form.code.toUpperCase().trim();
+    const code = editing ?? form.code.toUpperCase().trim();
     if (!code) {
       setError('Digite o código do cupom.');
       return;
@@ -88,7 +91,11 @@ export default function CouponsPage() {
     }
     // Data já passada criava um cupom que nasce vencido.
     if (form.expiresAt && form.expiresAt < todayInBrasilia()) {
-      setError('A data de validade já passou.');
+      setError(
+        editing
+          ? 'A data de validade já passou. Escolha outra data ou apague a data para não ter fim.'
+          : 'A data de validade já passou.',
+      );
       return;
     }
     if (form.type === 'fixed' && minOrderValue > 0 && value > minOrderValue) {
@@ -104,6 +111,29 @@ export default function CouponsPage() {
       // addDoc (ID aleatório, código só como campo), e por isso nenhum
       // cupom criado pelo painel era encontrado na hora de aplicar.
       const ref = doc(db, 'coupons', code);
+      // Valor fixo é guardado em centavos (é assim que o cálculo lê, ver
+      // lib/payments/orderPricing). Antes ia em reais: "R$ 20 off" dava R$ 0,20.
+      const fields = {
+        type: form.type,
+        value: couponValueToSave(value, form.type),
+        minOrderCents: Math.round(minOrderValue * 100),
+        maxUses,
+        maxUsesPerCustomer: form.perCustomer > 0 ? form.perCustomer : null,
+        firstPurchaseOnly: form.firstPurchaseOnly,
+        // Vale até o fim do dia escolhido no horário de Brasília (só a data
+        // virava meia-noite UTC, e o cupom parava às 21h da véspera).
+        expiresAt: form.expiresAt ? `${form.expiresAt}T23:59:59-03:00` : null,
+      };
+      // Mudar: só as regras do desconto. Código, usos e se está pausado
+      // continuam como estavam.
+      if (editing) {
+        await updateDoc(ref, fields);
+        setForm(EMPTY);
+        setShowForm(false);
+        setEditing(null);
+        setNotice(`Cupom ${code} atualizado. A mudança já vale na loja.`);
+        return;
+      }
       const existing = await getDoc(ref);
       if (existing.exists()) {
         setError(`Já existe um cupom com o código ${code}.`);
@@ -111,27 +141,21 @@ export default function CouponsPage() {
         return;
       }
       await setDoc(ref, {
-        // Valor fixo é guardado em centavos (é assim que o cálculo lê, ver
-        // lib/payments/orderPricing). Antes ia em reais: "R$ 20 off" dava R$ 0,20.
         code,
-        type: form.type,
-        value: couponValueToSave(value, form.type),
-        minOrderCents: Math.round(minOrderValue * 100),
-        maxUses,
+        ...fields,
         usedCount: 0,
         active: true,
-        maxUsesPerCustomer: form.perCustomer > 0 ? form.perCustomer : null,
-        firstPurchaseOnly: form.firstPurchaseOnly,
-        // Vale até o fim do dia escolhido no horário de Brasília (só a data
-        // virava meia-noite UTC, e o cupom parava às 21h da véspera).
-        expiresAt: form.expiresAt ? `${form.expiresAt}T23:59:59-03:00` : null,
         createdAt: serverTimestamp(),
       });
       setForm(EMPTY);
       setShowForm(false);
       setNotice(`Cupom ${code} criado. Já vale na loja.`);
     } catch {
-      setError('Erro ao criar cupom. Tente novamente.');
+      setError(
+        editing
+          ? 'Não foi possível salvar o cupom. Confira a internet e tente de novo.'
+          : 'Não foi possível criar o cupom. Confira a internet e tente de novo.',
+      );
     } finally {
       setSaving(false);
     }
@@ -167,8 +191,17 @@ export default function CouponsPage() {
       .catch(() => setError('Não foi possível apagar o cupom. Tente de novo.'));
   };
 
-  const discountLabel = (c: Coupon) =>
-    c.type === 'percent' ? `${c.value.toLocaleString('pt-BR')}% de desconto` : `${formatCurrency(c.value)} de desconto`;
+  const startEdit = (c: Coupon) => {
+    setForm(couponToForm(c));
+    setEditing(c.id);
+    setShowForm(true);
+    setError('');
+    setNotice('');
+    // O formulário abre no topo: leva a pessoa até ele.
+    requestAnimationFrame(() =>
+      document.getElementById('cupom-novo-titulo')?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+    );
+  };
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -184,6 +217,10 @@ export default function CouponsPage() {
         <button
           onClick={() => {
             setShowForm(s => !s);
+            if (editing) {
+              setEditing(null);
+              setForm(EMPTY);
+            }
             setError('');
             setNotice('');
           }}
@@ -229,7 +266,16 @@ export default function CouponsPage() {
         </div>
       )}
 
-      {showForm && <CouponForm form={form} setForm={setForm} saving={saving} error={error} onCreate={handleCreate} />}
+      {showForm && (
+        <CouponForm
+          form={form}
+          setForm={setForm}
+          saving={saving}
+          error={error}
+          onCreate={handleCreate}
+          editing={!!editing}
+        />
+      )}
 
       {coupons === null ? (
         <PanelSkeleton rows={3} />
@@ -257,8 +303,8 @@ export default function CouponsPage() {
             <CouponCard
               key={c.id}
               c={c}
-              label={discountLabel(c)}
               onToggle={() => toggleActive(c.id, c.active)}
+              onEdit={() => startEdit(c)}
               onRemove={() => remove(c.id)}
             />
           ))}
