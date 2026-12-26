@@ -7,6 +7,7 @@ import { Rolling } from '@/components/ui/Rolling';
 import { formatCurrency } from '@/lib/utils/format';
 
 import type { CartModel } from './cartModel';
+import { LoginFromCart } from './LoginFromCart';
 import { PaymentHint } from './PaymentHint';
 
 // Resumo fixo: valores, frete, pagamento e finalizar compra.
@@ -141,6 +142,10 @@ export function CartSummary({ f }: { f: CartModel }) {
         >
           Continuar comprando
         </Link>
+        {/* Convidado com itens: entrar aqui volta para o carrinho com eles. */}
+        <LoginFromCart f={f} className="mt-2">
+          Entre e seus itens vão junto
+        </LoginFromCart>
       </div>
       {user && <BuildTogether cart={cart} user={user} />}
     </div>
