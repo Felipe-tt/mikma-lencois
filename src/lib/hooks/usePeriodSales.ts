@@ -84,6 +84,21 @@ function assembleAll(p: Period, currentMonth: string, live: Order[], loaded: Loa
   return { periodo: p, atual: current, anterior: previous, anoPassado: lastYear ?? null };
 }
 
+/**
+ * Começa as leituras do mês de hoje antes de o quadro de vendas aparecer: o
+ * Início só mostra o quadro depois das suas próprias consultas, e as do
+ * quadro iam para a fila depois delas. O usePeriodSales reaproveita o que
+ * já estiver lido ou a caminho; erro aqui ele mesmo repete e mostra.
+ */
+export function prefetchPeriodSales(currentMonth: string) {
+  for (const p of periodsOf(currentMonth)) {
+    const i = partsOf(p, currentMonth).intervalo;
+    if (i) ensure(keyOf(i), () => fetchPaidOrders(i.inicio, i.fim)).catch(() => {});
+  }
+  ensure('ultimos', () => fetchLatestPaid()).catch(() => {});
+  ensure('primeiro', () => fetchFirstPaymentMonth()).catch(() => {});
+}
+
 export function usePeriodSales(live: Order[], currentMonth: string) {
   const [requested, setRequested] = useState<Period>(currentMonth);
   const [shown, setShown] = useState<Period>(currentMonth);
