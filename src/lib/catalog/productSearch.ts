@@ -1,3 +1,4 @@
+import { toneOf } from '@/lib/catalog/colorTone';
 import { FABRIC_LABEL } from '@/lib/catalog/productOptions';
 import { editDistance } from '@/lib/shared/editDistance';
 import { foldText } from '@/lib/shared/text';
@@ -45,25 +46,6 @@ const SYNONYMS: Record<string, string[]> = {
   escura: ['escuro'],
   ajustavel: ['elastico'],
 };
-
-/**
- * Tom da cor da variação, pela claridade do hex (L* do CIELAB): "lençol
- * claro" acha Branco, Areia e Bege sem a loja ter escrito "claro" no nome.
- * Cor sem hex válido não ganha tom.
- */
-function toneOf(hex: string | undefined): string {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex?.trim() ?? '');
-  if (!m) return '';
-  const [r, g, b] = [0, 2, 4].map(i => {
-    const c = parseInt(m[1].slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const l = y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
-  if (l >= 78) return 'claro';
-  if (l <= 45) return 'escuro';
-  return '';
-}
 
 /** Singular simples do português: lençóis → lencol, fronhas → fronha, colchões → colchao. */
 function stem(word: string): string {
