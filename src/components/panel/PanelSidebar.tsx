@@ -87,9 +87,12 @@ export function PanelSidebar({
   onClose,
   unreadCount = 0,
   ready,
+  prefetch = null,
 }: {
   onClose?: () => void;
   unreadCount?: number;
+  /** `false` enquanto a tela atual carrega (ver usePrefetchAfterScreen). */
+  prefetch?: false | null;
   /** Login confirmado como equipe: só então lê a ordem salva e mostra o e-mail. */
   ready: boolean;
 }) {
@@ -303,6 +306,7 @@ export function PanelSidebar({
               >
                 <Link
                   href={href}
+                  prefetch={prefetch}
                   draggable={false}
                   onClick={e => {
                     if (editing || suppressClick.current) {
