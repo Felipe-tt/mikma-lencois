@@ -1,4 +1,12 @@
-import { IconAlert, IconMinusCircle, IconPlusCircle, IconEdit, IconPrint, IconChevronDown } from '@/components/ui/Icon';
+import {
+  IconAlert,
+  IconMinusCircle,
+  IconPlusCircle,
+  IconEdit,
+  IconPrint,
+  IconChevronDown,
+  IconX,
+} from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { SwapText } from '@/components/ui/SwapText';
 import { variantLabel } from '@/lib/catalog/variantLabel';
@@ -150,6 +158,7 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
               onConfirm={(qty, note) => {
                 if (action === 'venda') applyMovement(item, 'out', qty, note);
                 else if (action === 'entrada') applyMovement(item, 'in', qty, note);
+                else if (action === 'perda') applyMovement(item, 'out', qty, note, true);
                 else applyCorrection(item, qty, note);
               }}
             />
@@ -162,6 +171,9 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
                 [
                   ['venda', 'Vendi mais de 1', <IconMinusCircle key="i" size={16} />],
                   ['entrada', 'Chegou mais de 1', <IconPlusCircle key="i" size={16} />],
+                  // Perda tinha que ser feita pelo "Corrigir", fazendo a
+                  // conta de cabeça do que sobrou.
+                  ['perda', 'Estragou ou sumiu', <IconX key="i" size={16} />],
                   ['correcao', 'Corrigir o número (contei e está diferente)', <IconEdit key="i" size={16} />],
                 ] as const
               ).map(([kind, label, icon]) => (

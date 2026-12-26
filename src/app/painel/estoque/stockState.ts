@@ -8,6 +8,7 @@ import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { writeLocal } from '@/lib/platform/safeStorage';
 import { foldText } from '@/lib/shared/text';
 
+import type { StockActionKind } from './stockQty';
 import { type InventoryItem, VIEW_KEY, type MainView, readView } from './stockShared';
 
 // Itens, busca, visão escolhida, filtros, aviso de baixo e grupos por produto.
@@ -34,7 +35,7 @@ export function useStockState() {
   }
 
   // Modo dia-a-dia: qual item tem um formulário de ação aberto
-  const [actionFor, setActionFor] = useState<{ id: string; kind: 'venda' | 'entrada' | 'correcao' } | null>(null);
+  const [actionFor, setActionFor] = useState<{ id: string; kind: StockActionKind } | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [thresholdDraft, setThresholdDraft] = useState<Record<string, number>>({});
