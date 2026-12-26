@@ -320,6 +320,7 @@ export default function OrdersPage() {
                       busy={actionOrderId === order.id}
                       onPay={() => handlePayNow(order)}
                       onCancel={() => handleCancel(order)}
+                      onClearError={() => setActionError(e => ({ ...e, [order.id]: '' }))}
                     />
                   )}
 

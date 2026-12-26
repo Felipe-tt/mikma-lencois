@@ -156,8 +156,8 @@ export function useOrderAccess({
         return;
       }
       // onSnapshot já ativo na página atualiza a tela sozinho.
-    } catch {
-      setConfirmReceivedError('Erro de conexão. Verifique sua internet e tente novamente.');
+    } catch (err) {
+      setConfirmReceivedError(userMessage(err, 'Erro de conexão. Verifique sua internet e tente novamente.'));
     } finally {
       setConfirmingReceived(false);
     }

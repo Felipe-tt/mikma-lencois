@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { BrandMark, brandName } from '@/components/checkout/CardBrands';
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -91,7 +92,7 @@ export function CardsPanel() {
           role="alert"
           className="border rounded-xl border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
         >
-          {error}
+          {error} <SessionExpiredLogin message={error} onDone={() => setError('')} className="text-red-800" />
         </p>
       )}
 

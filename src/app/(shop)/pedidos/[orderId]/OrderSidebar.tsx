@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { CancelCard } from '@/components/order/CancelCard';
 import { ReturnRequestCard } from '@/components/order/ReturnRequestCard';
 import { BusyLabel } from '@/components/ui/BusyLabel';
@@ -22,6 +23,7 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
     store,
     confirmingReceived,
     confirmReceivedError,
+    setConfirmReceivedError,
     confirmReceived,
     carrier,
     trackCode,
@@ -133,7 +135,12 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
                 </p>
                 {confirmReceivedError && (
                   <p role="alert" className="mt-2 text-[12px] text-red-600">
-                    {confirmReceivedError}
+                    {confirmReceivedError}{' '}
+                    <SessionExpiredLogin
+                      message={confirmReceivedError}
+                      onDone={() => setConfirmReceivedError(null)}
+                      className="text-red-700"
+                    />
                   </p>
                 )}
               </div>
