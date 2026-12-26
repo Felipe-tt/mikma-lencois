@@ -300,9 +300,11 @@ function HeaderView({
                 )}
                 {/* Pílula com a inicial: leva pra área do cliente (o "Sair"
                     fica lá e no menu, longe de um clique sem querer). */}
+                {/* Nome acessível com o texto que aparece (o primeiro nome):
+                    só "Minha conta" no aria-label, quem usa comando de voz
+                    dizia "Maria" e o leitor não achava o link. */}
                 <NavLink
                   href="/conta"
-                  aria-label="Minha conta"
                   className={`border mr-1 hidden h-9 items-center gap-2 rounded-full pr-3.5 pl-1 transition-colors md:inline-flex ${isDark ? 'border-paper/20 text-paper hover:bg-paper/10' : 'border-mist text-ink hover:border-mist-d hover:bg-warm'}`}
                 >
                   <span
@@ -311,6 +313,7 @@ function HeaderView({
                   >
                     {(user.displayName || user.email || '?').trim().charAt(0).toUpperCase()}
                   </span>
+                  <span className="sr-only">Minha conta: </span>
                   <span className="max-w-[110px] truncate text-[13px] font-medium">
                     {user.displayName?.split(' ')[0] || 'Conta'}
                   </span>
