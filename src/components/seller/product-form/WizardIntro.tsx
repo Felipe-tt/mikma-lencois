@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert } from '@/components/ui/Icon';
 
 import type { ProductFormModel } from './productForm';
@@ -16,6 +17,16 @@ export function WizardIntro({ f }: { f: ProductFormModel }) {
     discardDraft,
     setDuplicateModalOpen,
   } = f;
+  async function startOver() {
+    const { confirmed } = await confirmDialog({
+      message: 'Apagar o cadastro começado?',
+      detail: 'As fotos e o que você preencheu nele vão se perder.',
+      confirmLabel: 'Apagar e começar do zero',
+      cancelLabel: 'Voltar',
+      variant: 'danger',
+    });
+    if (confirmed) discardDraft();
+  }
   return (
     <>
       {/* ── Progresso do passo a passo ── */}
@@ -41,22 +52,39 @@ export function WizardIntro({ f }: { f: ProductFormModel }) {
       )}
 
       {!isEdit && wizardStep === 1 && pendingDraft && !draftBannerDismissed && (
-        <div className="border mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[4px] border-clay/30 bg-clay/5 px-4 py-3">
-          <p className="text-[15px] text-ink sm:text-[12px]">
-            Encontramos um rascunho não finalizado{pendingDraft.name ? ` de "${pendingDraft.name}"` : ''}.
-          </p>
-          <div className="flex shrink-0 gap-2">
-            <button
-              onClick={restoreDraft}
-              className="min-h-12 rounded-lg px-2 text-[15px] font-semibold text-clay hover:bg-clay/10 hover:text-clay-d sm:text-[12px]"
-            >
-              Continuar rascunho
+        // Em palavras do dia a dia ("rascunho não finalizado" e "Descartar"
+        // não diziam o que cada botão faz), com a foto para reconhecer a peça.
+        <div className="border mb-5 flex flex-col gap-3 rounded-xl border-clay/30 bg-clay/5 p-4">
+          <div className="flex items-center gap-3">
+            {pendingDraft.images[0] && (
+              <img
+                src={pendingDraft.images[0]}
+                alt=""
+                className="border border-mist h-14 w-14 shrink-0 rounded-lg object-cover"
+              />
+            )}
+            <p className="text-[15px] leading-snug text-ink sm:text-[13px]">
+              Você começou a cadastrar
+              {pendingDraft.name && pendingDraft.nameEditedManually ? (
+                <>
+                  {' '}
+                  <strong className="font-semibold">{pendingDraft.name}</strong>
+                </>
+              ) : (
+                ' um produto'
+              )}{' '}
+              e não terminou. Quer continuar de onde parou?
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button onClick={restoreDraft} className="btn-primary min-h-12 flex-1 px-4 text-[15px] sm:text-[13px]">
+              Continuar de onde parei
             </button>
             <button
-              onClick={discardDraft}
-              className="min-h-12 rounded-lg px-2 text-[15px] font-semibold text-mid hover:bg-warm hover:text-ink sm:text-[12px] sm:text-faint sm:hover:text-mid"
+              onClick={startOver}
+              className="border border-mist bg-paper min-h-12 flex-1 rounded-xl px-4 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink sm:text-[13px]"
             >
-              Descartar
+              Começar do zero
             </button>
           </div>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { doc, getDoc } from 'firebase/firestore';
+import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 
 import ProductForm from '@/components/seller/ProductForm';
@@ -13,13 +14,20 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
   const { id } = use(params);
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     // O preço da loja física fica no documento interno (lib/catalog/productInternal).
-    Promise.all([getDoc(doc(db, 'products', id)), loadInternalStorePrices([id])]).then(([snap, internal]) => {
-      if (snap.exists()) setProduct(withStorePrice({ id: snap.id, ...snap.data() } as Product, internal.get(id)));
-      setLoading(false);
-    });
+    // Sem internet a leitura falhava calada e a tela ficava carregando para sempre.
+    Promise.all([getDoc(doc(db, 'products', id)), loadInternalStorePrices([id])])
+      .then(([snap, internal]) => {
+        if (snap.exists()) setProduct(withStorePrice({ id: snap.id, ...snap.data() } as Product, internal.get(id)));
+      })
+      .catch(err => {
+        console.error('[painel/produtos/editar]', err);
+        setFailed(true);
+      })
+      .finally(() => setLoading(false));
   }, [id]);
 
   if (loading) {
@@ -33,14 +41,46 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
   }
 
   if (!product) {
-    return <div className="py-8 text-center text-[15px] text-red-700 sm:text-sm">Produto não encontrado.</div>;
+    return (
+      <div className="flex flex-col items-center gap-4 py-10 text-center">
+        <p className="text-[15px] text-ink sm:text-sm">
+          {failed
+            ? 'Não deu para abrir este produto. Confira a internet e tente de novo.'
+            : 'Este produto não existe mais. Pode ter sido apagado.'}
+        </p>
+        {failed ? (
+          <button type="button" onClick={() => window.location.reload()} className="btn-primary px-6 py-3 text-[15px]">
+            Tentar de novo
+          </button>
+        ) : null}
+        <Link
+          href="/painel/produtos"
+          className="border border-mist inline-flex min-h-12 items-center rounded-xl px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm"
+        >
+          Voltar para Produtos
+        </Link>
+      </div>
+    );
   }
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="font-display text-2xl font-normal text-ink">Editar produto</h1>
-        <p className="mt-1 text-[15px] text-faint sm:text-xs">{product.name}</p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl font-normal text-ink">Editar produto</h1>
+          <p className="mt-1 text-[15px] text-mid sm:text-[13px]">{product.name}</p>
+        </div>
+        {/* Conferir como o cliente vê, sem sair do que está editando. */}
+        {product.active && (
+          <a
+            href={`/produtos/${product.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="border border-mist inline-flex min-h-12 shrink-0 items-center rounded-xl px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+          >
+            Ver na loja
+          </a>
+        )}
       </div>
       <ProductForm initial={product} />
     </div>

@@ -17,6 +17,7 @@ import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import type { Product } from '@/types';
 
+import { ActionToast, useActionToast } from './ActionToast';
 import { ProductFilters } from './ProductFilters';
 import { BulkBar, ProductRow, ProductsEmpty, ProductsSkeleton } from './ProductRow';
 
@@ -70,6 +71,8 @@ export default function PanelProductsPage() {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  // Confirmação de salvar, esconder e apagar (some sozinha).
+  const { toast, setToast } = useActionToast();
   // Regra do preço do site (acréscimo das Configurações), para a prévia da alteração em massa.
   const store = useStoreSettings();
   const rule: SitePriceRule | null = store.status === 'loading' ? null : siteRuleFrom(store.data);
@@ -167,7 +170,7 @@ export default function PanelProductsPage() {
     return res;
   }
 
-  async function toggleActive(id: string, active: boolean) {
+  async function toggleActive(id: string, name: string, active: boolean) {
     setErrorMsg('');
     setBusy({ id, action: 'visivel' });
     try {
@@ -176,6 +179,7 @@ export default function PanelProductsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ active: !active }),
       });
+      setToast(active ? `"${name}" saiu da loja. Continua aqui no painel.` : `"${name}" voltou a aparecer na loja.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Não foi possível alterar a visibilidade. Tente novamente.');
     } finally {
@@ -197,6 +201,7 @@ export default function PanelProductsPage() {
     setBusy({ id, action: 'apagar' });
     try {
       await authedFetch(`/api/products/${id}`, { method: 'DELETE' });
+      setToast(`"${name}" foi apagado.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Não foi possível apagar o produto. Tente novamente.');
     } finally {
@@ -383,7 +388,7 @@ export default function PanelProductsPage() {
               busyAction={busy?.id === p.id ? busy.action : null}
               stock={stock}
               onToggle={() => toggle(p.id)}
-              onToggleActive={() => toggleActive(p.id, p.active)}
+              onToggleActive={() => toggleActive(p.id, p.name, p.active)}
               onDelete={() => deleteProduct(p.id, p.name)}
               rememberPlace={rememberPlace}
             />
@@ -407,6 +412,8 @@ export default function PanelProductsPage() {
           }}
         />
       )}
+
+      <ActionToast msg={toast} onDone={() => setToast('')} />
 
       {bulkOpen && rule && (
         <BulkEditModal

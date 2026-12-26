@@ -51,11 +51,18 @@ export function useFormDraft({
   rows,
   setRows,
   created,
+  wizardStep,
+  setWizardStep,
+  WIZARD_STEPS,
 }: ProductBasics & ProductSpecs & ProductWeight & ProductVariants & FormStatus) {
   const [draftBannerDismissed, setDraftBannerDismissed] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<DraftShape | null>(null);
   const draftRestoredRef = useRef(false);
   const autoRestoreRef = useRef(false);
+  // Este cadastro já gravou rascunho próprio: ao reabrir a tela (o Next a
+  // guarda escondida e refaz os efeitos), o rascunho guardado é ele mesmo, e
+  // oferecer "continuar" depois de publicar criava um produto repetido.
+  const ownDraftRef = useRef(false);
   useEffect(() => {
     if (pendingDraft && autoRestoreRef.current) {
       autoRestoreRef.current = false;
@@ -65,7 +72,7 @@ export function useFormDraft({
   }, [pendingDraft]);
 
   useEffect(() => {
-    if (isEdit) return;
+    if (isEdit || ownDraftRef.current) return;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
       // localStorage só existe no navegador; lido uma vez ao abrir.
@@ -109,7 +116,11 @@ export function useFormDraft({
         return null;
       }
     });
-    setImages(restoredImages.filter((i): i is ImgEntry => !!i));
+    const restoredOk = restoredImages.filter((i): i is ImgEntry => !!i);
+    setImages(restoredOk);
+    // Volta para o passo em que parou (antes recomeçava sempre nas fotos).
+    // Sem foto, fica no primeiro: é o que falta.
+    if (d.step && restoredOk.length > 0) setWizardStep(Math.min(Math.max(1, d.step), WIZARD_STEPS.length));
     draftRestoredRef.current = true;
     setPendingDraft(null);
     setDraftBannerDismissed(true);
@@ -156,8 +167,10 @@ export function useFormDraft({
         images: images.map(i => i.dataUrl),
         rows,
         savedAt: Date.now(),
+        step: wizardStep,
       };
       try {
+        ownDraftRef.current = true;
         localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
       } catch {
         /* quota cheia ou indisponível, ignora silenciosamente */
@@ -187,6 +200,7 @@ export function useFormDraft({
     images,
     rows,
     created,
+    wizardStep,
   ]);
 
   function clearDraft() {
@@ -195,6 +209,7 @@ export function useFormDraft({
     } catch {
       /* ignora */
     }
+    setPendingDraft(null);
   }
 
   /* ─────────────────────── Duplicar produto existente ──────────────────── */

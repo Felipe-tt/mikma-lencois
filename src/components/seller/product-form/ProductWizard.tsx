@@ -1,4 +1,5 @@
 import { BrandLogo } from '@/components/BrandLogo';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { parseBRL } from '@/lib/shared/parseBRL';
 import { formatCurrency } from '@/lib/utils/format';
 
@@ -14,7 +15,8 @@ import { ProductVisibilityField } from './ProductVisibilityField';
 
 // Produto novo: uma etapa por tela.
 export function ProductWizard({ f }: { f: ProductFormModel }) {
-  const { name, price, images, wizardStep, priceValid } = f;
+  const { name, price, images, wizardStep, priceValid, category, size, rows, weightKg, setWizardStep } = f;
+  const stockTotal = rows.reduce((n, r) => n + r.qty, 0);
   return (
     <div
       key={wizardStep}
@@ -69,6 +71,34 @@ export function ProductWizard({ f }: { f: ProductFormModel }) {
               </div>
             </div>
           )}
+          {/* O resto do que foi escolhido, para conferir sem voltar passo por passo. */}
+          <div className="border border-mist bg-paper rounded-xl px-4 py-3">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[15px] sm:text-[13px]">
+              <dt className="text-mid">Tipo</dt>
+              <dd className="text-ink">
+                {category}, {SIZE_LABEL[size] ?? size}
+              </dd>
+              <dt className="text-mid">Cor</dt>
+              <dd className="text-ink">{rows.map(r => r.colorName).join(', ') || '-'}</dd>
+              <dt className="text-mid">Quantidade</dt>
+              <dd className="text-ink">
+                {stockTotal} {stockTotal === 1 ? 'peça' : 'peças'}
+              </dd>
+              {weightKg && (
+                <>
+                  <dt className="text-mid">Peso</dt>
+                  <dd className="text-ink">{weightKg.replace('.', ',')} kg</dd>
+                </>
+              )}
+            </dl>
+            <button
+              type="button"
+              onClick={() => setWizardStep(2)}
+              className="mt-1 -mb-1 min-h-12 text-[15px] font-semibold text-clay underline underline-offset-2 hover:text-clay-d sm:text-[13px]"
+            >
+              Voltar para mudar
+            </button>
+          </div>
           <ProductMoreFields f={f} />
           <ProductVisibilityField f={f} />
         </FormSection>
