@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 
 import { IconX, IconEnvelope } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
+import { focusOnMount } from '@/lib/auth/formFocus';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
 
@@ -12,7 +13,6 @@ export function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: s
   const [email, setEmail] = useState(defaultEmail);
   const [step, setStep] = useState<'email' | 'sent'>('email');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resent, flashResent, clearResent] = useFlash(4000);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -25,9 +25,8 @@ export function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: s
 
   async function sendLink(e?: React.FormEvent) {
     e?.preventDefault();
-    if (!email.trim()) return;
+    if (!email.trim() || loading) return;
     setLoading(true);
-    setError('');
     clearResent();
     try {
       const recaptchaToken = await getRecaptchaToken('send_reset');
@@ -50,7 +49,7 @@ export function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: s
   }
 
   async function handleResend() {
-    if (resendCooldown > 0) return;
+    if (resendCooldown > 0 || loading) return;
     clearResent();
     await sendLink();
     flashResent();
@@ -81,14 +80,6 @@ export function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: s
               <p className="mb-6 text-sm leading-relaxed text-mid">
                 Informe seu e-mail e enviaremos um link com um botão para criar uma nova senha.
               </p>
-              {error && (
-                <p
-                  role="alert"
-                  className="border mb-4 rounded-xl border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600"
-                >
-                  {error}
-                </p>
-              )}
               <form onSubmit={sendLink} className="flex flex-col gap-4">
                 <div>
                   <label htmlFor="forgot-email" className="label">
@@ -111,8 +102,8 @@ export function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: s
                 </div>
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-sm font-semibold"
+                  aria-disabled={loading || undefined}
+                  className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-sm font-semibold aria-disabled:cursor-wait"
                 >
                   {loading ? (
                     <>
@@ -137,7 +128,14 @@ export function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: s
                   className="text-clay"
                 />
               </div>
-              <p id="forgot-title" className="font-display mb-1 text-xl text-ink">
+              {/* O formulário some com o foco dentro: o foco vem para cá, e não
+                  para o <body> (fora do modal). */}
+              <p
+                id="forgot-title"
+                ref={focusOnMount}
+                tabIndex={-1}
+                className="font-display mb-1 text-xl text-ink outline-none"
+              >
                 Veja seu e-mail
               </p>
               <p className="mb-6 text-sm leading-relaxed text-mid">
@@ -150,8 +148,9 @@ export function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: s
                 <button
                   type="button"
                   onClick={handleResend}
-                  disabled={resendCooldown > 0 || loading}
-                  className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline"
+                  // aria-disabled: desabilitado ele perdia o foco no clique.
+                  aria-disabled={resendCooldown > 0 || loading || undefined}
+                  className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline aria-disabled:cursor-default aria-disabled:text-faint aria-disabled:no-underline"
                 >
                   {loading ? 'Enviando…' : resendCooldown > 0 ? `Reenviar em ${resendCooldown}s` : 'Reenviar link'}
                 </button>

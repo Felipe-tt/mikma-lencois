@@ -1,15 +1,16 @@
 'use client';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import Link from 'next/link';
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { IconAlert, IconX } from '@/components/ui/Icon';
+import { focusField, retypePassword } from '@/lib/auth/formFocus';
+import { loginError as describeLoginError } from '@/lib/auth/loginError';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { retypePassword } from '@/lib/auth/retypePassword';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { readPendingPurchase } from '@/lib/cart/pendingPurchase';
 import { auth } from '@/lib/firebase/client';
@@ -24,6 +25,20 @@ import { LoginForm } from './AuthModalLogin';
 import { ForgotForm, ForgotSent, SignupAwaiting, SignupForm } from './AuthModalSteps';
 
 type SignupStep = 'form' | 'awaiting';
+
+/** Manda (ou reenvia) o e-mail com o link do cadastro. */
+async function postVerification(name: string, email: string) {
+  // Sem o token, com o reCAPTCHA ligado o servidor recusava todo cadastro
+  // pelo modal ("Verificação de segurança falhou").
+  const recaptchaToken = await getRecaptchaToken('send_verification');
+  const res = await fetch('/api/auth/send-verification', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, email: normalizeEmail(email), recaptchaToken }),
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error);
+}
 type ForgotStep = 'email' | 'sent';
 
 export function AuthModal() {
@@ -45,7 +60,15 @@ export function AuthModal() {
   // ── Login ──
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loginError, setLoginError] = useState('');
+  const [loginError, setLoginErrorText] = useState('');
+  // Erro da senha: lido pelo campo (aria-describedby), que recebe o foco.
+  // O role="alert" fica para o erro sem campo, senão era lido duas vezes.
+  const [loginErrorOnField, setLoginErrorOnField] = useState(false);
+  // Estável: vai para o efeito do desafio por e-mail e do passkey.
+  const setLoginError = useCallback((msg: string) => {
+    setLoginErrorText(msg);
+    setLoginErrorOnField(false);
+  }, []);
   const [loginLoading, setLoginLoading] = useState(false);
   const [awaitingChallenge, setAwaitingChallenge] = useState(false);
   const [challengeExpired, setChallengeExpired] = useState(false);
@@ -58,6 +81,9 @@ export function AuthModal() {
   const [signupStep, setSignupStep] = useState<SignupStep>('form');
   const [signupError, setSignupError] = useState('');
   const [signupLoading, setSignupLoading] = useState(false);
+  // Erro que aparece ao sair de um campo do cadastro: lido uma vez por esta
+  // região (os erros dos campos não são role="alert"; ver SignupForm).
+  const [signupNotice, setSignupNotice] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
 
   // ── Esqueci a senha ──
@@ -87,6 +113,7 @@ export function AuthModal() {
       setSignupStep('form');
       setSignupError('');
       setSignupFieldErrors({});
+      setSignupNotice('');
       setForgotEmail('');
       setForgotStep('email');
       clearForgotResent();
@@ -105,6 +132,18 @@ export function AuthModal() {
     return () => clearTimeout(t);
   }, [forgotResendCooldown]);
 
+  // Trocar entre Entrar, Criar conta e Esqueci a senha desmonta o botão
+  // tocado: o foco saía do modal (caía no <body>) e, no celular, o leitor
+  // de tela perdia o lugar. Volta para o painel, que tem o nome da etapa.
+  useEffect(() => {
+    if (!mounted) return;
+    const raf = requestAnimationFrame(() => {
+      const panel = dialogRef.current;
+      if (panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [mounted, mode, awaitingChallenge]);
+
   // Espera o clique no link do e-mail de confirmação (useLoginChallengePoll).
   useLoginChallengePoll(awaitingChallenge, email, password, setAwaitingChallenge, setChallengeExpired, setLoginError);
 
@@ -118,6 +157,8 @@ export function AuthModal() {
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
+    // Botão com aria-disabled enquanto entra: o Enter repetido para aqui.
+    if (loginLoading) return;
     setLoginLoading(true);
     setLoginError('');
     setChallengeExpired(false);
@@ -142,22 +183,12 @@ export function AuthModal() {
       // O AuthModalProvider detecta o login (via onAuthStateChanged) e
       // fecha o modal + roda a ação pendente sozinho, nada a fazer aqui.
     } catch (err: unknown) {
-      const msg = userMessage(err, '');
-      if (msg.includes('Muitas tentativas')) setLoginError(msg);
-      else if (
-        msg.includes('auth/invalid-credential') ||
-        msg.includes('auth/wrong-password') ||
-        msg.includes('auth/user-not-found')
-      ) {
-        setLoginError('E-mail ou senha incorretos.');
+      const { message, field } = describeLoginError(err);
+      setLoginError(message);
+      if (field === 'password') {
+        setLoginErrorOnField(true);
         retypePassword('modal-login-senha');
-      } else if (msg.includes('auth/network-request-failed')) setLoginError('Erro de conexão. Verifique sua internet.');
-      else if (msg.includes('auth/too-many-requests')) {
-        setLoginError('Muitas tentativas. Tente novamente em alguns minutos.');
-      } else if (msg.includes('auth/user-disabled')) {
-        setLoginError('Esta conta está desativada. Fale com a loja pelo WhatsApp.');
-      } else if (msg.includes('auth/invalid-email')) setLoginError('Confira o e-mail digitado.');
-      else setLoginError(userMessage(err, 'Não foi possível entrar. Tente de novo.'));
+      } else if (field === 'email') focusField('modal-login-email');
     } finally {
       setLoginLoading(false);
     }
@@ -170,51 +201,44 @@ export function AuthModal() {
 
   async function sendVerification(e: React.FormEvent) {
     e.preventDefault();
+    if (signupLoading) return;
     setSignupError('');
+    setSignupNotice('');
     const nameRes = validateName(name);
     const emailRes = validateEmail(signupEmail);
     const errs: { name?: string; email?: string } = {};
     if (!nameRes.ok) errs.name = nameRes.error;
     if (!emailRes.ok) errs.email = emailRes.error;
     setSignupFieldErrors(errs);
-    if (!nameRes.ok || !emailRes.ok) return;
+    if (!nameRes.ok || !emailRes.ok) {
+      focusField(errs.name ? 'modal-signup-name' : 'modal-signup-email');
+      return;
+    }
 
     setSignupLoading(true);
     try {
       // Guarda onde a pessoa estava, o link do e-mail leva pra uma página
       // cheia (fora do modal), então é lá que usamos isso pra voltar aqui.
       setReturnTo(window.location.pathname + window.location.hash);
-      const res = await fetch('/api/auth/send-verification', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: signupName(), email: normalizeEmail(signupEmail) }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error);
+      await postVerification(signupName(), signupEmail);
       setSignupStep('awaiting');
       setResendCooldown(60);
     } catch (err: unknown) {
-      setSignupError(userMessage(err, 'Erro ao enviar. Tente novamente.'));
+      setSignupError(userMessage(err, 'Não foi possível enviar o e-mail. Tente de novo.'));
     } finally {
       setSignupLoading(false);
     }
   }
 
   async function handleResend() {
-    if (resendCooldown > 0) return;
+    if (resendCooldown > 0 || signupLoading) return;
     setSignupLoading(true);
     setSignupError('');
     try {
-      const res = await fetch('/api/auth/send-verification', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: signupName(), email: normalizeEmail(signupEmail) }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error);
+      await postVerification(signupName(), signupEmail);
       setResendCooldown(60);
     } catch (err: unknown) {
-      setSignupError(userMessage(err, 'Erro ao reenviar.'));
+      setSignupError(userMessage(err, 'Não foi possível reenviar agora. Tente de novo em instantes.'));
     } finally {
       setSignupLoading(false);
     }
@@ -222,7 +246,7 @@ export function AuthModal() {
 
   async function sendForgotLink(e?: React.FormEvent) {
     e?.preventDefault();
-    if (!forgotEmail.trim()) return;
+    if (!forgotEmail.trim() || forgotLoading) return;
     setForgotLoading(true);
     clearForgotResent();
     try {
@@ -241,7 +265,7 @@ export function AuthModal() {
   }
 
   async function handleForgotResend() {
-    if (forgotResendCooldown > 0) return;
+    if (forgotResendCooldown > 0 || forgotLoading) return;
     clearForgotResent();
     await sendForgotLink();
     flashForgotResent();
@@ -359,6 +383,7 @@ export function AuthModal() {
                 password={password}
                 setPassword={setPassword}
                 loginError={loginError}
+                loginErrorOnField={loginErrorOnField}
                 setLoginError={setLoginError}
                 loginLoading={loginLoading}
                 setForgotEmail={setForgotEmail}
@@ -369,6 +394,9 @@ export function AuthModal() {
           </>
         ) : mode === 'signup' ? (
           <>
+            <p aria-live="polite" className="sr-only">
+              {signupNotice}
+            </p>
             {signupStep === 'form' && (
               <SignupForm
                 setMode={setMode}
@@ -383,6 +411,7 @@ export function AuthModal() {
                 signupError={signupError}
                 setSignupError={setSignupError}
                 signupLoading={signupLoading}
+                setSignupNotice={setSignupNotice}
                 sendVerification={sendVerification}
               />
             )}

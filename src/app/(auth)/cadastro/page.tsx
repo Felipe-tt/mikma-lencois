@@ -7,6 +7,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/components/providers/AuthContext';
+import { focusField } from '@/lib/auth/formFocus';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo } from '@/lib/auth/returnTo';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
@@ -26,6 +27,14 @@ import {
 
 import { PasswordStep } from './PasswordStep';
 import { AwaitingStep, EmailStep, RegisterAside, RegisterProgress, type Step } from './RegisterSteps';
+
+const FIELD_IDS = {
+  password: 'cad-senha',
+  confirm: 'cad-senha2',
+  phone: 'cad-tel',
+  cpf: 'cad-cpf',
+  lgpd: 'cad-lgpd',
+} as const;
 
 function RegisterContent() {
   const { user } = useAuth();
@@ -61,8 +70,13 @@ function RegisterContent() {
       return next;
     });
   }
+  // Erro que aparece ao sair de um campo: lido uma vez, pela região
+  // educada abaixo, depois do campo seguinte (o erro do campo em si não é
+  // role="alert", senão o envio com vários erros lia todos de uma vez).
+  const [blurNotice, setBlurNotice] = useState('');
   function blurValidate(field: string, result: { ok: boolean; error?: string }) {
     setFieldError(field, result.ok ? undefined : result.error);
+    setBlurNotice(result.ok ? '' : (result.error ?? ''));
   }
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resent, flashResent, clearResent] = useFlash(4000);
@@ -89,14 +103,21 @@ function RegisterContent() {
   // ── Step 1: envia link de confirmação por e-mail ─────────────────────────
   async function handleSendLink(e: React.FormEvent) {
     e.preventDefault();
+    // O botão fica com aria-disabled (não disabled) enquanto envia: com
+    // disabled o foco caía no <body> e o Tab seguinte voltava ao topo.
+    if (loading) return;
     setError('');
+    setBlurNotice('');
     const nameRes = validateName(name);
     const emailRes = validateEmail(email);
     const errs: Record<string, string> = {};
     if (!nameRes.ok) errs.name = nameRes.error;
     if (!emailRes.ok) errs.email = emailRes.error;
     setFieldErrors(errs);
-    if (!nameRes.ok || !emailRes.ok) return;
+    if (!nameRes.ok || !emailRes.ok) {
+      focusField(errs.name ? 'cad-nome' : 'cad-email');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -104,7 +125,7 @@ function RegisterContent() {
       setStep('awaiting');
       setResendCooldown(60);
     } catch (err: unknown) {
-      setError(userMessage(err, 'Erro ao enviar. Tente novamente.'));
+      setError(userMessage(err, 'Não foi possível enviar o e-mail. Tente de novo.'));
     } finally {
       setLoading(false);
     }
@@ -123,7 +144,7 @@ function RegisterContent() {
   }
 
   async function handleResend() {
-    if (resendCooldown > 0) return;
+    if (resendCooldown > 0 || loading) return;
     setLoading(true);
     setError('');
     clearResent();
@@ -132,7 +153,7 @@ function RegisterContent() {
       setResendCooldown(60);
       flashResent();
     } catch (err: unknown) {
-      setError(userMessage(err, 'Erro ao reenviar.'));
+      setError(userMessage(err, 'Não foi possível reenviar agora. Tente de novo em instantes.'));
     } finally {
       setLoading(false);
     }
@@ -143,6 +164,7 @@ function RegisterContent() {
     e.preventDefault();
     if (loading) return;
     setError('');
+    setBlurNotice('');
     // Desabilita o botão já durante a checagem da senha (carrega o zxcvbn e
     // consulta o HIBP pela rede): antes um duplo clique nesse intervalo
     // mandava dois cadastros e um deles voltava "e-mail já cadastrado".
@@ -153,6 +175,7 @@ function RegisterContent() {
     } catch {
       setLoading(false);
       setError('Não foi possível verificar a senha agora. Tente de novo.');
+      focusField('cad-senha');
       return;
     }
     const phoneRes = validatePhone(phone);
@@ -170,6 +193,9 @@ function RegisterContent() {
         if (el) el.open = true;
       }
       setLoading(false);
+      // Primeiro campo com erro, na ordem da tela.
+      const first = (['password', 'confirm', 'phone', 'cpf', 'lgpd'] as const).find(f => errs[f]);
+      if (first) focusField(FIELD_IDS[first]);
       return;
     }
 
@@ -188,13 +214,28 @@ function RegisterContent() {
         }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error);
+      if (!res.ok) {
+        // CPF que já é de outra conta: o erro vai no próprio campo.
+        if (d.field === 'cpf' && typeof d.error === 'string') {
+          setFieldError('cpf', d.error);
+          const el = document.getElementById('optional-data') as HTMLDetailsElement | null;
+          if (el) el.open = true;
+          focusField('cad-cpf');
+          return;
+        }
+        throw new Error(d.error);
+      }
       rememberLoginTicket(d.ticket);
       await withSecondFactor(() => signInWithEmailAndPassword(auth, normalizeEmail(email), password));
       setStep('done');
       setTimeout(() => router.push(consumeReturnTo() ?? '/'), 2000);
     } catch (err: unknown) {
-      setError(userMessage(err, 'Erro ao criar conta.'));
+      const msg = userMessage(err, 'Não foi possível criar a conta. Tente de novo.');
+      setError(
+        msg.includes('já está cadastrado')
+          ? 'Este e-mail já tem conta. Entre com ele ou use "Esqueci minha senha" na tela de login.'
+          : msg,
+      );
     } finally {
       setLoading(false);
     }
@@ -214,6 +255,10 @@ function RegisterContent() {
           <Link href="/" className="mb-8 flex lg:hidden">
             <BrandLogo alt="Mikma Lençóis – início" className="h-8 w-auto object-contain" />
           </Link>
+
+          <p aria-live="polite" className="sr-only">
+            {blurNotice}
+          </p>
 
           {/* Indicador de progresso */}
           {step !== 'done' && <RegisterProgress stepNum={stepNum} />}

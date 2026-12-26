@@ -8,6 +8,7 @@ import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { BrandLogo } from '@/components/BrandLogo';
 import { IconAlert, IconCheck, IconEye, IconEyeOff } from '@/components/ui/Icon';
+import { focusField } from '@/lib/auth/formFocus';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
@@ -24,6 +25,9 @@ function ResetForm() {
   const [confirm, setConfirm] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
+  // Campo a que o erro se refere: ganha aria-invalid, o erro no
+  // aria-describedby e o foco. Sem campo (link vencido), o foco fica no botão.
+  const [errorField, setErrorField] = useState<'' | 'nova-senha' | 'nova-senha2'>('');
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -53,11 +57,26 @@ function ResetForm() {
     })();
   }, [emailParam, tokenParam]);
 
+  function fieldError(field: 'nova-senha' | 'nova-senha2', msg: string) {
+    setError(msg);
+    setErrorField(field);
+    focusField(field);
+  }
+
+  function clearError() {
+    setError('');
+    setErrorField('');
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
-    if (password.length < PASSWORD_MIN) return setError(`A senha precisa ter pelo menos ${PASSWORD_MIN} caracteres.`);
-    if (password !== confirm) return setError('As senhas não são iguais. Confira e tente de novo.');
+    // aria-disabled no botão: o clique (ou Enter) repetido para aqui.
+    if (loading) return;
+    clearError();
+    if (password.length < PASSWORD_MIN) {
+      return fieldError('nova-senha', `A senha precisa ter pelo menos ${PASSWORD_MIN} caracteres.`);
+    }
+    if (password !== confirm) return fieldError('nova-senha2', 'As senhas não são iguais. Confira e tente de novo.');
 
     setLoading(true);
     try {
@@ -67,7 +86,13 @@ function ResetForm() {
         body: JSON.stringify({ email: emailParam, token: tokenParam, newPassword: password }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error);
+      if (!res.ok) {
+        // Link vencido ou já usado: não é culpa da senha. O resto que volta
+        // com 400 é a senha recusada (fraca ou vazada): erro no campo.
+        const msg = userMessage(d.error, 'Não foi possível salvar a senha nova. Tente de novo.');
+        if (res.status === 400 && !/link|dados/i.test(msg)) return fieldError('nova-senha', msg);
+        throw new Error(msg);
+      }
       rememberLoginTicket(d.ticket);
 
       // Login automático: a pessoa acabou de definir esta senha agora
@@ -85,7 +110,7 @@ function ResetForm() {
       setDone(true);
       setTimeout(() => router.push('/'), 2500);
     } catch (err: unknown) {
-      setError(userMessage(err, 'Erro ao redefinir. Tente novamente.'));
+      setError(userMessage(err, 'Não foi possível salvar a senha nova. Tente de novo.'));
     } finally {
       setLoading(false);
     }
@@ -145,9 +170,13 @@ function ResetForm() {
         Crie uma senha nova para a conta <strong className="break-all text-ink">{emailParam}</strong>.
       </p>
 
+      {/* Erro de um campo é lido pelo próprio campo, que recebe o foco; o
+          alert só para o resto (link vencido, sem internet). Com os dois, o
+          leitor de tela lia a mesma frase duas vezes. */}
       {error && (
         <div
-          role="alert"
+          id="nova-senha-erro"
+          role={errorField ? undefined : 'alert'}
           className="border mb-5 flex animate-fade-in items-start gap-2.5 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
           <IconAlert size={16} className="mt-0.5 shrink-0" />
@@ -170,13 +199,14 @@ function ResetForm() {
               value={password}
               onChange={e => {
                 setPassword(e.target.value);
-                if (error) setError('');
+                if (error) clearError();
               }}
               className="input pr-11 text-base"
               placeholder={`${PASSWORD_MIN}+ caracteres, evite senhas comuns`}
               autoComplete="new-password"
               maxLength={PASSWORD_MAX}
-              aria-describedby="forca-nova-senha"
+              aria-invalid={errorField === 'nova-senha'}
+              aria-describedby={errorField === 'nova-senha' ? 'nova-senha-erro' : 'forca-nova-senha'}
               enterKeyHint="next"
               autoFocus
             />
@@ -206,13 +236,15 @@ function ResetForm() {
             value={confirm}
             onChange={e => {
               setConfirm(e.target.value);
-              if (error) setError('');
+              if (error) clearError();
             }}
             className="input text-base"
             placeholder="Digite a senha novamente"
             autoComplete="new-password"
             maxLength={PASSWORD_MAX}
             enterKeyHint="done"
+            aria-invalid={errorField === 'nova-senha2'}
+            aria-describedby={errorField === 'nova-senha2' ? 'nova-senha-erro' : undefined}
           />
           {confirm && password === confirm && (
             <p className="mt-1.5 flex animate-fade-in items-center gap-1 text-xs text-green-700">
@@ -222,10 +254,12 @@ function ResetForm() {
           )}
         </div>
 
+        {/* aria-disabled em vez de disabled: com disabled o foco caía no
+            <body> durante o envio e o erro do servidor ficava sem lugar. */}
         <button
           type="submit"
-          disabled={loading}
-          className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[14px] font-semibold"
+          aria-disabled={loading || undefined}
+          className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[14px] font-semibold aria-disabled:cursor-wait"
         >
           {loading ? (
             <>
