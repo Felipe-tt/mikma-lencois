@@ -144,7 +144,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
         setAction(a);
         setError('');
       }}
-      className={`min-h-12 flex-1 rounded-lg px-2 py-2 text-sm leading-tight font-semibold transition-[background-color,color,box-shadow] duration-150 sm:min-h-9 sm:text-[13px] ${action === a ? 'bg-paper text-ink shadow-sm' : 'text-faint hover:text-ink'}`}
+      className={`min-h-12 flex-1 rounded-lg px-2 py-2 text-[15px] leading-tight font-semibold transition-[background-color,color,box-shadow] duration-150 sm:min-h-9 sm:text-[13px] ${action === a ? 'bg-paper text-ink shadow-sm' : 'text-faint hover:text-ink'}`}
     >
       {label}
     </button>
@@ -202,15 +202,15 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
                         requestAnimationFrame(() => priceRef.current?.focus({ preventScroll: true }));
                       }}
                     />
-                    <span className="text-sm sm:text-[13px]">
+                    <span className="text-[15px] sm:text-[13px]">
                       <strong className="font-semibold text-ink">{m.label}</strong>
-                      <span className="block text-sm text-faint sm:text-[11px]">{m.hint}</span>
+                      <span className="block text-[15px] text-faint sm:text-[11px]">{m.hint}</span>
                     </span>
                   </label>
                 ))}
               </div>
               <label className="flex flex-col gap-1">
-                <span className="text-sm font-semibold text-mid sm:text-[12px]">
+                <span className="text-[15px] font-semibold text-mid sm:text-[12px]">
                   {mode === 'set' ? 'Preço da loja (R$)' : mode === 'pct' ? 'Porcentagem (%)' : 'Valor (R$)'}
                 </span>
                 <input
@@ -226,7 +226,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
                   className="input-sm w-full"
                 />
                 {priceHint && (
-                  <span id="bulk-price-hint" className="text-sm text-red-700 sm:text-[11.5px]">
+                  <span id="bulk-price-hint" className="text-[15px] text-red-700 sm:text-[11.5px]">
                     {priceHint}
                   </span>
                 )}
@@ -237,7 +237,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
               </p>
               {preview.length > 0 && (
                 <div className="border border-mist overflow-hidden rounded-xl">
-                  <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 bg-warm px-3 py-2 text-sm font-semibold text-faint sm:text-[13px]">
+                  <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 bg-warm px-3 py-2 text-[15px] font-semibold text-faint sm:text-[13px]">
                     <span>Produto</span>
                     <span className="text-right">Loja</span>
                     <span className="text-right">Site</span>
@@ -246,7 +246,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
                     {preview.map(({ p, before, after, site }) => (
                       <li
                         key={p.id}
-                        className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 px-3 py-2 text-sm sm:text-[12px]"
+                        className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 px-3 py-2 text-[15px] sm:text-[12px]"
                       >
                         <span className="truncate text-ink">{p.name}</span>
                         <span className="tabular-nums text-right text-mid">
@@ -291,9 +291,9 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
                     onChange={() => setActive(o.v)}
                     className="accent-ink"
                   />
-                  <span className="text-sm sm:text-[13px]">
+                  <span className="text-[15px] sm:text-[13px]">
                     <strong className="font-semibold text-ink">{o.label}</strong>
-                    <span className="block text-sm text-faint sm:text-[11px]">{o.hint}</span>
+                    <span className="block text-[15px] text-faint sm:text-[11px]">{o.hint}</span>
                   </span>
                 </label>
               ))}
@@ -302,7 +302,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
 
           {action === 'peso' && (
             <label className="flex flex-col gap-1">
-              <span className="text-sm font-semibold text-mid sm:text-[12px]">Peso de cada unidade embalada (kg)</span>
+              <span className="text-[15px] font-semibold text-mid sm:text-[12px]">Peso de uma peça embalada (kg)</span>
               <input
                 value={weightRaw}
                 onChange={e => setWeightRaw(e.target.value)}
@@ -317,7 +317,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
               />
               <span
                 id="bulk-weight-hint"
-                className={`text-sm sm:text-[11px] ${weightHint ? 'text-red-700' : 'text-faint'}`}
+                className={`text-[15px] sm:text-[11px] ${weightHint ? 'text-red-700' : 'text-faint'}`}
               >
                 {weightHint || 'Usado para calcular o frete.'}
               </span>
@@ -338,7 +338,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
               type="submit"
               disabled={saving || !changes}
               aria-busy={saving}
-              className="btn-primary min-h-12 flex-1 py-2.5 text-sm disabled:opacity-50 sm:text-[13px]"
+              className="btn-primary min-h-12 flex-1 py-2.5 text-[15px] disabled:opacity-50 sm:text-[13px]"
             >
               {saving ? (
                 <>
@@ -353,7 +353,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
               type="button"
               onClick={close}
               disabled={saving}
-              className="border border-mist min-h-12 rounded-xl px-4 py-2.5 text-sm font-medium text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 sm:text-[13px]"
+              className="border border-mist min-h-12 rounded-xl px-4 py-2.5 text-[15px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 sm:text-[13px]"
             >
               Cancelar
             </button>
