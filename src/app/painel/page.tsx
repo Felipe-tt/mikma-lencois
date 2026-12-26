@@ -6,14 +6,29 @@ import { useEffect, useState } from 'react';
 import { HomeSkeleton } from '@/components/panel/PanelAreaSkeletons';
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { PanelPushOptIn } from '@/components/panel/PanelPushOptIn';
+import { unreadLabel, useUnreadConversations } from '@/components/panel/PanelSidebar';
 import { SalesPanel } from '@/components/panel/sales/SalesPanel';
 import { useAuth } from '@/components/providers/AuthContext';
-import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
+import {
+  IconBox,
+  IconMoney,
+  IconHourglass,
+  IconProducts,
+  IconArrowRight,
+  IconTruck,
+  IconExchange,
+  IconMessages,
+  IconInventory,
+} from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { prefetchPeriodSales } from '@/lib/hooks/usePeriodSales';
 import { PAID_STATUSES, salesTodayAndMonth } from '@/lib/orders/report';
 import { dayBr, formatCurrency, formatWhen, monthStartBr } from '@/lib/utils/format';
 import type { Order } from '@/types';
+
+// Os mesmos nomes da lista de pedidos: aqui "Separando" aparecia como
+// "Pronto para enviar" e "Esperando" como "Aguardando", e parecia outro estado.
+import { STATUS_LABEL } from './pedidos/OrderRow';
 
 const BADGE: Record<string, string> = {
   pending_payment: 'badge-pending',
@@ -23,17 +38,6 @@ const BADGE: Record<string, string> = {
   shipped: 'badge-shipped',
   delivered: 'badge-delivered',
   cancelled: 'badge-cancelled',
-};
-// Diz o que falta, não só o estado: "Pago" sozinho não dizia que o
-// pedido ainda esperava ser separado.
-const LABEL: Record<string, string> = {
-  pending_payment: 'Aguardando pagamento',
-  payment_expired: 'PIX expirado',
-  paid: 'Pago, falta separar',
-  preparing: 'Pronto para enviar',
-  shipped: 'A caminho',
-  delivered: 'Entregue',
-  cancelled: 'Cancelado',
 };
 
 type Tone = 'primary' | 'neutral' | 'danger' | 'warning' | 'quiet';
@@ -97,6 +101,13 @@ export default function PanelDashboard() {
   const [refunds, setRefunds] = useState<Order[] | null>(null);
   // Cancelados com o pacote na transportadora: o estoque espera a volta.
   const [awaitingReturn, setAwaitingReturn] = useState<Order[]>([]);
+  // Trocas e devoluções que o cliente pediu e ainda esperam resposta.
+  const [returnsToAnswer, setReturnsToAnswer] = useState(0);
+  // Estoque baixo: o aviso diário (stockAlerts) guarda um documento por
+  // variação baixa ou zerada. Pequeno, sem ler o estoque inteiro.
+  const [lowStock, setLowStock] = useState({ low: 0, zero: 0 });
+  // Mesma escuta do selo de Mensagens no menu.
+  const unread = useUnreadConversations(true);
   const [loadError, setLoadError] = useState(false);
   // Dia de hoje em Brasília (AAAA-MM-DD). Vira sozinho à meia-noite: com o
   // painel aberto de um dia para o outro, "hoje" e "no mês" cortavam na
@@ -169,7 +180,24 @@ export default function PanelDashboard() {
         setAwaitingReturn([]);
       },
     );
+    // Os três de baixo são extras do "O que fazer agora": se falharem, o
+    // cartão só não aparece (o resto do Início continua).
+    const unsubReturns = onSnapshot(
+      query(collection(db, 'returns'), where('status', '==', 'solicitada')),
+      snap => setReturnsToAnswer(snap.size),
+      err => console.error('[painel] trocas para responder:', err),
+    );
+    const unsubLowStock = onSnapshot(
+      collection(db, 'stockAlerts'),
+      snap => {
+        const zero = snap.docs.filter(d => d.get('level') === 'zero').length;
+        setLowStock({ zero, low: snap.size - zero });
+      },
+      err => console.error('[painel] estoque baixo:', err),
+    );
     return () => {
+      unsubReturns();
+      unsubLowStock();
       unsubRecent();
       unsubPending();
       unsubRefunds();
@@ -199,7 +227,9 @@ export default function PanelDashboard() {
 
   const refundTotal = refunds.reduce((s, o) => s + o.totalCents, 0);
   // Ordem pelo que a pessoa precisa fazer primeiro: separar e despachar são
-  // o dia a dia; aguardando pagamento vem por último porque não pede nada.
+  // o dia a dia; depois dinheiro a devolver, pacote voltando, trocas,
+  // mensagens e estoque. Aguardando pagamento vem por último porque não
+  // pede nada.
   const tasks: Task[] = [];
   if (needAction > 0) {
     tasks.push({
@@ -243,6 +273,46 @@ export default function PanelDashboard() {
       Icon: IconTruck,
       title: `${awaitingReturn.length} ${awaitingReturn.length === 1 ? 'pacote cancelado está voltando' : 'pacotes cancelados estão voltando'}`,
       text: 'Quando chegar, abra o pedido e devolva as peças ao estoque.',
+    });
+  }
+  if (returnsToAnswer > 0) {
+    tasks.push({
+      key: 'trocas',
+      tone: 'neutral',
+      href: '/painel/trocas',
+      Icon: IconExchange,
+      title:
+        returnsToAnswer === 1
+          ? '1 pedido de troca para responder'
+          : `${returnsToAnswer} pedidos de troca para responder`,
+      text: 'Veja as fotos e diga ao cliente se pode trocar.',
+    });
+  }
+  if (unread > 0) {
+    tasks.push({
+      key: 'mensagens',
+      tone: 'neutral',
+      href: '/painel/mensagens',
+      Icon: IconMessages,
+      title: unread === 1 ? '1 mensagem sem ler' : `${unreadLabel(unread)} mensagens sem ler`,
+      text: unread === 1 ? 'Um cliente escreveu para a loja.' : 'Clientes escreveram para a loja.',
+    });
+  }
+  const lowTotal = lowStock.low + lowStock.zero;
+  if (lowTotal > 0) {
+    tasks.push({
+      key: 'estoque',
+      tone: 'neutral',
+      href: '/painel/estoque',
+      Icon: IconInventory,
+      title:
+        lowStock.zero > 0
+          ? `${lowStock.zero} ${lowStock.zero === 1 ? 'item acabou' : 'itens acabaram'} no estoque`
+          : `${lowTotal} ${lowTotal === 1 ? 'item está acabando' : 'itens estão acabando'}`,
+      text:
+        lowStock.zero > 0 && lowStock.low > 0
+          ? `E mais ${lowStock.low} ${lowStock.low === 1 ? 'está acabando' : 'estão acabando'}. Veja o que repor.`
+          : 'Veja no estoque o que repor.',
     });
   }
   if (waiting > 0) {
@@ -346,7 +416,9 @@ export default function PanelDashboard() {
                 <span className="max-w-full min-w-0 truncate text-[15px] font-medium text-ink">
                   {(o as Order & { customerName?: string }).customerName || `#${o.id.slice(-8).toUpperCase()}`}
                 </span>
-                <span className={`${BADGE[o.status] ?? 'badge'} whitespace-nowrap`}>{LABEL[o.status] ?? o.status}</span>
+                <span className={`${BADGE[o.status] ?? 'badge'} whitespace-nowrap`}>
+                  {STATUS_LABEL[o.status] ?? o.status}
+                </span>
               </span>
               {/* No celular o valor fica em cima da data: lado a lado, o selo
                 "Aguardando pagamento" passava por cima da data. */}

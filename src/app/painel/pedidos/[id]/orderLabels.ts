@@ -16,7 +16,8 @@ import type { Order } from '@/types';
 export const STATUS_LABELS: Record<Order['status'], string> = {
   pending_payment: 'Esperando pagamento',
   payment_expired: 'PIX venceu sem pagar',
-  paid: 'Pago',
+  // Igual à lista de pedidos: "Pago" sozinho não dizia que falta separar.
+  paid: 'Pago, falta separar',
   preparing: 'Separando',
   shipped: 'A caminho',
   delivered: 'Entregue',
