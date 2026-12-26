@@ -290,6 +290,136 @@ test.describe('teclado e movimento', () => {
     await expect(page.locator('#login-senha')).toBeFocused();
   });
 
+  // Em cada formulário de conta: com erro, o foco vai ao campo certo (que
+  // ganha aria-invalid e o erro no aria-describedby) ou fica no botão, que
+  // não é mais desabilitado (o foco caía no <body>). O erro de um campo não
+  // é role="alert": o leitor de tela já o lê ao focar o campo.
+  async function expectFieldError(page: Page, id: string, errorId: string) {
+    const field = page.locator(`#${id}`);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAttribute('aria-describedby', errorId);
+    await expect(page.locator(`#${errorId}`)).toBeVisible();
+    await expect(page.locator(`#${errorId}`)).not.toHaveAttribute('role', 'alert');
+  }
+
+  test('cadastro, etapa 1: campo vazio recebe o foco; erro do site fica no botão, sem envio duplo', async ({
+    page,
+  }) => {
+    await page.goto('/cadastro');
+    const submit = page.getByRole('button', { name: 'Continuar', exact: true });
+    // Antes de hidratar o clique não chega ao React: tenta de novo.
+    await expect(async () => {
+      await submit.click();
+      // O campo tem autoFocus: o que prova a mudança é o erro aparecer e o
+      // foco voltar a ele depois do clique no botão.
+      await expect(page.locator('#err-name')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expectFieldError(page, 'cad-nome', 'err-name');
+
+    let sent = 0;
+    await page.route('**/api/auth/send-verification', async route => {
+      sent++;
+      await new Promise(r => setTimeout(r, 400));
+      await route.fulfill({
+        status: 429,
+        json: { error: 'Já enviamos um link para este e-mail. Aguarde alguns minutos.' },
+      });
+    });
+    await page.fill('#cad-nome', 'Nina Prado');
+    await page.fill('#cad-email', 'nina@e2e.mikma');
+    await submit.focus();
+    // Dois toques seguidos (60 ms) enquanto envia. Pelo Playwright o
+    // segundo clique esperaria o aria-disabled sair.
+    await submit.evaluate((b: HTMLButtonElement) => {
+      b.click();
+      setTimeout(() => b.click(), 60);
+    });
+    await expect(page.getByRole('alert').filter({ hasText: /Aguarde alguns minutos/ })).toBeVisible();
+    await expect(submit).toBeFocused();
+    expect(sent).toBe(1);
+  });
+
+  test('cadastro, etapa 3: senha curta e senhas diferentes levam o foco ao campo', async ({ page }) => {
+    await page.goto('/cadastro?step=password&email=nina%40e2e.mikma&token=t');
+    const submit = page.getByRole('button', { name: 'Criar minha conta' });
+    await page.fill('#cad-senha', 'curta');
+    await expect(async () => {
+      await submit.click();
+      await expect(page.locator('#cad-senha')).toBeFocused({ timeout: 2_000 });
+      await expect(page.locator('#err-password')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expectFieldError(page, 'cad-senha', 'err-password');
+
+    await page.fill('#cad-senha', 'varanda lilás com cortina de linho 1987');
+    await page.fill('#cad-senha2', 'outra frase qualquer');
+    await submit.click();
+    await expectFieldError(page, 'cad-senha2', 'err-confirm');
+  });
+
+  test('redefinir senha: erro do campo vai ao campo; link vencido é anunciado e o foco fica no botão', async ({
+    page,
+  }) => {
+    await page.route('**/api/auth/reset-password**', route =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ json: { ok: true } })
+        : route.fulfill({ status: 400, json: { error: 'Link expirado. Solicite um novo.' } }),
+    );
+    await page.goto('/redefinir-senha?email=nina%40e2e.mikma&token=t');
+    const submit = page.getByRole('button', { name: 'Salvar nova senha' });
+    await page.fill('#nova-senha', 'curta');
+    await expect(async () => {
+      await submit.click();
+      await expect(page.locator('#nova-senha-erro')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expectFieldError(page, 'nova-senha', 'nova-senha-erro');
+
+    await page.fill('#nova-senha', 'varanda lilás com cortina de linho 1987');
+    await page.fill('#nova-senha2', 'outra frase qualquer');
+    await submit.click();
+    await expectFieldError(page, 'nova-senha2', 'nova-senha-erro');
+
+    await page.fill('#nova-senha2', 'varanda lilás com cortina de linho 1987');
+    await submit.click();
+    await expect(page.getByRole('alert').filter({ hasText: /Link expirado/ })).toBeVisible();
+    await expect(submit).toBeFocused();
+    await expect(page.locator('#nova-senha')).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('esqueci a senha (/entrar): depois de enviar, o foco fica no modal', async ({ page }) => {
+    await page.route('**/api/auth/send-reset', route => route.fulfill({ json: { ok: true } }));
+    await page.goto('/entrar');
+    const dialog = page.getByRole('dialog');
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Esqueci minha senha' }).click();
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await page.fill('#forgot-email', 'nina@e2e.mikma');
+    await page.locator('#forgot-email').press('Enter');
+    // O formulário some com o foco dentro: antes ele caía no <body>.
+    await expect(dialog.getByText('Veja seu e-mail')).toBeFocused();
+  });
+
+  test('modal de login: senha errada volta o foco à senha; cadastro vazio, ao nome', async ({ page }) => {
+    await page.goto('/produtos');
+    const dialog = page.getByRole('dialog');
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Adicionar aos favoritos' }).first().click();
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await page.fill('#modal-login-email', 'ninguem@e2e.mikma');
+    await page.fill('#modal-login-senha', 'senha-errada-123');
+    await page.locator('#modal-login-senha').press('Enter');
+    await expect(page.locator('#modal-login-erro')).toHaveText(/E-mail ou senha incorretos/);
+    // Antes o foco saía do modal (botão desabilitado) e caía no <body>.
+    await expectFieldError(page, 'modal-login-senha', 'modal-login-erro');
+
+    await dialog.getByRole('button', { name: 'Criar conta grátis' }).click();
+    await expect.poll(() => dialog.evaluate(d => d.contains(document.activeElement))).toBe(true);
+    await dialog.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await expectFieldError(page, 'modal-signup-name', 'modal-err-name');
+  });
+
   test.describe('movimento reduzido', () => {
     test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
