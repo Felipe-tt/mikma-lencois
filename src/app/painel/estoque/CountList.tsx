@@ -20,9 +20,9 @@ export function CountList({ f }: { f: StockModel }) {
         <button
           id="salvar-contagem"
           onClick={saveCount}
-          disabled={savingCount}
+          aria-disabled={savingCount || undefined}
           aria-busy={savingCount}
-          className="flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-paper shadow-lg transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50 sm:text-[13px]"
+          className="btn-sending flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-paper shadow-lg transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] aria-disabled:active:scale-100 sm:text-[13px]"
         >
           <BusyLabel
             busy={savingCount}

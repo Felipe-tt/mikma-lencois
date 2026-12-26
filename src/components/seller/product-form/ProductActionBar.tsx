@@ -34,6 +34,7 @@ export function ProductActionBar({ f }: { f: ProductFormModel }) {
     goBack,
     handleSubmit,
     touched,
+    leaveEdit,
   } = f;
   // Cancelar na edição com algo mudado: pergunta antes (o aviso de sair sem
   // salvar só pegava links, e o Cancelar jogava a mudança fora calado).
@@ -48,7 +49,7 @@ export function ProductActionBar({ f }: { f: ProductFormModel }) {
       });
       if (!confirmed) return;
     }
-    router.push('/painel/produtos');
+    leaveEdit('/painel/produtos');
   }
   return (
     <div className="above-panel-tabbar border-mist fixed right-0 left-0 z-40 rounded-t-2xl border-t bg-paper/95 shadow-modal backdrop-blur-sm lg:left-64 lg:rounded-none lg:pb-[env(safe-area-inset-bottom)] lg:shadow-none">
@@ -79,7 +80,7 @@ export function ProductActionBar({ f }: { f: ProductFormModel }) {
             </button>
             <button
               onClick={() => handleSubmit('list')}
-              disabled={saving}
+              aria-disabled={saving || undefined}
               className="btn-primary flex-1 py-3.5 text-[15px] sm:py-3"
             >
               {saving ? <SavingLabel progress={photoProgress} /> : 'Salvar alterações'}
@@ -110,7 +111,7 @@ export function ProductActionBar({ f }: { f: ProductFormModel }) {
             ) : (
               <button
                 onClick={() => handleSubmit('list')}
-                disabled={saving}
+                aria-disabled={saving || undefined}
                 className="btn-primary flex-1 py-3.5 text-[15px] sm:py-3"
               >
                 {saving ? <SavingLabel progress={photoProgress} /> : active ? 'Publicar na loja' : 'Salvar escondido'}

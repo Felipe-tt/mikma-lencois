@@ -5,10 +5,10 @@ import { useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
 import { CorreiosBatchBar } from '@/components/panel/CorreiosBatchBar';
 import { OrdersSkeleton } from '@/components/panel/PanelAreaSkeletons';
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { PanelToast } from '@/components/panel/PanelToast';
 import { useSearchShortcut } from '@/components/panel/SearchShortcut';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconAlert, IconCheck } from '@/components/ui/Icon';
-import { Toast } from '@/components/ui/Toast';
+import { IconAlert } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { callApi } from '@/lib/platform/callApi';
@@ -425,20 +425,7 @@ export default function PanelOrders() {
       {/* Limpar cancelados */}
       {cancelledCount > 0 && <CancelledBar count={cancelledCount} onDelete={handleDeleteCancelled} />}
 
-      <Toast
-        open={!!notice}
-        duration={4000}
-        onTimeout={() => setNotice(null)}
-        resetKey={notice}
-        className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:w-auto"
-      >
-        {notice && (
-          <div className="flex items-center gap-3 rounded-lg bg-ink px-5 py-3.5 text-[15px] font-semibold text-paper shadow-lg">
-            <IconCheck size={16} className="shrink-0" />
-            <span className="flex-1">{notice}</span>
-          </div>
-        )}
-      </Toast>
+      <PanelToast msg={notice} onDone={() => setNotice(null)} />
     </div>
   );
 }

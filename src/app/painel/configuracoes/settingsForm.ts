@@ -105,6 +105,7 @@ export function useSettingsForm() {
   const set: SetSetting = (field, value) => setSettings(s => ({ ...s, [field]: value }));
 
   const handleSave = async () => {
+    if (saving) return; // botão com aria-disabled enquanto salva
     // CEP da loja alimenta a cotação de frete (origem do envio) -
     // um CEP incompleto aqui só quebra na hora de despachar um pedido,
     // bem mais tarde e mais difícil de diagnosticar. Bloqueia antes.

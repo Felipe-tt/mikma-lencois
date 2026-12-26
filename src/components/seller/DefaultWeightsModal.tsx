@@ -49,6 +49,7 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
   }
 
   async function handleSave(close: () => void) {
+    if (saving) return; // botão com aria-disabled enquanto salva
     const next: Record<string, number> = {};
     for (const s of SIZES) {
       const n = parseFloat((values[s] ?? '').replace(',', '.'));
@@ -133,7 +134,7 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
             <button
               type="button"
               onClick={() => handleSave(close)}
-              disabled={saving}
+              aria-disabled={saving || undefined}
               className="btn-primary flex-1 py-2.5 text-[15px] sm:text-[13px]"
             >
               {saving ? (

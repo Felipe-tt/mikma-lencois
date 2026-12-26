@@ -1,5 +1,5 @@
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { CATEGORIES, SIZES, type Size } from '@/lib/catalog/productOptions';
@@ -12,6 +12,11 @@ import type { Props } from './shared';
 
 // Campos principais do produto: nome, preço, categoria, tamanho e fronhas.
 export function useProductBasics(initial: Props['initial']) {
+  // id dos campos único por tela: o Next guarda a edição anterior escondida
+  // na página, e dois #prod-preco faziam o rótulo e o foco do erro irem
+  // para o campo da tela velha.
+  const uid = useId();
+  const fid = (key: string) => `${uid}prod-${key}`;
   const router = useRouter();
   const { user } = useAuth();
   const isEdit = !!initial?.id;
@@ -55,6 +60,7 @@ export function useProductBasics(initial: Props['initial']) {
   const [pillowcaseOpen, setPillowcaseOpen] = useState(pillowcaseOverride !== null);
 
   return {
+    fid,
     initial,
     router,
     user,

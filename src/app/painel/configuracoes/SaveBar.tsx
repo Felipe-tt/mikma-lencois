@@ -31,9 +31,10 @@ export function SaveBar({
         </p>
         <button
           onClick={handleSave}
-          disabled={saving || (!dirty && !saved && !precosPendentes)}
+          disabled={!saving && !dirty && !saved && !precosPendentes}
+          aria-disabled={saving || undefined}
           aria-busy={saving}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.99] disabled:opacity-50 disabled:active:scale-100 lg:h-14"
+          className="btn-sending flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.99] disabled:opacity-50 disabled:active:scale-100 aria-disabled:active:scale-100 lg:h-14"
         >
           {saving ? (
             <>

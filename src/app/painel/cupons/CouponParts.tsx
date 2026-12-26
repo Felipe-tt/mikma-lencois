@@ -57,7 +57,7 @@ export function CouponForm({
     <form
       onSubmit={e => {
         e.preventDefault();
-        onCreate();
+        if (!saving) onCreate();
       }}
       noValidate
       aria-labelledby="cupom-novo-titulo"
@@ -275,9 +275,9 @@ export function CouponForm({
 
       <button
         type="submit"
-        disabled={saving}
+        aria-disabled={saving || undefined}
         aria-busy={saving}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-ink py-3.5 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.99] disabled:opacity-50 sm:text-sm"
+        className="btn-sending mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-ink py-3.5 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.99] aria-disabled:active:scale-100 sm:text-sm"
       >
         {saving ? (
           <>

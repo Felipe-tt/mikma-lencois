@@ -15,7 +15,7 @@ export function ProductNameField({ f }: { f: ProductFormModel }) {
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <label htmlFor="prod-nome" className="label mb-0">
+        <label htmlFor={f.fid('nome')} className="label mb-0">
           Nome do produto
         </label>
         {nameEditedManually && currentNameSuggestion && name !== currentNameSuggestion && (
@@ -49,7 +49,7 @@ export function ProductNameField({ f }: { f: ProductFormModel }) {
       </div>
       <div className="relative">
         <input
-          id="prod-nome"
+          id={f.fid('nome')}
           value={name}
           onChange={e => {
             setName(e.target.value);

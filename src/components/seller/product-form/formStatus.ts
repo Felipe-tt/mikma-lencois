@@ -22,7 +22,10 @@ export function useFormStatus({
 }: ProductBasics) {
   const [showCamera, setShowCamera] = useState(false);
   const [saving, setSaving] = useState(false);
-  useUnsavedGuard(isEdit && touched && !saving, { detail: 'As alterações deste produto ainda não foram salvas.' });
+  const { leave: leaveEdit } = useUnsavedGuard(isEdit && touched && !saving, {
+    detail: 'As alterações deste produto ainda não foram salvas.',
+    backHref: '/painel/produtos',
+  });
   const [error, setError] = useState('');
   // Produto novo é um passo a passo (uma etapa por tela, no celular é o que
   // menos confunde); a edição continua numa página só.
@@ -88,6 +91,7 @@ export function useFormStatus({
   // localStorage, oferece recuperar ao abrir a tela em branco, e apaga ao
   // salvar com sucesso ou ao descartar explicitamente.
   return {
+    leaveEdit,
     showCamera,
     setShowCamera,
     saving,

@@ -56,3 +56,41 @@ test('painel: voltar da edição de um produto mantém a lista onde estava', asy
   await page.waitForURL(/\/painel\/produtos$/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 5);
 });
+
+test('painel: voltar do celular na edição com mudança pergunta antes de sair', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await forgetPasskeys('equipe2@e2e.mikma');
+  await staffLogin(page, 'equipe2@e2e.mikma', 'senha-e2e-123');
+  await page.goto('/painel/produtos');
+  await page.getByRole('link', { name: 'Editar', exact: true }).filter({ visible: true }).first().click();
+  await page.waitForURL(/\/painel\/produtos\/[^/]+$/);
+  const editUrl = page.url();
+  // O rótulo continua achando o campo com o id gerado por tela.
+  const price = page.getByLabel(/Preço/).first();
+  await price.click();
+  await page.keyboard.type('5');
+  const typed = await price.inputValue();
+
+  // Botão voltar do navegador (o do celular faz o mesmo).
+  await page.goBack();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Sair sem salvar?')).toBeVisible();
+  expect(page.url()).toBe(editUrl);
+  await dialog.getByRole('button', { name: 'Continuar editando' }).click();
+  await expect(price).toHaveValue(typed);
+
+  await page.goBack();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sair sem salvar' }).click();
+  await page.waitForURL(/\/painel\/produtos$/);
+
+  // Reabrir a edição: o Next guarda a tela anterior escondida, e os ids
+  // dos campos não podem se repetir (o rótulo iria para o campo velho).
+  await page.getByRole('link', { name: 'Editar', exact: true }).filter({ visible: true }).nth(1).click();
+  await page.waitForURL(/\/painel\/produtos\/[^/]+$/);
+  await expect(page.getByLabel(/Preço/).first()).toBeVisible();
+  const dupes = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('[id]')].map(el => el.id);
+    return ids.filter((id, i) => ids.indexOf(id) !== i);
+  });
+  expect(dupes).toEqual([]);
+});

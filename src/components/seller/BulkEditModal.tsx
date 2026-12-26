@@ -336,7 +336,8 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
           <div className="flex gap-2 pt-1">
             <button
               type="submit"
-              disabled={saving || !changes}
+              disabled={!saving && !changes}
+              aria-disabled={saving || undefined}
               aria-busy={saving}
               className="btn-primary min-h-12 flex-1 py-2.5 text-[15px] disabled:opacity-50 sm:text-[13px]"
             >

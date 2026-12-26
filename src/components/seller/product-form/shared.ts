@@ -7,8 +7,9 @@ import type { Product } from '@/types';
 export const smoothScroll = (): ScrollBehavior =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
-// id do campo da cor: o nome do tecido tem espaços ("Percal 200 fios"), e id com espaço é inválido.
-export const colorFieldId = (fabric: string) => `prod-cor-${fabric.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}`;
+// Chave do campo da cor (vira id com fid): o nome do tecido tem espaços
+// ("Percal 200 fios"), e id com espaço é inválido.
+export const colorFieldKey = (fabric: string) => `cor-${fabric.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}`;
 
 export interface Props {
   initial?: Partial<Product> & { id?: string };

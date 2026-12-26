@@ -9,13 +9,13 @@ export function ProductPriceField({ f }: { f: ProductFormModel }) {
   const { price, setPrice, priceRule, priceSuggestion, fieldError, priceInputRef, priceValid, fieldErr } = f;
   return (
     <div>
-      <label htmlFor="prod-preco" className="label">
+      <label htmlFor={f.fid('preco')} className="label">
         {priceRule.pct > 0 || (priceRule.feeCents ?? 0) > 0 ? 'Preço na loja' : 'Preço de venda'}
       </label>
       <div className="relative max-w-[14rem]">
         <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[17px] text-mid">R$</span>
         <input
-          id="prod-preco"
+          id={f.fid('preco')}
           ref={priceInputRef}
           value={price}
           onChange={e => setPrice(maskBRL(e.target.value))}

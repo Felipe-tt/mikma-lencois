@@ -60,7 +60,7 @@ export function ProductMoreFields({ f }: { f: ProductFormModel }) {
         <div className="flex flex-col gap-4 motion-safe:animate-fade-down">
           <div>
             <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
-              <label htmlFor="prod-descricao" className="label mb-0">
+              <label htmlFor={f.fid('descricao')} className="label mb-0">
                 Descrição <span className="font-normal text-faint normal-case">(opcional)</span>
               </label>
               {!description.trim() && (
@@ -83,7 +83,7 @@ export function ProductMoreFields({ f }: { f: ProductFormModel }) {
               )}
             </div>
             <textarea
-              id="prod-descricao"
+              id={f.fid('descricao')}
               value={description}
               onChange={e => setDescription(e.target.value)}
               rows={3}
@@ -94,7 +94,7 @@ export function ProductMoreFields({ f }: { f: ProductFormModel }) {
 
           <div>
             <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
-              <label htmlFor="prod-peso" className="label mb-0">
+              <label htmlFor={f.fid('peso')} className="label mb-0">
                 Peso de uma peça (kg) <span className="text-red-700">*</span>
               </label>
               <button
@@ -108,7 +108,7 @@ export function ProductMoreFields({ f }: { f: ProductFormModel }) {
             </div>
             <div className="relative max-w-[10rem]">
               <input
-                id="prod-peso"
+                id={f.fid('peso')}
                 type="text"
                 value={weightKg}
                 onChange={e => {
@@ -130,12 +130,12 @@ export function ProductMoreFields({ f }: { f: ProductFormModel }) {
           </div>
 
           <div>
-            <label htmlFor="prod-tags" className="label">
+            <label htmlFor={f.fid('tags')} className="label">
               Palavras para a busca{' '}
               <span className="font-normal text-faint normal-case">(opcional, separe com vírgula)</span>
             </label>
             <input
-              id="prod-tags"
+              id={f.fid('tags')}
               value={tags}
               onChange={e => setTags(e.target.value)}
               placeholder="Ex.: presente, verão"
