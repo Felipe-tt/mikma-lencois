@@ -21,5 +21,5 @@ export const FISCAL_TAB: { id: Tab; icon: string; label: string; sub: string } =
   id: 'fiscal',
   icon: 'receipt',
   label: 'Nota fiscal',
-  sub: 'Certificado e NF-e',
+  sub: 'Certificado e notas',
 };

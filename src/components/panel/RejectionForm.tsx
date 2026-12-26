@@ -85,7 +85,7 @@ export function RejectionForm({
               // ainda vazio, o cursor já vai para a caixa.
               if (!details.trim()) detailsRef.current?.focus({ preventScroll: true });
             }}
-            className={`border h-8 rounded-full px-3 text-[13px] transition-colors sm:text-[12px] ${reason === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist bg-paper text-ink hover:border-ink'}`}
+            className={`border h-8 rounded-full px-3 text-sm transition-colors sm:text-[12px] ${reason === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist bg-paper text-ink hover:border-ink'}`}
           >
             {m}
           </button>

@@ -57,7 +57,7 @@ function MeasureInput({ value, label, onChange }: { value: string; label: string
         aria-label="Largura (cm)"
         className={box}
       />
-      <span className="text-[13px] text-faint sm:text-[12px]">×</span>
+      <span className="text-sm text-faint sm:text-[12px]">×</span>
       <input
         inputMode="decimal"
         value={parts.c}
@@ -66,7 +66,7 @@ function MeasureInput({ value, label, onChange }: { value: string; label: string
         aria-label="Comprimento (cm)"
         className={box}
       />
-      <span className="text-[13px] text-faint sm:text-[12px]">×</span>
+      <span className="text-sm text-faint sm:text-[12px]">×</span>
       <input
         inputMode="decimal"
         value={parts.a}

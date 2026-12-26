@@ -414,7 +414,7 @@ export function LabelScanner({
           </p>
 
           {diag && (
-            <pre className="absolute top-14 left-3 rounded-lg bg-black/60 px-2 py-1 font-mono text-[13px] leading-snug text-white sm:text-[12px]">
+            <pre className="absolute top-14 left-3 rounded-lg bg-black/60 px-2 py-1 font-mono text-sm leading-snug text-white sm:text-[12px]">
               {diag}
             </pre>
           )}

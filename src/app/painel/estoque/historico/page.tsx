@@ -195,7 +195,7 @@ export default function StockHistoryPage() {
                   <p className="truncate text-[14px] text-mid sm:text-[12px]">
                     {row.m.source && (
                       <span
-                        className={`mr-1.5 inline-block rounded-full px-1.5 py-px text-[13px] font-semibold sm:text-[12px] ${row.m.source === 'online_sale' ? 'bg-clay-l/10 text-clay-d' : 'bg-warm text-mid'}`}
+                        className={`mr-1.5 inline-block rounded-full px-1.5 py-px text-sm font-semibold sm:text-[12px] ${row.m.source === 'online_sale' ? 'bg-clay-l/10 text-clay-d' : 'bg-warm text-mid'}`}
                       >
                         {ORDER_STOCK_SOURCE_LABEL[row.m.source]}
                       </span>
@@ -221,7 +221,7 @@ export default function StockHistoryPage() {
                     {groupTitle(row.lines)}
                     {row.lines[0].by ? `, ${row.lines[0].by}` : ''}
                   </p>
-                  <p className="shrink-0 text-[13px] text-faint sm:text-[12px]">{formatDateTime(row.date)}</p>
+                  <p className="shrink-0 text-sm text-faint sm:text-[12px]">{formatDateTime(row.date)}</p>
                 </div>
                 <div className="flex flex-col gap-0.5 pl-1">
                   {row.lines.map((l, j) => (
@@ -242,7 +242,7 @@ export default function StockHistoryPage() {
         </div>
       )}
       {movements.length === 300 && (
-        <p className="mt-3 text-center text-[13px] text-faint sm:text-[12px]">
+        <p className="mt-3 text-center text-[15px] text-faint sm:text-[12px]">
           Mostrando as 300 movimentações mais recentes.
         </p>
       )}

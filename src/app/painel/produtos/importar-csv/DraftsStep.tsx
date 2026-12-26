@@ -39,7 +39,7 @@ export function DraftsStep({ f }: { f: CsvImportModel }) {
       <section className="mb-10">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <div className="flex items-baseline gap-2.5">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-paper sm:text-[12px]">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-paper sm:text-[12px]">
               2
             </span>
             <h2 className="text-[15px] font-bold tracking-[0.02em] text-ink sm:text-[13px]">
@@ -129,7 +129,7 @@ export function DraftsStep({ f }: { f: CsvImportModel }) {
                     ))}
                     <label
                       className={
-                        'border flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-sm border-dashed px-1 text-center text-[13px] text-faint transition-colors sm:text-[12px] ' +
+                        'border flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-sm border-dashed px-1 text-center text-sm text-faint transition-colors sm:text-[12px] ' +
                         (busy ? 'cursor-wait opacity-50' : 'cursor-pointer hover:border-ink hover:bg-warm') +
                         (dragOverId === d.id ? ' border-ink' : ' border-mist')
                       }
@@ -327,7 +327,7 @@ export function DraftsStep({ f }: { f: CsvImportModel }) {
                   {d.sourceRaw && (
                     <details className="text-[15px] text-faint sm:text-[12px]">
                       <summary className="cursor-pointer py-2.5 select-none">Ver a linha como veio da planilha</summary>
-                      <pre className="border border-mist mt-1 rounded-xl bg-warm p-2 text-[13px] break-all whitespace-pre-wrap sm:text-[12px]">
+                      <pre className="border border-mist mt-1 rounded-xl bg-warm p-2 text-sm break-all whitespace-pre-wrap sm:text-[12px]">
                         {d.sourceRaw}
                       </pre>
                     </details>

@@ -113,7 +113,7 @@ export function PasskeyManager() {
             <li key={p.id} className="border border-mist flex items-center justify-between gap-3 rounded-xl px-4 py-3">
               <span className="min-w-0">
                 <span className="block truncate text-[15px] text-ink sm:text-[14px]">{p.name}</span>
-                <span className="block text-[13px] text-faint sm:text-[12px]">
+                <span className="block text-sm text-faint sm:text-[12px]">
                   Criada em {fmtDate(p.createdAt)}
                   {p.lastUsedAt ? ` · usada em ${fmtDate(p.lastUsedAt)}` : ''}
                   {p.synced ? ' · vale nos seus outros aparelhos' : ''}

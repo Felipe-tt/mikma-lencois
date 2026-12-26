@@ -80,7 +80,7 @@ export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<stri
         disabled={!summary}
         className="panel-input"
       />
-      <p className="text-[13px] text-faint sm:text-[12px]">
+      <p className="text-[15px] text-faint sm:text-[12px]">
         Todo dia 1º o site manda para este e-mail um link para digitar as alíquotas do mês (lembra nos dias 5 e 10).
         Elas entram sozinhas aqui embaixo. Sem resposta, as notas seguem com as do mês anterior.
       </p>
@@ -105,7 +105,7 @@ export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<stri
         </button>
       </div>
       {summary && (
-        <div className="text-[13px] text-mid sm:text-[12px]">
+        <div className="text-sm text-mid sm:text-[12px]">
           {summary.lastSentAt && (
             <p>
               Último link: {data(summary.lastSentAt)}

@@ -231,7 +231,7 @@ export function NotificationBell() {
             </div>
             <div className="flex-1 overflow-y-auto">
               {items.length === 0 ? (
-                <p className="px-6 py-8 text-center text-[13px] text-faint sm:text-[12px]">
+                <p className="px-6 py-8 text-center text-[15px] text-faint sm:text-[12px]">
                   Nenhuma notificação ainda. Pedidos pagos, mensagens e avisos de entrega aparecem aqui.
                 </p>
               ) : (
@@ -248,12 +248,12 @@ export function NotificationBell() {
                       </span>
                       <span className="min-w-0 flex-1 pt-0.5">
                         <span
-                          className={`block text-[13px] leading-snug sm:text-[12.5px] ${!n.read ? 'font-semibold text-ink' : 'text-mid'}`}
+                          className={`block text-sm leading-snug sm:text-[12.5px] ${!n.read ? 'font-semibold text-ink' : 'text-mid'}`}
                         >
                           {n.message}
                         </span>
                         {n.createdAt && (
-                          <span className="mt-0.5 block text-[13px] text-faint sm:text-[12px]">
+                          <span className="mt-0.5 block text-sm text-faint sm:text-[12px]">
                             {timeAgo(n.createdAt.toMillis())}
                           </span>
                         )}

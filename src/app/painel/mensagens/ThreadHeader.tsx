@@ -45,7 +45,7 @@ export function ThreadHeader({ f }: { f: ThreadModel }) {
 
         {/* No desktop, as duas ações com texto ao lado. */}
         <div className="hidden shrink-0 items-center gap-1 lg:flex">
-          <span className="mr-1 text-[13px] text-faint sm:text-[12px]">
+          <span className="mr-1 text-sm text-faint sm:text-[12px]">
             {messages.length} mensage{messages.length !== 1 ? 'ns' : 'm'}
           </span>
           <a

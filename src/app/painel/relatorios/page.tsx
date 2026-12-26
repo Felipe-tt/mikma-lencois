@@ -286,7 +286,7 @@ export default function ReportsPage() {
                 <span className="tabular-nums text-[15px] font-semibold text-ink">
                   {r.value < 0 ? `− ${formatCurrency(-r.value)}` : formatCurrency(Math.abs(r.value))}
                 </span>
-                <span className="hidden text-[13px] text-faint sm:block sm:text-[12px]">{r.hint}</span>
+                <span className="hidden text-sm text-faint sm:block sm:text-[12px]">{r.hint}</span>
               </div>
             ))}
           </section>
@@ -322,7 +322,7 @@ export default function ReportsPage() {
                         </span>
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
-                        <span className="tabular-nums hidden text-[13px] text-faint sm:inline sm:text-[12px]">
+                        <span className="tabular-nums hidden text-sm text-faint sm:inline sm:text-[12px]">
                           {plural(p.qty, 'unidade', 'unidades')}
                         </span>
                         <span className="tabular-nums text-[15px] font-semibold text-ink sm:text-[13px]">

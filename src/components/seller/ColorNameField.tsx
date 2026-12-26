@@ -62,7 +62,7 @@ export function ColorNameField({
       />
 
       {check.state === 'existing' && (
-        <p className="flex items-center gap-1.5 text-[13px] text-emerald-700 sm:text-[12px]">
+        <p className="flex items-center gap-1.5 text-[15px] text-emerald-700 sm:text-[12px]">
           <IconCheck size={13} strokeWidth={2.5} strokeLinecap="butt" strokeLinejoin="miter" />
           Cor já usada na loja: {check.name}
         </p>
@@ -115,7 +115,7 @@ export function ColorNameField({
               ))}
             </div>
           ) : (
-            <p className="text-[13px] text-amber-800 sm:text-[12px]">Nenhuma cor cadastrada ainda.</p>
+            <p className="text-[15px] text-amber-800 sm:text-[12px]">Nenhuma cor cadastrada ainda.</p>
           )}
           <button
             type="button"

@@ -144,7 +144,7 @@ export function RefundedMoney({
         ))}
       </ul>
       <div className="border-mist flex items-baseline justify-between border-t pt-2">
-        <span className="text-[13px] text-mid sm:text-[12.5px]">Total devolvido</span>
+        <span className="text-sm text-mid sm:text-[12.5px]">Total devolvido</span>
         <span className="tabular-nums text-[16px] font-bold text-ink">{formatCurrency(total)}</span>
       </div>
     </section>

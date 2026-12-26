@@ -162,7 +162,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-medium text-ink sm:text-[13px]">{it.productName}</p>
-                      <p className="text-[13px] text-faint sm:text-[12px]">
+                      <p className="text-[15px] text-faint sm:text-[12px]">
                         {it.variant.size} · {it.variant.fabric}
                         {it.variant.colorName ? ` · ${it.variant.colorName}` : ''} · comprou {it.quantity}
                       </p>
@@ -177,7 +177,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
                         aria-label={`Quantidade de ${it.productName}`}
                         onChange={e => setQty(i, Number(e.target.value), it.quantity)}
                         onClick={e => e.stopPropagation()}
-                        className="border border-mist w-14 shrink-0 rounded-xl px-1.5 py-1 text-center text-[13px] sm:text-[12px]"
+                        className="border border-mist w-14 shrink-0 rounded-xl px-1.5 py-1 text-center text-sm sm:text-[12px]"
                       />
                     )}
                   </label>

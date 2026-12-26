@@ -72,7 +72,7 @@ export function SwappedPillowcase({
           {info?.name ?? item.note?.replace(/^Fronha trocada:\s*/i, '') ?? 'fronha escolhida'}
           {detail && <span className="font-normal text-mid"> · {detail}</span>}
         </p>
-        <p className="font-mono text-[13px] text-faint sm:text-[12px]">SKU: {sku}</p>
+        <p className="font-mono text-sm text-faint sm:text-[12px]">SKU: {sku}</p>
       </div>
     </div>
   );

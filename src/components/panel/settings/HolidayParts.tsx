@@ -98,7 +98,7 @@ export function HolidayDayCell({
       </span>
       <span
         aria-hidden="true"
-        className={`tabular-nums mt-1 px-0.5 text-[13px] leading-tight font-medium sm:text-[12px] ${timeTone(sel, r.special)}`}
+        className={`tabular-nums mt-1 px-0.5 text-sm leading-tight font-medium sm:text-[12px] ${timeTone(sel, r.special)}`}
       >
         {closed && r.special && <span className="hidden sm:inline">Fechado</span>}
         {!closed && shortTime(r.ranges[0].open)}
@@ -132,7 +132,7 @@ export function HolidayDraftEditor({
             onChange={e => setDraft(dr => dr!.map((x, j) => (j === i ? { ...x, open: e.target.value } : x)))}
             className="border-mist border bg-white tabular-nums min-w-0 flex-1 rounded-xl px-2.5 py-2.5 text-[15px] sm:max-w-[9rem] dark:bg-warm"
           />
-          <span className="text-[13px] text-faint sm:text-[12px]">até</span>
+          <span className="text-sm text-faint sm:text-[12px]">até</span>
           <input
             type="time"
             value={r.close}

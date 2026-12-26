@@ -63,7 +63,7 @@ export function ProductNameField({ f }: { f: ProductFormModel }) {
         />
       </div>
       {!nameEditedManually && name && (
-        <p className="mt-1 text-[13px] text-faint sm:text-[12.5px]" aria-live="polite">
+        <p className="mt-1 text-[15px] text-faint sm:text-[12.5px]" aria-live="polite">
           Preenchido sozinho com o tipo e o tamanho. Pode mudar se quiser.
         </p>
       )}

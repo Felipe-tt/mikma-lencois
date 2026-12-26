@@ -113,7 +113,7 @@ export function SizeBadge({ tamanho, claro = false }: { tamanho: string; claro?:
   if (!tamanho) return null;
   return (
     <span
-      className={`inline-flex h-7 shrink-0 items-center rounded-md px-2 text-[13px] font-extrabold uppercase sm:text-[12px] ${claro ? 'bg-paper text-ink' : 'bg-ink text-paper'}`}
+      className={`inline-flex h-7 shrink-0 items-center rounded-md px-2 text-sm font-extrabold uppercase sm:text-[12px] ${claro ? 'bg-paper text-ink' : 'bg-ink text-paper'}`}
     >
       {tamanho}
     </span>
@@ -360,7 +360,7 @@ export function ChooseVariant({
                           </span>
                           {resto && <span className="line-clamp-1 text-[15px] text-mid sm:text-[13px]">{resto}</span>}
                           {i.quantity !== undefined && (
-                            <span className="tabular-nums mt-auto pt-1 text-[13px] text-faint sm:text-[12.5px]">
+                            <span className="tabular-nums mt-auto pt-1 text-sm text-faint sm:text-[12.5px]">
                               {plural(i.quantity, 'peça', 'peças')}
                             </span>
                           )}

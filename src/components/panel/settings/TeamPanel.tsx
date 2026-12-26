@@ -165,9 +165,9 @@ export function TeamPanel() {
             {!selected && query.trim().length >= 2 && (
               <div className="border border-mist bg-white max-h-64 overflow-y-auto rounded-xl shadow-sm dark:bg-warm">
                 {searching ? (
-                  <p className="px-3 py-2.5 text-[13px] text-faint sm:text-[12px]">Buscando…</p>
+                  <p className="px-3 py-2.5 text-[15px] text-faint sm:text-[12px]">Buscando…</p>
                 ) : results.length === 0 ? (
-                  <p className="px-3 py-2.5 text-[13px] text-faint sm:text-[12px]">
+                  <p className="px-3 py-2.5 text-[15px] text-faint sm:text-[12px]">
                     Ninguém encontrado com esse nome/e-mail.
                   </p>
                 ) : (
@@ -182,14 +182,14 @@ export function TeamPanel() {
                         <span className="block text-[15px] font-semibold text-ink sm:text-[13px]">
                           {u.displayName || u.email}
                         </span>
-                        <span className="block text-[13px] text-faint sm:text-[12px]">{u.email}</span>
+                        <span className="block text-sm text-faint sm:text-[12px]">{u.email}</span>
                       </span>
                       {memberUids.has(u.uid) ? (
-                        <span className="shrink-0 text-[13px] font-bold text-clay sm:text-[12px]">
+                        <span className="shrink-0 text-sm font-bold text-clay sm:text-[12px]">
                           já é {u.role === 'admin' ? 'admin' : 'seller'}
                         </span>
                       ) : (
-                        <span className="shrink-0 text-[13px] text-faint sm:text-[12px]">
+                        <span className="shrink-0 text-sm text-faint sm:text-[12px]">
                           {u.role === 'buyer' ? 'cliente' : u.role}
                         </span>
                       )}
@@ -247,7 +247,7 @@ export function TeamPanel() {
               <div key={m.uid} className="border border-mist flex items-center justify-between rounded-xl px-3 py-2.5">
                 <div>
                   <p className="text-[15px] font-semibold text-ink sm:text-[13px]">{m.displayName || m.email}</p>
-                  <p className="text-[13px] text-faint sm:text-[12px]">
+                  <p className="text-[15px] text-faint sm:text-[12px]">
                     {m.email} · {m.role === 'admin' ? 'Admin' : 'Seller'}
                   </p>
                 </div>

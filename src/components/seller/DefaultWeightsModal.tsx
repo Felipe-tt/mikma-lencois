@@ -89,7 +89,7 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
             <h2 id="weights-title" className="text-[17px] font-bold text-ink sm:text-[14px]">
               Pesos padrão por tamanho
             </h2>
-            <p className="mt-1 text-[13px] text-faint sm:text-[12px]">
+            <p className="mt-1 text-[15px] text-faint sm:text-[12px]">
               Usado pra sugerir o peso automaticamente ao cadastrar um produto novo. Você sempre pode ajustar o peso de
               um produto específico depois.
             </p>
@@ -121,7 +121,7 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
                     onChange={e => setValue(s, e.target.value)}
                     className="input-sm w-full pr-9 text-right text-[15px] sm:text-sm"
                   />
-                  <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[13px] text-faint sm:text-[11px]">
+                  <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-sm text-faint sm:text-[11px]">
                     kg
                   </span>
                 </div>

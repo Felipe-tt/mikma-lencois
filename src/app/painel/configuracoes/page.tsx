@@ -98,9 +98,7 @@ export default function SettingsPage() {
             >
               {TabIcon && <TabIcon size={20} className={`row-span-2 ${tab === t.id ? 'text-paper' : 'text-mid'}`} />}
               <span className="text-[15px] leading-tight font-bold sm:text-[13px]">{t.label}</span>
-              <span
-                className={`text-[13px] leading-tight sm:text-[12px] ${tab === t.id ? 'text-paper/80' : 'text-mid'}`}
-              >
+              <span className={`text-sm leading-tight sm:text-[12px] ${tab === t.id ? 'text-paper/80' : 'text-mid'}`}>
                 {t.sub}
               </span>
             </button>

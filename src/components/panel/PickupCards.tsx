@@ -141,7 +141,7 @@ export function UberPickupCard({
           <p className="text-[15px] font-semibold text-ink sm:text-[14px]">
             {pickup.entregueEm ? STATUS.delivered : (STATUS[pickup.status ?? 'pending'] ?? 'Em andamento')}
           </p>
-          <p className="text-[13px] text-mid sm:text-[12px]">
+          <p className="text-[15px] text-mid sm:text-[12px]">
             {pickup.entregueEm
               ? `Chegou em ${formatTime(pickup.entregueEm)}. Confira as peças e conclua.`
               : pickup.coletadoEm

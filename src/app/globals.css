@@ -661,6 +661,17 @@ html.dark * {
       line-height: 1.25rem;
     }
   }
+  /* Botões e campos que não trazem tamanho próprio: 15px no celular. O
+   campo vai a 16px, que é também o mínimo para o iPhone não dar zoom
+   na tela quando a vendedora toca nele. */
+  @media (max-width: 639px) {
+    .painel-scope :is(.btn-primary, .btn-outline, .btn-clay, .btn-ghost) {
+      font-size: 0.9375rem;
+    }
+    .painel-scope :is(.input, .input-sm, .select, .panel-input) {
+      font-size: 1rem;
+    }
+  }
   .painel-scope .chip {
     border-radius: var(--panel-radius-sm);
     font-size: 0.875rem;
@@ -704,31 +715,6 @@ html.dark * {
   }
   .panel-row:hover::before {
     transform: scaleY(1);
-  }
-
-  /* Tile de KPI: profundidade em camada (gradiente muito sutil + borda +
-   sombra), não um retângulo plano. */
-  .panel-stat {
-    @apply relative overflow-hidden bg-paper border border-mist/70 rounded-2xl p-4
-         shadow-card transition-[box-shadow,translate] duration-200 hover:shadow-card-hover hover:-translate-y-0.5;
-  }
-  .panel-stat::after {
-    content: '';
-    @apply absolute inset-0 pointer-events-none opacity-[0.05];
-    background: radial-gradient(120px 80px at 100% 0%, rgb(var(--c-clay)), transparent 70%);
-  }
-  .panel-stat-icon {
-    @apply inline-flex items-center justify-center w-9 h-9 rounded-xl bg-clay/10 text-clay-l;
-  }
-
-  /* Pílula de status "ao vivo" — ponto pulsante, usada em vez de texto
-   plano quando algo precisa de atenção imediata (pedido novo etc). */
-  .panel-live-dot {
-    @apply relative inline-flex w-2 h-2 rounded-full bg-clay-l;
-  }
-  .panel-live-dot::after {
-    content: '';
-    @apply absolute inset-0 rounded-full bg-clay-l animate-ping;
   }
 
   /* Topbar mobile e desktop: vidro fosco (glass), gruda no topo com blur,

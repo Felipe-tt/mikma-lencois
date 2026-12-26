@@ -125,7 +125,7 @@ export default function ReviewsPage() {
                     <span className="text-mist">{'★'.repeat(5 - r.rating)}</span>
                   </span>
                   <span className="text-[15px] font-semibold text-ink sm:text-[12px]">{r.userName}</span>
-                  <span className="text-[13px] text-faint sm:text-[12px]">{formatDateTime(r.createdAt)}</span>
+                  <span className="text-sm text-faint sm:text-[12px]">{formatDateTime(r.createdAt)}</span>
                 </div>
                 {r.comment ? (
                   <p className="text-[15px] leading-relaxed break-words text-mid sm:text-[13px]">{r.comment}</p>

@@ -78,7 +78,7 @@ export function Field({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[11px] font-semibold text-mid">
+      <label htmlFor={id} className="mb-1.5 block text-[0.9375rem] leading-snug font-semibold text-ink/80">
         {label}
         {required && (
           <span className="ml-0.5 text-clay" aria-hidden="true">
@@ -88,12 +88,12 @@ export function Field({
       </label>
       {children(fieldProps)}
       {hint && !error && (
-        <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-faint">
+        <p id={hintId} className="mt-1 text-sm leading-relaxed text-mid">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="mt-1 text-[11px] leading-relaxed text-red-600 motion-safe:animate-fade-in">
+        <p id={errorId} className="mt-1 text-sm leading-relaxed font-medium text-red-600 motion-safe:animate-fade-in">
           {error}
         </p>
       )}

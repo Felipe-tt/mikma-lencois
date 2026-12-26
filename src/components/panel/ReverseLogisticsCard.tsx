@@ -119,7 +119,7 @@ export function ReverseLogisticsCard({
         <div className="min-w-0">
           <p className="text-[15px] font-bold text-ink sm:text-[14px]">Código de devolução dos Correios</p>
           <p className="font-mono text-[15px] font-bold tracking-wide text-ink">{reversa.codigoObjeto}</p>
-          <p className="text-[13px] text-mid sm:text-[12px]">
+          <p className="text-[15px] text-mid sm:text-[12px]">
             {reversa.entregueEm
               ? `O pacote chegou na loja em ${formatDay(reversa.entregueEm)}.`
               : `O cliente posta em qualquer agência até ${formatDay(reversa.validade)}. Os Correios mandaram o código por e-mail para ele.`}

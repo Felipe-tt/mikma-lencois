@@ -79,7 +79,7 @@ export function ProductTypeField({ f }: { f: ProductFormModel }) {
               Quantas fronhas vêm no jogo?
             </label>
             <Stepper labelledBy="prod-fronhas-label" value={fronhaCount} min={1} max={10} onChange={setFronhaCount} />
-            <p className="mt-1.5 text-[13px] text-faint sm:text-[11.5px]">
+            <p className="mt-1.5 text-[15px] text-faint sm:text-[11.5px]">
               Padrão: berço e solteiro com 1, casal, queen e king com 2.
               {fronhaOverride !== null && (
                 <button

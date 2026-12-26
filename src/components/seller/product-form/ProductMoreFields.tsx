@@ -49,7 +49,7 @@ export function ProductMoreFields({ f }: { f: ProductFormModel }) {
         <span className="text-left">
           {moreOpen ? 'Menos campos' : 'Mais campos'}
           {!moreOpen && (
-            <span className="block text-[13px] font-normal text-faint sm:text-[11.5px]">
+            <span className="block text-sm font-normal text-faint sm:text-[11.5px]">
               Descrição, peso e palavras de busca
             </span>
           )}
@@ -122,7 +122,7 @@ export function ProductMoreFields({ f }: { f: ProductFormModel }) {
               />
             </div>
             {!weightEditedManually && weightKg && (
-              <p className="mt-1 text-[13px] text-faint sm:text-[12.5px]">
+              <p className="mt-1 text-[15px] text-faint sm:text-[12.5px]">
                 Já vem com o peso padrão desse tamanho. Usado para calcular o frete.
               </p>
             )}

@@ -26,7 +26,7 @@ export function CsvUploadStep({ f }: { f: CsvImportModel }) {
       {/* ── Passo 1: upload + edição antes de salvar ── */}
       <section className="bg-paper border border-mist mb-6 rounded-xl p-5">
         <div className="mb-3 flex items-baseline gap-2.5">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-paper sm:text-[12px]">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-paper sm:text-[12px]">
             1
           </span>
           <h2 className="text-[15px] font-bold tracking-[0.02em] text-ink sm:text-[13px]">Escolha a planilha</h2>
@@ -53,7 +53,7 @@ export function CsvUploadStep({ f }: { f: CsvImportModel }) {
             Escolher planilha
           </button>
           {csvFileName && !csvError && (
-            <p className="text-[13px] text-faint sm:text-[12px]">
+            <p className="text-[15px] text-faint sm:text-[12px]">
               Arquivo: <strong>{csvFileName}</strong>
             </p>
           )}
@@ -82,7 +82,7 @@ export function CsvUploadStep({ f }: { f: CsvImportModel }) {
             <div className="border border-mist overflow-x-auto rounded-xl">
               <table className="w-full text-[15px] sm:text-[12px]">
                 <thead>
-                  <tr className="bg-warm text-left text-[13px] font-semibold text-mid sm:text-[12px]">
+                  <tr className="bg-warm text-left text-sm font-semibold text-mid sm:text-[12px]">
                     <th className="min-w-[180px] p-2">Nome</th>
                     <th className="min-w-[130px] p-2">Categoria</th>
                     <th className="min-w-[110px] p-2">Tamanho</th>
@@ -118,7 +118,7 @@ export function CsvUploadStep({ f }: { f: CsvImportModel }) {
                       </td>
                       <td className="p-1.5">
                         {isSizelessCategory(it.category) ? (
-                          <span className="text-[13px] text-faint italic sm:text-[12px]">Único (fronha)</span>
+                          <span className="text-sm text-faint italic sm:text-[12px]">Único (fronha)</span>
                         ) : (
                           <Select
                             ariaLabel="Tamanho"

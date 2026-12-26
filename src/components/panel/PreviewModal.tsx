@@ -88,8 +88,8 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
               <span className="h-2.5 w-2.5 rounded-full bg-[#4FAE6E]/70" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold text-paper sm:text-[12px]">{title}</p>
-              <p className="truncate font-mono text-[13px] text-paper/40 sm:text-[12px]">mikma.com.br{routeLabel}</p>
+              <p className="truncate text-sm font-semibold text-paper sm:text-[12px]">{title}</p>
+              <p className="truncate font-mono text-sm text-paper/40 sm:text-[12px]">mikma.com.br{routeLabel}</p>
             </div>
           </div>
 
@@ -102,7 +102,7 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
                   type="button"
                   aria-pressed={viewport === id}
                   onClick={() => setViewport(id)}
-                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-[background-color,color] duration-150 sm:text-[12px] ${
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-[background-color,color] duration-150 sm:text-[12px] ${
                     viewport === id ? 'bg-paper text-ink' : 'text-paper/60 hover:text-paper'
                   }`}
                 >
@@ -134,7 +134,7 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
 
         {/* ── Footer hint ── */}
         <div className="bg-paper border-mist flex shrink-0 items-center justify-between border-t px-4 py-2.5">
-          <p className="text-[13px] text-faint sm:text-[12px]">
+          <p className="text-[15px] text-faint sm:text-[12px]">
             Pré-visualização ao vivo, reflete o que você digitou, ainda não salvo
           </p>
           <button

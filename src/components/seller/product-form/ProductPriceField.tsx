@@ -26,7 +26,7 @@ export function ProductPriceField({ f }: { f: ProductFormModel }) {
         />
       </div>
       {!price && priceSuggestion === null && fieldError?.field !== 'preco' && (
-        <p className="mt-1 text-[13px] text-faint sm:text-[12.5px]">Só os números, sem vírgula: 8990 vira R$ 89,90.</p>
+        <p className="mt-1 text-[15px] text-faint sm:text-[12.5px]">Só os números, sem vírgula: 8990 vira R$ 89,90.</p>
       )}
       {price && !priceValid && fieldError?.field !== 'preco' && (
         <p className="mt-1 text-[15px] text-red-600 sm:text-[11.5px]">
@@ -41,7 +41,7 @@ export function ProductPriceField({ f }: { f: ProductFormModel }) {
             {formatCurrency(sitePriceCents(Math.round(parseBRL(price) * 100), priceRule))}
           </strong>{' '}
           no site.
-          <span className="mt-0.5 block text-[13px] text-faint sm:mt-0 sm:text-[11.5px]">
+          <span className="mt-0.5 block text-sm text-faint sm:mt-0 sm:text-[11.5px]">
             Já soma{priceRule.pct > 0 ? ` ${String(priceRule.pct).replace('.', ',')}%` : ''}
             {priceRule.pct > 0 && (priceRule.feeCents ?? 0) > 0 ? ' e' : ''}
             {(priceRule.feeCents ?? 0) > 0 ? ` ${formatCurrency(priceRule.feeCents ?? 0)} da taxa do PIX` : ''}. Dá para

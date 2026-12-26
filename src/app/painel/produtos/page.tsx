@@ -367,12 +367,12 @@ export default function PanelProductsPage() {
           {/* Header */}
           <div className="border-mist hidden grid-cols-[20px_44px_minmax(0,1fr)_96px_88px_88px_auto] gap-4 border-b bg-warm px-4 py-3 lg:grid">
             <span aria-hidden="true" />
-            <span className="text-[13px] font-bold text-faint sm:text-[12px]" />
-            <span className="text-[13px] font-bold text-faint sm:text-[12px]">Produto</span>
-            <span className="text-[13px] font-bold text-faint sm:text-[12px]">Categoria</span>
-            <span className="text-right text-[13px] font-bold text-faint sm:text-[12px]">Preço</span>
-            <span className="text-center text-[13px] font-bold text-faint sm:text-[12px]">Visível</span>
-            <span className="text-right text-[13px] font-bold text-faint sm:text-[12px]">Ações</span>
+            <span className="text-sm font-bold text-faint sm:text-[12px]" />
+            <span className="text-sm font-bold text-faint sm:text-[12px]">Produto</span>
+            <span className="text-sm font-bold text-faint sm:text-[12px]">Categoria</span>
+            <span className="text-right text-sm font-bold text-faint sm:text-[12px]">Preço</span>
+            <span className="text-center text-sm font-bold text-faint sm:text-[12px]">Visível</span>
+            <span className="text-right text-sm font-bold text-faint sm:text-[12px]">Ações</span>
           </div>
           {filtered.map((p, idx) => (
             <ProductRow
@@ -391,7 +391,7 @@ export default function PanelProductsPage() {
         </div>
       )}
 
-      <p className={`mt-3 text-[13px] text-faint sm:text-[12px] ${selected.size ? 'mb-24' : ''}`}>
+      <p className={`mt-3 text-[15px] text-faint sm:text-[12px] ${selected.size ? 'mb-24' : ''}`}>
         {filtered.length} produto{filtered.length !== 1 ? 's' : ''}
       </p>
 

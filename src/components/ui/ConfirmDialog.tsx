@@ -102,10 +102,15 @@ export function ConfirmDialogHost() {
   const inputRef = useRef<HTMLInputElement>(null);
   const confirmBtnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  // No painel quem lê é a vendedora, no celular: letra maior e botões de
+  // 48px. A loja mantém o tamanho compacto de sempre.
+  // Lido na hora de abrir (o diálogo só abre por clique, já no navegador).
+  const [painel, setPainel] = useState(false);
 
   useEffect(() => {
     pushPending = p => {
       setInputValue('');
+      setPainel(window.location.pathname.startsWith('/painel'));
       setPending(p);
       setOpen(true);
     };
@@ -181,11 +186,17 @@ export function ConfirmDialogHost() {
 
         {/* Content */}
         <div className="px-6 pt-5 pb-2">
-          <p id="confirm-dialog-message" className="text-[14px] leading-snug font-semibold text-ink">
+          <p
+            id="confirm-dialog-message"
+            className={`${painel ? 'text-[1.0625rem]' : 'text-[14px]'} leading-snug font-semibold text-ink`}
+          >
             {message}
           </p>
           {detail && (
-            <p id="confirm-dialog-detail" className="mt-1.5 text-[12px] leading-relaxed text-mid">
+            <p
+              id="confirm-dialog-detail"
+              className={`mt-1.5 ${painel ? 'text-[0.9375rem]' : 'text-[12px]'} leading-relaxed text-mid`}
+            >
               {detail}
             </p>
           )}
@@ -200,18 +211,21 @@ export function ConfirmDialogHost() {
               onKeyDown={e => {
                 if (e.key === 'Enter') resolve(true);
               }}
-              className="border border-mist bg-white mt-4 w-full rounded-xl px-3 py-2.5 text-[13px] transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-faint focus:border-clay focus:ring-2 focus:ring-clay/20 dark:bg-warm"
+              className={`border border-mist bg-white mt-4 w-full rounded-xl px-3 py-2.5 ${painel ? 'text-base' : 'text-[13px]'} transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-faint focus:border-clay focus:ring-2 focus:ring-clay/20 dark:bg-warm`}
             />
           )}
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center justify-end gap-2.5 px-6 py-5">
+        {/* Actions. No celular do painel, um botão embaixo do outro na largura
+            toda (o principal em cima); antes quebravam tortos à direita. */}
+        <div
+          className={`flex gap-2.5 px-6 py-5 ${painel ? 'flex-col-reverse sm:flex-row sm:items-center sm:justify-end' : 'items-center justify-end'}`}
+        >
           {!alertOnly && (
             <button
               type="button"
               onClick={() => resolve(false)}
-              className="border border-mist min-h-11 rounded-full px-5 py-2.5 text-[12px] font-semibold text-mid transition-[background-color,color,scale] duration-micro ease-standard hover:bg-warm hover:text-ink active:scale-[0.97] active:duration-press"
+              className={`border border-mist ${painel ? 'min-h-12 text-[0.9375rem]' : 'min-h-11 text-[12px]'} rounded-full px-5 py-2.5 font-semibold text-mid transition-[background-color,color,scale] duration-micro ease-standard hover:bg-warm hover:text-ink active:scale-[0.97] active:duration-press`}
             >
               {cancelLabel ?? 'Cancelar'}
             </button>
@@ -220,7 +234,7 @@ export function ConfirmDialogHost() {
             ref={confirmBtnRef}
             type="button"
             onClick={() => resolve(true)}
-            className={`min-h-11 rounded-full px-5 py-2.5 text-[12px] font-semibold transition-[background-color,scale] duration-micro ease-standard active:scale-[0.97] active:duration-press ${confirmCls}`}
+            className={`${painel ? 'min-h-12 text-[0.9375rem]' : 'min-h-11 text-[12px]'} rounded-full px-5 py-2.5 font-semibold transition-[background-color,scale] duration-micro ease-standard active:scale-[0.97] active:duration-press ${confirmCls}`}
           >
             {confirmLabel ?? (alertOnly ? 'OK' : 'Confirmar')}
           </button>

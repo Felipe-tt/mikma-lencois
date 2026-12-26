@@ -161,7 +161,7 @@ export function OrderRow({
             {order.cancelRequest && order.status !== 'cancelled' && (
               <span className="badge-cancelled">Quer desistir</span>
             )}
-            <span className="rounded-md bg-warm px-1.5 py-0.5 font-mono text-[13px] text-faint sm:text-[12px]">
+            <span className="rounded-md bg-warm px-1.5 py-0.5 font-mono text-sm text-faint sm:text-[12px]">
               #{order.id.slice(-8).toUpperCase()}
             </span>
           </div>

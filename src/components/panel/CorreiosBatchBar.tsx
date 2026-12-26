@@ -112,7 +112,7 @@ export function CorreiosBatchBar({ orders }: { orders: Order[] }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold text-ink sm:text-[13px]">Envios pelos Correios</p>
-          <p className="text-[13px] text-mid sm:text-[12px]">
+          <p className="text-[15px] text-mid sm:text-[12px]">
             {n(preparing.length, 'pedido separando', 'pedidos separando')}
             {withoutLabel.length
               ? ` · ${n(withoutLabel.length, 'sem etiqueta', 'sem etiqueta')}`
