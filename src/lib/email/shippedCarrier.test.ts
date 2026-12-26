@@ -40,9 +40,15 @@ it.each([
     delivery: { ...delivery, trackingCode: code },
   } as unknown as Order;
   const { html, text } = buildShipped(order, 'Ana', new Date('2026-10-16T12:00:00'));
-  expect(html).toContain(`Código de rastreio · ${carrierName}`);
+  if (code === link) {
+    // Entrega expressa: o código é o link do mapa, não um código para copiar.
+    expect(html).toContain('Acompanhar a entrega no mapa');
+    expect(html).not.toContain('Código de rastreio');
+  } else {
+    expect(html).toContain(`Código de rastreio · ${carrierName}`);
+  }
   expect(html).not.toContain('Transportadora');
-  expect(text).toContain(`(${link})`);
+  expect(text).toContain(`\n${link}\n`);
 });
 
 describe('sem transportadora conhecida', () => {

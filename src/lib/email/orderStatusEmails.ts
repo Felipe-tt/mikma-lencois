@@ -56,7 +56,9 @@ export function buildPreparing(
   return {
     subject: orderSubject(id, 'em separação'),
     html,
-    text: `Olá, ${name}! Seu pedido #${id} está sendo separado. ${nextStep} Acompanhe em: ${url}`,
+    text: [`Olá, ${name}! Seu pedido #${id} está sendo separado. ${nextStep}`, '', 'Acompanhe o pedido:', url].join(
+      '\n',
+    ),
   };
 }
 
@@ -80,11 +82,20 @@ export function buildShipped(order: OrderDoc, name: string, now = new Date(), li
           timeZone: TIME_ZONE,
         })
       : null;
+  // Entrega expressa: o "código" é o link do mapa. Antes ele saía em letra
+  // de código, grande e quebrado em várias linhas, como se fosse para copiar.
+  const codeIsLink = Boolean(code && trackingUrl && code === trackingUrl);
   const trackingBlock = code
-    ? emailCallout(`
+    ? emailCallout(
+        codeIsLink
+          ? `
+      <p style="margin:0 0 4px;font-size:13px;color:#7A6656;">${escapeHtml(carrierLabel)}</p>
+      <p style="margin:0;"><a href="${emailHref(code)}" style="font-size:15px;color:#9A4A28;text-decoration:none;font-weight:bold;">Acompanhar a entrega no mapa</a></p>`
+          : `
       <p style="margin:0 0 4px;font-size:13px;color:#7A6656;">Código de rastreio · ${escapeHtml(carrierLabel)}</p>
       <p style="margin:0;font-family:monospace;font-size:18px;font-weight:bold;color:#1E1208;letter-spacing:.12em;">${escapeHtml(code)}</p>
-      ${trackingUrl ? `<p style="margin:8px 0 0;"><a href="${emailHref(trackingUrl)}" style="font-size:13px;color:#9A4A28;text-decoration:none;font-weight:bold;">Rastrear envio</a></p>` : ''}`)
+      ${trackingUrl ? `<p style="margin:8px 0 0;"><a href="${emailHref(trackingUrl)}" style="font-size:13px;color:#9A4A28;text-decoration:none;font-weight:bold;">Rastrear envio</a></p>` : ''}`,
+      )
     : '';
   const html = emailLayout(
     `
@@ -104,7 +115,21 @@ export function buildShipped(order: OrderDoc, name: string, now = new Date(), li
   return {
     subject: orderSubject(id, 'despachado'),
     html,
-    text: `Olá, ${name}! Pedido #${id} despachado.${eta ? ` Previsão de entrega: até ${eta}.` : ''}${code ? ` Rastreio: ${code}${trackingUrl ? ` (${trackingUrl})` : ''}.` : ''} Acompanhe em: ${url}`,
+    text: [
+      `Olá, ${name}! Seu pedido #${id} saiu e está a caminho.`,
+      ...(eta ? [`Previsão de entrega: até ${eta}.`] : []),
+      ...(codeIsLink ? ['', `${carrierLabel}, acompanhe no mapa:`, code] : []),
+      ...(code && !codeIsLink
+        ? [
+            '',
+            `Código de rastreio (${carrierLabel}): ${code}`,
+            ...(trackingUrl ? ['Rastrear envio:', trackingUrl] : []),
+          ]
+        : []),
+      '',
+      'Acompanhe o pedido:',
+      url,
+    ].join('\n'),
   };
 }
 
@@ -141,7 +166,16 @@ export function buildDelivered(order: OrderDoc, name: string, link?: string): Em
   return {
     subject: orderSubject(id, pickup ? 'retirado' : 'entregue'),
     html,
-    text: `Olá, ${name}! Pedido #${id} ${pickup ? 'retirado na loja' : 'entregue'}. Se algo não estiver certo, responda este e-mail. Avalie sua compra: ${reviewUrl}. Pedido: ${url}`,
+    text: [
+      `Olá, ${name}! ${arrivedLine} Esperamos que você ame seus novos lençóis.`,
+      'Se algo não estiver certo, é só responder este e-mail que a gente resolve.',
+      '',
+      'Avalie sua compra (leva menos de um minuto):',
+      reviewUrl,
+      '',
+      'Detalhes do pedido:',
+      url,
+    ].join('\n'),
   };
 }
 
