@@ -79,6 +79,14 @@ test('carrinho mostra o frete pelo CEP e o total já com ele', async ({ page }) 
   // Enter no último campo avança para o endereço (o "ir" do teclado).
   await page.locator('#co-phone').press('Enter');
   await expect(page.locator('#co-cep')).toHaveValue('01310-100');
+
+  // Recarregar no endereço: segue no endereço, com o e-mail e o aceite que
+  // já tinha dado (antes voltava para a identificação com o e-mail vazio).
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByRole('button', { name: /rita\.convidada@e2e\.mikma/ })).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 40_000 });
+  await expect(page.locator('#co-cep')).toBeVisible();
 });
 
 test('convidado abre o pedido em outro aparelho pelo link do e-mail', async ({ page, browser }) => {

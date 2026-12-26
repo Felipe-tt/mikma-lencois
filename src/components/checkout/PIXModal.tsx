@@ -229,11 +229,13 @@ export function PIXModal({
                 <div>
                   <h3 className="mb-1 text-lg font-semibold text-ink">Pagamento recebido!</h3>
                   <p className="max-w-[28ch] text-sm leading-relaxed text-mid">
-                    Seu pedido foi confirmado e já está sendo preparado.
+                    Seu pedido está confirmado. Avisamos por e-mail quando ele for separado e enviado.
                   </p>
                 </div>
+                {/* ?pago=1: a página do pedido abre com a confirmação, como no
+                    cartão. Antes abria só com o convite para criar conta. */}
                 <Link
-                  href={`/pedidos/${orderId}`}
+                  href={`/pedidos/${orderId}?pago=1`}
                   replace
                   className="border w-full rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100"
                 >
@@ -299,21 +301,25 @@ export function PIXModal({
         </div>
 
         {/* ── Footer ── */}
-        <div className="border-mist flex shrink-0 items-center justify-between gap-3 border-t px-6 py-4">
-          <button
-            type="button"
-            onClick={requestClose}
-            className="relative text-sm font-medium text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-ink"
-          >
-            {confirmed ? 'Ver pedido' : 'Pagar depois'}
-          </button>
-          {!confirmed && !expired && !failed && (
-            <p className="flex items-center gap-1.5 text-xs text-faint">
-              <IconLock size={11} strokeWidth={2} strokeLinejoin="miter" />
-              Conexão segura
-            </p>
-          )}
-        </div>
+        {/* Pago: sem o "Ver pedido" aqui, que repetia o "Acompanhar o pedido"
+            logo acima e levava ao mesmo lugar. */}
+        {!confirmed && (
+          <div className="border-mist flex shrink-0 items-center justify-between gap-3 border-t px-6 py-4">
+            <button
+              type="button"
+              onClick={requestClose}
+              className="relative text-sm font-medium text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-ink"
+            >
+              {failed ? 'Fechar' : 'Pagar depois'}
+            </button>
+            {!expired && !failed && (
+              <p className="flex items-center gap-1.5 text-xs text-faint">
+                <IconLock size={11} strokeWidth={2} strokeLinejoin="miter" />
+                Conexão segura
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </div>,
     document.body,

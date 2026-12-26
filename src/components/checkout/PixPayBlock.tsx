@@ -210,30 +210,12 @@ export function PixPayBlock({
         )}
       </div>
 
-      {/* Aviso */}
-      <div className="w-full border-l-2 border-clay/40 py-1 pl-3">
-        <p className="text-xs leading-relaxed text-mid">
-          Após pagar, a confirmação é <strong className="text-ink">automática e imediata</strong>. Não é necessário
-          enviar comprovante.
-        </p>
-      </div>
-
-      {/* Passos */}
-      <ol className="flex w-full flex-col gap-2.5">
-        {[
-          'Abra o app do seu banco',
-          'Escolha a opção PIX',
-          'Cole o código (ou escaneie o QR)',
-          'Confirme o valor e finalize',
-        ].map((text, i) => (
-          <li key={text} className="flex items-center gap-3 text-xs text-mid">
-            <span className="border border-mist flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-warm text-[10px] font-bold text-faint">
-              {i + 1}
-            </span>
-            {text}
-          </li>
-        ))}
-      </ol>
+      {/* Uma frase no lugar do aviso "automática e imediata" e da lista de
+          quatro passos: a lista repetia o que o botão e o QR já dizem, e o
+          "imediata" brigava com o "pode levar alguns segundos" do Já paguei. */}
+      <p className="w-full border-l-2 border-clay/40 py-1 pl-3 text-xs leading-relaxed text-mid">
+        Depois de pagar, esta tela confirma sozinha em alguns segundos. Não precisa mandar comprovante.
+      </p>
 
       {/* Já pagou e a tela não mudou: consulta na hora. */}
       {orderId && (

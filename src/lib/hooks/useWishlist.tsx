@@ -14,7 +14,10 @@ interface WishlistValue {
   loggedIn: boolean;
 }
 
-const WishlistContext = createContext<WishlistValue | null>(null);
+/** Interno: quem usa a lista avisa o provider, que só então começa a escutar. */
+type WishlistContextValue = WishlistValue & { want: () => void };
+
+const WishlistContext = createContext<WishlistContextValue | null>(null);
 
 type Snapshot = { uid: string; ids: string[] } | null;
 const withIds =
@@ -29,6 +32,12 @@ const withIds =
  */
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  // Só escuta quando alguma tela usa a lista (cartão de produto, conta,
+  // favoritos). No painel nenhuma usa: lá esta escuta era a primeira a sair
+  // assim que o login voltava, e as consultas da tela iam na viagem
+  // seguinte ao banco, chegando bem depois no 4G fraco.
+  const [wanted, setWanted] = useState(false);
+  const want = useCallback(() => setWanted(true), []);
   // Lista guardada com o uid de quem ela é: trocou de conta, a antiga some
   // na hora e "carregando" vale até chegar a da conta nova.
   const [snap, setSnap] = useState<Snapshot>(null);
@@ -47,7 +56,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !wanted) return;
     const uid = user.uid;
     return watchDoc<Wishlist>(
       ['wishlists', uid],
@@ -56,7 +65,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       },
       () => setSnap(s => (s?.uid === uid ? s : { uid, ids: [] })),
     );
-  }, [user]);
+  }, [user, wanted]);
 
   const isFavorite = useCallback((productId: string) => productIds.includes(productId), [productIds]);
 
@@ -84,8 +93,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ productIds, isFavorite, toggle, loading, loggedIn: !!user }),
-    [productIds, isFavorite, toggle, loading, user],
+    () => ({ productIds, isFavorite, toggle, loading, loggedIn: !!user, want }),
+    [productIds, isFavorite, toggle, loading, user, want],
   );
   return <WishlistContext value={value}>{children}</WishlistContext>;
 }
@@ -100,5 +109,8 @@ const EMPTY: WishlistValue = {
 };
 
 export function useWishlist(): WishlistValue {
-  return useContext(WishlistContext) ?? EMPTY;
+  const ctx = useContext(WishlistContext);
+  const want = ctx?.want;
+  useEffect(() => want?.(), [want]);
+  return ctx ?? EMPTY;
 }
