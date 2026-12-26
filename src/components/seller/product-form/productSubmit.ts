@@ -36,6 +36,7 @@ import { deletePhotos, uploadPhotos } from './productPhotos';
 import type { ProductSpecs } from './productSpecs';
 import type { ProductVariants } from './productVariants';
 import type { ProductWeight } from './productWeight';
+import { rememberSaved } from './savedNotice';
 import { colorFieldId, parseDecimal } from './shared';
 import type { StartAnother } from './startAnother';
 
@@ -89,6 +90,8 @@ export function useProductSubmit({
   FormNavigation &
   StartAnother) {
   const [successToast, setSuccessToast] = useState('');
+  // Fotos novas enviadas até agora, enquanto salva (null fora do envio).
+  const [photoProgress, setPhotoProgress] = useState<{ done: number; total: number } | null>(null);
   const pendingNewRef = useRef<DocumentReference | null>(null);
   const pendingCreatedIdRef = useRef('');
 
@@ -178,9 +181,8 @@ export function useProductSubmit({
       // ficava apontando pra fotos que já não existiam.
       const deleteOldPhotos = () => deletePhotos(removedUrls);
 
-      const uploadNewPhotos = uploadPhotos(images);
-
-      const uploaded = await uploadNewPhotos;
+      const uploaded = await uploadPhotos(images, (done, total) => setPhotoProgress({ done, total }));
+      setPhotoProgress(null);
       const uploadedUrls: string[] = uploaded.filter((u): u is string => !!u);
 
       const priceCents = Math.round(parseBRL(price) * 100);
@@ -367,6 +369,7 @@ export function useProductSubmit({
       } else {
         vibrate();
         setTouched(false);
+        rememberSaved(`Alterações salvas em "${data.name}".`);
         router.push('/painel/produtos');
       }
     } catch (e) {
@@ -378,9 +381,10 @@ export function useProductSubmit({
       );
     } finally {
       setSaving(false);
+      setPhotoProgress(null);
     }
   }
-  return { successToast, setSuccessToast, pendingNewRef, pendingCreatedIdRef, handleSubmit };
+  return { successToast, setSuccessToast, photoProgress, pendingNewRef, pendingCreatedIdRef, handleSubmit };
 }
 
 export type ProductSubmit = ReturnType<typeof useProductSubmit>;

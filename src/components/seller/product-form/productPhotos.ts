@@ -20,8 +20,12 @@ export const deletePhotos = (removedUrls: string[]) =>
       )
     : Promise.resolve();
 
-// Sobe as fotos novas e devolve as URLs na ordem da tela.
-export function uploadPhotos(images: ImgEntry[]) {
+// Sobe as fotos novas e devolve as URLs na ordem da tela. onProgress conta
+// as fotos novas já enviadas (para a tela mostrar "Enviando fotos: 1 de 3").
+export function uploadPhotos(images: ImgEntry[], onProgress?: (done: number, total: number) => void) {
+  const total = images.filter(img => !img.url && img.blob).length;
+  let done = 0;
+  if (total > 0) onProgress?.(0, total);
   const now = new Date();
   const folder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}`;
   return Promise.all(
@@ -38,7 +42,9 @@ export function uploadPhotos(images: ImgEntry[]) {
         cacheControl: 'public, max-age=31536000, immutable',
         customMetadata: { index: String(i) },
       });
-      return getDownloadURL(storageRef);
+      const url = await getDownloadURL(storageRef);
+      onProgress?.(++done, total);
+      return url;
     }),
   );
 }
