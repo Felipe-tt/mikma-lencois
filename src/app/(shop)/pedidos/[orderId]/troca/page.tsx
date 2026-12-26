@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { returnMoneyText } from '@/components/order/returnMoney';
 import { useAuth } from '@/components/providers/AuthContext';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -250,7 +251,7 @@ export default function ReturnPage() {
       'Concluída',
       t.type === 'troca'
         ? 'Se a troca gerou um envio novo, o rastreio chega por e-mail e aparece no pedido.'
-        : 'O valor volta pelo mesmo meio de pagamento da compra.',
+        : 'As peças chegaram e foram conferidas.',
     ],
     recusada: [
       'Não foi aprovada',
@@ -260,6 +261,11 @@ export default function ReturnPage() {
     ],
   };
   const [h1, sub] = titles[atual];
+  // Devolução: quando e como o dinheiro volta (ou que já voltou), em toda etapa.
+  const money = returnMoneyText(t, {
+    card: order?.payment.method === 'card',
+    arrived: atual === 'chegou' || atual === 'concluida',
+  });
   const showCode = method === 'correios' && !!r && t.status === 'aprovada' && !r.postadoEm && !r.entregueEm;
   const showCourier = method === 'uber' && !!u?.trackingUrl && !u.entregueEm && t.status === 'aprovada';
   const showStore = method === 'loja' && t.status === 'aprovada' && !t.recebidaEm && !!store;
@@ -274,6 +280,7 @@ export default function ReturnPage() {
         </p>
         <h1 className="font-display text-[2rem] leading-tight text-balance text-ink sm:text-[2.4rem]">{h1}</h1>
         <p className="max-w-[56ch] text-[15px] leading-relaxed text-mid">{sub}</p>
+        {money && <p className="max-w-[56ch] text-[15px] leading-relaxed text-ink">{money}</p>}
         {canRequestAgain && (
           <Link href={`/pedidos/${orderId}`} className="btn-outline mt-2 self-start">
             Fazer uma nova solicitação

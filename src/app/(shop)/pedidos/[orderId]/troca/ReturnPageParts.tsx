@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 
+import type { ReturnMoney } from '@/components/order/returnMoney';
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
 import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
@@ -32,6 +33,7 @@ export type ReturnWithDetails = ReturnRequest & {
   freteCents?: number;
   reenvioOrderId?: string;
   motivoRecusa?: string;
+  estorno?: ReturnMoney['estorno'];
 };
 
 export interface StoreInfo {

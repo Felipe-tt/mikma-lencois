@@ -121,11 +121,11 @@ export function ConfirmDialogHost() {
   }, []);
 
   const hasInput = !!pending?.options.withInput;
-  // Ação perigosa no painel (apagar, cancelar, estornar, sair sem salvar):
-  // o foco começa no botão seguro e o Enter solto não confirma. Um toque
-  // sem querer ou um Enter não apagam nada; para destruir é preciso tocar
-  // no botão vermelho de propósito.
-  const safeFirst = painel && pending?.options.variant === 'danger' && !pending.options.alertOnly;
+  // Ação perigosa (apagar, cancelar, estornar, desistir, sair sem salvar),
+  // no painel e na loja: o foco começa no botão seguro e o Enter solto não
+  // confirma. Um toque sem querer ou um Enter não apagam nada; para destruir
+  // é preciso tocar no botão vermelho de propósito.
+  const safeFirst = pending?.options.variant === 'danger' && !pending.options.alertOnly;
   const { mounted, state } = useOverlay({
     open,
     onClose: () => resolve(false),
@@ -245,7 +245,7 @@ export function ConfirmDialogHost() {
               ref={cancelBtnRef}
               type="button"
               onClick={() => resolve(false)}
-              className={`${cancelCls} ${painel ? 'min-h-12 text-[0.9375rem]' : 'min-h-11 text-[12px]'} ${safeFirst ? 'sm:order-last' : ''} rounded-full px-5 py-2.5 font-semibold transition-[background-color,color,scale] duration-micro ease-standard active:scale-[0.97] active:duration-press`}
+              className={`${cancelCls} ${painel ? 'min-h-12 text-[0.9375rem]' : 'min-h-11 text-[12px]'} ${safeFirst && painel ? 'sm:order-last' : ''} rounded-full px-5 py-2.5 font-semibold transition-[background-color,color,scale] duration-micro ease-standard active:scale-[0.97] active:duration-press`}
             >
               {/* "Cancelar" ao lado de "Cancelar pedido" parece a ação. */}
               {cancelLabel ?? (safeFirst ? 'Voltar' : 'Cancelar')}

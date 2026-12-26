@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 
+import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconAlert, IconArrowRightShort } from '@/components/ui/Icon';
 import { hasValidPix } from '@/lib/orders/pendingPayment';
@@ -78,12 +79,14 @@ export function PendingActions({
   busy,
   onPay,
   onCancel,
+  onClearError,
 }: {
   order: Order;
   error: string | undefined;
   busy: boolean;
   onPay: () => void;
   onCancel: () => void;
+  onClearError: () => void;
 }) {
   return (
     <div className="border-t border-amber-100 bg-amber-50 px-5 py-4 sm:px-6">
@@ -94,7 +97,7 @@ export function PendingActions({
 
       {error && (
         <p role="alert" className="mb-3 animate-fade-in text-xs text-red-700">
-          {error}
+          {error} <SessionExpiredLogin message={error} onDone={onClearError} className="text-red-800" />
         </p>
       )}
 

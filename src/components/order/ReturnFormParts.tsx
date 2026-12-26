@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import type { Dispatch, SetStateAction } from 'react';
 
-import { IconPlus } from '@/components/ui/Icon';
+import { IconArrowRightShort, IconPlus } from '@/components/ui/Icon';
 import { REASONS, reasonNeedsText, type ReturnMethod } from '@/lib/returns/returnRequest';
+
+import { returnMoneyText } from './returnMoney';
 
 // Partes do formulário de troca (ReturnRequestCard): motivo, fotos e como devolver.
 
@@ -14,7 +16,7 @@ export interface Photo {
   path?: string;
 }
 
-export const METHOD_INFO: Record<ReturnMethod, { titulo: string; texto: string; depois: string }> = {
+const METHOD_INFO: Record<ReturnMethod, { titulo: string; texto: string; depois: string }> = {
   correios: {
     titulo: 'Pelos Correios',
     texto: 'Em qualquer agência, sem pagar.',
@@ -211,5 +213,49 @@ export function ReturnReasonFields({
         />
       </label>
     </>
+  );
+}
+
+/** Cartão fechado: a seta diz que ele abre algo (sem ela parecia só um aviso). */
+export function OpenRequestButton({ until, onOpen }: { until: string; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="border border-mist group flex w-full items-center gap-3 rounded-2xl p-4 text-left transition-[border-color,scale] duration-150 hover:border-ink active:scale-[0.99] motion-reduce:active:scale-100"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold text-ink">Pedir troca ou devolução</span>
+        <span className="mt-0.5 block text-[12.5px] text-mid">Até {until}, com as peças sem lavar e sem usar.</span>
+      </span>
+      <IconArrowRightShort
+        size={14}
+        strokeLinejoin="miter"
+        className="shrink-0 text-faint transition-[translate,color] duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
+      />
+    </button>
+  );
+}
+
+/** Voltou do rascunho: o texto ficou, as fotos não (não cabem na aba). */
+export function LostPhotosNote() {
+  return (
+    <p className="-mb-2 text-[12px] leading-relaxed text-mid">
+      Guardamos o que você já tinha preenchido. As fotos precisam ser escolhidas de novo.
+    </p>
+  );
+}
+
+/**
+ * Embaixo do Enviar: quando a loja responde, como as peças voltam e, na
+ * devolução, quando o dinheiro volta (antes só dizia do código dos Correios).
+ */
+export function NextSteps({ method, refund, card }: { method: ReturnMethod; refund: boolean; card: boolean }) {
+  return (
+    <p className="text-[12px] leading-relaxed text-mid">
+      A loja responde em até 1 dia útil, por e-mail e aqui no pedido. {METHOD_INFO[method].depois}
+      {refund && ` ${returnMoneyText({ type: 'devolucao', status: 'solicitada' }, { card: false, arrived: false })}`}
+      {refund && card && ' No cartão, pode aparecer só na fatura seguinte.'}
+    </p>
   );
 }

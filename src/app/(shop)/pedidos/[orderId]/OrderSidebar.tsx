@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { CancelCard } from '@/components/order/CancelCard';
 import { ReturnRequestCard } from '@/components/order/ReturnRequestCard';
 import { BusyLabel } from '@/components/ui/BusyLabel';
@@ -10,6 +11,7 @@ import { carrierName } from '@/lib/shipping/carriers';
 import { formatTs, formatTsDateTime } from '@/lib/utils/format';
 
 import type { CustomerOrderModel } from './orderModel';
+import { whatsLink } from './whatsLink';
 
 // Lateral: troca, desistência, ajuda, entrega, endereço e pagamento.
 export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
@@ -21,6 +23,7 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
     store,
     confirmingReceived,
     confirmReceivedError,
+    setConfirmReceivedError,
     confirmReceived,
     carrier,
     trackCode,
@@ -38,10 +41,7 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
       {/* Ajuda com o pedido: avaliar, trocar, falar com a loja */}
       {['paid', 'preparing', 'shipped', 'delivered'].includes(order.status) &&
         (() => {
-          const shortId = order.id.slice(-8).toUpperCase();
-          const waHref = storeWa
-            ? `${storeWa}${storeWa.includes('?') ? '&' : '?'}text=${encodeURIComponent(`Olá! Preciso de ajuda com o pedido #${shortId}.`)}`
-            : null;
+          const waHref = whatsLink(storeWa, order.id, id => `Olá! Preciso de ajuda com o pedido #${id}.`);
           const row =
             'group flex items-center justify-between rounded-xl px-3 py-3 -mx-3 text-[13.5px] text-ink hover:bg-warm transition-colors';
           const arrow = (
@@ -135,7 +135,12 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
                 </p>
                 {confirmReceivedError && (
                   <p role="alert" className="mt-2 text-[12px] text-red-600">
-                    {confirmReceivedError}
+                    {confirmReceivedError}{' '}
+                    <SessionExpiredLogin
+                      message={confirmReceivedError}
+                      onDone={() => setConfirmReceivedError(null)}
+                      className="text-red-700"
+                    />
                   </p>
                 )}
               </div>

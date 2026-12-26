@@ -200,7 +200,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         // Mantém o token do convidado em dia (o Firebase renova de hora em hora):
         // um token vencido não serviria para provar a posse no merge.
+        let shown: User | null = null;
         unsubToken = onIdTokenChanged(auth, async firebaseUser => {
+          // Entrou de novo na mesma conta (sessão expirada, modal de login):
+          // o onAuthStateChanged não avisa, porque a conta é a mesma, mas o
+          // login é outro. Confirma pelo site de novo e troca a conta da tela,
+          // senão o banco recusava o login novo e a página dava "não encontrado".
+          const relogin = !!firebaseUser && !!shown && firebaseUser !== shown && firebaseUser.uid === shown.uid;
+          shown = firebaseUser;
+          if (relogin) void signIn(firebaseUser).catch(() => {});
           if (!firebaseUser) return;
           const result = await firebaseUser.getIdTokenResult().catch(() => null);
           if (!result || (!firebaseUser.isAnonymous && result.claims.guest !== true)) return;
