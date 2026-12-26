@@ -268,7 +268,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                   title={search ? `Nada encontrado para “${search}”` : 'Nenhum produto encontrado'}
                   description={
                     search && filterLabel
-                      ? `Nada em ${filterLabel}. A busca em todo o catálogo pode achar em outro tamanho ou categoria.`
+                      ? `Nenhum em ${filterLabel}. Pode haver em outro tamanho ou categoria.`
                       : search
                         ? 'Confira a grafia ou tente uma palavra mais geral, como “lençol”, “casal” ou “fronha”.'
                         : categoria
