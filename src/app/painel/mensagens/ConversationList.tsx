@@ -1,9 +1,20 @@
 import { IconMail, IconTrash } from '@/components/ui/Icon';
-import { formatTsDateTime } from '@/lib/utils/format';
+import { dayBr, formatTsDateTime, TIME_ZONE } from '@/lib/utils/format';
 
 import type { Mailbox } from './mailbox';
 import { PAGE } from './mailboxPage';
 import { readDraft } from './replyDraft';
+
+/** "Hoje, 15:34", "Ontem, 9:10" ou a data inteira: mais fácil de ler na lista. */
+function whenLabel(val: unknown): string {
+  const d = typeof val === 'string' ? new Date(val) : null;
+  if (!d || Number.isNaN(d.getTime())) return formatTsDateTime(val);
+  const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE });
+  const day = dayBr(d);
+  if (day === dayBr(new Date())) return `Hoje, ${time}`;
+  if (day === dayBr(new Date(Date.now() - 86_400_000))) return `Ontem, ${time}`;
+  return formatTsDateTime(val);
+}
 
 // Lista de conversas, com carregar mais.
 export function ConversationList({ f }: { f: Mailbox }) {
@@ -97,7 +108,7 @@ export function ConversationList({ f }: { f: Mailbox }) {
                       selectedId === conv.id ? 'text-paper/60' : 'text-faint'
                     }`}
                   >
-                    {formatTsDateTime(conv.lastMessageAt)}
+                    {whenLabel(conv.lastMessageAt)}
                   </p>
                 </button>
 

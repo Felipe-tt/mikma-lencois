@@ -71,7 +71,7 @@ export function CouponCard({
         </p>
         <p className="text-[15px] leading-snug text-mid sm:text-[13px]">
           {usesText}. {perCustomerText(c.maxUsesPerCustomer, c.firstPurchaseOnly).replace(/^./, m => m.toUpperCase())}.{' '}
-          <span className={expired ? 'font-semibold text-red-700 dark:text-red-400' : ''}>{endText}.</span>
+          {endText}.
         </p>
       </div>
       <div className="border-mist mt-3 flex items-center justify-between gap-3 border-t pt-2">

@@ -108,7 +108,7 @@ export function ReplyArea({ f }: { f: ThreadModel }) {
             {sent && !reply.trim()
               ? 'Resposta enviada. O cliente recebe no e-mail.'
               : reply.trim()
-                ? 'Rascunho guardado neste aparelho até você enviar.'
+                ? 'Rascunho guardado até você enviar.'
                 : ''}
           </p>
 
@@ -122,7 +122,7 @@ export function ReplyArea({ f }: { f: ThreadModel }) {
                   onClick={() => setShowSubject(true)}
                   className="min-h-12 text-[15px] whitespace-nowrap text-mid transition-colors hover:text-ink sm:text-[14px]"
                 >
-                  Mudar o assunto
+                  + Assunto
                 </button>
               )}
               {reply.trim() && (
