@@ -44,7 +44,7 @@ export function ColorNameField({
     onChange(known?.hex ?? value, name);
   };
   const chip =
-    'rounded-full border border-mist bg-paper px-3 py-1.5 text-[15px] text-ink hover:border-clay/50 sm:text-[13px]';
+    'min-h-12 rounded-full border border-mist bg-paper px-4 py-1.5 text-[15px] text-ink hover:border-clay/50 sm:text-[13px]';
 
   return (
     <div className="flex flex-col gap-2">
@@ -77,14 +77,14 @@ export function ColorNameField({
             <button
               type="button"
               onClick={() => pick(check.name)}
-              className="rounded-full bg-ink px-4 py-2 text-[15px] font-semibold text-paper sm:text-[13px]"
+              className="min-h-12 rounded-full bg-ink px-4 py-2 text-[15px] font-semibold text-paper sm:text-[13px]"
             >
               Usar {check.name}
             </button>
             <button
               type="button"
               onClick={onKeepTypo}
-              className="border rounded-full border-amber-400 px-4 py-2 text-[15px] font-semibold text-amber-900 sm:text-[13px]"
+              className="border min-h-12 rounded-full border-amber-400 px-4 py-2 text-[15px] font-semibold text-amber-900 sm:text-[13px]"
             >
               Não, é outra cor
             </button>
@@ -101,7 +101,7 @@ export function ColorNameField({
             <button
               type="button"
               onClick={() => pick(check.spelling!)}
-              className="self-start text-[15px] font-semibold text-clay underline underline-offset-2 sm:text-[13px]"
+              className="min-h-12 self-start text-[15px] font-semibold text-clay underline underline-offset-2 sm:text-[13px]"
             >
               Escrever do jeito certo: {check.spelling}
             </button>
@@ -120,7 +120,7 @@ export function ColorNameField({
           <button
             type="button"
             onClick={onConfirmNew}
-            className="self-start rounded-full bg-ink px-4 py-2 text-[15px] font-semibold text-paper sm:text-[13px]"
+            className="min-h-12 self-start rounded-full bg-ink px-4 py-2 text-[15px] font-semibold text-paper sm:text-[13px]"
           >
             Sim, é uma cor nova
           </button>
