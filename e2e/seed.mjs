@@ -242,6 +242,8 @@ export const USERS = {
   equipe8: { email: 'equipe8@e2e.mikma', password: 'senha-e2e-123', name: 'Equipe 8', role: 'admin' },
   // Equipe das vendas do Início (painel-vendas.spec.ts).
   equipe9: { email: 'equipe9@e2e.mikma', password: 'senha-e2e-123', name: 'Equipe 9', role: 'admin' },
+  // Equipe dos diálogos de confirmação do painel (dialogos-painel.spec.ts).
+  equipe10: { email: 'equipe10@e2e.mikma', password: 'senha-e2e-123', name: 'Equipe 10', role: 'admin' },
   // Carrinho com produto que saiu do catálogo (compra.spec.ts).
   foraCatalogo: {
     email: 'fora-catalogo@e2e.mikma',

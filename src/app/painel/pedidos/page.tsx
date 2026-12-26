@@ -14,6 +14,7 @@ import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { callApi } from '@/lib/platform/callApi';
 import type { Order } from '@/types';
 
+import { confirmDispatch } from './confirmDispatch';
 import {
   ACTIVE_STATUSES,
   CancelledBar,
@@ -201,6 +202,8 @@ export default function PanelOrders() {
   // Só Uber Direct e retirada despacham por aqui; Correios/Jadlog precisam
   // do código de rastreio, que é informado no detalhe do pedido.
   async function dispatch(orderId: string, forceOverspend = false) {
+    const carrier = orders.find(o => o.id === orderId)?.delivery?.carrier;
+    if (!forceOverspend && !(await confirmDispatch(carrier))) return;
     setDispatching(orderId);
     try {
       const { res, data: err } = await callApi<{ message: string; status?: string }>('/api/delivery', {
