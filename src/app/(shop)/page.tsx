@@ -103,8 +103,10 @@ export default async function HomePage() {
             />
 
             <div className="container-shop flex min-h-[calc(86svh-56px)] flex-col justify-end pt-32 pb-10 sm:min-h-[min(calc(92vh-60px),880px)] sm:pb-16">
+              {/* O que a loja vende, antes do título: a frase grande fala de
+                  conforto e, no celular, era a única coisa na primeira tela. */}
               <p className="mb-5 text-[14px] font-medium text-paper/85 sm:mb-7 sm:text-[15px]">
-                {city}, SC · Fábrica própria
+                Lençóis de malha 100% algodão · {city}, SC
               </p>
 
               <h1 className="font-display max-w-[14ch] text-[clamp(3rem,8.2vw,7.25rem)] leading-[0.98] font-normal tracking-[-0.02em] [text-wrap:balance] text-paper">

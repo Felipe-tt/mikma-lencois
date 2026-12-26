@@ -10,7 +10,9 @@ import { IconCube } from '@/components/ui/Icon';
 import { getCatalog } from '@/lib/catalog/catalog';
 import {
   colorGroups,
+  colorParamToggling,
   filterCatalog,
+  parseColorParam,
   parsePriceRange,
   priceRanges,
   type CatalogFilter,
@@ -141,15 +143,17 @@ export default async function ProductsPage({ searchParams }: Props) {
   const size = sizeParam && sizes.some(sz => sz.key === sizeParam) ? sizeParam : undefined;
   // Cores com o nome agrupado no catálogo inteiro (a chave da URL não muda
   // de uma categoria para outra); só valem as que a categoria tem, como o tamanho.
-  const colors = colorGroups(all).filter(g => filterCatalog(inCategory, { color: g }).length > 0);
-  const color = colors.find(g => g.key === cor);
+  const colors = colorGroups(all).filter(g => filterCatalog(inCategory, { colors: [g] }).length > 0);
+  // Mais de uma cor: "cor=areia,branco" mostra as duas (na ordem do filtro).
+  const picked = parseColorParam(cor, colors);
+  const pickedKeys = picked.map(g => g.key);
   // Faixas tiradas dos preços da categoria (fronha e jogo não cabem nas
   // mesmas). A da URL vale mesmo fora delas: o link compartilhado abre igual.
   const price = parsePriceRange(preco) ?? undefined;
   const ranges = priceRanges(inCategory);
   if (price && !ranges.some(r => r.key === price.key)) ranges.push(price);
   ranges.sort((a, b) => (a.min ?? 0) - (b.min ?? 0));
-  const filter = { size, color, price };
+  const filter: CatalogFilter = { size, colors: picked, price };
   const { products, hasMore, approximate, total } = getProducts(all, categoria, ordem, search, page, lines, filter);
   const categories = getCategories(all);
   // Total real da categoria (a lista pode estar paginada), não só o que veio.
@@ -158,9 +162,18 @@ export default async function ProductsPage({ searchParams }: Props) {
   // Links mantêm busca e ordem (antes a lateral do desktop perdia os dois).
   const hrefWith = (changes: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
-    const merged = { categoria, tamanho: size, preco: price?.key, cor: color?.key, q: search, ordem, ...changes };
+    const merged = {
+      categoria,
+      tamanho: size,
+      preco: price?.key,
+      cor: colorParamToggling(colors, pickedKeys),
+      q: search,
+      ordem,
+      ...changes,
+    };
     for (const [k, v] of Object.entries(merged)) if (v) params.set(k, v);
-    const qs = params.toString();
+    // Vírgula legível no link compartilhado: "cor=areia,branco", não "%2C".
+    const qs = params.toString().replace(/%2C/gi, ',');
     return qs ? `/produtos?${qs}` : '/produtos';
   };
   const sizeLabel = size ? (SIZE_LABEL[size] ?? size) : undefined;
@@ -177,9 +190,10 @@ export default async function ProductsPage({ searchParams }: Props) {
   });
   const allCount = categories.reduce((n, c) => n + c.count, 0);
   const priceLabel = price ? `${price.label} no PIX` : undefined;
-  const hasFilter = !!(categoria || size || price || color);
-  // Filtros da busca sem resultado, em palavras: "Lençóis, Queen, Branco".
-  const filterLabel = [categoria, sizeLabel, color?.name, priceLabel].filter(Boolean).join(', ');
+  const hasFilter = !!(categoria || size || price || picked.length);
+  // Filtros da busca sem resultado, em palavras: "Lençóis, Queen, Areia ou Branco".
+  const colorLabel = picked.map(g => g.name).join(' ou ') || undefined;
+  const filterLabel = [categoria, sizeLabel, colorLabel, priceLabel].filter(Boolean).join(', ');
   const clearHref = hrefWith({
     categoria: undefined,
     tamanho: undefined,
@@ -189,6 +203,12 @@ export default async function ProductsPage({ searchParams }: Props) {
   });
   // Cada opção só aparece se a lista com ela não ficar vazia (com os outros filtros ligados).
   const inCatalog = (f: CatalogFilter) => filterCatalog(inCategory, { ...filter, ...f }).length > 0;
+  // Tocar numa cor junta ela às marcadas; tocar numa marcada tira só ela.
+  const toggleColor = (key: string) =>
+    hrefWith({
+      cor: colorParamToggling(colors, pickedKeys, key),
+      pagina: undefined,
+    });
   const priceItems = ranges
     .filter(r => r.key === price?.key || inCatalog({ price: r }))
     .map(r => ({
@@ -198,25 +218,25 @@ export default async function ProductsPage({ searchParams }: Props) {
       offHref: hrefWith({ preco: undefined, pagina: undefined }),
       on: r.key === price?.key,
     }));
+  // Cada cor aparece se ela sozinha (com tamanho e preço) tem produto.
   const colorItems = colors
-    .filter(g => g.key === color?.key || inCatalog({ color: g }))
+    .filter(g => pickedKeys.includes(g.key) || inCatalog({ colors: [g] }))
     .map(g => ({
       key: g.key,
       label: g.name,
       hex: g.hex,
       light: g.light,
-      href: hrefWith({ cor: g.key, pagina: undefined }),
-      offHref: hrefWith({ cor: undefined, pagina: undefined }),
-      on: g.key === color?.key,
+      href: toggleColor(g.key),
+      on: pickedKeys.includes(g.key),
     }));
   // Uma opção só não filtra nada; a marcada continua à vista mesmo sozinha.
   const showPrice = priceItems.length > 1 || !!price;
-  const showColor = colorItems.length > 1 || !!color;
+  const showColor = colorItems.length > 1 || picked.length > 0;
   const chips = [
     categoria && { label: categoria, href: hrefWith({ categoria: undefined, pagina: undefined }) },
     sizeLabel && { label: sizeLabel, href: hrefWith({ tamanho: undefined, pagina: undefined }) },
     priceLabel && { label: priceLabel, href: hrefWith({ preco: undefined, pagina: undefined }) },
-    color && { label: color.name, href: hrefWith({ cor: undefined, pagina: undefined }) },
+    ...picked.map(g => ({ label: g.name, href: toggleColor(g.key) })),
   ].filter((c): c is { label: string; href: string } => !!c);
   // "Todos" do tamanho conta a categoria inteira, não o que o filtro deixou.
   // Na busca não mostra conta: dizia "4 itens" ao lado de "0 resultados".

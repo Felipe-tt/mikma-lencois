@@ -104,7 +104,7 @@ export function StockAlert({
               role="radio"
               aria-checked={variantId === o.id}
               onClick={() => setVariantId(o.id)}
-              className={`border h-9 rounded-full px-3.5 text-[12.5px] font-medium transition-colors ${variantId === o.id ? 'border-ink bg-ink text-paper' : 'border-mist-d text-mid hover:border-ink hover:text-ink'}`}
+              className={`border h-11 rounded-full px-4 text-[13px] font-medium transition-colors ${variantId === o.id ? 'border-ink bg-ink text-paper' : 'border-mist-d text-mid hover:border-ink hover:text-ink'}`}
             >
               {o.label}
             </button>

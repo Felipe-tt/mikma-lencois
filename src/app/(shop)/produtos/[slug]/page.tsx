@@ -7,6 +7,7 @@ import { BuyBox } from '@/components/product/BuyBox';
 import { ProductCarousel } from '@/components/product/ProductCarousel';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductReviews } from '@/components/product/ProductReviews';
+import { ShareButton } from '@/components/product/ShareButton';
 import { TrackViewItem } from '@/components/product/TrackViewItem';
 import { PackageIcon, PixSealIcon, TruckIcon } from '@/components/product/TrustIcons';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -216,9 +217,15 @@ export default async function ProductPage({ params }: Props) {
                   {product.category}
                 </Link>
               )}
-              <h1 className="font-display text-[1.75rem] leading-[1.1] font-normal text-ink sm:text-[2rem]">
-                {product.name}
-              </h1>
+              {/* Compartilhar ao lado do nome, alinhado à primeira linha. */}
+              <div className="flex items-start justify-between gap-2">
+                <h1 className="font-display min-w-0 text-[1.75rem] leading-[1.1] font-normal text-ink sm:text-[2rem]">
+                  {product.name}
+                </h1>
+                <div className="-mt-1.5 -mr-2.5">
+                  <ShareButton path={`/produtos/${product.id}`} title={product.name} />
+                </div>
+              </div>
               {reviewSummary.count > 0 &&
                 (() => {
                   const avg = reviewSummary.average;

@@ -158,22 +158,46 @@ export function colorGroups(products: Array<Pick<Product, 'variants'>>): ColorGr
 
 export interface CatalogFilter {
   size?: string;
-  color?: ColorGroup;
+  /** Uma ou mais cores: vale o produto que tem qualquer uma delas. */
+  colors?: ColorGroup[];
   price?: PriceRange;
+}
+
+/**
+ * Cores da URL ("cor=areia,branco"), na ordem em que aparecem, sem repetir.
+ * Só valem as que existem em `groups`; o resto é ignorado, para o link
+ * antigo continuar abrindo.
+ */
+export function parseColorParam(param: string | undefined, groups: ColorGroup[]): ColorGroup[] {
+  const keys = new Set((param ?? '').split(',').map(k => k.trim().toLowerCase()));
+  return groups.filter(g => keys.has(g.key));
+}
+
+/**
+ * Valor de "cor" na URL com `key` trocada (entra se não estava, sai se
+ * estava); sem `key`, as marcadas. Sempre na ordem do filtro: a mesma
+ * escolha dá o mesmo link.
+ */
+export function colorParamToggling(groups: ColorGroup[], picked: string[], key?: string): string | undefined {
+  const keys = groups.filter(g => picked.includes(g.key) !== (g.key === key)).map(g => g.key);
+  return keys.join(',') || undefined;
 }
 
 /**
  * Produtos que passam em todos os filtros. Tamanho e cor valem para a
  * mesma variação: "King" e "Branco" não mostra o jogo que só é branco no
- * Casal.
+ * Casal. Duas cores somam: "Areia" e "Branco" mostra os dois.
  */
 export function filterCatalog<T extends Filterable>(products: T[], f: CatalogFilter): T[] {
   return products.filter(
     p =>
       (!f.price || inPriceRange(p, f.price)) &&
-      (!(f.size || f.color) ||
-        (p.variants ?? []).some(
-          v => (!f.size || v.size === f.size) && (!f.color || f.color.members.has(colorOf(v)?.id ?? '')),
-        )),
+      (!(f.size || f.colors?.length) ||
+        (p.variants ?? []).some(v => {
+          if (f.size && v.size !== f.size) return false;
+          if (!f.colors?.length) return true;
+          const id = colorOf(v)?.id ?? '';
+          return f.colors.some(c => c.members.has(id));
+        })),
   );
 }
