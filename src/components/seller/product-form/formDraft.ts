@@ -51,6 +51,9 @@ export function useFormDraft({
   rows,
   setRows,
   created,
+  wizardStep,
+  setWizardStep,
+  WIZARD_STEPS,
 }: ProductBasics & ProductSpecs & ProductWeight & ProductVariants & FormStatus) {
   const [draftBannerDismissed, setDraftBannerDismissed] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<DraftShape | null>(null);
@@ -109,7 +112,11 @@ export function useFormDraft({
         return null;
       }
     });
-    setImages(restoredImages.filter((i): i is ImgEntry => !!i));
+    const restoredOk = restoredImages.filter((i): i is ImgEntry => !!i);
+    setImages(restoredOk);
+    // Volta para o passo em que parou (antes recomeçava sempre nas fotos).
+    // Sem foto, fica no primeiro: é o que falta.
+    if (d.step && restoredOk.length > 0) setWizardStep(Math.min(Math.max(1, d.step), WIZARD_STEPS.length));
     draftRestoredRef.current = true;
     setPendingDraft(null);
     setDraftBannerDismissed(true);
@@ -156,6 +163,7 @@ export function useFormDraft({
         images: images.map(i => i.dataUrl),
         rows,
         savedAt: Date.now(),
+        step: wizardStep,
       };
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -187,6 +195,7 @@ export function useFormDraft({
     images,
     rows,
     created,
+    wizardStep,
   ]);
 
   function clearDraft() {

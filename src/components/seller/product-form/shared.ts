@@ -56,6 +56,8 @@ export interface DraftShape {
   images: string[]; // só dataUrl, blob é reconstruído a partir daqui
   rows: FabricRow[];
   savedAt: number;
+  /** Passo em que a pessoa parou (rascunhos antigos não têm). */
+  step?: number;
 }
 
 export const defaultPillowcases = (size: string) => (size === 'solteiro' || size === 'berco' ? 1 : 2);
