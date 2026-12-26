@@ -198,6 +198,7 @@ export function PasswordStep({
           e o do label no input escondido) e a caixa nunca marcava. */}
         <label className="group flex min-h-11 cursor-pointer items-start gap-3 py-1">
           <input
+            id="cad-lgpd"
             type="checkbox"
             className="peer sr-only"
             checked={lgpd}
@@ -247,10 +248,12 @@ export function PasswordStep({
         </label>
         <FieldError id="err-lgpd" msg={fieldErrors.lgpd} />
 
+        {/* aria-disabled: segura o foco durante a checagem e o envio (o
+            clique repetido é ignorado em handleRegister). */}
         <button
           type="submit"
-          disabled={loading}
-          className="btn-primary flex h-13 w-full items-center justify-center gap-2 text-[14px] font-semibold tracking-wide"
+          aria-disabled={loading || undefined}
+          className="btn-primary flex h-13 w-full items-center justify-center gap-2 text-[14px] font-semibold tracking-wide aria-disabled:cursor-wait"
         >
           {loading ? (
             <>

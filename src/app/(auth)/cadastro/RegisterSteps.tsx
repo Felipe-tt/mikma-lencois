@@ -5,16 +5,20 @@ import Link from 'next/link';
 import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
 import { IconAlert, IconArrowRight, IconCheck, IconEnvelope } from '@/components/ui/Icon';
+import { focusOnMount } from '@/lib/auth/formFocus';
 import { validateName, validateEmail, stripNameChars, EMAIL_MAX, NAME_MAX } from '@/lib/validation/signup';
 
 // Partes da tela de cadastro (page.tsx): painel, progresso e as etapas 1 e 2.
 
 export type Step = 'email' | 'awaiting' | 'password' | 'done';
 
+// Sem role="alert": no envio o foco vai ao primeiro campo com erro, e o
+// leitor de tela lê este texto pelo aria-describedby do campo. Com alert,
+// cada erro era lido de novo (e todos de uma vez quando havia vários).
 export function FieldError({ id, msg }: { id: string; msg?: string }) {
   if (!msg) return null;
   return (
-    <p id={id} role="alert" className="mt-1.5 text-xs text-red-600">
+    <p id={id} className="mt-1.5 text-xs text-red-600">
       {msg}
     </p>
   );
@@ -141,10 +145,12 @@ export function EmailStep({
           <p className="mt-1.5 text-xs text-mid">Vamos te enviar um e-mail com um botão para confirmar.</p>
         </div>
 
+        {/* aria-disabled em vez de disabled: o botão segura o foco enquanto
+            envia (o clique repetido é ignorado em handleSendLink). */}
         <button
           type="submit"
-          disabled={loading}
-          className="btn-primary mt-1 flex h-13 w-full items-center justify-center gap-2 text-[14px] font-semibold tracking-wide"
+          aria-disabled={loading || undefined}
+          className="btn-primary mt-1 flex h-13 w-full items-center justify-center gap-2 text-[14px] font-semibold tracking-wide aria-disabled:cursor-wait"
         >
           {loading ? (
             <>
@@ -191,7 +197,15 @@ export function AwaitingStep({
       <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-clay/10">
         <IconEnvelope size={30} strokeWidth={1.5} strokeLinecap="butt" strokeLinejoin="miter" className="text-clay" />
       </div>
-      <h1 className="font-display mb-2 text-center text-[2rem] font-normal text-ink">Veja seu e-mail</h1>
+      {/* O formulário da etapa 1 some com o foco dentro: o foco vem para o
+          título, e não para o <body>. */}
+      <h1
+        ref={focusOnMount}
+        tabIndex={-1}
+        className="font-display mb-2 text-center text-[2rem] font-normal text-ink outline-none"
+      >
+        Veja seu e-mail
+      </h1>
       <p className="mb-8 text-center text-[14px] leading-relaxed text-mid">
         Enviamos um e-mail para <strong className="text-ink">{email}</strong>. Abra-o e siga as instruções (se já
         existir uma conta com este e-mail, o e-mail vai te ajudar a entrar nela em vez de criar uma nova).
@@ -210,8 +224,10 @@ export function AwaitingStep({
         <button
           type="button"
           onClick={handleResend}
-          disabled={resendCooldown > 0 || loading}
-          className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline"
+          // Desabilitado o botão perdia o foco ao reenviar (o contador de 60 s
+          // começa no mesmo instante) e o Tab seguinte voltava ao topo.
+          aria-disabled={resendCooldown > 0 || loading || undefined}
+          className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline aria-disabled:cursor-default aria-disabled:text-faint aria-disabled:no-underline"
         >
           {loading ? 'Enviando…' : resendCooldown > 0 ? `Reenviar em ${resendCooldown}s` : 'Enviar novamente'}
         </button>
