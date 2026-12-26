@@ -137,6 +137,6 @@ test('passou da previsão: o pedido diz o que fazer', async ({ page }) => {
   const orderRef = await createOrder('paid', { paidDaysAgo: 20 });
   await login(page, EMAIL, PASSWORD);
   await openOrder(page, orderRef.id);
-  await expect(page.getByText(/^A previsão era até .* e o pedido ainda não chegou/)).toBeVisible();
+  await expect(page.getByText(/^A previsão era até .*, e o pedido ainda não chegou/)).toBeVisible();
   await expect(page.getByText(/^Previsão de entrega:/)).toHaveCount(0);
 });

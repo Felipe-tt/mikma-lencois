@@ -121,7 +121,7 @@ function DeliveryNote({ f }: { f: CustomerOrderModel }) {
   return (
     <div className="mt-5 rounded-2xl bg-warm/60 px-4 py-3.5 text-[13.5px] leading-relaxed text-ink">
       <p>
-        A previsão era até {eta.label} e o pedido ainda não chegou. Fale com a gente que vemos onde ele está.
+        A previsão era até {eta.label}, e o pedido ainda não chegou. Fale com a gente que vemos onde ele está.
         {order.status === 'shipped' && ' Se ele já chegou, toque em "Já recebi meu pedido".'}
       </p>
       {wa && (
