@@ -616,15 +616,23 @@ html.dark * {
     }
   }
 
-  /* Mesma ideia, mas pra toasts flutuantes que já tinham uma folga própria
-   da borda (ex.: bottom-6) — mantém essa folga, só soma a altura da
-   tabbar no mobile em vez de flutuar por cima dela. */
-  .above-panel-tabbar-toast {
-    bottom: calc(var(--panel-tabbar-h) + env(safe-area-inset-bottom) + 1rem);
+  /* Aviso do painel (PanelToast): acima da barra de baixo, com folga
+   própria da borda. Com uma barra fixa de ações na tela (data-panel-bar,
+   ex.: "Alterar vários" em Produtos) ele sobe para cima dela em vez de
+   cobrir os botões. 4.75rem = altura dessa barra. */
+  .panel-toast {
+    --panel-toast-bar: 0px;
+    bottom: calc(var(--panel-tabbar-h) + env(safe-area-inset-bottom) + var(--panel-toast-bar) + 1rem);
+  }
+  :root:has([data-panel-bar]) .panel-toast {
+    --panel-toast-bar: 4.75rem;
   }
   @media (min-width: 1024px) {
-    .above-panel-tabbar-toast {
-      bottom: 1.5rem;
+    .panel-toast {
+      bottom: calc(var(--panel-toast-bar) + 1.5rem);
+    }
+    :root:has([data-panel-bar]) .panel-toast {
+      --panel-toast-bar: calc(4.75rem + env(safe-area-inset-bottom));
     }
   }
 

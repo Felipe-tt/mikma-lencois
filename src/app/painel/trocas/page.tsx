@@ -14,15 +14,15 @@ import {
   limit,
 } from 'firebase/firestore';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ReturnsListSkeleton } from '@/components/panel/PanelAreaSkeletons';
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { PanelToast } from '@/components/panel/PanelToast';
 import { requestRefund } from '@/components/panel/RefundCard';
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconExchange } from '@/components/ui/Icon';
-import { Toast } from '@/components/ui/Toast';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { notifyStock } from '@/lib/inventory/notifyStock';
@@ -52,7 +52,8 @@ export default function ReturnsPage() {
   const [filter, setFilter] = useState<ReturnStatus | 'todas'>('todas');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
-  const [toast, setToast] = useState('');
+  // Objeto novo por aviso: o mesmo texto duas vezes recomeça a contagem.
+  const [toast, setToast] = useState<{ msg: string } | null>(null);
   const [loadError, setLoadError] = useState(false);
 
   // Em aberto (solicitada/aprovada) vêm sempre todas; o histórico vem aos
@@ -113,12 +114,7 @@ export default function ReturnsPage() {
 
   // Um aviso novo reinicia o tempo: antes o tempo do anterior, com o mesmo
   // texto, fechava o novo antes da hora.
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  function showToast(msg: string) {
-    setToast(msg);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(''), 3000);
-  }
+  const showToast = (msg: string) => setToast({ msg });
 
   /** E-mail do novo status para o cliente (aprovada, recusada, concluída). */
   async function notify(r: ReturnRequest) {
@@ -412,16 +408,7 @@ export default function ReturnsPage() {
         </button>
       )}
 
-      <Toast
-        open={!!toast}
-        className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:max-w-sm"
-      >
-        {toast ? (
-          <p className="rounded-xl bg-ink px-5 py-3 text-[15px] font-semibold text-paper shadow-lg sm:text-[13px]">
-            {toast}
-          </p>
-        ) : null}
-      </Toast>
+      <PanelToast msg={toast?.msg} resetKey={toast} onDone={() => setToast(null)} check={false} />
     </div>
   );
 }

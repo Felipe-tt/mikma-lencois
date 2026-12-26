@@ -257,7 +257,10 @@ export function BulkBar({
   return (
     // Sobe da borda ao marcar o primeiro produto (antes surgia de estalo
     // por cima da lista); sem movimento para quem pediu menos animação.
-    <div className="above-panel-tabbar border-mist fixed right-0 left-0 z-40 border-t bg-paper/95 shadow-modal backdrop-blur-sm motion-safe:animate-slide-up motion-safe:[animation-duration:220ms] lg:left-64 lg:pb-[env(safe-area-inset-bottom)]">
+    <div
+      data-panel-bar
+      className="above-panel-tabbar border-mist fixed right-0 left-0 z-40 border-t bg-paper/95 shadow-modal backdrop-blur-sm motion-safe:animate-slide-up motion-safe:[animation-duration:220ms] lg:left-64 lg:pb-[env(safe-area-inset-bottom)]"
+    >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
         <p
           aria-live="polite"
