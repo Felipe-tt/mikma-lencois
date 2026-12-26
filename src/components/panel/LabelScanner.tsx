@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IconCamera } from '@/components/ui/Icon';
 import { readCode } from '@/lib/inventory/pieceCodes';
 
+import { cameraError, type CameraError } from './scanner/cameraError';
 import { startDebugOverlay } from './scanner/debugOverlay';
 import { createScanner, type Scanner } from './scanner/detector';
 import { deviceTier, profileFor } from './scanner/device';
@@ -75,7 +76,10 @@ export function LabelScanner({
   const notify = useRef(onCodigo);
   const pausedRef = useRef(pausado);
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setErrorState] = useState<CameraError | null>(null);
+  const setError = (text: string) => setErrorState({ text, retry: false });
+  /** Imagem escura há um tempo (ver scanner/light.ts). */
+  const [dark, setDark] = useState(false);
   const [hasTorch, setHasTorch] = useState(false);
   const [torch, setTorch] = useState(false);
   const [typed, setTyped] = useState('');
@@ -149,7 +153,7 @@ export function LabelScanner({
         return;
       }
       if (policy === 'blocked') {
-        setError('A câmera está bloqueada nesta página. Feche e abra o painel de novo.');
+        setError('A câmera está bloqueada nesta página. Feche e abra o painel de novo, ou digite o código abaixo.');
         return;
       }
       // Resolução e ritmo pelo celular (scanner/device.ts). O leitor do
@@ -160,6 +164,7 @@ export function LabelScanner({
       const hasNative = 'BarcodeDetector' in globalThis;
       const resJsqr = profile.nivel === 'fraco' ? { w: 960, h: 720 } : { w: 1280, h: 960 };
       const res = hasNative ? profile.camera : resJsqr;
+      let failure: CameraError | null = null;
       const [l, s] = await Promise.all([
         createScanner(profile),
         navigator.mediaDevices
@@ -173,7 +178,10 @@ export function LabelScanner({
             },
             audio: false,
           })
-          .catch(() => null),
+          .catch((err: unknown) => {
+            failure = cameraError(err instanceof Error ? err.name : undefined);
+            return null;
+          }),
       ]);
       scanner = l;
       stream = s;
@@ -183,7 +191,7 @@ export function LabelScanner({
         return;
       }
       if (!stream) {
-        setError('Sem acesso à câmera. Toque no cadeado ao lado do endereço do site e libere a câmera.');
+        setErrorState(failure ?? cameraError(undefined));
         return;
       }
       const t = stream.getVideoTracks()[0];
@@ -209,6 +217,7 @@ export function LabelScanner({
       }
       // Escuro: acende a luz sozinho (o leitor não pede nada a ninguém).
       stopLight = watchLight(v, t, darkNow => {
+        setDark(darkNow);
         if (!darkNow || !caps.torch || turnedOffByHand.current || torchRef.current) return;
         t.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] })
           .then(() => {
@@ -381,7 +390,18 @@ export function LabelScanner({
           <span className="bg-paper flex h-12 w-12 items-center justify-center rounded-full text-mid">
             <IconCamera size={20} />
           </span>
-          <p className="max-w-xs text-[15px] leading-relaxed text-mid">{error}</p>
+          <p className="max-w-xs text-[15px] leading-relaxed text-mid">{error.text}</p>
+          {error.retry && (
+            // Recarrega: a câmera só libera na página aberta do zero (ver
+            // permissionsPolicy no proxy.ts).
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="border border-mist bg-paper min-h-12 rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm"
+            >
+              Tentar de novo
+            </button>
+          )}
         </div>
       ) : (
         <div
@@ -413,6 +433,14 @@ export function LabelScanner({
             {pausado ? 'Salvando…' : 'Mostre as etiquetas aqui'}
           </p>
 
+          {/* Escuro sem lanterna (ou com ela apagada): diz o que fazer, em
+              vez de a câmera só não ler. */}
+          {ready && dark && !torch && (
+            <p className="absolute inset-x-6 top-16 rounded-xl bg-black/60 px-3 py-2 text-center text-[15px] font-semibold text-white backdrop-blur-sm sm:text-[14px]">
+              {hasTorch ? 'Está escuro. Toque em Luz.' : 'Está escuro. Acenda a luz ou chegue perto da janela.'}
+            </p>
+          )}
+
           {diag && (
             <pre className="absolute top-14 left-3 rounded-lg bg-black/60 px-2 py-1 font-mono text-sm leading-snug text-white sm:text-[12px]">
               {diag}
@@ -429,7 +457,7 @@ export function LabelScanner({
         <button
           type="button"
           onClick={() => setTyping(true)}
-          className="self-center px-3 py-2 text-[15px] font-semibold text-mid underline underline-offset-4 hover:text-ink sm:text-[14.5px]"
+          className="min-h-12 self-center px-4 text-[15px] font-semibold text-mid underline underline-offset-4 hover:text-ink sm:text-[14.5px]"
         >
           Não leu? Digite o código
         </button>
