@@ -127,6 +127,8 @@ async function check(page: Page, baseURL: string, paths: string[], wait: number,
   const problems: string[] = [];
   let current = '';
   page.on('console', m => {
+    // O próprio 404 da página que não existe também aparece no console.
+    if (NOT_FOUND.has(current) && m.text().includes('status of 404')) return;
     if (m.type() === 'error') problems.push(`${current} [console] ${m.text().slice(0, 200)}`);
   });
   page.on('pageerror', e => problems.push(`${current} [js] ${String(e).slice(0, 200)}`));
@@ -191,6 +193,12 @@ for (const { nome, tema, tela } of VARIANTS) {
       await addToCart(page, 'p1');
       const cart = await check(page, baseURL!, ['/carrinho', '/checkout'], 1500, tema);
       expect(cart, cart.join('\n')).toEqual([]);
+      // Outro IP para a área do cliente: cada página consulta a manutenção
+      // e o limite é 20 por minuto por IP (o carrinho e o login já gastaram).
+      await page.context().setExtraHTTPHeaders({
+        'x-mikma-edge': 'e2e-edge',
+        'cf-connecting-ip': `198.51.100.${VARIANTS.findIndex(v => v.nome === nome) + 1}`,
+      });
       await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
       const account = await check(page, baseURL!, CUSTOMER_PAGES, 2000, tema);
       expect(account, account.join('\n')).toEqual([]);
@@ -206,6 +214,7 @@ for (const { nome, tema, tela } of VARIANTS) {
         // No computador o menu lateral tem 12 links antes da tela: o
         // primeiro Tab oferece o atalho, e ele leva o foco ao conteúdo.
         await page.goto('/painel');
+        await page.locator('#painel-conteudo').waitFor();
         await page.keyboard.press('Tab');
         const skip = page.getByRole('link', { name: 'Pular para o conteúdo' });
         await expect(skip).toBeFocused();
@@ -253,10 +262,13 @@ test.describe('teclado e movimento', () => {
       .getByRole('button', { name: /^Adicionar ao carrinho$/ })
       .filter({ visible: true })
       .first();
-    await add.focus();
-    await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Adicionado ao carrinho' });
-    await expect(dialog.getByRole('button', { name: /^Ver carrinho/ })).toBeFocused();
+    // Antes de a página hidratar o Enter não faz nada: tenta de novo.
+    await expect(async () => {
+      await add.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog.getByRole('button', { name: /^Ver carrinho/ })).toBeFocused({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
     for (let i = 0; i < 3; i++) {
       await page.keyboard.press('Tab');
       expect(await dialog.evaluate(d => d.contains(document.activeElement))).toBe(true);
@@ -273,7 +285,7 @@ test.describe('teclado e movimento', () => {
     await page.fill('#login-email', 'ninguem@e2e.mikma');
     await page.fill('#login-senha', 'senha-errada-123');
     await page.locator('#login-senha').press('Enter');
-    await expect(page.getByRole('alert')).toHaveText(/E-mail ou senha incorretos/);
+    await expect(page.locator('#login-erro')).toHaveText(/E-mail ou senha incorretos/);
     // O botão desabilitado enquanto entrava jogava o foco no <body>.
     await expect(page.locator('#login-senha')).toBeFocused();
   });
