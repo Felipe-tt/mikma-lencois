@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useState, Suspense } from 'react';
+import { useRef, useState, Suspense } from 'react';
 
 import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -28,8 +28,21 @@ function ConfirmContent() {
   const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState(incomplete ? 'Link incompleto. Faça login novamente.' : '');
   const [resetUrl, setResetUrl] = useState('');
+  // Depois de tocar num botão, a pergunta some e entra o resultado: sem isto
+  // o foco caía no <body> e o leitor de tela não dizia o que aconteceu.
+  // Abrir um link incompleto não mexe no foco (nada foi tocado).
+  const acted = useRef(false);
+  const sending = useRef(false);
+  const focusResult = (el: HTMLHeadingElement | null) => {
+    if (el && acted.current) el.focus();
+  };
 
   async function send(action: Action) {
+    // aria-disabled e não disabled: o botão segura o foco enquanto envia, e
+    // o toque repetido para aqui.
+    if (sending.current) return;
+    sending.current = true;
+    acted.current = true;
     setBusy(action);
     try {
       const res = await fetch(
@@ -59,6 +72,7 @@ function ConfirmContent() {
         ),
       );
     } finally {
+      sending.current = false;
       setBusy(null);
     }
   }
@@ -94,8 +108,8 @@ function ConfirmContent() {
                 <button
                   type="button"
                   onClick={() => send('deny')}
-                  disabled={busy !== null}
-                  className="btn-primary-lg w-full gap-2 disabled:opacity-60"
+                  aria-disabled={busy !== null || undefined}
+                  className="btn-primary-lg w-full gap-2"
                 >
                   {busy === 'deny' ? (
                     <>
@@ -108,8 +122,8 @@ function ConfirmContent() {
                 <button
                   type="button"
                   onClick={() => send('confirm')}
-                  disabled={busy !== null}
-                  className="mx-auto inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay hover:underline disabled:opacity-60"
+                  aria-disabled={busy !== null || undefined}
+                  className="mx-auto inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay hover:underline aria-disabled:cursor-wait aria-disabled:no-underline aria-disabled:opacity-60"
                 >
                   {busy === 'confirm' ? 'Confirmando…' : 'Na verdade fui eu, confirmar'}
                 </button>
@@ -119,8 +133,8 @@ function ConfirmContent() {
                 <button
                   type="button"
                   onClick={() => send('confirm')}
-                  disabled={busy !== null}
-                  className="btn-primary-lg w-full gap-2 disabled:opacity-60"
+                  aria-disabled={busy !== null || undefined}
+                  className="btn-primary-lg w-full gap-2"
                 >
                   {busy === 'confirm' ? (
                     <>
@@ -133,8 +147,8 @@ function ConfirmContent() {
                 <button
                   type="button"
                   onClick={() => send('deny')}
-                  disabled={busy !== null}
-                  className="btn-outline-lg w-full gap-2 disabled:opacity-60"
+                  aria-disabled={busy !== null || undefined}
+                  className="btn-outline-lg w-full gap-2"
                 >
                   {busy === 'deny' ? (
                     <>
@@ -153,8 +167,15 @@ function ConfirmContent() {
       {state === 'ok' && (
         <div role="status" className="animate-fade-in">
           <AuthStatusIcon tone="success" />
-          <h1 className="font-display mb-2 text-2xl font-normal text-ink">Login confirmado!</h1>
-          <p className="text-sm text-mid">
+          <h1
+            ref={focusResult}
+            tabIndex={-1}
+            aria-describedby="confirmar-resultado"
+            className="font-display mb-2 text-2xl font-normal text-ink focus:outline-none"
+          >
+            Login confirmado!
+          </h1>
+          <p id="confirmar-resultado" className="text-sm text-mid">
             Pode fechar esta aba e voltar para a tela onde você digitou sua senha: ela continua sozinha em alguns
             segundos.
           </p>
@@ -164,8 +185,15 @@ function ConfirmContent() {
       {state === 'denied' && (
         <div role="status" className="animate-fade-in">
           <AuthStatusIcon tone="shield" />
-          <h1 className="font-display mb-2 text-2xl font-normal text-ink">Tentativa bloqueada</h1>
-          <p className="mb-8 text-sm leading-relaxed text-mid">
+          <h1
+            ref={focusResult}
+            tabIndex={-1}
+            aria-describedby="confirmar-resultado"
+            className="font-display mb-2 text-2xl font-normal text-ink focus:outline-none"
+          >
+            Tentativa bloqueada
+          </h1>
+          <p id="confirmar-resultado" className="mb-8 text-sm leading-relaxed text-mid">
             Essa entrada não acontece mais. Mas quem tentou sabe a sua senha: crie uma nova agora. Com a senha nova,
             todos os aparelhos conectados à conta saem.
           </p>
@@ -190,8 +218,17 @@ function ConfirmContent() {
       {state === 'error' && (
         <div role="status" className="animate-fade-in">
           <AuthStatusIcon tone="error" />
-          <h1 className="font-display mb-2 text-2xl font-normal text-ink">Não foi possível concluir</h1>
-          <p className="mb-6 text-sm text-mid">{error}</p>
+          <h1
+            ref={focusResult}
+            tabIndex={-1}
+            aria-describedby="confirmar-resultado"
+            className="font-display mb-2 text-2xl font-normal text-ink focus:outline-none"
+          >
+            Não foi possível concluir
+          </h1>
+          <p id="confirmar-resultado" className="mb-6 text-sm text-mid">
+            {error}
+          </p>
           <Link
             href="/entrar"
             className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold"
