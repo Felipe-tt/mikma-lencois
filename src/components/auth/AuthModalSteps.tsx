@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
 import { IconAlert, IconEnvelope } from '@/components/ui/Icon';
+import { focusOnMount } from '@/lib/auth/formFocus';
 import { validateName, validateEmail, stripNameChars, EMAIL_MAX, NAME_MAX } from '@/lib/validation/signup';
 
 // Etapas do cadastro rápido e do "esqueci a senha" no modal de login (AuthModal).
@@ -26,6 +27,7 @@ export function SignupForm({
   signupError,
   setSignupError,
   signupLoading,
+  setSignupNotice,
   sendVerification,
 }: {
   setMode: (m: 'login' | 'signup' | 'forgot') => void;
@@ -40,6 +42,8 @@ export function SignupForm({
   signupError: string;
   setSignupError: (v: string) => void;
   signupLoading: boolean;
+  /** Região educada do modal: lê o erro que aparece ao sair do campo. */
+  setSignupNotice: (v: string) => void;
   sendVerification: (e: React.FormEvent) => void;
 }) {
   return (
@@ -92,6 +96,7 @@ export function SignupForm({
               if (!name) return;
               const r = validateName(name);
               setSignupFieldErrors(f => ({ ...f, name: r.ok ? undefined : r.error }));
+              setSignupNotice(r.ok ? '' : r.error);
             }}
             className="input"
             placeholder="Maria da Silva"
@@ -104,7 +109,9 @@ export function SignupForm({
             autoFocus={finePointer}
           />
           {signupFieldErrors.name && (
-            <p id="modal-err-name" role="alert" className="mt-1.5 text-xs text-red-600">
+            // Sem role="alert": no envio o foco vem ao campo e o erro é lido
+            // pelo aria-describedby; ao sair do campo, pela região do modal.
+            <p id="modal-err-name" className="mt-1.5 text-xs text-red-600">
               {signupFieldErrors.name}
             </p>
           )}
@@ -125,6 +132,7 @@ export function SignupForm({
               if (!signupEmail) return;
               const r = validateEmail(signupEmail);
               setSignupFieldErrors(f => ({ ...f, email: r.ok ? undefined : r.error }));
+              setSignupNotice(r.ok ? '' : r.error);
             }}
             className="input"
             placeholder="seu@email.com"
@@ -138,7 +146,7 @@ export function SignupForm({
             aria-describedby={signupFieldErrors.email ? 'modal-err-email' : undefined}
           />
           {signupFieldErrors.email && (
-            <p id="modal-err-email" role="alert" className="mt-1.5 text-xs text-red-600">
+            <p id="modal-err-email" className="mt-1.5 text-xs text-red-600">
               {signupFieldErrors.email}
             </p>
           )}
@@ -159,8 +167,8 @@ export function SignupForm({
         </div>
         <button
           type="submit"
-          disabled={signupLoading}
-          className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide"
+          aria-disabled={signupLoading || undefined}
+          className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide aria-disabled:cursor-wait"
         >
           {signupLoading ? (
             <>
@@ -200,7 +208,15 @@ export function SignupAwaiting({
       <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
         <IconEnvelope size={26} strokeWidth={1.5} strokeLinecap="butt" strokeLinejoin="miter" className="text-clay" />
       </div>
-      <h2 className="font-display mb-2 text-center text-[1.5rem] font-normal text-ink">Veja seu e-mail</h2>
+      {/* O formulário some com o foco dentro: o foco vem para o título, e
+          não para o <body> (fora do modal). */}
+      <h2
+        ref={focusOnMount}
+        tabIndex={-1}
+        className="font-display mb-2 text-center text-[1.5rem] font-normal text-ink outline-none"
+      >
+        Veja seu e-mail
+      </h2>
       <p className="mb-5 text-center text-[13px] leading-relaxed text-mid">
         Enviamos um link para <strong className="text-ink">{signupEmail}</strong>. Abra o e-mail e clique no botão{' '}
         <strong className="text-ink">&ldquo;Confirmar meu e-mail&rdquo;</strong>. Você volta para cá exatamente de onde
@@ -226,8 +242,9 @@ export function SignupAwaiting({
         <button
           type="button"
           onClick={handleResend}
-          disabled={resendCooldown > 0 || signupLoading}
-          className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline"
+          // aria-disabled: desabilitado ele perdia o foco no clique.
+          aria-disabled={resendCooldown > 0 || signupLoading || undefined}
+          className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline aria-disabled:cursor-default aria-disabled:text-faint aria-disabled:no-underline"
         >
           {signupLoading ? 'Enviando…' : resendCooldown > 0 ? `Reenviar em ${resendCooldown}s` : 'Enviar novamente'}
         </button>
@@ -290,8 +307,8 @@ export function ForgotForm({
         </div>
         <button
           type="submit"
-          disabled={forgotLoading}
-          className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide"
+          aria-disabled={forgotLoading || undefined}
+          className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide aria-disabled:cursor-wait"
         >
           {forgotLoading ? (
             <>
@@ -334,7 +351,13 @@ export function ForgotSent({
       <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
         <IconEnvelope size={26} strokeWidth={1.5} strokeLinecap="butt" strokeLinejoin="miter" className="text-clay" />
       </div>
-      <h2 className="font-display mb-2 text-[1.5rem] font-normal text-ink">Veja seu e-mail</h2>
+      <h2
+        ref={focusOnMount}
+        tabIndex={-1}
+        className="font-display mb-2 text-[1.5rem] font-normal text-ink outline-none"
+      >
+        Veja seu e-mail
+      </h2>
       <p className="mb-6 text-[13px] leading-relaxed text-mid">
         Se este e-mail estiver cadastrado, enviamos um link para{' '}
         <strong className="break-all text-ink">{forgotEmail}</strong>. Clique no botão{' '}
@@ -345,8 +368,8 @@ export function ForgotSent({
         <button
           type="button"
           onClick={handleForgotResend}
-          disabled={forgotResendCooldown > 0 || forgotLoading}
-          className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline"
+          aria-disabled={forgotResendCooldown > 0 || forgotLoading || undefined}
+          className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline aria-disabled:cursor-default aria-disabled:text-faint aria-disabled:no-underline"
         >
           {forgotLoading
             ? 'Enviando…'

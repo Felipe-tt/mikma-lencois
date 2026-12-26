@@ -16,6 +16,7 @@ export function LoginForm({
   password,
   setPassword,
   loginError,
+  loginErrorOnField,
   setLoginError,
   loginLoading,
   setForgotEmail,
@@ -29,6 +30,8 @@ export function LoginForm({
   password: string;
   setPassword: (v: string) => void;
   loginError: string;
+  /** O erro é da senha: vai no aria-describedby dela, sem role="alert". */
+  loginErrorOnField: boolean;
   setLoginError: (v: string) => void;
   loginLoading: boolean;
   setForgotEmail: (v: string) => void;
@@ -87,13 +90,16 @@ export function LoginForm({
             placeholder="Sua senha"
             autoComplete="current-password"
             enterKeyHint="go"
-            aria-describedby={loginError ? 'modal-login-erro' : undefined}
+            aria-invalid={loginErrorOnField}
+            aria-describedby={loginErrorOnField ? 'modal-login-erro' : undefined}
           />
         </div>
+        {/* aria-disabled em vez de disabled: com disabled o foco saía do
+            modal (caía no <body>) enquanto entrava. */}
         <button
           type="submit"
-          disabled={loginLoading}
-          className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide"
+          aria-disabled={loginLoading || undefined}
+          className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide aria-disabled:cursor-wait"
         >
           {loginLoading ? (
             <>
@@ -109,7 +115,7 @@ export function LoginForm({
       {loginError && (
         <div
           id="modal-login-erro"
-          role="alert"
+          role={loginErrorOnField ? undefined : 'alert'}
           className="border mt-4 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
           <IconAlert size={16} className="mt-0.5 shrink-0" />

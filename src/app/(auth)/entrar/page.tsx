@@ -3,7 +3,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useState, useEffect, useSyncExternalStore } from 'react';
 
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
 import { PasskeySignInButton, usePasskeyAutofill } from '@/components/auth/PasskeySignInButton';
@@ -12,14 +12,14 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/components/providers/AuthContext';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
 import { IconAlert, IconLock } from '@/components/ui/Icon';
+import { focusField, retypePassword } from '@/lib/auth/formFocus';
+import { loginError } from '@/lib/auth/loginError';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
-import { retypePassword } from '@/lib/auth/retypePassword';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
 import { useLoginChallengePoll } from '@/lib/hooks/useLoginChallengePoll';
 import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
-import { userMessage } from '@/lib/platform/userMessage';
 
 import { ForgotPasswordModal } from './ForgotPasswordModal';
 
@@ -30,7 +30,16 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setErrorText] = useState('');
+  // Campo a que o erro se refere (aria-invalid, aria-describedby e foco).
+  // Nele o leitor de tela lê o erro ao focar; o role="alert" fica só para
+  // erro sem campo, senão a mesma frase era lida duas vezes.
+  const [errorOn, setErrorOn] = useState<'' | 'login-email' | 'login-senha'>('');
+  // Estável: vai para os efeitos do passkey e do desafio por e-mail.
+  const setError = useCallback((msg: string) => {
+    setErrorText(msg);
+    setErrorOn('');
+  }, []);
   const [loading, setLoading] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   // "Criar senha nova" do e-mail de acesso novo (lib/email/newDeviceEmail.ts)
@@ -69,6 +78,8 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Botão com aria-disabled enquanto entra: o Enter repetido para aqui.
+    if (loading) return;
     setLoading(true);
     setError('');
     setChallengeExpired(false);
@@ -98,40 +109,17 @@ export default function LoginPage() {
       // evita corrida: se pusesse aqui, sobrescreveria o destino certo
       // com '/' antes do consumeReturnTo() do effect rodar).
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        const msg = err.message;
-        if (msg.includes('Muitas tentativas')) {
-          setError(msg);
-        } else if (
-          // O servidor responde assim para e-mail sem conta (antes de chegar
-          // ao Firebase): mesma mensagem, mesmo foco na senha.
-          msg.includes('E-mail ou senha incorretos') ||
-          msg.includes('auth/invalid-credential') ||
-          msg.includes('auth/wrong-password') ||
-          msg.includes('auth/user-not-found')
-        ) {
-          setError('E-mail ou senha incorretos.');
-          retypePassword('login-senha');
-        } else if (msg.includes('auth/too-many-requests')) {
-          setError('Muitas tentativas. Tente novamente em alguns minutos.');
-        } else if (msg.includes('auth/network-request-failed')) {
-          setError('Erro de conexão. Verifique sua internet.');
-        } else if (msg.includes('auth/user-disabled')) {
-          setError('Esta conta está desativada. Fale com a loja pelo WhatsApp.');
-        } else if (msg.includes('auth/invalid-email')) {
-          setError('Confira o e-mail digitado.');
-          document.getElementById('login-email')?.focus();
-        } else if (/^(Firebase|auth\/)/i.test(msg) || !msg) {
-          // Nunca mostra texto cru do Firebase ("Firebase: Error (auth/...)").
-          setError('Não foi possível entrar. Tente de novo.');
-        } else {
-          setError(userMessage(err, 'Não foi possível entrar. Tente de novo.'));
-        }
-      } else {
-        setError('Não foi possível entrar. Tente de novo.');
+      const { message, field } = loginError(err);
+      setError(message);
+      if (field === 'password') {
+        setErrorOn('login-senha');
+        retypePassword('login-senha');
+      } else if (field === 'email') {
+        setErrorOn('login-email');
+        focusField('login-email');
       }
-      // O botão fica desabilitado enquanto entra e o foco caía no <body>:
-      // com teclado, o próximo Tab voltava ao topo da página.
+      // Se o foco tiver saído do formulário (caiu no <body>), volta para a
+      // senha: com teclado, o próximo Tab voltava ao topo da página.
       requestAnimationFrame(() => {
         if (document.activeElement === document.body) document.getElementById('login-senha')?.focus();
       });
@@ -238,6 +226,8 @@ export default function LoginPage() {
                     autoComplete="email webauthn"
                     spellCheck={false}
                     enterKeyHint="next"
+                    aria-invalid={errorOn === 'login-email'}
+                    aria-describedby={errorOn === 'login-email' ? 'login-erro' : undefined}
                   />
                 </div>
 
@@ -265,14 +255,17 @@ export default function LoginPage() {
                     placeholder="Sua senha"
                     autoComplete="current-password"
                     enterKeyHint="go"
-                    aria-describedby={error ? 'login-erro' : undefined}
+                    aria-invalid={errorOn === 'login-senha'}
+                    aria-describedby={errorOn === 'login-senha' ? 'login-erro' : undefined}
                   />
                 </div>
 
+                {/* aria-disabled em vez de disabled: o botão segura o foco
+                    enquanto entra, e um erro sem campo é lido daqui. */}
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide"
+                  aria-disabled={loading || undefined}
+                  className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide aria-disabled:cursor-wait"
                 >
                   {loading ? (
                     <>
@@ -292,7 +285,7 @@ export default function LoginPage() {
             {error && (
               <div
                 id="login-erro"
-                role="alert"
+                role={errorOn ? undefined : 'alert'}
                 className="border mt-4 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
               >
                 <IconAlert size={16} className="mt-0.5 shrink-0" />
