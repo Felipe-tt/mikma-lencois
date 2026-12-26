@@ -100,6 +100,7 @@ export function UberPickupCard({
       message: 'Cancelar a coleta?',
       detail: 'O entregador deixa de ir até o cliente. Você pode chamar outro depois.',
       confirmLabel: 'Cancelar coleta',
+      cancelLabel: 'Manter a coleta',
       variant: 'danger',
     });
     if (!confirmed) return;

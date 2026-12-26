@@ -121,6 +121,16 @@ export function useOrderPayments({
       });
       if (!confirmed) return;
     }
+    // Entregue não volta atrás e avisa o cliente por e-mail: antes ia com um toque.
+    if (order.status === 'shipped') {
+      const { confirmed } = await confirmDialog({
+        message: 'O cliente já recebeu o pacote?',
+        detail: 'O pedido fica como Entregue e o cliente recebe um e-mail avisando.',
+        confirmLabel: 'Sim, foi entregue',
+        cancelLabel: 'Ainda não',
+      });
+      if (!confirmed) return;
+    }
 
     setUpdating(true);
     try {

@@ -215,6 +215,7 @@ export default function ReturnsPage() {
         message: 'Conferiu as peças?',
         detail: `Ao concluir, o dinheiro volta para o cliente na hora${restock ? ' e as peças voltam ao estoque' : ''}. Não tem como desfazer.`,
         confirmLabel: 'Concluir e devolver o dinheiro',
+        cancelLabel: 'Ainda não',
         variant: 'danger',
       });
       if (!confirmed) return;

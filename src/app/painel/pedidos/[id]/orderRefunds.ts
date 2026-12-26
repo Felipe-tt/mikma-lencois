@@ -53,6 +53,7 @@ export function useOrderRefunds({
       message: `Estornar ${formatCurrency(order.totalCents)} pela AbacatePay?`,
       detail: 'O valor inteiro volta para o cliente pelo mesmo meio de pagamento. Não tem como desfazer.',
       confirmLabel: 'Estornar agora',
+      cancelLabel: 'Não estornar',
       variant: 'danger',
     });
     if (!confirmed) return;
@@ -81,6 +82,7 @@ export function useOrderRefunds({
       detail:
         'O valor dessa cobrança volta para o cliente pelo mesmo meio de pagamento. O pedido continua pago. Não tem como desfazer.',
       confirmLabel: 'Estornar agora',
+      cancelLabel: 'Não estornar',
       variant: 'danger',
     });
     if (!confirmed) return;
@@ -172,6 +174,7 @@ export function useOrderRefunds({
       message: 'Apagar permanentemente este pedido?',
       detail: warnings,
       confirmLabel: 'Apagar pedido',
+      cancelLabel: 'Não apagar',
       variant: 'danger',
     });
     if (!confirmed) return;

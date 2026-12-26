@@ -62,6 +62,7 @@ export function ReverseLogisticsCard({
       message: 'Cancelar o código de devolução?',
       detail: 'O cliente não vai mais conseguir postar com ele. Você pode gerar outro depois.',
       confirmLabel: 'Cancelar código',
+      cancelLabel: 'Manter o código',
       variant: 'danger',
     });
     if (!confirmed) return;

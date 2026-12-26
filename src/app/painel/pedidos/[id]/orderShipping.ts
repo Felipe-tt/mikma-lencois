@@ -4,6 +4,7 @@ import { callApi } from '@/lib/platform/callApi';
 import { carrierNameVendor, isManualDispatch } from '@/lib/shipping/carriers';
 import { formatCurrency } from '@/lib/utils/format';
 
+import { confirmDispatch } from '../confirmDispatch';
 import type { OrderRefunds } from './orderRefunds';
 import type { OrderState } from './orderState';
 
@@ -25,6 +26,8 @@ export function useOrderShipping({
 }: OrderState & OrderRefunds) {
   async function dispatchDelivery(forceOverspend = false) {
     if (!order) return;
+    const chosen = (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
+    if (!forceOverspend && !(await confirmDispatch(chosen ?? 'correios_pac'))) return;
     setUpdating(true);
     setDispatchError(null);
     try {
@@ -85,6 +88,7 @@ export function useOrderShipping({
           ? 'A corrida será cancelada na Uber e o pedido voltará para Separando.'
           : 'O pedido voltará para Separando e o código de rastreio será removido.',
       confirmLabel: 'Cancelar entrega',
+      cancelLabel: 'Não cancelar',
       variant: 'danger',
     });
     if (!confirmed) return;
@@ -150,6 +154,7 @@ export function useOrderShipping({
       withInput: true,
       inputPlaceholder: 'Motivo, o cliente vai ver (opcional)',
       confirmLabel: refundsHere ? 'Cancelar e estornar' : 'Cancelar pedido',
+      cancelLabel: 'Não cancelar',
       variant: 'danger',
     });
     if (!confirmed) return;

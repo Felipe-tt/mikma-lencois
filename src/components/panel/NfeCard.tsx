@@ -179,6 +179,7 @@ export function NfeCard({ order, hasCertificate }: { order: Order; hasCertificat
         withInput: true,
         inputPlaceholder: 'Ex.: venda cancelada a pedido do cliente',
         confirmLabel: 'Cancelar nota',
+        cancelLabel: 'Manter a nota',
         variant: 'danger',
       });
       if (!confirmed) return;
@@ -199,6 +200,7 @@ export function NfeCard({ order, hasCertificate }: { order: Order; hasCertificat
         message: 'Inutilizar este número de nota?',
         detail: 'Use quando o pedido não vai mais ter nota. Informa à SEFAZ que o número não será usado.',
         confirmLabel: 'Inutilizar',
+        variant: 'danger',
       });
       if (!confirmed) return;
     }

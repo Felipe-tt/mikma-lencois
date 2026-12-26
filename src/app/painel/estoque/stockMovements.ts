@@ -124,6 +124,8 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
     const { confirmed } = await confirmDialog({
       message: `Desfazer "${last.type === 'out' ? '−' : '+'}${last.quantity} · ${last.reason}"?`,
       confirmLabel: 'Desfazer',
+      cancelLabel: 'Não desfazer',
+      variant: 'danger',
     });
     if (!confirmed) return;
     setSubmittingId(item.id);
