@@ -2,9 +2,20 @@ import { IconAlert } from '@/components/ui/Icon';
 
 import type { StockModel } from './stockModel';
 
-// Aviso de estoque baixo antes da grade, com o atalho para a lista.
+/** "1 item acabou e 2 estão quase acabando". */
+export function lowStockHeadline(lowCount: number, soldOut: number): string {
+  const almost = lowCount - soldOut;
+  const out = soldOut === 1 ? '1 item acabou' : `${soldOut} itens acabaram`;
+  if (almost === 0) return out;
+  if (soldOut === 0) return almost === 1 ? '1 item está quase acabando' : `${almost} itens estão quase acabando`;
+  return `${out} e ${almost} ${almost === 1 ? 'está' : 'estão'} quase acabando`;
+}
+
+// Aviso de estoque baixo antes da grade, com o atalho para a lista. Conta
+// com os números desta tela, ao vivo: o aviso do Início é refeito uma vez
+// por dia e pode estar atrasado.
 export function LowStockAlert({ f }: { f: StockModel }) {
-  const { mode, subview, setSubview, onlyLow, setOnlyLow, lowCount, lowNames } = f;
+  const { mode, subview, setSubview, onlyLow, setOnlyLow, lowCount, soldOutCount, lowNames } = f;
   return (
     <>
       {/* Aviso de estoque baixo ANTES da grade, com os nomes e um atalho pra
@@ -14,10 +25,7 @@ export function LowStockAlert({ f }: { f: StockModel }) {
         <div className="border mb-5 flex items-start gap-3 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 sm:items-center">
           <IconAlert size={18} className="mt-0.5 shrink-0 text-amber-600 sm:mt-0" />
           <p className="min-w-0 flex-1 text-[15px] text-amber-800 sm:text-[13px]">
-            <strong>
-              {lowCount} {lowCount === 1 ? 'item está' : 'itens estão'} quase acabando:
-            </strong>{' '}
-            {lowNames}
+            <strong>{lowStockHeadline(lowCount, soldOutCount)}:</strong> {lowNames}
           </p>
           {!(subview === 'lista' && onlyLow) && (
             <button

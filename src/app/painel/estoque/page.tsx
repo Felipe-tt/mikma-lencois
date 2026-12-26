@@ -1,5 +1,6 @@
 'use client';
 
+import { InventoryAuditPanel } from '@/components/panel/InventoryAuditPanel';
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
 
 import { CountList } from './CountList';
@@ -62,6 +63,14 @@ export default function StockPage() {
             <StockGroups f={f} />
           )}
         </>
+      )}
+
+      {/* Conferência rara: no fim da página. Em cima, empurrava a lista e o
+          mapa para baixo da dobra todo dia. */}
+      {mode === 'dia' && (
+        <div className="mt-8">
+          <InventoryAuditPanel />
+        </div>
       )}
 
       <StockToast f={f} />

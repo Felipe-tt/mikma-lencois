@@ -1,9 +1,17 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-import { IconCamera } from '@/components/ui/Icon';
 import { readCode } from '@/lib/inventory/pieceCodes';
 
+import {
+  CAMERA_BLOCKED,
+  cameraError,
+  isCameraError,
+  NO_CAMERA_API,
+  NO_QR_READER,
+  type CameraError,
+} from './scanner/cameraError';
+import { CameraErrorCard, DarkHint } from './scanner/CameraNotice';
 import { startDebugOverlay } from './scanner/debugOverlay';
 import { createScanner, type Scanner } from './scanner/detector';
 import { deviceTier, profileFor } from './scanner/device';
@@ -75,7 +83,8 @@ export function LabelScanner({
   const notify = useRef(onCodigo);
   const pausedRef = useRef(pausado);
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<CameraError | null>(null);
+  const [dark, setDark] = useState(false); // imagem escura há um tempo (scanner/light.ts)
   const [hasTorch, setHasTorch] = useState(false);
   const [torch, setTorch] = useState(false);
   const [typed, setTyped] = useState('');
@@ -140,7 +149,7 @@ export function LabelScanner({
 
     async function start() {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Este navegador não abre a câmera. Digite o código abaixo.');
+        setError(NO_CAMERA_API);
         return;
       }
       const policy = cameraPolicy();
@@ -149,7 +158,7 @@ export function LabelScanner({
         return;
       }
       if (policy === 'blocked') {
-        setError('A câmera está bloqueada nesta página. Feche e abra o painel de novo.');
+        setError(CAMERA_BLOCKED);
         return;
       }
       // Resolução e ritmo pelo celular (scanner/device.ts). O leitor do
@@ -173,17 +182,17 @@ export function LabelScanner({
             },
             audio: false,
           })
-          .catch(() => null),
+          .catch(cameraError),
       ]);
       scanner = l;
-      stream = s;
+      stream = isCameraError(s) ? null : s;
       if (stopped) {
         scanner?.fechar();
         stream?.getTracks().forEach(t => t.stop());
         return;
       }
       if (!stream) {
-        setError('Sem acesso à câmera. Toque no cadeado ao lado do endereço do site e libere a câmera.');
+        setError(isCameraError(s) ? s : cameraError(null));
         return;
       }
       const t = stream.getVideoTracks()[0];
@@ -200,7 +209,7 @@ export function LabelScanner({
       if (stopped) return;
       setReady(true);
       if (!scanner) {
-        setError('Este navegador não lê QR pela câmera. Digite o código abaixo.');
+        setError(NO_QR_READER);
         return;
       }
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -209,6 +218,7 @@ export function LabelScanner({
       }
       // Escuro: acende a luz sozinho (o leitor não pede nada a ninguém).
       stopLight = watchLight(v, t, darkNow => {
+        setDark(darkNow);
         if (!darkNow || !caps.torch || turnedOffByHand.current || torchRef.current) return;
         t.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] })
           .then(() => {
@@ -377,12 +387,7 @@ export function LabelScanner({
   return (
     <div className="flex flex-col gap-3">
       {error ? (
-        <div className="border border-mist flex flex-col items-center gap-3 rounded-2xl border-dashed bg-warm px-6 py-8 text-center">
-          <span className="bg-paper flex h-12 w-12 items-center justify-center rounded-full text-mid">
-            <IconCamera size={20} />
-          </span>
-          <p className="max-w-xs text-[15px] leading-relaxed text-mid">{error}</p>
-        </div>
+        <CameraErrorCard error={error} />
       ) : (
         <div
           onPointerDown={onPointerDown}
@@ -412,7 +417,7 @@ export function LabelScanner({
           <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-[15px] font-semibold whitespace-nowrap text-white backdrop-blur-sm sm:text-[14px]">
             {pausado ? 'Salvando…' : 'Mostre as etiquetas aqui'}
           </p>
-
+          {ready && dark && !torch && <DarkHint hasTorch={hasTorch} />}
           {diag && (
             <pre className="absolute top-14 left-3 rounded-lg bg-black/60 px-2 py-1 font-mono text-sm leading-snug text-white sm:text-[12px]">
               {diag}
@@ -429,7 +434,7 @@ export function LabelScanner({
         <button
           type="button"
           onClick={() => setTyping(true)}
-          className="self-center px-3 py-2 text-[15px] font-semibold text-mid underline underline-offset-4 hover:text-ink sm:text-[14.5px]"
+          className="min-h-12 self-center px-4 text-[15px] font-semibold text-mid underline underline-offset-4 hover:text-ink sm:text-[14.5px]"
         >
           Não leu? Digite o código
         </button>
