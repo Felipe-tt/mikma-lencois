@@ -24,17 +24,24 @@ interface ActionEmailInput {
 
 interface DeliveryStatusEmailInput {
   greetingName: string;
+  /** Título: o que aconteceu ("Seu pedido saiu para entrega"). Texto puro. */
   headline: string;
   /** Texto puro (sai escapado). */
   bodyText: string;
   buttonLabel: string;
   actionUrl: string;
+  /** Linha pequena acima do título (ex: "Pedido #AB12CD34"). */
+  eyebrow?: string;
+  /** Código que o cliente fala ao entregador: sai em destaque, fácil de achar na hora. */
+  deliveryCode?: string;
 }
 
 /**
  * E-mail curto de atualização de entrega Uber (saiu para entrega, entregue,
  * etc). Usa o layout único dos e-mails de pedido; o rodapé convida a
- * responder (o envio tem replyTo pro contato da loja).
+ * responder (o envio tem replyTo pro contato da loja). O título diz o que
+ * aconteceu: antes era "Olá, Maria!" com "A caminho" pequeno em cima, e o
+ * código de entrega ficava no meio do parágrafo.
  */
 export function deliveryStatusEmailHtml({
   greetingName,
@@ -42,18 +49,27 @@ export function deliveryStatusEmailHtml({
   bodyText,
   buttonLabel,
   actionUrl,
+  eyebrow,
+  deliveryCode,
 }: DeliveryStatusEmailInput): string {
+  const codeBlock = deliveryCode
+    ? emailCallout(`
+      <p style="margin:0 0 4px;font-size:13px;color:#7A6656;">Código de entrega</p>
+      <p style="margin:0;font-family:monospace;font-size:24px;font-weight:bold;color:#1E1208;letter-spacing:.2em;">${escapeHtml(deliveryCode)}</p>
+      <p style="margin:6px 0 0;font-size:13px;color:#705A48;">Fale este código para o entregador na hora de receber.</p>`)
+    : '';
   return emailLayout(
     `
     ${emailSection({
-      eyebrow: headline,
-      title: `Olá, ${greetingName}!`,
+      eyebrow,
+      title: headline,
       html: `
-        ${emailParagraph(escapeHtml(bodyText))}
+        ${emailParagraph(`Olá, ${escapeHtml(greetingName)}! ${escapeHtml(bodyText)}`)}
+        ${codeBlock}
         ${emailCta(buttonLabel, actionUrl)}`,
     })}
     ${emailSignature()}`,
-    { preheader: plainPreview(bodyText) },
+    { preheader: plainPreview(deliveryCode ? `${bodyText} Código de entrega: ${deliveryCode}.` : bodyText) },
   );
 }
 

@@ -58,48 +58,57 @@ export async function notifyCustomerDeliveryStatus(
     const COPY: Record<typeof uberStatus, { subject: string; headline: string; body: string; button: string }> = {
       pickup_complete: {
         subject: `Pedido #${shortId} saiu para entrega | ${STORE_NAME}`,
-        headline: 'A caminho',
-        body: `O motoboy já pegou seu pedido na loja e está indo até você. Acompanhe em tempo real no mapa.`,
+        headline: 'Seu pedido saiu para entrega',
+        body: 'O entregador já pegou seu pedido na loja e está indo até você. Dá para acompanhar no mapa, em tempo real.',
         button: 'Acompanhar entrega',
       },
       delivered: {
         subject: `Pedido #${shortId} entregue | ${STORE_NAME}`,
-        headline: 'Entregue',
-        body: `Seu pedido foi entregue. Esperamos que você aproveite! Se algo não estiver certo, é só responder este e-mail.`,
+        headline: 'Pedido entregue',
+        body: 'Seu pedido foi entregue. Esperamos que você goste! Se algo não estiver certo, é só responder este e-mail.',
         button: 'Ver pedido',
       },
       canceled: {
         subject: `Atualização do pedido #${shortId} | ${STORE_NAME}`,
-        headline: 'Aviso',
-        body: `Houve um imprevisto com o motoboy da sua entrega. Já estamos providenciando um novo despacho, nenhuma ação é necessária da sua parte.`,
+        headline: 'Vamos chamar outro entregador',
+        body: 'O entregador que ia levar seu pedido não pôde seguir com a entrega. Já estamos chamando outro, você não precisa fazer nada.',
         button: 'Ver pedido',
       },
       returned: {
         subject: `Atualização do pedido #${shortId} | ${STORE_NAME}`,
-        headline: 'Aviso',
-        body: `Seu pedido não pôde ser entregue e voltou para a loja. Vamos entrar em contato para reagendar, nenhuma ação é necessária da sua parte agora.`,
+        headline: 'Seu pedido voltou para a loja',
+        body: 'Não conseguimos entregar seu pedido e ele voltou para a loja. Vamos falar com você para combinar uma nova entrega, por enquanto você não precisa fazer nada.',
         button: 'Ver pedido',
       },
     };
 
-    const copy = { ...COPY[uberStatus] };
-    // Corrida com código: sem ele o motoboy não conclui a entrega.
+    const copy = COPY[uberStatus];
+    // Corrida com código: sem ele o entregador não conclui a entrega.
     const pin =
       typeof order.delivery?.pin === 'string' && /^\d{4,8}$/.test(order.delivery.pin) ? order.delivery.pin : null;
-    if (uberStatus === 'pickup_complete' && pin) {
-      copy.body += ` Seu código de entrega é ${pin}: fale este código para o motoboy na hora de receber.`;
-    }
+    const deliveryCode = uberStatus === 'pickup_complete' && pin ? pin : undefined;
+    const greetingName = name.trim().split(/\s+/)[0] || 'cliente';
 
     await sendEmail({
       to: email,
       subject: copy.subject,
-      text: `${copy.body}\n\nVeja os detalhes: ${orderUrl}`,
+      text: [
+        `Olá, ${greetingName}! ${copy.body}`,
+        ...(deliveryCode
+          ? ['', `Código de entrega: ${deliveryCode}. Fale este código para o entregador na hora de receber.`]
+          : []),
+        '',
+        'Veja os detalhes:',
+        orderUrl,
+      ].join('\n'),
       html: deliveryStatusEmailHtml({
-        greetingName: name.trim().split(/\s+/)[0] || 'cliente',
+        greetingName,
         headline: copy.headline,
         bodyText: copy.body,
         buttonLabel: copy.button,
         actionUrl: orderUrl,
+        eyebrow: `Pedido #${shortId}`,
+        deliveryCode,
       }),
       replyTo: CONTACT_EMAIL,
     });

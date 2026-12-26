@@ -62,4 +62,16 @@ describe('e-mail de entrega Uber', () => {
     );
     expect(sent[0].html).toContain('Olá, Maria!');
   });
+
+  it('código de entrega sai em destaque no HTML e numa linha própria no texto', async () => {
+    users.u3 = { email: 'b@x.com' };
+    await notifyCustomerDeliveryStatus(
+      'pedidoabc',
+      { userId: 'u3', customerEmail: 'b@x.com', customerName: 'Bia', delivery: { pin: '4821' } },
+      'pickup_complete',
+    );
+    expect(sent[0].html).toContain('Código de entrega');
+    expect(sent[0].html).toContain('Seu pedido saiu para entrega');
+    expect(sent[0].text).toContain('\nCódigo de entrega: 4821.');
+  });
 });
