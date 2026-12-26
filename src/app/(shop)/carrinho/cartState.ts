@@ -19,6 +19,8 @@ export function useCartState() {
   // "Grátis" e o servidor cobrava o frete.
   const [threshold, setThreshold] = useState(0);
   const [cartError, setCartError] = useState(false);
+  // Abre a leitura do carrinho de novo (Tentar de novo, ou a conexão voltou).
+  const [listenTry, setListenTry] = useState(0);
   const { buyer: user, loading } = useAuth();
   const router = useRouter();
   const [cartState, setCart] = useState<Cart | null>(null);
@@ -125,7 +127,15 @@ export function useCartState() {
         setCartLoading(false);
       },
     );
-  }, [user, loading, router]);
+  }, [user, loading, router, listenTry]);
+
+  // Leitura falhou: quando a internet volta, tenta de novo sozinha.
+  useEffect(() => {
+    if (!cartError) return;
+    const again = () => setListenTry(t => t + 1);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [cartError]);
 
   // Busca estoque disponível para todos os SKUs do carrinho
   return {
@@ -133,6 +143,7 @@ export function useCartState() {
     setThreshold,
     cartError,
     setCartError,
+    setListenTry,
     user,
     loading,
     router,

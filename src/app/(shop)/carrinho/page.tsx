@@ -35,7 +35,16 @@ export default function CartPage() {
         <p className="mb-6 max-w-[36ch] text-[14px] leading-relaxed text-mid">
           Verifique sua conexão e tente de novo. Seus itens continuam salvos.
         </p>
-        <button onClick={() => window.location.reload()} className="btn-primary">
+        {/* Abre a leitura de novo, sem recarregar: recarregar sem internet
+            trocava o site pela página de erro do navegador. */}
+        <button
+          type="button"
+          onClick={() => {
+            state.setCartLoading(true);
+            state.setListenTry(t => t + 1);
+          }}
+          className="btn-primary"
+        >
           Tentar de novo
         </button>
       </div>
