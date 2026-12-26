@@ -34,11 +34,16 @@ function startsInHorizontalScroller(target: EventTarget | null): boolean {
   return false;
 }
 
-export function PanelSidebarWrapper({ children }: { children: React.ReactNode }) {
+/**
+ * Topo, menus e barra de baixo do painel. `ready` só vem depois de o login
+ * confirmar que é da equipe: antes disso a moldura aparece, mas nada nela
+ * consulta o banco (selo de mensagens, sino, ordem salva do menu).
+ */
+export function PanelSidebarWrapper({ children, ready }: { children: React.ReactNode; ready: boolean }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
-  const unread = useUnreadConversations();
+  const unread = useUnreadConversations(ready);
 
   // Trocou de página: fecha o menu (ajuste no render, sem effect).
   const [lastPath, setLastPath] = useState(pathname);
@@ -146,7 +151,7 @@ export function PanelSidebarWrapper({ children }: { children: React.ReactNode })
       </a>
       {/* Sidebar desktop */}
       <div data-no-print className="sticky top-0 hidden h-screen self-start overflow-hidden lg:block">
-        <PanelSidebar unreadCount={unread} />
+        <PanelSidebar ready={ready} unreadCount={unread} />
       </div>
 
       {/* Overlay mobile */}
@@ -172,7 +177,7 @@ export function PanelSidebarWrapper({ children }: { children: React.ReactNode })
         data-state={open ? 'open' : 'closed'}
         className="overlay-panel fixed top-0 left-0 z-50 h-full overflow-hidden rounded-r-3xl shadow-modal lg:hidden"
       >
-        <PanelSidebar onClose={() => setOpen(false)} unreadCount={unread} />
+        <PanelSidebar ready={ready} onClose={() => setOpen(false)} unreadCount={unread} />
       </div>
 
       {/* Content */}
@@ -183,7 +188,7 @@ export function PanelSidebarWrapper({ children }: { children: React.ReactNode })
         <header data-no-print className="panel-topbar flex h-14 items-center gap-3 px-5 lg:hidden">
           <span className="font-display text-lg text-ink">{currentTitle}</span>
           <div className="ml-auto">
-            <NotificationBell />
+            <NotificationBell enabled={ready} />
           </div>
         </header>
 

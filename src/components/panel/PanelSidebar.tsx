@@ -62,9 +62,10 @@ export const TABBAR_NAV = [NAV[0], NAV[1], NAV[3], NAV[4], NAV[5]];
  * e à barra de baixo (antes cada menu abria a sua e a barra de baixo não
  * mostrava nada: mensagem nova passava despercebida no celular).
  */
-export function useUnreadConversations(): number {
+export function useUnreadConversations(enabled: boolean): number {
   const [count, setCount] = useState(0);
   useEffect(() => {
+    if (!enabled) return;
     // Se falhar, some o selinho e nada mais. Com teto: o menu está em toda
     // tela do painel, e e-mail que ninguém abre (spam) fazia cada abertura
     // ler todas as não lidas.
@@ -73,7 +74,7 @@ export function useUnreadConversations(): number {
       snap => setCount(snap.size),
       err => console.error('[PainelSidebar] contador de mensagens:', err),
     );
-  }, []);
+  }, [enabled]);
   return count;
 }
 
@@ -82,10 +83,19 @@ export function unreadLabel(count: number): string {
   return count > UNREAD_MAX ? `${UNREAD_MAX}+` : String(count);
 }
 
-export function PanelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => void; unreadCount?: number } = {}) {
+export function PanelSidebar({
+  onClose,
+  unreadCount = 0,
+  ready,
+}: {
+  onClose?: () => void;
+  unreadCount?: number;
+  /** Login confirmado como equipe: só então lê a ordem salva e mostra o e-mail. */
+  ready: boolean;
+}) {
   const pathname = usePathname();
   const { logout, user } = useAuth();
-  const uid = user?.uid;
+  const uid = ready ? user?.uid : undefined;
 
   const [order, setOrder] = useState<string[] | null>(null);
   const items = useMemo(() => applyNavOrder(NAV, order), [order]);
@@ -230,7 +240,7 @@ export function PanelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => voi
           <span className="text-[15px] font-semibold text-clay lg:text-[14px]">Painel</span>
         </a>
         <span className="flex items-center">
-          <NotificationBell />
+          <NotificationBell enabled={ready} />
           {/* No celular: um jeito visível de fechar, além de tocar fora ou arrastar. */}
           {onClose && (
             <button
@@ -355,8 +365,12 @@ export function PanelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => voi
       <div className="space-y-1 border-mist/70 px-3 pt-2 pb-4 lg:border-t lg:pb-3">
         <div className="mb-2 rounded-xl bg-warm/60 px-3 py-2.5 lg:mb-1 lg:flex lg:items-baseline lg:gap-1 lg:bg-transparent lg:px-3 lg:py-1">
           <p className="mb-0.5 shrink-0 text-sm text-faint lg:mb-0 lg:text-[12px]">Você entrou como</p>
-          <p className="truncate text-sm font-medium text-ink lg:text-[12px]" title={user?.email ?? undefined}>
-            {user?.email}
+          {/* Espaço da linha guardado enquanto o login confere: nada pula. */}
+          <p
+            className="truncate text-sm font-medium text-ink lg:text-[12px]"
+            title={(ready && user?.email) || undefined}
+          >
+            {(ready && user?.email) || '\u00a0'}
           </p>
         </div>
         <div className="space-y-1 lg:grid lg:grid-cols-2 lg:gap-1 lg:space-y-0">

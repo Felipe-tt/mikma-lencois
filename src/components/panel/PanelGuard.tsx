@@ -1,10 +1,12 @@
 'use client';
 
 import { onIdTokenChanged } from 'firebase/auth';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { HomeSkeleton } from '@/components/panel/PanelAreaSkeletons';
+import { PanelReconnectingBanner } from '@/components/panel/PanelReconnecting';
+import { PanelRouteSkeleton } from '@/components/panel/PanelRouteSkeleton';
+import { PanelSidebarWrapper } from '@/components/panel/PanelSidebarWrapper';
 import { StaffMfaGate } from '@/components/panel/StaffMfaGate';
 import { useAuth } from '@/components/providers/AuthContext';
 import { auth } from '@/lib/firebase/client';
@@ -14,6 +16,7 @@ import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib
 export function PanelGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   // A segunda etapa vale por sessão (está no token): acompanha a troca de
   // token, que acontece ao entrar com a passkey na tela obrigatória.
   const [secondFactor, setSecondFactor] = useState<boolean | null>(null);
@@ -69,21 +72,23 @@ export function PanelGuard({ children }: { children: React.ReactNode }) {
   // novo passa por "loading"), mas a tela fica até a animação acabar.
   if (holdGate) return <StaffMfaGate onHold={setHoldGate} />;
 
-  // onAuthStateChanged dispara loading=true não só na primeira carga, mas
-  // toda vez que o Firebase revalida/reconecta a sessão (ex: voltar à aba
-  // depois de alguns minutos parados), então essa tela aparece com
-  // frequência, não só uma vez. Por isso usa o skeleton animado em vez de
-  // texto estático: sem isso parece que o painel travou, quando na
-  // verdade está só esperando o refresh do token.
-  if (loading || !user || (user.role !== 'seller' && user.role !== 'admin') || secondFactor === null) {
-    return (
-      <div className="min-h-screen bg-warm p-5 sm:p-8">
-        <HomeSkeleton />
-      </div>
-    );
-  }
+  const staff = !!user && (user.role === 'seller' || user.role === 'admin');
+  if (!loading && staff && secondFactor === false) return <StaffMfaGate onHold={setHoldGate} />;
+  const ready = !loading && staff && secondFactor === true;
 
-  if (!secondFactor) return <StaffMfaGate onHold={setHoldGate} />;
-
-  return <>{children}</>;
+  // Enquanto o login confere (no celular, uns 2 s depois do HTML), o topo,
+  // a barra de baixo e o esqueleto da tela já aparecem: antes a tela ficava
+  // só com o esqueleto, sem nenhum texto, até a conferência acabar.
+  // Nada da loja aparece nem é lido antes disso: o menu não consulta nada
+  // (selos, ordem salva e e-mail esperam o `ready`) e a tela em si só monta
+  // depois. Quem não é da equipe sai pelo redirecionamento acima, como
+  // antes. O servidor e as regras do banco continuam conferindo cada leitura.
+  return (
+    <>
+      {ready && <PanelReconnectingBanner />}
+      <PanelSidebarWrapper ready={ready}>
+        {ready ? children : <PanelRouteSkeleton pathname={pathname} />}
+      </PanelSidebarWrapper>
+    </>
+  );
 }
