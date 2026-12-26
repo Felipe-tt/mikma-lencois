@@ -413,7 +413,7 @@ export default function PanelProductsPage() {
         />
       )}
 
-      <ActionToast msg={toast} />
+      <ActionToast msg={toast} onDone={() => setToast('')} />
 
       {bulkOpen && rule && (
         <BulkEditModal
