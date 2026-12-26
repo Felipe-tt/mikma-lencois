@@ -139,8 +139,9 @@ export default function OrdersPage() {
       message: 'Cancelar este pedido?',
       detail: 'Esta ação não pode ser desfeita.',
       confirmLabel: 'Cancelar pedido',
-      // Dois botões "Cancelar" lado a lado: o que fecha a pergunta diz o que faz.
-      cancelLabel: 'Manter o pedido',
+      // Dois botões "Cancelar" lado a lado: o que fecha a pergunta diz o que
+      // faz. O foco abre nele (ação perigosa, ver ConfirmDialog).
+      cancelLabel: 'Não cancelar',
       variant: 'danger',
     });
     if (!confirmed) return;
@@ -320,6 +321,7 @@ export default function OrdersPage() {
                       busy={actionOrderId === order.id}
                       onPay={() => handlePayNow(order)}
                       onCancel={() => handleCancel(order)}
+                      onClearError={() => setActionError(e => ({ ...e, [order.id]: '' }))}
                     />
                   )}
 

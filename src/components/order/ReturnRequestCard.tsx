@@ -3,27 +3,50 @@
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
 
+import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { BusyLabel } from '@/components/ui/BusyLabel';
-import { IconArrowRightShort } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
-import {
-  defaultReturnMethod,
-  buildFinalReason,
-  returnMethodOptions,
-  returnWindow,
-  type ReturnMethod,
-} from '@/lib/returns/returnRequest';
+import { userMessage } from '@/lib/platform/userMessage';
+import { buildFinalReason, returnMethodOptions, returnWindow } from '@/lib/returns/returnRequest';
 import { TIME_ZONE } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 import { NewPieces, type Quote, type NewChoice } from './NewPieces';
-import { METHOD_INFO, ReturnMethodPicker, ReturnPhotos, ReturnReasonFields, type Photo } from './ReturnFormParts';
+import { currentToken, useReturnDraft } from './returnDraft';
+import {
+  LostPhotosNote,
+  NextSteps,
+  OpenRequestButton,
+  ReturnMethodPicker,
+  ReturnPhotos,
+  ReturnReasonFields,
+  type Photo,
+} from './ReturnFormParts';
 import { ReturnStatus, type ReturnWithDetails } from './ReturnStatus';
 
 type ReturnKind = 'troca' | 'devolucao' | 'defeito';
+
 // Prazo vai até 23:59 de Brasília: a data é a de lá, em qualquer fuso.
 const ddmm = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: TIME_ZONE });
+
+// Faltou algo: o foco (e a tela) vai até o que falta, não só o aviso
+// vermelho perto do botão. No celular o formulário é longo e o campo
+// ficava lá em cima, fora da tela.
+function focusField(form: HTMLElement | null, key: 'pecas' | 'motivo' | 'texto' | 'semuso') {
+  requestAnimationFrame(() => {
+    const box = form?.querySelector<HTMLElement>(`[data-campo="${key}"]`);
+    const el = box?.matches('select, textarea, input, button')
+      ? box
+      : box?.querySelector<HTMLElement>('select, textarea, input, button');
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({
+      block: 'center',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  });
+}
 
 /**
  * Troca ou devolução pelo próprio pedido: o cliente escolhe as peças e conta
@@ -38,21 +61,33 @@ export function ReturnRequestCard({
   user: { uid: string; getIdToken: () => Promise<string> };
 }) {
   const [requests, setRequests] = useState<ReturnWithDetails[] | null>(null);
-  const [open, setOpen] = useState(false);
-  const [type, setType] = useState<ReturnKind>('troca');
-  const [reason, setReason] = useState('');
-  const [reasonCode, setReasonCode] = useState('');
-  const [qty, setQty] = useState<Record<string, number>>(() =>
-    Object.fromEntries(order.items.map(i => [i.sku, order.items.length === 1 ? i.quantity : 0])),
-  );
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<false | 'fotos' | 'pedido'>(false);
   const formRef = useRef<HTMLElement>(null);
   const [error, setError] = useState('');
-  const [unused, setUnused] = useState(false);
   // path: já enviada (um novo envio depois de um erro não sobe de novo).
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [readingPhoto, setReadingPhoto] = useState(false);
-  const [method, setMethod] = useState<ReturnMethod>(() => defaultReturnMethod(order));
+  const {
+    open,
+    setOpen,
+    type,
+    setType,
+    reason,
+    setReason,
+    reasonCode,
+    setReasonCode,
+    qty,
+    setQty,
+    unused,
+    setUnused,
+    method,
+    setMethod,
+    lostPhotos,
+    setLostPhotos,
+    justSent,
+    setJustSent,
+  } = useReturnDraft(order, photos.length);
+  const freshToken = () => currentToken(user);
   const [exchange, setExchange] = useState<{ novos: NewChoice[]; cotacao: Quote | null; pronto: boolean }>({
     novos: [],
     cotacao: null,
@@ -72,6 +107,7 @@ export function ReturnRequestCard({
         added.push({ blob, url: URL.createObjectURL(blob) });
       }
       setPhotos(prev => [...prev, ...added].slice(0, 4));
+      if (added.length) setLostPhotos(false);
     } catch {
       setError('Não deu para ler uma das fotos. Tente outra.');
     } finally {
@@ -85,7 +121,7 @@ export function ReturnRequestCard({
    */
   async function uploadPhotos(): Promise<string[]> {
     if (!photos.length) return [];
-    const token = await user.getIdToken();
+    const token = await freshToken();
     const uploads = await Promise.allSettled(
       photos.map(async (f, i) => {
         if (f.path) return f;
@@ -146,54 +182,37 @@ export function ReturnRequestCard({
   const remainingQty = (sku: string, bought: number) => Math.max(0, bought - (alreadyReturned.get(sku) ?? 0));
   const remainingItems = order.items.filter(i => remainingQty(i.sku, i.quantity) > 0);
 
-  // Faltou algo: o foco (e a tela) vai até o que falta, não só o aviso
-  // vermelho perto do botão. No celular o formulário é longo e o campo
-  // ficava lá em cima, fora da tela.
-  function focusField(key: 'pecas' | 'motivo' | 'texto' | 'semuso') {
-    requestAnimationFrame(() => {
-      const box = formRef.current?.querySelector<HTMLElement>(`[data-campo="${key}"]`);
-      const el = box?.matches('select, textarea, input, button')
-        ? box
-        : box?.querySelector<HTMLElement>('select, textarea, input, button');
-      if (!el) return;
-      el.focus({ preventScroll: true });
-      el.scrollIntoView({
-        block: 'center',
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      });
-    });
-  }
-
   async function send() {
     const items = remainingItems
       .map(i => ({ sku: i.sku, quantity: Math.min(qty[i.sku] ?? 0, remainingQty(i.sku, i.quantity)) }))
       .filter(i => i.quantity > 0);
     if (!items.length) {
       setError('Escolha pelo menos uma peça.');
-      focusField('pecas');
+      focusField(formRef.current, 'pecas');
       return;
     }
     const finalReason = buildFinalReason(kind, reasonCode || undefined, reason);
     if (!finalReason.ok) {
       setError(finalReason.error);
-      focusField(reasonCode ? 'texto' : 'motivo');
+      focusField(formRef.current, reasonCode ? 'texto' : 'motivo');
       return;
     }
     if (kind !== 'defeito' && !unused) {
       setError('Confirme que as peças não foram lavadas nem usadas.');
-      focusField('semuso');
+      focusField(formRef.current, 'semuso');
       return;
     }
     if (kind !== 'devolucao' && !exchange.pronto) {
       setError('Escolha a peça nova e espere o valor ser calculado.');
       return;
     }
-    setSending(true);
+    setSending(photos.some(f => !f.path) ? 'fotos' : 'pedido');
     setError('');
     try {
       let paths: string[];
       try {
         paths = await uploadPhotos();
+        setSending('pedido');
       } catch (e) {
         setError(
           e instanceof TypeError || !(e instanceof Error)
@@ -217,9 +236,12 @@ export function ReturnRequestCard({
         },
       });
       if (!res.ok) setError(data.error ?? 'Não foi possível enviar agora. Tente de novo.');
-      else setOpen(false);
-    } catch {
-      setError('Sem conexão. Tente de novo.');
+      else {
+        setJustSent(true);
+        setOpen(false);
+      }
+    } catch (err) {
+      setError(userMessage(err, 'Sem conexão. Tente de novo.'));
     } finally {
       setSending(false);
     }
@@ -232,7 +254,12 @@ export function ReturnRequestCard({
         orderId={order.id}
         withinWindow={withinWindow}
         hasRemaining={remainingItems.length > 0}
-        onReopen={() => setOpen(true)}
+        onReopen={() => {
+          setJustSent(false);
+          setOpen(true);
+        }}
+        card={order.payment.method === 'card'}
+        justSent={justSent}
       />
     );
   }
@@ -318,13 +345,7 @@ export function ReturnRequestCard({
         })}
       </fieldset>
       {kind !== 'devolucao' && (
-        <NewPieces
-          order={order}
-          qty={qty}
-          defeito={kind === 'defeito'}
-          getToken={() => user.getIdToken()}
-          onChange={setExchange}
-        />
+        <NewPieces order={order} qty={qty} defeito={kind === 'defeito'} getToken={freshToken} onChange={setExchange} />
       )}
       <ReturnReasonFields
         kind={kind}
@@ -334,6 +355,7 @@ export function ReturnRequestCard({
         reason={reason}
         setReason={setReason}
       />
+      {kind !== 'devolucao' && lostPhotos && photos.length === 0 && <LostPhotosNote />}
       {kind !== 'devolucao' && (
         <ReturnPhotos
           kind={kind}
@@ -360,7 +382,8 @@ export function ReturnRequestCard({
       )}
       {error && (
         <p role="alert" className="text-[12.5px] text-red-700">
-          {error}
+          {error} {/* Entrar de novo aqui mesmo: o que foi preenchido continua no formulário. */}
+          <SessionExpiredLogin message={error} onDone={() => setError('')} className="text-red-800" />
         </p>
       )}
       <div className="flex gap-2">
@@ -377,13 +400,17 @@ export function ReturnRequestCard({
         <button
           type="button"
           onClick={send}
-          disabled={sending}
+          disabled={!!sending}
           className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-semibold text-paper transition-[background-color,scale] duration-150 hover:bg-clay active:scale-[0.98] disabled:opacity-60"
         >
-          <BusyLabel busy={sending} idle="Enviar pedido" busyText="Enviando…" />
+          <BusyLabel
+            busy={!!sending}
+            idle="Enviar pedido"
+            busyText={sending === 'fotos' ? 'Enviando as fotos…' : 'Enviando…'}
+          />
         </button>
       </div>
-      <p className="text-[11.5px] text-faint">{METHOD_INFO[method].depois}</p>
+      <NextSteps method={method} refund={kind === 'devolucao'} card={order.payment.method === 'card'} />
       {exchangeOk && (
         <button
           type="button"
@@ -398,26 +425,5 @@ export function ReturnRequestCard({
         </button>
       )}
     </section>
-  );
-}
-
-/** Cartão fechado: a seta diz que ele abre algo (sem ela parecia só um aviso). */
-function OpenRequestButton({ until, onOpen }: { until: string; onOpen: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="border border-mist group flex w-full items-center gap-3 rounded-2xl p-4 text-left transition-[border-color,scale] duration-150 hover:border-ink active:scale-[0.99] motion-reduce:active:scale-100"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-semibold text-ink">Pedir troca ou devolução</span>
-        <span className="mt-0.5 block text-[12.5px] text-mid">Até {until}, com as peças sem lavar e sem usar.</span>
-      </span>
-      <IconArrowRightShort
-        size={14}
-        strokeLinejoin="miter"
-        className="shrink-0 text-faint transition-[translate,color] duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
-      />
-    </button>
   );
 }

@@ -1,3 +1,4 @@
+import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { UberDeliveryProof } from '@/components/tracking/UberDeliveryProof';
 import { UberTracking } from '@/components/tracking/UberTracking';
@@ -16,6 +17,7 @@ export function TrackingSection({ f }: { f: CustomerOrderModel }) {
     order,
     confirmingReceived,
     confirmReceivedError,
+    setConfirmReceivedError,
     confirmReceived,
     carrier,
     trackCode,
@@ -68,7 +70,12 @@ export function TrackingSection({ f }: { f: CustomerOrderModel }) {
                     </p>
                     {confirmReceivedError && (
                       <p role="alert" className="mt-2 text-[12px] text-red-600">
-                        {confirmReceivedError}
+                        {confirmReceivedError}{' '}
+                        <SessionExpiredLogin
+                          message={confirmReceivedError}
+                          onDone={() => setConfirmReceivedError(null)}
+                          className="text-red-700"
+                        />
                       </p>
                     )}
                   </div>

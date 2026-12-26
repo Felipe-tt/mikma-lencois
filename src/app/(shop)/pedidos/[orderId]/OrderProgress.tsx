@@ -4,9 +4,11 @@ import { IconCheck } from '@/components/ui/Icon';
 import { customerCancelReason } from '@/lib/orders/customerTimeline';
 import { formatCurrency, formatTs } from '@/lib/utils/format';
 
+import { deliveryEstimate } from './deliveryEstimate';
 import { StepIcon } from './OrderIcons';
 import type { CustomerOrderModel } from './orderModel';
 import { STATUS_STEPS } from './orderSteps';
+import { whatsLink } from './whatsLink';
 
 // Cancelado (motivo e reembolso) ou a barra de progresso do pedido.
 export function OrderProgress({ f }: { f: CustomerOrderModel }) {
@@ -86,8 +88,53 @@ export function OrderProgress({ f }: { f: CustomerOrderModel }) {
               </li>
             ))}
           </ol>
+          <DeliveryNote f={f} />
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Quando chega, logo abaixo das etapas (antes a data só aparecia no e-mail).
+ * Passou do dia: diz o que fazer, com o WhatsApp já falando do pedido.
+ */
+function DeliveryNote({ f }: { f: CustomerOrderModel }) {
+  const { order, now, storeWa, useCorreiosTracking } = f;
+  if (now === null) return null;
+  const eta = deliveryEstimate(order, now);
+  if (!eta) return null;
+  if (!eta.late) {
+    // A caminho pelos Correios: o rastreio já mostra a previsão deles.
+    if (useCorreiosTracking) return null;
+    return (
+      <p className="mt-5 text-center text-[13.5px] text-mid">
+        Previsão de entrega: <span className="font-medium text-ink">até {eta.label}</span>.
+      </p>
+    );
+  }
+  const wa = whatsLink(
+    storeWa,
+    order.id,
+    id => `Olá! O pedido #${id} passou da previsão de entrega e ainda não chegou.`,
+  );
+  return (
+    <div className="mt-5 rounded-2xl bg-warm/60 px-4 py-3.5 text-[13.5px] leading-relaxed text-ink">
+      <p>
+        A previsão era até {eta.label}, e o pedido ainda não chegou. Fale com a gente que vemos onde ele está.
+        {order.status === 'shipped' && ' Se ele já chegou, toque em "Já recebi meu pedido".'}
+      </p>
+      {wa && (
+        <a
+          href={wa}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1 inline-flex min-h-11 items-center font-semibold text-clay underline underline-offset-2 transition-colors hover:text-clay-d"
+        >
+          Falar com a loja no WhatsApp
+          <span className="sr-only">(abre em outra aba)</span>
+        </a>
+      )}
+    </div>
   );
 }

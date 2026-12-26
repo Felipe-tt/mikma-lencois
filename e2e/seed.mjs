@@ -204,6 +204,14 @@ export const USERS = {
       state: 'SP',
     },
   },
+  // Depois da compra: diálogo seguro, rascunho da troca, sessão expirada e
+  // previsão de entrega (pos-venda.spec.ts).
+  posvenda: {
+    email: 'posvenda@e2e.mikma',
+    password: 'senha-e2e-123',
+    name: 'Rosa Antunes',
+    role: 'customer',
+  },
   // Cupom que vence com o carrinho montado (cupom.spec.ts).
   cupomVencido: {
     email: 'cupom-vencido@e2e.mikma',

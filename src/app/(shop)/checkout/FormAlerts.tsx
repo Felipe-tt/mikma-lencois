@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { IconAlertSolid } from '@/components/ui/Icon';
 import { formatCurrency } from '@/lib/utils/format';
 
@@ -7,7 +8,7 @@ import type { CheckoutModel } from './checkoutModel';
 
 // Preço que mudou e erro do servidor, no topo do formulário.
 export function FormAlerts({ f }: { f: CheckoutModel }) {
-  const { priceChanges, apiError, apiErrorRef } = f;
+  const { priceChanges, apiError, apiErrorRef, setApiErr } = f;
   return (
     <>
       {priceChanges.length > 0 && (
@@ -52,6 +53,9 @@ export function FormAlerts({ f }: { f: CheckoutModel }) {
                 </Link>
               </>
             )}
+            {/* Sessão expirada no meio da compra: entra por cima do checkout
+                e os dados preenchidos continuam aqui. */}{' '}
+            <SessionExpiredLogin message={apiError} onDone={() => setApiErr('')} className="text-red-800" />
           </span>
         </div>
       )}

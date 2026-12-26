@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
 
 import type { ReturnMethod } from '@/lib/returns/returnRequest';
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { ReturnRequest } from '@/types';
+
+import { returnMoneyText, type ReturnMoney } from './returnMoney';
 
 // Situação da troca ou devolução já pedida, no cartão do pedido.
 
@@ -17,6 +20,7 @@ export type ReturnWithDetails = ReturnRequest & {
   saldoCents?: number;
   reenvioOrderId?: string;
   motivoRecusa?: string;
+  estorno?: ReturnMoney['estorno'];
 };
 
 const formatDay = (iso: string) =>
@@ -66,21 +70,38 @@ export function ReturnStatus({
   withinWindow,
   hasRemaining,
   onReopen,
+  card,
+  justSent,
 }: {
   current: ReturnWithDetails;
   orderId: string;
   withinWindow: boolean;
   hasRemaining: boolean;
   onReopen: () => void;
+  /** Compra no cartão: o estorno pode cair só na fatura seguinte. */
+  card: boolean;
+  /** Acabou de enviar: o foco vem para cá (o formulário sumiu da tela). */
+  justSent?: boolean;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (justSent) ref.current?.focus();
+  }, [justSent]);
   const r = current.reversa;
   const currentMethod = current.devolverPor ?? 'correios';
   const arrived = !!(r?.entregueEm || current.coletaUber?.entregueEm || current.recebidaEm);
   const text = statusText(current, r, currentMethod, arrived);
+  const money = returnMoneyText(current, { card, arrived });
   return (
-    <section className="border border-mist rounded-2xl p-5" aria-label="Troca ou devolução">
+    <section
+      ref={ref}
+      tabIndex={-1}
+      className="border border-mist rounded-2xl p-5 outline-none"
+      aria-label="Troca ou devolução"
+    >
       <p className="text-[13px] font-semibold text-ink">{kindLabel(current)}</p>
       <p className="mt-1 text-[14px] leading-relaxed text-ink">{text}</p>
+      {money && <p className="mt-2 text-[13px] leading-relaxed text-mid">{money}</p>}
       {current.status === 'aprovada' && r && !r.entregueEm && (
         <p className="mt-3 rounded-xl bg-warm px-3 py-2.5">
           <span className="block text-[11px] text-faint">Código de postagem dos Correios</span>

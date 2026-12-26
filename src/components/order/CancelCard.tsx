@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 
+import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/platform/callApi';
+import { userMessage } from '@/lib/platform/userMessage';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
@@ -32,8 +34,9 @@ export function CancelCard({ order }: { order: Order }) {
     try {
       const { res, data } = await callApi(`/api/orders/${order.id}/desistir`, { method: 'DELETE' });
       if (!res.ok) setError(data.error ?? 'Não foi possível agora. Tente de novo.');
-    } catch {
-      setError('Erro de conexão. Verifique sua internet e tente de novo.');
+    } catch (err) {
+      // Sem login aqui o callApi avisa da sessão; não é falta de internet.
+      setError(userMessage(err, 'Erro de conexão. Verifique sua internet e tente de novo.'));
     } finally {
       setSending(false);
     }
@@ -55,8 +58,8 @@ export function CancelCard({ order }: { order: Order }) {
       const { res, data } = await callApi(`/api/orders/${order.id}/desistir`, { method: 'POST' });
       // Deu certo: o pedido (ao vivo na página) passa a mostrar o aviso abaixo.
       if (!res.ok) setError(data.error ?? 'Não foi possível enviar agora. Tente de novo.');
-    } catch {
-      setError('Erro de conexão. Verifique sua internet e tente de novo.');
+    } catch (err) {
+      setError(userMessage(err, 'Erro de conexão. Verifique sua internet e tente de novo.'));
     } finally {
       setSending(false);
     }
@@ -82,7 +85,7 @@ export function CancelCard({ order }: { order: Order }) {
         </button>
         {error && (
           <p role="alert" className="mt-1 text-[12px] text-red-600">
-            {error}
+            {error} <SessionExpiredLogin message={error} onDone={() => setError('')} className="text-red-700" />
           </p>
         )}
       </section>
@@ -104,7 +107,7 @@ export function CancelCard({ order }: { order: Order }) {
       </button>
       {error && (
         <p role="alert" className="mt-2 text-[12px] text-red-600">
-          {error}
+          {error} <SessionExpiredLogin message={error} onDone={() => setError('')} className="text-red-700" />
         </p>
       )}
     </section>
