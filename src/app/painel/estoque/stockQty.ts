@@ -4,7 +4,7 @@
 export type StockActionKind = 'venda' | 'entrada' | 'perda' | 'correcao';
 
 /** A partir daqui o número pede uma conferência (100 no lugar de 10). */
-export const BIG_JUMP = 20;
+const BIG_JUMP = 20;
 
 /** Campo vazio, com vírgula ou zero onde não pode: diz o que fazer. */
 export function qtyProblem(raw: string, kind: StockActionKind): string | null {
