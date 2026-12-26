@@ -105,10 +105,10 @@ export async function POST(req: NextRequest) {
   const html = actionButtonEmailHtml({
     greetingName: firstName,
     introText:
-      'Recebemos um pedido para redefinir a senha da sua conta. Clique no botão abaixo para criar uma nova senha:',
+      'Recebemos um pedido para criar uma senha nova para a sua conta. Use o botão abaixo para escolher a nova senha.',
     buttonLabel: 'Criar nova senha',
     actionUrl,
-    expiryNote: 'Este link é válido por 15 minutos.',
+    expiryNote: 'O link vale por 15 minutos.',
     securityNote: '<strong>Não pediu isso?</strong> Ignore este e-mail. Sua senha continua a mesma.',
   });
 
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
     await sendEmail({
       to: email,
       subject: 'Redefinir sua senha | Mikma Lençóis',
-      text: `Olá, ${firstName}!\n\nRecebemos um pedido para redefinir a senha da sua conta.\n\nClique no link abaixo para criar uma nova senha (válido por 15 minutos):\n${actionUrl}\n\nSe não pediu isso, ignore este e-mail.\n\nMikma Lençóis`,
+      text: `Olá, ${firstName}!\n\nRecebemos um pedido para criar uma senha nova para a sua conta.\n\nAbra o link abaixo para criar uma senha nova (vale por 15 minutos):\n${actionUrl}\n\nSe não pediu isso, ignore este e-mail. Sua senha continua a mesma.\n\nMikma Lençóis`,
       html,
       from: 'noreply',
     });
