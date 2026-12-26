@@ -38,7 +38,26 @@ test('filtros de preço e cor: aplicar, juntar com tamanho, tirar e limpar', asy
   await expect(page).toHaveURL(/cor=areia/);
   await expect(page).toHaveURL(/preco=100-300/);
   await expectShown(page, [AREIA]);
-  await expect(cor.getByRole('link', { name: 'Areia' })).toHaveAttribute('aria-current', 'page');
+  await expect(cor.getByRole('link', { name: 'Areia' })).toHaveAttribute('aria-current', 'true');
+
+  // Segunda cor soma com a primeira; cada uma ganha o seu X.
+  await cor.getByRole('link', { name: 'Branco' }).click();
+  await expect(page).toHaveURL(/cor=branco,areia/);
+  await expect(page).toHaveURL(/preco=100-300/);
+  await expectShown(page, [BRANCO, AREIA]);
+  await expect(cor.getByRole('link', { name: 'Branco' })).toHaveAttribute('aria-current', 'true');
+  await expect(cor.getByRole('link', { name: 'Areia' })).toHaveAttribute('aria-current', 'true');
+  await expect(cor.getByText('2 cores')).toBeVisible();
+
+  // O X do Branco tira só ele; tocar na bolinha marcada também.
+  await page.getByRole('link', { name: 'Tirar filtro Branco' }).click();
+  await expect(page).toHaveURL(/cor=areia(&|$)/);
+  await expectShown(page, [AREIA]);
+  await cor.getByRole('link', { name: 'Branco' }).click();
+  await expect(page).toHaveURL(/cor=branco,areia/);
+  await cor.getByRole('link', { name: 'Branco' }).click();
+  await expect(page).toHaveURL(/cor=areia(&|$)/);
+  await expectShown(page, [AREIA]);
 
   // Tamanho sem aquela cor: lista vazia com o próximo passo.
   await page
@@ -68,6 +87,15 @@ test('link com filtros abre igual e junta com a busca', async ({ page }) => {
   await page.goto('/produtos?q=lencol&cor=branco');
   await expectShown(page, [BRANCO]);
   await expect(page.getByRole('link', { name: 'Tirar filtro Branco' })).toBeVisible();
+
+  // Duas cores no link (em qualquer ordem) abrem as duas marcadas.
+  await page.goto('/produtos?cor=areia,branco&ordem=preco_asc');
+  await expectShown(page, [BRANCO, AREIA]);
+  await expect(page.getByRole('link', { name: 'Tirar filtro Areia' })).toBeVisible();
+  await page.getByRole('link', { name: 'Tirar filtro Areia' }).click();
+  await expect(page).toHaveURL(/cor=branco(&|$)/);
+  await expect(page).toHaveURL(/ordem=preco_asc/);
+  await expectShown(page, [BRANCO]);
 
   await page.goto('/produtos?preco=acima-300');
   await expectShown(page, [CINZA]);

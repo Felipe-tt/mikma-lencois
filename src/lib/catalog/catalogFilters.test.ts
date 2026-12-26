@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { colorGroups, filterCatalog, parsePriceRange, priceRanges } from './catalogFilters';
+import { colorGroups, filterCatalog, parseColorParam, parsePriceRange, priceRanges } from './catalogFilters';
 
 const v = (size: string, color: string, colorName?: string) => ({ id: `${size}-${color}`, size, color, colorName });
 const product = (price: number, variants: Array<ReturnType<typeof v>> = []) =>
@@ -85,16 +85,42 @@ describe('filterCatalog', () => {
   const branco = groups.find(g => g.key === 'branco')!;
 
   it('cor e tamanho valem para a mesma variação', () => {
-    expect(filterCatalog(catalog, { color: branco })).toHaveLength(2);
-    expect(filterCatalog(catalog, { color: branco, size: 'king' })).toHaveLength(0);
-    expect(filterCatalog(catalog, { color: branco, size: 'casal' })).toEqual([catalog[0]]);
+    expect(filterCatalog(catalog, { colors: [branco] })).toHaveLength(2);
+    expect(filterCatalog(catalog, { colors: [branco], size: 'king' })).toHaveLength(0);
+    expect(filterCatalog(catalog, { colors: [branco], size: 'casal' })).toEqual([catalog[0]]);
   });
   it('preço junta com os outros filtros', () => {
     const ate200 = parsePriceRange('ate-200')!;
     expect(filterCatalog(catalog, { price: ate200 })).toEqual([catalog[0], catalog[2]]);
-    expect(filterCatalog(catalog, { price: ate200, color: branco })).toEqual([catalog[0]]);
+    expect(filterCatalog(catalog, { price: ate200, colors: [branco] })).toEqual([catalog[0]]);
+  });
+  it('duas cores somam, e o tamanho continua valendo para a mesma variação', () => {
+    const azul = groups.find(g => g.key === 'azul')!;
+    const cinza = groups.find(g => g.key === 'cinza')!;
+    expect(filterCatalog(catalog, { colors: [branco, azul] })).toEqual(catalog);
+    expect(filterCatalog(catalog, { colors: [cinza, azul], size: 'casal' })).toEqual([]);
+    expect(filterCatalog(catalog, { colors: [cinza, azul], size: 'king' })).toEqual([catalog[0]]);
   });
   it('sem filtro devolve tudo', () => {
     expect(filterCatalog(catalog, {})).toEqual(catalog);
+    expect(filterCatalog(catalog, { colors: [] })).toEqual(catalog);
+  });
+});
+
+describe('parseColorParam', () => {
+  const groups = colorGroups([
+    product(1, [v('casal', '#F5F1EA', 'Branco'), v('casal', '#D9C7A8', 'Areia'), v('casal', '#9DB0C2', 'Azul')]),
+  ]);
+  const keys = (param?: string) => parseColorParam(param, groups).map(g => g.key);
+
+  it('lê uma ou várias cores separadas por vírgula, sem repetir', () => {
+    expect(keys('areia')).toEqual(['areia']);
+    expect(keys('areia,branco').sort()).toEqual(['areia', 'branco']);
+    expect(keys('areia,areia, AREIA')).toEqual(['areia']);
+  });
+  it('ignora cor que não existe e valor vazio', () => {
+    expect(keys('roxo,azul')).toEqual(['azul']);
+    expect(keys('')).toEqual([]);
+    expect(keys(undefined)).toEqual([]);
   });
 });
