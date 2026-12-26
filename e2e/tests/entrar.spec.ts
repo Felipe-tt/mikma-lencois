@@ -329,10 +329,22 @@ test('link de confirmação de login: abrir não confirma, só o clique em "Sim,
   await page.waitForTimeout(1500);
   expect(await challengeStatus(request, challenge)).toEqual({ confirmed: false });
   await page.getByRole('button', { name: 'Sim, fui eu' }).click();
-  await expect(page.getByRole('heading', { name: 'Login confirmado!' })).toBeVisible();
+  // Os botões somem: o foco vai para o resultado, não cai no <body>.
+  await expect(page.getByRole('heading', { name: 'Login confirmado!' })).toBeFocused();
   expect(await challengeStatus(request, challenge)).toEqual({ confirmed: true });
   await db().collection('login_challenges').doc(EMAIL).delete();
   await db().collection('login_tickets').doc(createHash('sha256').update(challenge).digest('hex')).delete();
+});
+
+test('link de confirmação que não vale mais: o foco vai para o erro e o próximo passo', async ({ page }) => {
+  await prepare(page.context());
+  await db().collection('login_challenges').doc(EMAIL).delete();
+  await page.goto(confirmLink('k'.repeat(43)));
+  await page.getByRole('button', { name: 'Sim, fui eu' }).click();
+  const title = page.getByRole('heading', { name: 'Não foi possível concluir' });
+  await expect(title).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Voltar para o login' })).toBeFocused();
 });
 
 test('"Não fui eu" bloqueia a tentativa e já leva a criar senha nova', async ({ page, request }) => {
@@ -343,7 +355,7 @@ test('"Não fui eu" bloqueia a tentativa e já leva a criar senha nova', async (
   await page.goto(confirmLink(linkToken, '&acao=negar'));
   await expect(page.getByRole('heading', { name: 'Bloquear esta tentativa?' })).toBeVisible();
   await page.getByRole('button', { name: 'Bloquear e criar senha nova' }).click();
-  await expect(page.getByRole('heading', { name: 'Tentativa bloqueada' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tentativa bloqueada' })).toBeFocused();
   // A aba que esperava fica sabendo e não entra; o link não confirma mais.
   expect(await challengeStatus(request, challenge)).toEqual({ confirmed: false, denied: true });
   const after = await request.post('/api/auth/login-confirm-challenge', {

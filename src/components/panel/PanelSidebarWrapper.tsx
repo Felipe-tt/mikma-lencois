@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
+import { usePrefetchAfterScreen } from '@/lib/hooks/usePrefetchAfterScreen';
 
 import { NotificationBell } from './NotificationBell';
 import { PanelSidebar, NAV, TABBAR_NAV, useUnreadConversations, unreadLabel } from './PanelSidebar';
@@ -44,6 +45,10 @@ export function PanelSidebarWrapper({ children, ready }: { children: React.React
   const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
   const unread = useUnreadConversations(ready);
+  // Pré-carga das outras telas só depois que a atual mostrou os dados (ver
+  // usePrefetchAfterScreen). `null` é o padrão do Next (pré-carrega quando o
+  // link aparece ou recebe o toque); `false` segura até lá.
+  const prefetch = usePrefetchAfterScreen(ready, 'painel-conteudo') ? null : false;
 
   // Trocou de página: fecha o menu (ajuste no render, sem effect).
   const [lastPath, setLastPath] = useState(pathname);
@@ -151,7 +156,7 @@ export function PanelSidebarWrapper({ children, ready }: { children: React.React
       </a>
       {/* Sidebar desktop */}
       <div data-no-print className="sticky top-0 hidden h-screen self-start overflow-hidden lg:block">
-        <PanelSidebar ready={ready} unreadCount={unread} />
+        <PanelSidebar ready={ready} unreadCount={unread} prefetch={prefetch} />
       </div>
 
       {/* Overlay mobile */}
@@ -177,7 +182,7 @@ export function PanelSidebarWrapper({ children, ready }: { children: React.React
         data-state={open ? 'open' : 'closed'}
         className="overlay-panel fixed top-0 left-0 z-50 h-full overflow-hidden rounded-r-3xl shadow-modal lg:hidden"
       >
-        <PanelSidebar ready={ready} onClose={() => setOpen(false)} unreadCount={unread} />
+        <PanelSidebar ready={ready} onClose={() => setOpen(false)} unreadCount={unread} prefetch={prefetch} />
       </div>
 
       {/* Content */}
@@ -223,6 +228,7 @@ export function PanelSidebarWrapper({ children, ready }: { children: React.React
               <Link
                 key={href}
                 href={href}
+                prefetch={prefetch}
                 aria-current={active ? 'page' : undefined}
                 className={`panel-tabbar-item ${active ? 'is-active' : ''}`}
               >
