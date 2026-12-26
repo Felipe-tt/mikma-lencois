@@ -40,7 +40,8 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
   const [reason, setReason] = useState<string | null>(null);
   const [allowGuest, setAllowGuest] = useState(false);
   const pendingAction = useRef<(() => void) | null>(null);
-  const stopReauth = useRef<() => void>(() => {});
+  // Conta na tela quando a sessão expirou (undefined: login comum).
+  const reauthFrom = useRef<typeof user | undefined>(undefined);
 
   const open = useCallback((m: Mode = 'login') => {
     setMode(m);
@@ -51,7 +52,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => {
     setIsOpen(false);
     pendingAction.current = null;
-    stopReauth.current();
+    reauthFrom.current = undefined;
   }, []);
 
   const requireAuth = useCallback(
@@ -61,6 +62,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
         return;
       }
       pendingAction.current = action;
+      reauthFrom.current = undefined;
       setMode('login');
       setReason(why ?? null);
       setAllowGuest(!!opts?.allowGuest);
@@ -73,49 +75,30 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
 
   const reauth = useCallback(
     (action: () => void, why?: string) => {
-      // Sem ninguém logado aqui, é o caminho de sempre.
-      if (!user) {
-        requireAuth(action, why);
-        return;
-      }
-      stopReauth.current();
+      pendingAction.current = action;
+      reauthFrom.current = user;
       setMode('login');
       setReason(why ?? null);
       setAllowGuest(false);
       setIsOpen(true);
-      let off = () => {};
-      let stopped = false;
-      stopReauth.current = () => {
-        stopped = true;
-        off();
-        stopReauth.current = () => {};
-      };
-      // Entrar de novo na mesma conta não muda o usuário do contexto (o
-      // Firebase só avisa troca de conta): o sinal é um usuário novo no SDK.
-      void import('@/lib/firebase/client').then(async ({ auth }) => {
-        const { onIdTokenChanged } = await import('firebase/auth');
-        if (stopped) return;
-        const before = auth.currentUser;
-        off = onIdTokenChanged(auth, u => {
-          if (!u || u === before) return;
-          stopReauth.current();
-          setIsOpen(false);
-          action();
-        });
-      });
     },
-    [user, requireAuth],
+    [user],
   );
 
   // Assim que o usuário loga (com o modal aberto e uma ação pendente),
   // executa a ação e fecha o modal, a pessoa nunca sai de onde estava.
+  // Depois de uma sessão expirada, espera a conta voltar já confirmada
+  // (um usuário novo no contexto), não a que estava na tela.
   useEffect(() => {
-    if ((user || (allowGuest && buyer)) && isOpen && pendingAction.current) {
-      const action = pendingAction.current;
-      pendingAction.current = null;
-      setIsOpen(false);
-      action();
-    }
+    if (!isOpen || !pendingAction.current) return;
+    const from = reauthFrom.current;
+    const ready = from !== undefined ? !!user && user !== from : !!(user || (allowGuest && buyer));
+    if (!ready) return;
+    const action = pendingAction.current;
+    pendingAction.current = null;
+    reauthFrom.current = undefined;
+    setIsOpen(false);
+    action();
   }, [user, buyer, allowGuest, isOpen]);
 
   return (
