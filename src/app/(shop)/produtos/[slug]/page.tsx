@@ -46,7 +46,14 @@ export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const [data, s] = await Promise.all([getProductPage(slug), getStoreSettings()]);
   if (!data) notFound();
-  const { product, inventory, related, reviews, reviewSummary, fronhaOptions, fronhaInventory } = data;
+  const { product, inventory, reviews, reviewSummary, fronhaOptions, fronhaInventory } = data;
+  // Quem está num Queen quer ver outros Queen primeiro: antes vinham na
+  // ordem do banco, e o Casal ou o King apareciam na frente. A categoria
+  // continua vindo antes do tamanho (os de outra categoria só completam).
+  const sizes = new Set(product.variants.map(v => v.size));
+  const fit = (p: (typeof data.related)[number]) =>
+    (p.category === product.category ? 2 : 0) + ((p.variants ?? []).some(v => sizes.has(v.size)) ? 1 : 0);
+  const related = [...data.related].sort((a, b) => fit(b) - fit(a));
   const relatedSameCategory = related.every(p => p.category === product.category);
 
   // Size guide data from settings
