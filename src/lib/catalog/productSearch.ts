@@ -60,7 +60,9 @@ function toneOf(hex: string | undefined): string {
   });
   const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const l = y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
-  return l >= 78 ? 'claro' : l <= 45 ? 'escuro' : '';
+  if (l >= 78) return 'claro';
+  if (l <= 45) return 'escuro';
+  return '';
 }
 
 /** Singular simples do português: lençóis → lencol, fronhas → fronha, colchões → colchao. */
@@ -120,11 +122,9 @@ function fieldsOf<T extends Searchable>(p: T, opts?: SearchOptions<T>): Field[] 
   // também mostram o jogo (depois do lençol, que bate pelo nome).
   // O lençol da Mikma é de elástico (o do jogo também): "lençol de
   // elástico" acha o lençol em vez de cair nos "mais parecidos".
-  const contains = category.startsWith('jogo')
-    ? 'lencol fronha elastico'
-    : category.startsWith('lenc')
-      ? 'elastico'
-      : '';
+  let contains = '';
+  if (category.startsWith('jogo')) contains = 'lencol fronha elastico';
+  else if (category.startsWith('lenc')) contains = 'elastico';
   return [
     { tokens: tokenize(p.name ?? ''), weight: 3 },
     {
