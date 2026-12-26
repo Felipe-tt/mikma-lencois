@@ -345,6 +345,15 @@ button[aria-busy='true'] {
            hover:bg-clay-d hover:border-clay-d
            active:scale-[0.97];
   }
+  /* Enviando: o botão fica com aria-disabled (não disabled, que tirava o
+     foco dele) e o spinner dentro. Mantém a cor, só perde um pouco de
+     força e não afunda no toque repetido: cinza parecia erro. Vale na loja
+     e no painel. */
+  :is(.btn-primary, .btn-primary-lg, .btn-outline, .btn-outline-lg, .btn-ghost, .btn-clay)[aria-disabled='true'] {
+    cursor: wait;
+    opacity: 0.85;
+    scale: none;
+  }
 
   /* ─── Inputs ──────────────────────────────────────────────────── */
   .input {
