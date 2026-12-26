@@ -17,6 +17,7 @@ import { useCartTotal } from '@/lib/hooks/useCartTotal';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { useOverlay } from '@/lib/hooks/useOverlay';
 
+import { cartBadgeText, cartLabel } from './cartBadge';
 import { FreeShippingProgress, HeaderDrawer, HeaderTopbar, NAV_LINKS, SearchSuggestions } from './HeaderParts';
 
 interface Props {
@@ -366,7 +367,7 @@ function HeaderView({
               onFocus={() => router.prefetch('/carrinho')}
               onTouchStart={() => router.prefetch('/carrinho')}
               className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
-              aria-label={count > 0 ? `Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}` : 'Carrinho'}
+              aria-label={cartLabel(count)}
             >
               <IconProducts size={18} strokeWidth={1.7} />
               {count > 0 && (
@@ -374,7 +375,7 @@ function HeaderView({
                   key={count}
                   className="animate-badge-bump absolute top-0 right-0 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-clay px-[4px] text-[9px] leading-none font-bold text-paper ring-2 ring-paper"
                 >
-                  {count > 9 ? '9+' : count}
+                  {cartBadgeText(count)}
                 </span>
               )}
             </NavLink>
