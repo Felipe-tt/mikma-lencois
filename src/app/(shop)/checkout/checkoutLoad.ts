@@ -146,8 +146,9 @@ export function useCheckoutLoad({
           name: d?.name ?? user.displayName ?? '',
           cpf: pii.cpf ? maskCpf(pii.cpf) : '',
           phone: pii.phone ? maskPhone(pii.phone) : '',
-          // Convidado: o e-mail que ele deu numa compra anterior (servidor).
-          email: user.email ?? (typeof d?.email === 'string' && d.email ? d.email : (draft.email ?? '')),
+          // Convidado: o digitado nesta aba (mais novo) ou o que ele deu numa
+          // compra anterior (servidor).
+          email: user.email || draft.email || (typeof d?.email === 'string' ? d.email : ''),
         };
         // Aceite só vale se for da versão atual dos termos.
         const consentCurrent = d?.lgpdConsent?.version === LEGAL_VERSION || !!draft.terms;
