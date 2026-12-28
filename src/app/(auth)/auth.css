@@ -46,6 +46,7 @@ html.dark .aut-pagina {
   max-width: 26.5rem;
   margin-inline: auto;
   padding-inline: 1.375rem;
+  --aut-recuo: 1.375rem;
   flex: 1 0 auto;
 }
 
@@ -53,19 +54,29 @@ html.dark .aut-pagina {
    A etiqueta pequena (com a marca) fica costurada na dobra, pendurada. */
 .aut-bainha {
   position: relative;
-  height: calc(4.25rem + env(safe-area-inset-top));
+  height: calc(5.5rem + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
-  background-color: rgb(var(--c-linen));
+  background-color: #d8cbb6;
   background-image:
-    linear-gradient(180deg, transparent 55%, rgb(var(--aut-sombra) / 0.05) 92%, rgb(var(--aut-sombra) / 0.16)),
-    url('/brand/malha.svg');
+    /* a dobra da barra: luz na quina e sombra embaixo */
+    linear-gradient(
+      180deg,
+      transparent 58%,
+      rgb(255 250 240 / 0.35) 70%,
+      rgb(var(--aut-sombra) / 0.06) 84%,
+      rgb(var(--aut-sombra) / 0.2)
+    ),
+    linear-gradient(100deg, rgb(255 252 245 / 0.4), transparent 55%, rgb(60 40 20 / 0.12)), url('/brand/malha.svg');
   background-size:
     100% 100%,
-    44px 27.5px;
+    100% 100%,
+    277px 160.7px;
 }
 html.dark .aut-bainha {
+  background-color: #0b0907;
   background-image:
-    linear-gradient(180deg, transparent 55%, rgb(0 0 0 / 0.2) 92%, rgb(0 0 0 / 0.5)), url('/brand/malha-noite.svg');
+    linear-gradient(180deg, transparent 58%, rgb(255 220 180 / 0.05) 70%, rgb(0 0 0 / 0.3) 86%, rgb(0 0 0 / 0.6)),
+    radial-gradient(90% 160% at 92% -20%, rgb(240 218 180 / 0.22), transparent 70%), url('/brand/malha-noite.svg');
 }
 /* Sombra da dobra caindo sobre o papel. */
 .aut-bainha::after {
@@ -78,7 +89,7 @@ html.dark .aut-bainha {
 }
 .aut-bainha-costura {
   position: absolute;
-  inset: auto 0 9px;
+  inset: auto 0 12px;
   height: 2px;
   color: var(--aut-linha);
 }
@@ -192,47 +203,114 @@ html.dark .aut-etiqueta {
   top: 5px;
 }
 
-/* Etiqueta pendurada na dobra (celular): a parte de cima some sob a barra. */
+/* Etiqueta pendurada na dobra (celular): a parte de cima some sob a barra.
+   Ao abrir a página ela balança uma vez, presa pela costura de cima, e
+   assenta (mola curta). Com menos movimento, já aparece parada. */
 .aut-etiqueta-pendurada {
   position: absolute;
   left: 1.375rem;
-  top: calc(2.5rem + env(safe-area-inset-top));
+  top: calc(3.25rem + env(safe-area-inset-top));
   z-index: 2;
-  width: 8.25rem;
-  height: 5.25rem;
+  width: 9.5rem;
+  height: 6rem;
   rotate: -1.2deg;
+  transform-origin: 50% 0;
   view-transition-name: aut-etiqueta;
-  --aut-ponta: 22px;
+  --aut-ponta: 24px;
 }
 .aut-etiqueta-pendurada .aut-marca {
   position: absolute;
-  inset: 32px 14px 12px;
+  inset: 36px 15px 14px;
   aspect-ratio: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aut-etiqueta-pendurada {
+    animation: aut-balanco 1300ms linear(0, 0.42 6%, 0.86 13%, 1.08 21%, 1.06 28%, 0.97 38%, 0.99 52%, 1) both;
+  }
+}
+@keyframes aut-balanco {
+  from {
+    rotate: -9deg;
+    translate: 0 -10px;
+  }
+  45% {
+    rotate: 1.8deg;
+  }
+  70% {
+    rotate: -2.1deg;
+  }
+  to {
+    rotate: -1.2deg;
+    translate: 0 0;
+  }
 }
 
 /* Etiqueta grande do computador, costurada na malha. */
 .aut-etiqueta-grande {
-  width: min(19.5rem, 68%);
-  padding: 4.25rem 2.25rem 3.75rem;
-  rotate: -1.4deg;
+  width: min(22.5rem, 64%);
+  padding: 4.75rem 2.5rem 4.25rem;
+  rotate: -1.6deg;
   view-transition-name: aut-etiqueta;
-  --aut-ponta: 24px;
+  --aut-ponta: 26px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  transition: rotate 600ms var(--ease-enter);
 }
 .aut-etiqueta-grande .aut-marca {
   width: 84%;
 }
+/* Os dados da etiqueta como letra tecida: serifa, na cor da linha, com os
+   fios da trama passando por dentro das letras. */
 .aut-etiqueta-dados {
   margin-top: 1.75rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid rgb(var(--c-ink) / 0.12);
-  font-size: 13px;
-  line-height: 1.75;
-  color: rgb(var(--c-mid));
-  font-variant-numeric: tabular-nums;
+  padding-top: 1.375rem;
+  border-top: 1px solid rgb(var(--c-ink) / 0.1);
+  font-family: var(--font-dm-serif), Georgia, serif;
+  font-size: 17px;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+  color: rgb(var(--c-clay-d));
+  font-variant-numeric: lining-nums;
+}
+@supports (background-clip: text) {
+  .aut-etiqueta-dados {
+    background: repeating-linear-gradient(0deg, rgb(var(--c-clay-d)) 0 1.3px, rgb(var(--c-clay) / 0.82) 1.3px 2.2px);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+html.dark .aut-etiqueta-dados {
+  color: rgb(var(--c-clay-l));
+}
+@supports (background-clip: text) {
+  html.dark .aut-etiqueta-dados {
+    background: repeating-linear-gradient(0deg, rgb(var(--c-clay-l)) 0 1.3px, rgb(var(--c-clay) / 0.9) 1.3px 2.2px);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+}
+@media (forced-colors: active) {
+  .aut-etiqueta-dados {
+    background: none;
+    color: CanvasText;
+  }
+}
+.aut-etiqueta-dados span {
+  display: block;
+}
+.aut-etiqueta-desde {
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+.aut-etiqueta-dados small {
+  display: block;
+  margin-top: 0.5rem;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
 }
 
 /* Etiqueta do e-mail (passo da senha e do nome): o e-mail digitado vira
@@ -314,6 +392,7 @@ html:has(.aut-pagina) {
     max-width: 27rem;
     margin-inline: clamp(3rem, 11vw, 10rem) auto;
     padding-inline: 0;
+    --aut-recuo: 0;
     display: flex;
     flex-direction: column;
     /* Topo fixo, não centralizado: o título fica no mesmo lugar em todos os
@@ -328,76 +407,191 @@ html:has(.aut-pagina) {
     height: 100dvh;
     place-items: center;
     overflow: hidden;
-    background-color: rgb(var(--c-linen));
+    isolation: isolate;
+    background-color: #d8cbb6;
+    /* De cima para baixo: a dobra mole na diagonal (sombra e luz), a luz
+       rasante da janela e a malha, ponto a ponto, em tamanho de perto. */
     background-image:
-      radial-gradient(120% 90% at 8% 0%, var(--aut-luz), transparent 60%),
-      radial-gradient(90% 70% at 100% 100%, var(--aut-penumbra), transparent 70%),
-      linear-gradient(rgb(var(--c-linen) / 0.22), rgb(var(--c-linen) / 0.22)), url('/brand/malha.svg');
+      linear-gradient(
+        118deg,
+        transparent 30%,
+        rgb(60 40 20 / 0.09) 40%,
+        rgb(60 40 20 / 0.17) 45.5%,
+        rgb(255 250 240 / 0.34) 49.5%,
+        rgb(255 250 240 / 0.08) 55%,
+        transparent 63%
+      ),
+      linear-gradient(102deg, rgb(255 252 245 / 0.44), transparent 44%, rgb(60 40 20 / 0.24)), url('/brand/malha.svg');
     background-size:
       100% 100%,
       100% 100%,
-      100% 100%,
-      92px 57.5px;
+      475.2px 275.5px;
   }
+  /* Noite: a malha escura e o luar entrando pelo alto, à direita (de onde
+     vem a lua), apagando devagar sobre os pontos. */
   html.dark .aut-tecido {
+    background-color: #0b0907;
     background-image:
-      radial-gradient(120% 90% at 8% 0%, var(--aut-luz), transparent 60%),
-      radial-gradient(90% 70% at 100% 100%, var(--aut-penumbra), transparent 70%),
-      linear-gradient(transparent, transparent), url('/brand/malha-noite.svg');
+      radial-gradient(75% 60% at 84% 8%, rgb(245 226 192 / 0.26), rgb(245 226 192 / 0.08) 45%, transparent 75%),
+      linear-gradient(118deg, transparent 30%, rgb(0 0 0 / 0.3) 44%, rgb(255 230 200 / 0.06) 50%, transparent 60%),
+      url('/brand/malha-noite.svg');
   }
   /* A dobra da barra na borda esquerda do tecido, costurada. */
   .aut-tecido::before {
     content: '';
     position: absolute;
     inset: 0 auto 0 0;
-    width: 30px;
+    width: 34px;
     background: linear-gradient(
       90deg,
-      rgb(var(--aut-sombra) / 0.2),
-      rgb(var(--aut-sombra) / 0.06) 18%,
+      rgb(var(--aut-sombra) / 0.24),
+      rgb(var(--aut-sombra) / 0.07) 18%,
       transparent 40%,
-      rgb(255 255 255 / 0.12) 86%,
-      rgb(var(--aut-sombra) / 0.1)
+      rgb(255 255 255 / 0.14) 84%,
+      rgb(var(--aut-sombra) / 0.14)
     );
     z-index: 1;
   }
   .aut-tecido-costura {
     position: absolute;
-    inset: 0 auto 0 21px;
+    inset: 0 auto 0 23px;
     width: 2px;
     color: var(--aut-linha);
     z-index: 1;
   }
 }
 
-/* A lua da marca, enorme e cortada, só à noite (tema escuro). */
+/* Luz que acompanha o ponteiro sobre a malha (só com mouse e com
+   movimento liberado). Um disco de luz suave que só se desloca (transform),
+   sem repintar a malha. */
+.aut-luz {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 64vmax;
+  height: 64vmax;
+  margin: -32vmax 0 0 -32vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 250 238 / 0.3), rgb(255 250 238 / 0.1) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 600ms var(--ease-standard);
+  z-index: 0;
+}
+html.dark .aut-luz {
+  background: radial-gradient(closest-side, rgb(245 226 192 / 0.12), rgb(245 226 192 / 0.04) 55%, transparent);
+}
+.aut-luz[data-ligada] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .aut-luz {
+    display: none;
+  }
+}
+
+/* A lua da marca à noite: crescente nítido, cor de luar, no alto do tecido. */
 .aut-lua {
   position: absolute;
-  top: -14%;
-  right: -22%;
-  width: 82%;
+  top: 6%;
+  right: 9%;
+  width: min(9.5rem, 22%);
   aspect-ratio: 1;
   display: none;
-  color: rgb(var(--c-ink));
-  opacity: 0.1;
+  color: #e9dcc1;
+  opacity: 0.94;
+  rotate: -18deg;
+  z-index: 0;
 }
 html.dark .aut-lua {
   display: block;
 }
 .aut-lua-celular {
   position: absolute;
-  top: calc(5.5rem + env(safe-area-inset-top));
+  top: calc(6.5rem + env(safe-area-inset-top));
   right: -38vw;
   width: 92vw;
   aspect-ratio: 1;
   display: none;
   color: rgb(var(--c-ink));
-  opacity: 0.06;
+  opacity: 0.05;
   pointer-events: none;
 }
 @media (max-width: 1023.98px) {
   html.dark .aut-lua-celular {
     display: block;
+  }
+}
+
+/* O fim no computador: o tecido toma a tela inteira, a etiqueta com o nome
+   vai para o centro (maior) e o recado fica embaixo, sobre a malha. */
+@media (min-width: 1024px) {
+  .aut-pagina[data-final] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aut-pagina[data-final] > .aut-coluna,
+  .aut-pagina[data-final] > .aut-tecido {
+    grid-area: 1 / 1;
+  }
+  .aut-pagina[data-final] > .aut-coluna {
+    z-index: 2;
+    pointer-events: none;
+  }
+  .aut-pagina[data-final] > .aut-coluna > :not(.aut-conteudo),
+  .aut-pagina[data-final] .aut-ajuda {
+    display: none;
+  }
+  .aut-pagina[data-final] .aut-conteudo {
+    min-height: 100dvh;
+    max-width: 32rem;
+    margin-inline: auto;
+    justify-content: flex-end;
+    padding-block: 0 8vh;
+    text-align: center;
+  }
+  .aut-pagina[data-final] .aut-conteudo * {
+    pointer-events: auto;
+  }
+  .aut-pagina[data-final] .aut-etiqueta-grande {
+    width: min(28rem, 32vw);
+    padding: 5.25rem 3rem 4.5rem;
+    rotate: -1deg;
+    translate: 0 -9vh;
+  }
+  /* O recado embaixo fica sobre um véu da cor do papel, para ler bem. */
+  .aut-pagina[data-final] .aut-tecido::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 40%;
+    background: linear-gradient(rgb(var(--c-paper) / 0), rgb(var(--c-paper) / 0.86) 62%, rgb(var(--c-paper) / 0.94));
+    z-index: 1;
+  }
+  .aut-pagina[data-final] .aut-tecido-costura,
+  .aut-pagina[data-final] .aut-tecido::before {
+    display: none;
+  }
+  .aut-pagina[data-final] .aut-titulo {
+    font-size: 2.75rem;
+  }
+}
+
+/* Rodapé discreto da coluna no computador: fecha a composição embaixo. */
+.aut-rodape {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .aut-rodape {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: auto clamp(3rem, 11vw, 10rem) 0;
+    max-width: 27rem;
+    padding: 1.25rem 0 0.25rem;
+    border-top: 1px solid rgb(var(--c-ink) / 0.08);
+    font-size: 12.5px;
+    color: rgb(var(--c-faint));
   }
 }
 
@@ -550,14 +744,11 @@ html.dark .aut-erro {
     scale var(--motion-press) var(--ease-standard);
   -webkit-tap-highlight-color: transparent;
 }
-/* Pesponto por dentro do botão, como a borda de uma etiqueta. */
-.aut-botao::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border: 1px dashed rgb(var(--c-paper) / 0.22);
-  border-radius: inherit;
-  pointer-events: none;
+/* No foco do teclado, o botão ganha um pesponto em volta (o único lugar
+   onde a costura aparece nos botões). */
+.aut-botao:focus-visible {
+  outline: 1.5px dashed rgb(var(--c-clay));
+  outline-offset: 4px;
 }
 .aut-botao:hover {
   background: rgb(var(--c-clay-d));
@@ -576,9 +767,6 @@ html.dark .aut-botao:hover {
   color: rgb(var(--c-ink));
   box-shadow: inset 0 0 0 1px rgb(var(--c-ink) / 0.18);
   font-weight: 500;
-}
-.aut-botao-claro::after {
-  display: none;
 }
 .aut-botao-claro:hover {
   background: rgb(var(--c-warm));
@@ -652,57 +840,130 @@ html.dark .aut-botao-claro:hover {
   }
 }
 
-/* ── Bordado do nome (momento final) ──────────────────────────────── */
+/* ── O fim: o nome bordado na etiqueta ───────────────────────────── */
+/* Linha do tempo (a etiqueta já chegou ao centro pela View Transition):
+   0,40 s a agulha passa o contorno; 1,00 s o cetim cobre as letras;
+   1,30 s a costura fecha em volta da etiqueta; 1,40 s o brilho da linha;
+   1,95 s volta para a loja. Com menos movimento, tudo já pronto. */
 .aut-bordado text {
   font-family: var(--font-dm-serif), Georgia, serif;
   font-style: italic;
-  stroke: rgb(var(--c-clay));
-  stroke-width: 0.9;
+}
+.aut-bordado-ponto {
+  fill: none;
+  stroke: rgb(var(--c-clay-d));
+  stroke-width: 1.1;
+  stroke-dasharray: 2.4 1.3;
+  stroke-linecap: round;
+}
+html.dark .aut-bordado-ponto {
+  stroke: rgb(var(--c-clay-l));
+}
+.aut-bordado-agulha {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 8;
   stroke-linejoin: round;
-  paint-order: stroke;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .aut-bordado text {
-    stroke-dasharray: 900;
-    animation:
-      aut-contorno 950ms cubic-bezier(0.45, 0, 0.25, 1) both,
-      aut-preenche 420ms var(--ease-enter) 780ms both;
-  }
-}
-@keyframes aut-contorno {
-  from {
-    stroke-dashoffset: 900;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes aut-preenche {
-  from {
-    fill-opacity: 0;
-  }
-  to {
-    fill-opacity: 1;
-  }
+.aut-bordado-brilho {
+  opacity: 0;
 }
 .aut-cetim-base {
   fill: rgb(var(--c-clay));
 }
 .aut-cetim-fio {
   fill: rgb(var(--c-clay-d));
+  opacity: 0.55;
+}
+.aut-cetim-luz {
+  fill: #fff3e2;
+  opacity: 0.35;
 }
 html.dark .aut-cetim-fio {
   fill: rgb(var(--c-clay-l));
 }
+.aut-pesponto {
+  position: absolute;
+  inset: 11px;
+  width: calc(100% - 22px);
+  height: calc(100% - 22px);
+  overflow: visible;
+  pointer-events: none;
+}
+.aut-pesponto-linha {
+  fill: none;
+  stroke: var(--aut-linha);
+  stroke-width: 1.3;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+.aut-pesponto-revela {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 10;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aut-bordado-agulha {
+    stroke-dasharray: 1700;
+    animation: aut-agulha 900ms cubic-bezier(0.5, 0, 0.3, 1) 400ms both;
+  }
+  .aut-bordado-cetim {
+    animation: aut-cetim 420ms cubic-bezier(0.4, 0, 0.2, 1) 1000ms both;
+  }
+  .aut-bordado-brilho {
+    animation: aut-brilho 620ms ease-out 1400ms both;
+  }
+  .aut-pesponto-revela {
+    stroke-dasharray: 100;
+    animation: aut-fecha 520ms cubic-bezier(0.5, 0, 0.2, 1) 1250ms both;
+  }
+  .aut-etiqueta-desde {
+    animation: motion-fade 400ms ease-out 1350ms both;
+  }
+}
+@keyframes aut-agulha {
+  from {
+    stroke-dashoffset: 1700;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes aut-cetim {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes aut-brilho {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(470px);
+  }
+}
+@keyframes aut-fecha {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 
 /* Etiqueta do momento final no celular: entra no lugar do formulário. */
 .aut-etiqueta-final {
-  width: min(17rem, 80%);
+  width: min(19rem, 84%);
   margin-inline: auto;
-  padding: 3.25rem 1.5rem 2.75rem;
+  padding: 3.5rem 1.75rem 3rem;
   rotate: -1.4deg;
   view-transition-name: aut-etiqueta;
-  --aut-ponta: 22px;
+  --aut-ponta: 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -737,7 +998,7 @@ html:active-view-transition-type(volta)::view-transition-new(.aut-passo) {
 }
 ::view-transition-group(aut-email),
 ::view-transition-group(aut-etiqueta) {
-  animation-duration: 420ms;
+  animation-duration: 520ms;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 ::view-transition-old(aut-email),
@@ -892,15 +1153,40 @@ html.dark .aut-forca[data-nivel='4'] span {
   color: rgb(var(--c-mid));
 }
 
-/* Aberto por link de e-mail: o passo certo monta depois de hidratar. */
+/* Aberto por link de e-mail (?esqueci=1, ?step=password): o passo certo só
+   monta depois de hidratar, então até lá aparece o esboço do formulário em
+   vez do passo 1. Sem JavaScript o script do layout nem roda e nada se
+   esconde. Se o JavaScript travar, o formulário volta em 2,5 s. */
 html.aut-retoma .aut-conteudo {
+  position: relative;
+}
+html.aut-retoma .aut-conteudo > * {
   visibility: hidden;
-  animation: aut-revela 1ms linear 3s forwards;
-  --animation-reduced: aut-revela 1ms linear 3s forwards;
+  animation: aut-revela 1ms linear 2.5s forwards;
+  --animation-reduced: aut-revela 1ms linear 2.5s forwards;
+}
+html.aut-retoma .aut-conteudo::before {
+  content: '';
+  position: absolute;
+  left: var(--aut-recuo, 0);
+  right: var(--aut-recuo, 0);
+  height: 13rem;
+  background:
+    linear-gradient(rgb(var(--c-ink) / 0.06) 0 0) 0 0 / 78% 2.75rem no-repeat,
+    linear-gradient(rgb(var(--c-ink) / 0.06) 0 0) 0 3.5rem / 54% 2.75rem no-repeat,
+    linear-gradient(rgb(var(--c-ink) / 0.06) 0 0) 0 9.5rem / 100% 3.5rem no-repeat;
+  border-radius: 12px;
+  animation: aut-some 1ms linear 2.5s forwards;
+  --animation-reduced: aut-some 1ms linear 2.5s forwards;
 }
 @keyframes aut-revela {
   to {
     visibility: visible;
+  }
+}
+@keyframes aut-some {
+  to {
+    visibility: hidden;
   }
 }
 

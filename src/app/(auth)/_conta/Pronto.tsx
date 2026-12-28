@@ -19,12 +19,23 @@ export function destinoEmPalavras(path: string | null) {
  * do tecido; no celular, esta, no lugar do formulário) e a página volta
  * para onde a pessoa estava. O recado é lido pelo leitor de tela.
  */
-export function Pronto({ final, contaNova, destino }: { final: Final; contaNova: boolean; destino: string }) {
+export function Pronto({
+  final,
+  contaNova,
+  destino,
+  onPular,
+}: {
+  final: Final;
+  contaNova: boolean;
+  destino: string;
+  /** Pula a animação e segue já. */
+  onPular: () => void;
+}) {
   const nome = primeiroNome(final.nome);
   return (
     <div className="flex flex-col">
       <EtiquetaFinal final={final} />
-      <div role="status" className="mt-10 text-center lg:mt-0 lg:text-left">
+      <div role="status" className="mt-10 text-center lg:mt-0">
         <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
           Pronto
           {nome ? (
@@ -40,6 +51,9 @@ export function Pronto({ final, contaNova, destino }: { final: Final; contaNova:
           {destino}
         </p>
       </div>
+      <button type="button" onClick={onPular} className="aut-link mt-1 self-center text-[14px]">
+        Continuar agora
+      </button>
     </div>
   );
 }

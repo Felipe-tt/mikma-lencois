@@ -1,7 +1,15 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useDeferredValue, useEffect, useRef, useState, useSyncExternalStore, ViewTransition } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  ViewTransition,
+} from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { focusField, retypePassword } from '@/lib/auth/formFocus';
@@ -97,6 +105,15 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
   );
   const volta = useSyncExternalStore(semInscricao, peekReturnTo, () => null);
 
+  // Volta para onde a pessoa estava, uma vez só (o "Continuar agora" e o
+  // tempo do bordado chamam o mesmo).
+  const seguiu = useRef(false);
+  const seguir = useCallback(() => {
+    if (seguiu.current) return;
+    seguiu.current = true;
+    router.push(consumeReturnTo() ?? '/');
+  }, [router]);
+
   // A conta abriu nesta tela (e não já estava aberta): o fim com a etiqueta.
   const [viuSemConta, setViuSemConta] = useState(false);
   if (!authLoading && !user && !viuSemConta) setViuSemConta(true);
@@ -116,10 +133,12 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
       .then(setDesde)
       .catch(() => {});
     navigator.vibrate?.(12);
+    // O bordado leva 1,95 s (auth.css); com menos movimento ele já aparece
+    // pronto e a espera é só para ler o recado.
     const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const t = setTimeout(() => router.push(consumeReturnTo() ?? '/'), calmo ? 1100 : 1900);
+    const t = setTimeout(seguir, calmo ? 1100 : 1950);
     return () => clearTimeout(t);
-  }, [user, viuSemConta, pronto, emEsqueci, router]);
+  }, [user, viuSemConta, pronto, emEsqueci, router, seguir]);
 
   // O SDK do Firebase baixa com a tela já desenhada, para o "Entrar" não esperar.
   useEffect(() => {
@@ -418,7 +437,7 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
         <ViewTransition key={final ? 'pronto' : passo} enter="aut-passo" exit="aut-passo" default="none">
           <div className="aut-passo-fallback flex flex-col">
             {final ? (
-              <Pronto final={final} contaNova={contaNova} destino={destinoEmPalavras(volta)} />
+              <Pronto final={final} contaNova={contaNova} destino={destinoEmPalavras(volta)} onPular={seguir} />
             ) : (
               conteudo(passo)
             )}

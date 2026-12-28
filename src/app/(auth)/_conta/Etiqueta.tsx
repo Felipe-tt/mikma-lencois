@@ -41,21 +41,62 @@ export function primeiroNome(nome: string) {
   return nome.trim().split(/\s+/)[0]?.slice(0, 14) ?? '';
 }
 
-/** O nome bordado: contorno costurado primeiro, depois o enchimento em ponto cetim. */
+/**
+ * O nome bordado, em três tempos: a agulha passa o contorno ponto a ponto
+ * (o tracejado vai aparecendo atrás de uma máscara que segue as letras), o
+ * enchimento em ponto cetim cobre as letras da esquerda para a direita e um
+ * brilho de linha passa uma vez. Com menos movimento, já aparece pronto.
+ */
 function Bordado({ nome }: { nome: string }) {
   const id = useId();
-  const tamanho = Math.max(30, Math.min(62, (62 * 6) / Math.max(nome.length, 1)));
+  const tamanho = Math.max(34, Math.min(80, (76 * 6) / Math.max(nome.length, 1)));
+  const texto = { x: 150, y: 74, textAnchor: 'middle' as const, fontSize: tamanho };
   return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 260 92" className="aut-bordado w-full">
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 300 100" className="aut-bordado w-full">
       <defs>
-        <pattern id={id} width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(-52)">
-          <rect width="3.2" height="3.2" className="aut-cetim-base" />
-          <rect width="1.1" height="3.2" className="aut-cetim-fio" opacity="0.55" />
+        <pattern id={`${id}c`} width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-50)">
+          <rect width="2.6" height="2.6" className="aut-cetim-base" />
+          <rect width="0.9" height="2.6" className="aut-cetim-fio" />
+          <rect x="1.7" width="0.35" height="2.6" className="aut-cetim-luz" />
         </pattern>
+        <linearGradient id={`${id}b`} x1="0" x2="1" y1="0" y2="0.3">
+          <stop offset="0" stopColor="#fff6e8" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#fff6e8" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#fff6e8" stopOpacity="0" />
+        </linearGradient>
+        <clipPath id={`${id}t`}>
+          <text {...texto}>{nome}</text>
+        </clipPath>
+        <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="100">
+          <text {...texto} className="aut-bordado-agulha">
+            {nome}
+          </text>
+        </mask>
       </defs>
-      <text x="130" y="64" textAnchor="middle" fontSize={tamanho} fill={`url(#${id})`}>
+      <text {...texto} className="aut-bordado-cetim" fill={`url(#${id}c)`}>
         {nome}
       </text>
+      <text {...texto} className="aut-bordado-ponto" mask={`url(#${id}m)`}>
+        {nome}
+      </text>
+      <g clipPath={`url(#${id}t)`}>
+        <rect x="-160" y="0" width="160" height="100" className="aut-bordado-brilho" fill={`url(#${id}b)`} />
+      </g>
+    </svg>
+  );
+}
+
+/** A costura que fecha em volta da etiqueta quando o nome fica pronto. */
+function Pesponto() {
+  const id = useId();
+  return (
+    <svg aria-hidden="true" focusable="false" className="aut-pesponto" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs>
+        <mask id={id} maskUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110">
+          <rect x="0" y="0" width="100" height="100" pathLength="100" className="aut-pesponto-revela" />
+        </mask>
+      </defs>
+      <rect x="0" y="0" width="100" height="100" className="aut-pesponto-linha" mask={`url(#${id})`} />
     </svg>
   );
 }
@@ -95,11 +136,9 @@ function ConteudoMarca() {
     <>
       <Marca className="mt-6" />
       <p className="aut-etiqueta-dados">
-        Malha 100% algodão
-        <br />
-        Feita em Blumenau, SC
-        <br />
-        Lave antes do primeiro uso
+        <span>Malha 100% algodão</span>
+        <span>Feita em Blumenau, SC</span>
+        <small>Lave antes do primeiro uso</small>
       </p>
     </>
   );
@@ -108,11 +147,12 @@ function ConteudoMarca() {
 function ConteudoFinal({ final }: { final: Final }) {
   return (
     <>
+      <Pesponto />
       <Marca className="w-[46%]" />
-      <div className="mt-5 w-full">
+      <div className="mt-4 w-full">
         <Bordado nome={primeiroNome(final.nome) || 'Você'} />
       </div>
-      <p className="aut-etiqueta-dados mt-3! w-full">
+      <p className="aut-etiqueta-dados aut-etiqueta-desde mt-2! w-full">
         {final.desde ? <>Cliente desde {mesEAno(final.desde)}</> : 'Cliente Mikma'}
       </p>
     </>

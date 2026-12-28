@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 
 import { EtiquetaGrande, EtiquetaPendurada, type Final } from './Etiqueta';
 import { Costura, Lua, Marca } from './Tecido';
@@ -34,9 +34,49 @@ function LinhaDeAjuda() {
   );
 }
 
+/**
+ * Luz suave que acompanha o mouse sobre a malha. Só desloca um disco de luz
+ * (transform), no máximo uma vez por quadro; desligada no toque e com menos
+ * movimento (o CSS esconde o disco e aqui nem escuta o mouse).
+ */
+function useLuzQueSegue() {
+  const luz = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = luz.current;
+    const tecido = el?.parentElement;
+    if (!el || !tecido) return;
+    const mouse = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    if (!mouse.matches) return;
+    let quadro = 0;
+    let x = 0;
+    let y = 0;
+    const desenha = () => {
+      quadro = 0;
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      el.dataset.ligada = '';
+    };
+    const segue = (e: PointerEvent) => {
+      const r = tecido.getBoundingClientRect();
+      x = e.clientX - r.left;
+      y = e.clientY - r.top;
+      if (!quadro) quadro = requestAnimationFrame(desenha);
+    };
+    const apaga = () => delete el.dataset.ligada;
+    window.addEventListener('pointermove', segue, { passive: true });
+    document.documentElement.addEventListener('pointerleave', apaga);
+    return () => {
+      cancelAnimationFrame(quadro);
+      window.removeEventListener('pointermove', segue);
+      document.documentElement.removeEventListener('pointerleave', apaga);
+    };
+  }, []);
+  return luz;
+}
+
 export function Moldura({ children, final = null }: { children: React.ReactNode; final?: Final | null }) {
+  const luz = useLuzQueSegue();
   return (
-    <div className="aut-pagina">
+    <div className="aut-pagina" data-final={final ? '' : undefined}>
       <div className="aut-coluna">
         {/* Celular: a barra do lençol. */}
         <div className="aut-bainha lg:hidden">
@@ -58,13 +98,19 @@ export function Moldura({ children, final = null }: { children: React.ReactNode;
           </Link>
         </div>
 
-        <div className="aut-conteudo pt-[4.75rem] lg:pt-0">
+        <div className="aut-conteudo pt-[6.5rem] lg:pt-0">
           {children}
           <LinhaDeAjuda />
         </div>
+
+        <p className="aut-rodape">
+          <span>Mikma Lençóis</span>
+          <span>Malha feita em Blumenau, SC</span>
+        </p>
       </div>
 
       <div aria-hidden="true" className="aut-tecido">
+        <div ref={luz} className="aut-luz" />
         <Costura vertical className="aut-tecido-costura" />
         <Lua className="aut-lua" />
         <EtiquetaGrande final={final} />
