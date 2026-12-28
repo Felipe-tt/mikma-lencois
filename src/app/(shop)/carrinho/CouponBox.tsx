@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { IconCheckDraw, IconClose } from '@/components/ui/Icon';
 import { formatCurrency } from '@/lib/utils/format';
 
@@ -17,12 +19,27 @@ export function CouponBox({ f }: { f: CartModel }) {
     applyCoupon,
     removeCoupon,
   } = f;
+  // O campo some quando o cupom entra (e o cupom some quando sai): sem
+  // isso o foco caía no começo da página e quem usa teclado ou leitor de
+  // tela perdia onde estava. Só depois de aplicar aqui, não no cupom que
+  // já vem gravado ao abrir o carrinho.
+  const addRef = useRef<HTMLButtonElement>(null);
+  const removeRef = useRef<HTMLButtonElement>(null);
+  const code = coupon?.code;
+  useEffect(() => {
+    if (code && couponOpen) removeRef.current?.focus();
+  }, [code, couponOpen]);
   return (
     <>
       {/* Cupom */}
       <div className="mt-4 border-t border-mist/70 pt-4">
+        {/* Anuncia o que o cupom fez (o quadro verde troca o campo sem aviso). */}
+        <p aria-live="polite" className="sr-only">
+          {coupon ? `Cupom ${coupon.code} aplicado. Você economiza ${formatCurrency(coupon.discount)}.` : ''}
+        </p>
         {!couponOpen && !coupon ? (
           <button
+            ref={addRef}
             onClick={() => setCouponOpen(true)}
             className="-my-3.5 flex items-center gap-2 rounded-full py-3.5 pr-3 text-xs font-medium text-mid transition-colors hover:text-clay"
           >
@@ -51,15 +68,25 @@ export function CouponBox({ f }: { f: CartModel }) {
                 strokeLinejoin="miter"
                 className="shrink-0 text-emerald-700"
               />
-              <div>
-                <span className="text-xs font-bold tracking-[0.1em] text-emerald-800">{coupon.code}</span>
-                <span className="ml-2 text-xs text-emerald-700">{formatCurrency(coupon.discount)} de desconto</span>
+              {/* O que o cupom fez em reais, em frase: antes era o código em
+                  caixa alta espaçada e "R$ X de desconto" miúdo ao lado. */}
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[13px] text-emerald-800">
+                  Cupom <span className="font-semibold">{coupon.code}</span> aplicado
+                </span>
+                <span className="tabular-nums text-xs text-emerald-700">
+                  Você economiza <strong className="font-semibold">{formatCurrency(coupon.discount)}</strong>
+                </span>
               </div>
             </div>
             <button
+              ref={removeRef}
+              type="button"
+              aria-label={`Remover cupom ${coupon.code}`}
               onClick={() => {
                 removeCoupon();
                 setCouponOpen(false);
+                requestAnimationFrame(() => addRef.current?.focus());
               }}
               className="-mx-2 -my-3 rounded-full px-2 py-3 text-xs font-medium text-mid transition-colors hover:text-red-600"
             >
