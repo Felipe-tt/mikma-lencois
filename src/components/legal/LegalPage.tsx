@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { IconCheckSmall } from '@/components/ui/Icon';
 import { LEGAL_PAGES, LEGAL_UPDATED_LABEL, type StoreIdentity } from '@/lib/content/legal';
+import { displayPhone, onlyDigits } from '@/lib/shared/masks';
 
 import { LegalToc } from './LegalToc';
 
@@ -218,9 +219,18 @@ export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   );
 }
 
-/** Itens de contato preenchidos no painel (e-mail, telefone, WhatsApp). */
+/** Itens de contato preenchidos no painel (WhatsApp, e-mail, telefone). */
 function contactItems(id: StoreIdentity): ReactNode[] {
   const items: ReactNode[] = [];
+  const phone = id.phone ? displayPhone(id.phone) : '';
+  // WhatsApp primeiro: é por onde a maioria fala com a loja.
+  if (id.whatsappUrl) {
+    items.push(
+      <>
+        WhatsApp: <A href={id.whatsappUrl}>mandar mensagem</A>
+      </>,
+    );
+  }
   if (id.email) {
     items.push(
       <>
@@ -228,11 +238,11 @@ function contactItems(id: StoreIdentity): ReactNode[] {
       </>,
     );
   }
-  if (id.phone) items.push(<>Telefone: {id.phone}</>);
-  if (id.whatsappUrl) {
+  // Telefone tocável (antes os dígitos crus, sem máscara e sem link).
+  if (phone) {
     items.push(
       <>
-        WhatsApp: <A href={id.whatsappUrl}>falar com a gente</A>
+        Telefone: <A href={`tel:${onlyDigits(id.phone)}`}>{phone}</A>
       </>,
     );
   }

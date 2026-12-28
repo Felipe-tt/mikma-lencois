@@ -38,15 +38,29 @@ export function PaymentHint({
   // preço cheio; sem a linha, o carrinho parecia mais barato que o produto e
   // o valor "subia" só ao escolher cartão no checkout.
   const cardUpfront = total >= cardMin && noFee < 2 && cardTotal > total;
-  if (!pixPrice && noFee < 2 && !cardUpfront) return null;
+  // Cartão sai mais caro que o total (taxa): o total é o preço no PIX, e a
+  // linha diz isso. Antes só aparecia o cartão, e quem olhava não sabia a
+  // que forma de pagamento o total se referia.
+  const cardCostsMore = cardUpfront || (noFee >= 2 && cardTotal > total);
+  // Abaixo do mínimo o checkout só aceita PIX: avisa aqui, antes do pagamento.
+  const pixOnly = total > 0 && total < cardMin;
+  if (!pixPrice && noFee < 2 && !cardUpfront && !pixOnly) return null;
   return (
     <ul className="-mt-1 flex flex-col gap-1.5 px-5 pb-4 text-[12.5px]">
-      {pixPrice != null && (
+      {pixPrice != null ? (
         <li className="flex justify-between gap-3 text-emerald-700 dark:text-emerald-400">
-          <span>No PIX ({pixRule!.pct}% off)</span>
+          <span>No PIX, com {pixRule!.pct}% de desconto</span>
           <span className="tabular-nums font-semibold">{formatCurrency(pixPrice)}</span>
         </li>
+      ) : (
+        (cardCostsMore || pixOnly) && (
+          <li className="flex justify-between gap-3 text-mid">
+            <span>No PIX</span>
+            <span className="tabular-nums">{formatCurrency(total)}</span>
+          </li>
+        )
       )}
+      {pixOnly && <li className="text-faint">Cartão a partir de {formatCurrency(cardMin)} em compras.</li>}
       {cardUpfront && (
         <li className="flex justify-between gap-3 text-mid">
           <span>No cartão, à vista</span>
