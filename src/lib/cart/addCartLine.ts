@@ -1,6 +1,7 @@
+import { addToCartLine, newTapId } from '@/lib/cart/cartTap';
 import { trackAddToCart } from '@/lib/content/analytics';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
-import type { CartItem, Product, ProductVariant } from '@/types';
+import type { Cart, CartItem, Product, ProductVariant } from '@/types';
 
 /**
  * Põe uma linha no carrinho de quem está logado (ou convidado), sem passar
@@ -29,42 +30,36 @@ export async function addCartLine({
   // Uma escolha de fronha diferente vira uma linha separada no carrinho,
   // mesmo pro mesmo produto/variante — combinar quantidade ali juntaria
   // pedidos com trocas diferentes numa linha só, perdendo a informação.
-  const lineKey = note ? `${sku}::${note}` : sku;
+  const line: Omit<CartItem, 'quantity'> = {
+    productId: product.id,
+    productName: product.name,
+    sku,
+    variant,
+    unitPrice: product.price,
+    image: product.images[0] ?? '',
+    ...(note ? { note } : {}),
+    ...(swap?.swapSku && swap.swapQtyPerUnit
+      ? {
+          swapSku: swap.swapSku,
+          swapQtyPerUnit: swap.swapQtyPerUnit,
+          ...(swap.swapImage ? { swapImage: swap.swapImage } : {}),
+        }
+      : {}),
+  };
   const { db, doc, runTransaction, serverTimestamp } = await loadFirestore();
   const cartRef = doc(db, 'carts', uid);
   // Transação: ler e gravar o carrinho em dois passos soltos apagava o que
-  // outra aba ou quem monta junto pôs entre a leitura e a gravação.
+  // outra aba ou quem monta junto pôs entre a leitura e a gravação. A
+  // marca do toque impede que a repetição da transação some duas vezes
+  // (ver lib/cart/cartTap).
+  const tapId = newTapId();
   const delta = await runTransaction(db, async tx => {
     const cartSnap = await tx.get(cartRef);
-    const existingItems: CartItem[] = cartSnap.exists() ? (cartSnap.data().items ?? []) : [];
-    const existing = existingItems.find(i => (i.note ? `${i.sku}::${i.note}` : i.sku) === lineKey);
-    const newQty = Math.min(stock, (existing?.quantity ?? 0) + qty);
-    const added = newQty - (existing?.quantity ?? 0);
-    if (added <= 0) return 0;
-
-    const newItem: CartItem = {
-      productId: product.id,
-      productName: product.name,
-      sku,
-      variant,
-      quantity: newQty,
-      unitPrice: product.price,
-      image: product.images[0] ?? '',
-      ...(note ? { note } : {}),
-      ...(swap?.swapSku && swap.swapQtyPerUnit
-        ? {
-            swapSku: swap.swapSku,
-            swapQtyPerUnit: swap.swapQtyPerUnit,
-            ...(swap.swapImage ? { swapImage: swap.swapImage } : {}),
-          }
-        : {}),
-    };
-
-    const updatedItems = existing
-      ? existingItems.map(i => ((i.note ? `${i.sku}::${i.note}` : i.sku) === lineKey ? newItem : i))
-      : [...existingItems, newItem];
-
-    tx.set(cartRef, { userId: uid, items: updatedItems, updatedAt: serverTimestamp() }, { merge: true });
+    const saved = cartSnap.exists() ? (cartSnap.data() as Partial<Cart>) : undefined;
+    const { added, items } = addToCartLine(saved, line, qty, stock, tapId);
+    if (items) {
+      tx.set(cartRef, { userId: uid, items, tap: { id: tapId, added }, updatedAt: serverTimestamp() }, { merge: true });
+    }
     return added;
   });
   if (delta <= 0) return 0;

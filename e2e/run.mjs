@@ -61,6 +61,8 @@ const env = {
   E2E_CORREIOS_LOG: join(tmpdir(), `mikma-e2e-correios-${process.pid}.jsonl`),
   // Em que pé está cada objeto no rastreio simulado (o teste escreve).
   E2E_CORREIOS_STATE: join(tmpdir(), `mikma-e2e-correios-${process.pid}-rastreio.json`),
+  // Passkey de cada conta da equipe criada nesta rodada (e2e/tests/helpers.ts).
+  E2E_PASSKEYS: join(tmpdir(), `mikma-e2e-passkeys-${process.pid}.json`),
   E2E_BASE_URL: `http://localhost:${PORT}`,
   // Passkeys: o domínio aceito vem daqui (localhost nos testes).
   NEXT_PUBLIC_APP_URL: `http://localhost:${PORT}`,

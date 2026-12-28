@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { emptyCart, forgetPasskeys } from './db';
+import { emptyCart } from './db';
 import { addToCart, goToPayment, login, prepare, staffLogin } from './helpers';
 
 test.beforeEach(async ({ context }) => {
@@ -39,7 +39,6 @@ test('carrinho: parcela sem juros já com a taxa do cartão, igual ao checkout',
 });
 
 test('painel: taxas da AbacatePay nas Configurações', async ({ page }) => {
-  await forgetPasskeys('admin@e2e.mikma');
   await staffLogin(page, 'admin@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/configuracoes');
   await page

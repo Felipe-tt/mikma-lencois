@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 
 import { test, expect } from '@playwright/test';
 
-import { forgetPasskeys } from './db';
 import { prepare, staffLogin } from './helpers';
 import { deleteSales, seedSales, monthTotalsInDb } from './vendas';
 
@@ -50,7 +49,6 @@ test.beforeEach(async ({ context }) => {
 
 test('Início mostra as vendas do mês, anda pelos meses e pelo ano', async ({ page }) => {
   test.setTimeout(180_000);
-  await forgetPasskeys('equipe9@e2e.mikma');
   await staffLogin(page, 'equipe9@e2e.mikma', 'senha-e2e-123');
   const sales = page.getByRole('region', { name: 'Vendas' });
   const [year, month] = todayBr().split('-').map(Number);

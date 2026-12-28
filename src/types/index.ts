@@ -1,3 +1,4 @@
+import type { CartTap } from '@/lib/cart/cartTap';
 import type { NfeRecord } from '@/lib/nfe/types';
 
 // ─── Users ───────────────────────────────────────────────────────────────────
@@ -350,6 +351,8 @@ export interface Cart {
   updatedAt: string;
   /** Cupom aplicado no carrinho; o servidor revalida no pagamento. */
   couponCode?: string | null;
+  /** Último toque gravado (ver src/lib/cart/cartTap.ts). */
+  tap?: CartTap | null;
   /** Link "Montar junto" ligado (ver src/lib/cart/sharedCart.ts). */
   share?: {
     token: string;
