@@ -1,10 +1,7 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 import {
-  cancelPasskey,
-  passkeyAutofillSupported,
-  PasskeyDeviceError,
   passkeyCancelled,
   passkeyErrorText,
   passkeySupported,
@@ -14,30 +11,6 @@ import {
 const noopSubscribe = () => () => {};
 
 const errorText = (err: unknown) => passkeyErrorText(err, 'Não foi possível entrar com a passkey. Tente de novo.');
-
-/**
- * Passkey no preenchimento automático: com a tela aberta, o campo de e-mail
- * (autocomplete "... webauthn") oferece as passkeys do aparelho. Escolher
- * uma já entra, sem senha.
- */
-export function usePasskeyAutofill(onError: (msg: string) => void, enabled = true) {
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    passkeyAutofillSupported().then(ok => {
-      if (!ok || !alive) return;
-      signInWithPasskey({ autofill: true }).catch(err => {
-        // Falha do aparelho no preenchimento automático: a pessoa nem pediu
-        // a passkey ainda, então não mostra erro (o login com senha segue).
-        if (alive && !passkeyCancelled(err) && !(err instanceof PasskeyDeviceError)) onError(errorText(err));
-      });
-    });
-    return () => {
-      alive = false;
-      cancelPasskey();
-    };
-  }, [enabled, onError]);
-}
 
 /** Botão "Entrar com passkey" (só aparece em navegador que suporta). */
 export function PasskeySignInButton({ onError }: { onError: (msg: string) => void }) {

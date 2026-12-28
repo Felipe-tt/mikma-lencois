@@ -85,12 +85,15 @@ export function CampoSenha({ id, ...props }: InputProps & { id: string }) {
 /** Botão principal: texto de espera na hora e o giro só depois de 300 ms. */
 export function BotaoPrincipal({
   ocupado,
+  bloqueado = ocupado,
   textoOcupado,
   children,
   className = '',
   ...props
 }: {
   ocupado: boolean;
+  /** Travado sem estar enviando (ex.: o outro botão da tela está enviando). */
+  bloqueado?: boolean;
   textoOcupado: string;
   children: React.ReactNode;
   className?: string;
@@ -99,7 +102,7 @@ export function BotaoPrincipal({
     <button
       type="submit"
       {...props}
-      aria-disabled={ocupado || undefined}
+      aria-disabled={bloqueado || undefined}
       className={`aut-botao ${className}`}
     >
       {ocupado ? (

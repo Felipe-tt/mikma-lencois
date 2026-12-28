@@ -893,3 +893,10 @@ html.aut-retoma .aut-conteudo {
     visibility: visible;
   }
 }
+
+/* Lugar do conteúdo enquanto a rota carrega (sem brilho correndo). */
+.aut-esboco {
+  display: block;
+  border-radius: 12px;
+  background: rgb(var(--c-ink) / 0.06);
+}

@@ -1,98 +1,107 @@
 'use client';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 
-import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
-import { BrandLogo } from '@/components/BrandLogo';
+import { focusOnMount } from '@/lib/auth/formFocus';
 import { userMessage } from '@/lib/platform/userMessage';
 
-function ConfirmContent() {
+import { EtiquetaEmail } from '../_conta/Etiqueta';
+import { Moldura } from '../_conta/Moldura';
+
+/**
+ * Volta do link "Confirmar meu e-mail": confere sozinha, sem a pessoa
+ * digitar nada, e segue para a senha do cadastro.
+ */
+function Confirmar() {
   const router = useRouter();
   const params = useSearchParams();
   const email = params.get('email') ?? '';
   const token = params.get('token') ?? '';
 
-  const incomplete = !email || !token;
-  const [result, setState] = useState<'checking' | 'ok' | 'error'>('checking');
-  const [fetchError, setError] = useState('');
-  const state = incomplete ? 'error' : result;
-  const error = incomplete ? 'Link incompleto. Solicite um novo e-mail de confirmação.' : fetchError;
+  const incompleto = !email || !token;
+  const [resultado, setResultado] = useState<'conferindo' | 'ok' | 'erro'>('conferindo');
+  const [erroDoServidor, setErro] = useState('');
+  const estado = incompleto ? 'erro' : resultado;
+  const erro = incompleto ? 'O link veio incompleto. Peça um novo e-mail de confirmação.' : erroDoServidor;
 
   useEffect(() => {
-    if (incomplete) return;
-
-    (async () => {
-      try {
-        const res = await fetch('/api/auth/verify-code', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, token }),
-        });
+    if (incompleto) return;
+    let vivo = true;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    fetch('/api/auth/verify-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, token }),
+    })
+      .then(async res => {
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error);
-        setState('ok');
-        // Pequena pausa para a pessoa ver a confirmação, depois segue
-        // direto para a etapa de criar senha, sem precisar digitar nada.
-        setTimeout(() => {
-          router.push(`/cadastro?step=password&email=${encodeURIComponent(email)}&token=${token}`);
+        if (!vivo) return;
+        setResultado('ok');
+        // Uma pausa curta para ver a confirmação; depois, a senha.
+        t = setTimeout(() => {
+          router.push(`/cadastro?step=password&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`);
         }, 1200);
-      } catch (err: unknown) {
-        setState('error');
-        setError(userMessage(err, 'Não foi possível confirmar seu e-mail.'));
-      }
-    })();
-  }, [email, token, incomplete, router]);
+      })
+      .catch((err: unknown) => {
+        if (!vivo) return;
+        setResultado('erro');
+        setErro(userMessage(err, 'Não foi possível confirmar seu e-mail.'));
+      });
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+    };
+  }, [email, token, incompleto, router]);
+
+  if (estado === 'erro') {
+    return (
+      <div role="status">
+        <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
+          Não foi possível <em>confirmar.</em>
+        </h1>
+        <p className="aut-apoio mt-4 mb-8">{erro}</p>
+        <Link href="/cadastro" className="aut-botao">
+          Tentar de novo
+        </Link>
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto w-full max-w-[420px] py-10 text-center">
-      <Link href="/" className="mb-10 flex justify-center">
-        <BrandLogo alt="Mikma Lençóis – início" className="h-9 w-auto object-contain" />
-      </Link>
-
-      {state === 'checking' && (
-        <div role="status">
-          {/* Mesmo tamanho do ícone das outras etapas (h-20 + mb-6): o
-              título não pula quando a confirmação chega. */}
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center">
-            <span className="spinner-dark" aria-hidden="true" />
+    <div role="status">
+      {email && <EtiquetaEmail email={email} rotulo="E-mail:" />}
+      {estado === 'ok' ? (
+        <>
+          <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
+            E-mail <em>confirmado.</em>
+          </h1>
+          <p className="aut-apoio mt-4">Agora é só criar sua senha. Levando você até lá…</p>
+        </>
+      ) : (
+        <>
+          <h1 className="aut-titulo">
+            Confirmando seu <em>e-mail…</em>
+          </h1>
+          <div className="mt-6 flex items-center gap-4 text-[15px] text-mid">
+            <svg aria-hidden="true" className="aut-costura aut-alinhavo w-16 shrink-0" height="2">
+              <line x1="0" y1="1" x2="100%" y2="1" />
+            </svg>
+            Só um instante.
           </div>
-          <h1 className="font-display mb-2 text-2xl font-normal text-ink">Confirmando seu e-mail…</h1>
-          <p className="text-sm text-mid">Só um instante.</p>
-        </div>
-      )}
-
-      {state === 'ok' && (
-        <div role="status" className="animate-fade-in">
-          <AuthStatusIcon tone="success" />
-          <h1 className="font-display mb-2 text-2xl font-normal text-ink">E-mail confirmado!</h1>
-          <p className="text-sm text-mid">Levando você para criar sua senha…</p>
-        </div>
-      )}
-
-      {state === 'error' && (
-        <div role="status" className="animate-fade-in">
-          <AuthStatusIcon tone="error" />
-          <h1 className="font-display mb-2 text-2xl font-normal text-ink">Não foi possível confirmar</h1>
-          <p className="mb-6 text-sm text-mid">{error}</p>
-          <Link
-            href="/cadastro"
-            className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold"
-          >
-            Tentar de novo
-          </Link>
-        </div>
+        </>
       )}
     </div>
   );
 }
 
-export default function ConfirmEmailPage() {
+export default function ConfirmarEmailPage() {
   return (
-    <div className="bg-paper flex min-h-screen items-center justify-center p-6">
-      <Suspense fallback={<div className="spinner-dark mx-auto" />}>
-        <ConfirmContent />
+    <Moldura>
+      <Suspense>
+        <Confirmar />
       </Suspense>
-    </div>
+    </Moldura>
   );
 }

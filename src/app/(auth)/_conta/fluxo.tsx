@@ -79,7 +79,7 @@ export function useEstadoDoFluxo(inicial: Passo, emailInicial: string) {
   };
 }
 
-export type EstadoDoFluxo = ReturnType<typeof useEstadoDoFluxo>;
+type EstadoDoFluxo = ReturnType<typeof useEstadoDoFluxo>;
 
 const Ctx = createContext<EstadoDoFluxo | null>(null);
 export const FluxoProvider = Ctx;

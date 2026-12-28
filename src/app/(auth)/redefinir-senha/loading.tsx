@@ -1,5 +1,5 @@
-import { AuthStatusSkeleton } from '@/components/auth/AuthStatusSkeleton';
+import { Carregando } from '../_conta/Carregando';
 
 export default function Loading() {
-  return <AuthStatusSkeleton />;
+  return <Carregando />;
 }

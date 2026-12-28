@@ -32,7 +32,7 @@ function Pontas() {
 const MES = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
 
 /** "dezembro de 2026" */
-export function mesEAno(d: Date) {
+function mesEAno(d: Date) {
   return MES.format(d);
 }
 
@@ -42,7 +42,7 @@ export function primeiroNome(nome: string) {
 }
 
 /** O nome bordado: contorno costurado primeiro, depois o enchimento em ponto cetim. */
-export function Bordado({ nome }: { nome: string }) {
+function Bordado({ nome }: { nome: string }) {
   const id = useId();
   const tamanho = Math.max(30, Math.min(62, (62 * 6) / Math.max(nome.length, 1)));
   return (
