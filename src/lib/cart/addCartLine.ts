@@ -58,11 +58,7 @@ export async function addCartLine({
     const saved = cartSnap.exists() ? (cartSnap.data() as Partial<Cart>) : undefined;
     const { added, items } = addToCartLine(saved, line, qty, stock, tapId);
     if (items) {
-      tx.set(
-        cartRef,
-        { userId: uid, items, tap: { id: tapId, added }, updatedAt: serverTimestamp() },
-        { merge: true },
-      );
+      tx.set(cartRef, { userId: uid, items, tap: { id: tapId, added }, updatedAt: serverTimestamp() }, { merge: true });
     }
     return added;
   });
