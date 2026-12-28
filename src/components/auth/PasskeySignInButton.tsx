@@ -1,12 +1,7 @@
 'use client';
 import { useState, useSyncExternalStore } from 'react';
 
-import {
-  passkeyCancelled,
-  passkeyErrorText,
-  passkeySupported,
-  signInWithPasskey,
-} from '@/lib/auth/passkey.client';
+import { passkeyCancelled, passkeyErrorText, passkeySupported, signInWithPasskey } from '@/lib/auth/passkey.client';
 
 const noopSubscribe = () => () => {};
 

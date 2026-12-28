@@ -78,13 +78,14 @@ export function PassoEmail({
         Comece pelo seu e‑mail. Se for a primeira vez, a conta é criada em seguida.
       </p>
 
+      {/* Campos sem name: um Enter antes de hidratar enviaria o formulário
+          por GET, e o e-mail iria parar na URL (e nos logs). */}
       <form onSubmit={enviar} noValidate>
         <label htmlFor="login-email" className="aut-rotulo">
           Seu e-mail
         </label>
         <input
           id="login-email"
-          name="email"
           type="email"
           required
           autoFocus
@@ -104,9 +105,7 @@ export function PassoEmail({
           aria-describedby={noCampo ? 'login-erro' : 'login-email-dica'}
         />
         {noCampo && <ErroDoCampo id="login-erro">{erro.msg}</ErroDoCampo>}
-        <div aria-live="polite">
-          {sugerir && !noCampo && <SugestaoDeEmail email={email} onUsar={setEmail} />}
-        </div>
+        <div aria-live="polite">{sugerir && !noCampo && <SugestaoDeEmail email={email} onUsar={setEmail} />}</div>
         <BotaoPrincipal ocupado={ocupado} textoOcupado="Um instante…" className="mt-5">
           Continuar
         </BotaoPrincipal>

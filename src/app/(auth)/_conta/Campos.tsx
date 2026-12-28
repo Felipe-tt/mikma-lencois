@@ -99,12 +99,7 @@ export function BotaoPrincipal({
   className?: string;
 } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children'>) {
   return (
-    <button
-      type="submit"
-      {...props}
-      aria-disabled={bloqueado || undefined}
-      className={`aut-botao ${className}`}
-    >
+    <button type="submit" {...props} aria-disabled={bloqueado || undefined} className={`aut-botao ${className}`}>
       {ocupado ? (
         <>
           <span className="aut-espera" aria-hidden="true" />

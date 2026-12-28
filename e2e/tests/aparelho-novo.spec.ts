@@ -85,8 +85,8 @@ test('"Criar senha nova" do aviso abre o Esqueci minha senha, mesmo com a conta 
   // mandou para a loja (o que /entrar faz com quem já entrou).
   await expect(page.locator('#forgot-email')).toHaveValue(EMAIL);
   await expect(page).toHaveURL(/\/entrar\?esqueci=1$/);
-  // Fechou: a conta aberta segue para a loja, como em /entrar.
-  await page.getByRole('button', { name: 'Fechar' }).click();
+  // Deixou para depois: a conta aberta segue para a loja, como em /entrar.
+  await page.getByRole('button', { name: 'Deixar para depois' }).click();
   await page.waitForURL(u => !u.pathname.startsWith('/entrar'));
 });
 

@@ -65,8 +65,7 @@ html.dark .aut-pagina {
 }
 html.dark .aut-bainha {
   background-image:
-    linear-gradient(180deg, transparent 55%, rgb(0 0 0 / 0.2) 92%, rgb(0 0 0 / 0.5)),
-    url('/brand/malha-noite.svg');
+    linear-gradient(180deg, transparent 55%, rgb(0 0 0 / 0.2) 92%, rgb(0 0 0 / 0.5)), url('/brand/malha-noite.svg');
 }
 /* Sombra da dobra caindo sobre o papel. */
 .aut-bainha::after {
@@ -327,8 +326,7 @@ html:has(.aut-pagina) {
     background-image:
       radial-gradient(120% 90% at 8% 0%, var(--aut-luz), transparent 60%),
       radial-gradient(90% 70% at 100% 100%, var(--aut-penumbra), transparent 70%),
-      linear-gradient(rgb(var(--c-linen) / 0.22), rgb(var(--c-linen) / 0.22)),
-      url('/brand/malha.svg');
+      linear-gradient(rgb(var(--c-linen) / 0.22), rgb(var(--c-linen) / 0.22)), url('/brand/malha.svg');
     background-size:
       100% 100%,
       100% 100%,
@@ -339,8 +337,7 @@ html:has(.aut-pagina) {
     background-image:
       radial-gradient(120% 90% at 8% 0%, var(--aut-luz), transparent 60%),
       radial-gradient(90% 70% at 100% 100%, var(--aut-penumbra), transparent 70%),
-      linear-gradient(transparent, transparent),
-      url('/brand/malha-noite.svg');
+      linear-gradient(transparent, transparent), url('/brand/malha-noite.svg');
   }
   /* A dobra da barra na borda esquerda do tecido, costurada. */
   .aut-tecido::before {

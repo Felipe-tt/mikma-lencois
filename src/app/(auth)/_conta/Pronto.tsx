@@ -26,7 +26,8 @@ export function Pronto({ final, contaNova, destino }: { final: Final; contaNova:
       <EtiquetaFinal final={final} />
       <div role="status" className="mt-10 text-center lg:mt-0 lg:text-left">
         <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
-          Pronto{nome ? (
+          Pronto
+          {nome ? (
             <>
               , <em>{nome}.</em>
             </>

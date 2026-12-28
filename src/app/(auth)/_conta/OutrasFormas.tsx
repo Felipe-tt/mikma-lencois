@@ -83,9 +83,7 @@ export function BotaoPasskey({ onError }: { onError: (msg: string) => void }) {
           <path d="M12 12c0 3.6-1 6.7-2.9 9" />
         </svg>
       )}
-      <span>
-        Entrar com passkey
-      </span>
+      <span>Entrar com passkey</span>
     </button>
   );
 }
@@ -98,7 +96,11 @@ const MSG_GOOGLE: Array<[RegExp, string | null]> = [
 ];
 
 export function BotaoGoogle({ onError }: { onError: (msg: string) => void }) {
-  const interno = useSyncExternalStore(semInscricao, () => navegadorInterno(navigator.userAgent), () => false);
+  const interno = useSyncExternalStore(
+    semInscricao,
+    () => navegadorInterno(navigator.userAgent),
+    () => false,
+  );
   const [ocupado, setOcupado] = useState(false);
   const [copiado, setCopiado] = useState(false);
 

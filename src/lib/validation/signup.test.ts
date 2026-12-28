@@ -105,6 +105,14 @@ describe('suggestEmailFix', () => {
     expect(suggestEmailFix('maria@hotmal.com')).toBe('maria@hotmail.com');
     expect(suggestEmailFix('maria@gmail.con')).toBe('maria@gmail.com');
   });
+  it('corrige os erros mais comuns de quem digita no celular, aqui no Brasil', () => {
+    expect(suggestEmailFix('maria@gmail.com.br')).toBe('maria@gmail.com');
+    expect(suggestEmailFix('maria@gmal.com')).toBe('maria@gmail.com');
+    expect(suggestEmailFix('maria@gmail.co')).toBe('maria@gmail.com');
+    expect(suggestEmailFix('maria@hotmai.com')).toBe('maria@hotmail.com');
+    expect(suggestEmailFix('maria@hotmial.com')).toBe('maria@hotmail.com');
+    expect(suggestEmailFix('maria@outlok.com')).toBe('maria@outlook.com');
+  });
   it('nao sugere nada para dominios corretos, inclusive brasileiros', () => {
     for (const e of [
       'maria@gmail.com',
@@ -112,6 +120,11 @@ describe('suggestEmailFix', () => {
       'a@uol.com',
       'a@empresa.com.br',
       'a@bol.com.br',
+      'a@yahoo.com.br',
+      'a@hotmail.com.br',
+      'a@outlook.com.br',
+      'a@icloud.com',
+      'a@terra.com.br',
       'sem-arroba',
     ]) {
       expect(suggestEmailFix(e), e).toBeNull();

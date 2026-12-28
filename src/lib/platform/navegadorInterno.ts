@@ -4,7 +4,8 @@
  * dentro deles (erro disallowed_useragent): a tela de entrar troca o botão
  * do Google por uma dica para abrir a página no navegador.
  */
-const APPS = /\b(Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|musical_ly|BytedanceWebview|TikTok|LinkedInApp|Snapchat|Line\/)/i;
+const APPS =
+  /\b(Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|musical_ly|BytedanceWebview|TikTok|LinkedInApp|Snapchat|Line\/)/i;
 
 export function navegadorInterno(userAgent: string): boolean {
   if (!userAgent) return false;

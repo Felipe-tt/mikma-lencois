@@ -123,15 +123,7 @@ function ConteudoFinal({ final }: { final: Final }) {
  * O e-mail digitado vira uma etiquetinha costurada nas pontas (passos da
  * senha, do nome e do link enviado), com "Trocar" para voltar ao e-mail.
  */
-export function EtiquetaEmail({
-  email,
-  rotulo,
-  onTrocar,
-}: {
-  email: string;
-  rotulo: string;
-  onTrocar?: () => void;
-}) {
+export function EtiquetaEmail({ email, rotulo, onTrocar }: { email: string; rotulo: string; onTrocar?: () => void }) {
   return (
     <div className="aut-etiqueta aut-etiqueta-email mb-7 max-w-full self-start">
       <svg aria-hidden="true" className="aut-costura" data-lado="esquerda" width="2" height="100%">

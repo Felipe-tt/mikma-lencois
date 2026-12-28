@@ -65,6 +65,8 @@ export function PassoNome({
           : 'Depois mandamos um e‑mail para confirmar que ele é seu.'}
       </p>
 
+      {/* Sem name nos campos: antes de hidratar, o Enter mandaria nome e
+          e-mail para a URL (GET). */}
       <form onSubmit={onEnviar} noValidate className="flex flex-col gap-5">
         <div>
           <label htmlFor="cad-nome" className="aut-rotulo">
@@ -72,7 +74,6 @@ export function PassoNome({
           </label>
           <input
             id="cad-nome"
-            name="name"
             type="text"
             autoFocus
             value={nome}
@@ -100,7 +101,6 @@ export function PassoNome({
             </label>
             <input
               id="cad-email"
-              name="email"
               type="email"
               value={email}
               onChange={e => {
@@ -152,8 +152,8 @@ export function PassoNome({
 }
 
 /** Link de confirmação enviado: o que fazer agora, e onde procurar se não chegar. */
-export function PassoEnviado({ onReenviar }: { onReenviar: () => void }) {
-  const { email, erro, ocupado, espera, reenviado, ir } = useFluxo();
+export function PassoEnviado({ onReenviar, onOutroEmail }: { onReenviar: () => void; onOutroEmail: () => void }) {
+  const { email, erro, ocupado, espera, reenviado } = useFluxo();
   return (
     <>
       <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
@@ -184,7 +184,7 @@ export function PassoEnviado({ onReenviar }: { onReenviar: () => void }) {
         >
           {textoReenvio(espera, ocupado, 'Enviar de novo')}
         </button>
-        <button type="button" onClick={() => ir('nome', 'volta')} className="aut-link">
+        <button type="button" onClick={onOutroEmail} className="aut-link">
           Usar outro e-mail
         </button>
       </div>
@@ -221,7 +221,13 @@ export function PassoCriarSenha({
       <p className="mb-5 flex items-center gap-2 text-[15px] font-medium text-ink">
         <svg viewBox="0 0 20 20" className="h-5 w-5 text-clay" aria-hidden="true">
           <circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="3 2.4" />
-          <path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <path
+            d="M6 10.4l2.6 2.6L14.2 7.4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
         </svg>
         E-mail confirmado
       </p>

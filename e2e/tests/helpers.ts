@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 
-import type { Page, BrowserContext } from '@playwright/test';
+import { expect, type Page, type BrowserContext } from '@playwright/test';
 
 export const ABACATE = 'http://127.0.0.1:4010';
 const WEBHOOK_SECRET = 'e2e_webhook_secret';
@@ -25,11 +25,27 @@ export async function prepare(ctx: BrowserContext) {
   });
 }
 
+/**
+ * /entrar pede primeiro o e-mail e só depois a senha. Antes de hidratar o
+ * clique no Continuar não chega ao React: tenta de novo até a senha aparecer
+ * (e não clica de novo se ela já apareceu).
+ */
+export async function continueWithEmail(page: Page) {
+  const senha = page.locator('#login-senha');
+  await expect(async () => {
+    if (!(await senha.isVisible())) {
+      await page.getByRole('button', { name: 'Continuar', exact: true }).click({ timeout: 2_000 });
+    }
+    await expect(senha).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 export async function login(page: Page, email: string, password: string) {
   await page.goto('/entrar');
   await page.fill('#login-email', email);
-  await page.fill('input[type=password]', password);
-  await page.locator('form button[type=submit]').last().click();
+  await continueWithEmail(page);
+  await page.fill('#login-senha', password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.waitForURL(u => !u.pathname.startsWith('/entrar'), { timeout: 30_000 });
 }
 

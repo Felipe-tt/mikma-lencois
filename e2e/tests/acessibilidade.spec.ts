@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, devices, type Page } from '@playwright/test';
 
 import { db, forgetPasskeys } from './db';
-import { addToCart, login, prepare, staffLogin } from './helpers';
+import { addToCart, continueWithEmail, login, prepare, staffLogin } from './helpers';
 
 /**
  * Acessibilidade (axe, WCAG 2.1 A/AA e boas práticas) e erros nas páginas
@@ -310,6 +310,9 @@ test.describe('teclado e movimento', () => {
   test('entrar: e-mail sem conta deixa o foco na senha, com o erro anunciado', async ({ page }) => {
     await page.goto('/entrar');
     await page.fill('#login-email', 'ninguem@e2e.mikma');
+    // A senha vem no segundo passo (o primeiro é só o e-mail).
+    await continueWithEmail(page);
+    await expect(page.locator('#login-senha')).toBeFocused();
     await page.fill('#login-senha', 'senha-errada-123');
     await page.locator('#login-senha').press('Enter');
     await expect(page.locator('#login-erro')).toHaveText(/E-mail ou senha incorretos/);
@@ -367,7 +370,7 @@ test.describe('teclado e movimento', () => {
     expect(sent).toBe(1);
   });
 
-  test('cadastro, etapa 3: senha curta e senhas diferentes levam o foco ao campo', async ({ page }) => {
+  test('cadastro, senha: senha curta e termos sem aceite levam o foco ao campo', async ({ page }) => {
     await page.goto('/cadastro?step=password&email=nina%40e2e.mikma&token=t');
     const submit = page.getByRole('button', { name: 'Criar minha conta' });
     await page.fill('#cad-senha', 'curta');
@@ -378,10 +381,12 @@ test.describe('teclado e movimento', () => {
     }).toPass({ timeout: 30_000 });
     await expectFieldError(page, 'cad-senha', 'err-password');
 
+    // A senha é pedida uma vez só (com "Mostrar"); o que falta agora é o aceite.
+    await expect(page.locator('#cad-senha2')).toHaveCount(0);
     await page.fill('#cad-senha', 'varanda lilás com cortina de linho 1987');
-    await page.fill('#cad-senha2', 'outra frase qualquer');
     await submit.click();
-    await expectFieldError(page, 'cad-senha2', 'err-confirm');
+    await expectFieldError(page, 'cad-lgpd', 'err-lgpd');
+    await expect(page.locator('#cad-senha')).toHaveAttribute('aria-invalid', 'false');
   });
 
   test('redefinir senha: erro do campo vai ao campo; link vencido é anunciado e o foco fica no botão', async ({
@@ -401,30 +406,28 @@ test.describe('teclado e movimento', () => {
     }).toPass({ timeout: 30_000 });
     await expectFieldError(page, 'nova-senha', 'nova-senha-erro');
 
+    // Uma senha só (com "Mostrar"): sem o campo de repetir.
+    await expect(page.locator('#nova-senha2')).toHaveCount(0);
     await page.fill('#nova-senha', 'varanda lilás com cortina de linho 1987');
-    await page.fill('#nova-senha2', 'outra frase qualquer');
-    await submit.click();
-    await expectFieldError(page, 'nova-senha2', 'nova-senha-erro');
-
-    await page.fill('#nova-senha2', 'varanda lilás com cortina de linho 1987');
     await submit.click();
     await expect(page.getByRole('alert').filter({ hasText: /Link expirado/ })).toBeVisible();
     await expect(submit).toBeFocused();
     await expect(page.locator('#nova-senha')).toHaveAttribute('aria-invalid', 'false');
   });
 
-  test('esqueci a senha (/entrar): depois de enviar, o foco fica no modal', async ({ page }) => {
+  test('esqueci a senha (/entrar): vem com o e-mail digitado e, depois de enviar, o foco vai ao título', async ({
+    page,
+  }) => {
     await page.route('**/api/auth/send-reset', route => route.fulfill({ json: { ok: true } }));
     await page.goto('/entrar');
-    const dialog = page.getByRole('dialog');
-    await expect(async () => {
-      await page.getByRole('button', { name: 'Esqueci minha senha' }).click();
-      await expect(dialog).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
-    await page.fill('#forgot-email', 'nina@e2e.mikma');
+    await page.fill('#login-email', 'nina@e2e.mikma');
+    await continueWithEmail(page);
+    await page.getByRole('button', { name: 'Esqueci minha senha' }).first().click();
+    await expect(page.locator('#forgot-email')).toBeFocused();
+    await expect(page.locator('#forgot-email')).toHaveValue('nina@e2e.mikma');
     await page.locator('#forgot-email').press('Enter');
-    // O formulário some com o foco dentro: antes ele caía no <body>.
-    await expect(dialog.getByText('Veja seu e-mail')).toBeFocused();
+    // O formulário some com o foco dentro: sem isto ele cairia no <body>.
+    await expect(page.getByRole('heading', { name: 'Veja seu e-mail' })).toBeFocused();
   });
 
   test('modal de login: senha errada volta o foco à senha; cadastro vazio, ao nome', async ({ page }) => {

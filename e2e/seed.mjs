@@ -28,6 +28,8 @@ export const USERS = {
   trocaSenha: { email: 'troca-senha@e2e.mikma', password: 'senha-e2e-123', name: 'Tânia Souto', role: 'customer' },
   trocaEmail: { email: 'troca-email@e2e.mikma', password: 'senha-e2e-123', name: 'Elaine Moraes', role: 'customer' },
   vinculo: { email: 'vinculo@e2e.mikma', password: 'senha-e2e-123', name: 'Vera Lins', role: 'customer' },
+  // Fluxo de conta que começa pelo e-mail (conta.spec.ts).
+  fluxo: { email: 'fluxo@e2e.mikma', password: 'senha-e2e-123', name: 'Rita Fontes', role: 'customer' },
   // Aviso por e-mail de acesso por aparelho novo (aparelho-novo.spec.ts).
   aparelho: { email: 'aparelho@e2e.mikma', password: 'senha-e2e-123', name: 'Alice Paes', role: 'customer' },
   // "Sair de todos os aparelhos" corta quem lia o endereço direto no banco (entrar.spec.ts).

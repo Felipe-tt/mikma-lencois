@@ -41,10 +41,7 @@ export function Moldura({ children, final = null }: { children: React.ReactNode;
         {/* Celular: a barra do lençol. */}
         <div className="aut-bainha lg:hidden">
           <Costura className="aut-bainha-costura" />
-          <Link
-            href="/"
-            className="aut-link absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-5 text-[14px]"
-          >
+          <Link href="/" className="aut-link absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-5 text-[14px]">
             Voltar para a loja
           </Link>
           {!final && <EtiquetaPendurada />}

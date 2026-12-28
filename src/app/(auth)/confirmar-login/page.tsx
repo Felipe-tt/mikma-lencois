@@ -102,7 +102,13 @@ function ConfirmContent() {
         <div className="flex flex-col gap-3" aria-busy={busy !== null}>
           {denyFirst ? (
             <>
-              <BotaoPrincipal type="button" onClick={() => send('deny')} ocupado={busy === 'deny'} bloqueado={busy !== null} textoOcupado="Bloqueando…">
+              <BotaoPrincipal
+                type="button"
+                onClick={() => send('deny')}
+                ocupado={busy === 'deny'}
+                bloqueado={busy !== null}
+                textoOcupado="Bloqueando…"
+              >
                 Bloquear e criar senha nova
               </BotaoPrincipal>
               <button
@@ -116,7 +122,13 @@ function ConfirmContent() {
             </>
           ) : (
             <>
-              <BotaoPrincipal type="button" onClick={() => send('confirm')} ocupado={busy === 'confirm'} bloqueado={busy !== null} textoOcupado="Confirmando…">
+              <BotaoPrincipal
+                type="button"
+                onClick={() => send('confirm')}
+                ocupado={busy === 'confirm'}
+                bloqueado={busy !== null}
+                textoOcupado="Confirmando…"
+              >
                 Sim, fui eu
               </BotaoPrincipal>
               <button
@@ -141,8 +153,7 @@ function ConfirmContent() {
           Login <em>confirmado!</em>
         </h1>
         <p id="confirmar-resultado" className="aut-apoio mt-4">
-          Pode fechar esta aba e voltar para a tela onde você digitou a senha: ela continua sozinha em alguns
-          segundos.
+          Pode fechar esta aba e voltar para a tela onde você digitou a senha: ela continua sozinha em alguns segundos.
         </p>
       </div>
     );
@@ -155,8 +166,8 @@ function ConfirmContent() {
           Tentativa <em>bloqueada</em>
         </h1>
         <p id="confirmar-resultado" className="aut-apoio mt-4 mb-8">
-          Essa entrada não acontece mais. Mas quem tentou sabe a sua senha: crie uma nova agora. Com a senha nova,
-          todos os aparelhos conectados à conta saem.
+          Essa entrada não acontece mais. Mas quem tentou sabe a sua senha: crie uma nova agora. Com a senha nova, todos
+          os aparelhos conectados à conta saem.
         </p>
         {resetUrl ? (
           <Link href={resetUrl} className="aut-botao">

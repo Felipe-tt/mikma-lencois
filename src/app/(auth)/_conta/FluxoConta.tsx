@@ -73,9 +73,16 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
       definir('criar-senha');
     }
   }
+  // Mostra o formulário (escondido pelo layout até aqui) e põe o foco no
+  // campo: o autoFocus do React chegou antes, com o campo ainda invisível.
   useEffect(() => {
-    if (busca !== null) document.documentElement.classList.remove('aut-retoma');
-  }, [busca]);
+    if (busca === null) return;
+    const html = document.documentElement;
+    if (!html.classList.contains('aut-retoma')) return;
+    html.classList.remove('aut-retoma');
+    if (passo === 'criar-senha') focusField('cad-senha');
+    if (passo === 'esqueci') focusField('forgot-email');
+  }, [busca, passo]);
   // Com a conta aberta neste aparelho, o "esqueci" já vem com o e-mail dela.
   const [preencheu, setPreencheu] = useState(false);
   if (esqueciDoEmail && !authLoading && user?.email && !preencheu) {
@@ -83,7 +90,11 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
     setEmail(user.email);
   }
 
-  const motivo = useSyncExternalStore(semInscricao, () => returnToReason(peekReturnTo()), () => null);
+  const motivo = useSyncExternalStore(
+    semInscricao,
+    () => returnToReason(peekReturnTo()),
+    () => null,
+  );
   const volta = useSyncExternalStore(semInscricao, peekReturnTo, () => null);
 
   // A conta abriu nesta tela (e não já estava aberta): o fim com a etiqueta.
@@ -264,7 +275,12 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
       }
       try {
         const recaptchaToken = await getRecaptchaToken('register');
-        const res = await post('/api/auth/register', { email: normalizeEmail(email), password: senha, token, recaptchaToken });
+        const res = await post('/api/auth/register', {
+          email: normalizeEmail(email),
+          password: senha,
+          token,
+          recaptchaToken,
+        });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error);
         rememberLoginTicket(d.ticket);
@@ -340,7 +356,10 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
           <Esperando
             senha={senha}
             onVencido={() =>
-              ir('senha', 'volta', { msg: 'O link de confirmação venceu. Toque em Entrar para receber outro.', campo: '' })
+              ir('senha', 'volta', {
+                msg: 'O link de confirmação venceu. Toque em Entrar para receber outro.',
+                campo: '',
+              })
             }
             onCancelar={() => ir('senha', 'volta')}
           />
@@ -359,13 +378,18 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
           />
         );
       case 'enviado':
-        return <PassoEnviado onReenviar={reenviarVerificacao} />;
+        return (
+          <PassoEnviado
+            onReenviar={reenviarVerificacao}
+            onOutroEmail={() => ir(inicio === 'nome' ? 'nome' : 'email', 'volta')}
+          />
+        );
       case 'esqueci':
         return (
           <PassoEsqueci
             onEnviar={pedirReset}
             onVoltar={sairDoEsqueci}
-            textoVoltar={user ? 'Voltar para a loja' : 'Voltar'}
+            textoVoltar={user ? 'Deixar para depois' : 'Voltar'}
           />
         );
       case 'esqueci-enviado':

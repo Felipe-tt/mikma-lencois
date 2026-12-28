@@ -15,14 +15,7 @@ import { useFlash } from '@/lib/hooks/useFlash';
  * da conta aberta, não daqui (ver FluxoConta).
  */
 export type Passo =
-  | 'email'
-  | 'senha'
-  | 'esperando'
-  | 'nome'
-  | 'enviado'
-  | 'esqueci'
-  | 'esqueci-enviado'
-  | 'criar-senha';
+  'email' | 'senha' | 'esperando' | 'nome' | 'enviado' | 'esqueci' | 'esqueci-enviado' | 'criar-senha';
 
 export type Direcao = 'ida' | 'volta';
 
