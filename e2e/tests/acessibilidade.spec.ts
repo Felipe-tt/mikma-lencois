@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { test, expect, devices, type Page } from '@playwright/test';
 
-import { db, forgetPasskeys } from './db';
+import { db } from './db';
 import { addToCart, login, prepare, staffLogin } from './helpers';
 
 /**
@@ -228,9 +228,7 @@ for (const { nome, tema, tela } of VARIANTS) {
 
     test('telas do painel acessíveis e sem erro', async ({ page, baseURL }) => {
       test.setTimeout(300_000);
-      // Conta só deste arquivo: cada variação cria uma passkey, e o limite
-      // é 10 por conta a cada 10 minutos (o correios.spec usa equipe1 a 6).
-      await forgetPasskeys('equipe8@e2e.mikma');
+      // Conta só deste arquivo (o correios.spec reveza equipe1 a 6).
       await staffLogin(page, 'equipe8@e2e.mikma', 'senha-e2e-123');
       if (tela) {
         // No computador o menu lateral tem 12 links antes da tela: o

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { cartOf, db, emptyCart, forgetPasskeys, readOrder } from './db';
+import { cartOf, db, emptyCart, readOrder } from './db';
 import {
   ABACATE,
   addToCart,
@@ -151,7 +151,6 @@ test('painel estorna a cobrança paga em dobro e o pedido segue pago', async ({ 
   const staff = await browser.newContext();
   await prepare(staff);
   const panel = await staff.newPage();
-  await forgetPasskeys('admin@e2e.mikma');
   await staffLogin(panel, 'admin@e2e.mikma', 'senha-e2e-123');
   await panel.goto(`/painel/pedidos/${orderId}`);
   await expect(panel.getByText('O cliente pagou este pedido duas vezes')).toBeVisible();

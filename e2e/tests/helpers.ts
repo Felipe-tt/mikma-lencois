@@ -1,6 +1,9 @@
 import { createHmac } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-import type { Page, BrowserContext } from '@playwright/test';
+import { expect, type Page, type BrowserContext } from '@playwright/test';
+
+import { forgetPasskeys } from './db';
 
 export const ABACATE = 'http://127.0.0.1:4010';
 const WEBHOOK_SECRET = 'e2e_webhook_secret';
@@ -122,16 +125,79 @@ export async function virtualAuthenticator(page: Page) {
   return { cdp, authenticatorId };
 }
 
+type Authenticator = Awaited<ReturnType<typeof virtualAuthenticator>>;
+const credentialsOf = async ({ cdp, authenticatorId }: Authenticator) =>
+  (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials;
+type VirtualCredential = Awaited<ReturnType<typeof credentialsOf>>[number];
+
 /**
- * Equipe entrando no painel: senha, e na primeira vez a tela obrigatória
- * pede a passkey (a segunda etapa que o painel e as regras exigem).
+ * Passkey de cada conta da equipe, guardada entre os testes da rodada (num
+ * arquivo: vale também depois que o Playwright troca o processo do teste,
+ * numa falha). Criar passkey tem limite por conta (10 chamadas a cada 10
+ * minutos em api/auth/passkey/register, e cada criação gasta duas: desafio e
+ * conferência). Criando uma a cada login, a conta que vários testes usam
+ * estourava o limite no meio da suíte e a tela mostrava "Muitas
+ * tentativas". Com a chave guardada, o login seguinte só entra com ela.
+ */
+const passkeyFile = process.env.E2E_PASSKEYS;
+const memoryPasskeys: Record<string, VirtualCredential> = {};
+function savedPasskeys(): Record<string, VirtualCredential> {
+  if (!passkeyFile) return memoryPasskeys;
+  return existsSync(passkeyFile) ? JSON.parse(readFileSync(passkeyFile, 'utf8') || '{}') : {};
+}
+function savePasskey(email: string, credential: VirtualCredential) {
+  if (!passkeyFile) memoryPasskeys[email] = credential;
+  else writeFileSync(passkeyFile, JSON.stringify({ ...savedPasskeys(), [email]: credential }));
+}
+
+/** Estado da tela obrigatória da passkey: entrou, erro na tela ou esperando. */
+async function mfaGateState(page: Page): Promise<string> {
+  const steps = page.getByRole('list', { name: 'Etapas do acesso' });
+  if ((await steps.count()) === 0) {
+    const path = new URL(page.url()).pathname;
+    return path.startsWith('/painel') ? 'entrou no painel' : `saiu do painel para ${path}`;
+  }
+  const error = steps.locator('xpath=..').getByRole('alert');
+  if (await error.isVisible()) {
+    return `erro na tela da passkey: ${(await error.innerText()).replace(/^!\s*/, '').trim()}`;
+  }
+  return 'esperando';
+}
+
+/**
+ * Equipe entrando no painel: senha, e a tela obrigatória pede a passkey (a
+ * segunda etapa que o painel e as regras exigem). Na primeira vez da conta
+ * cria a passkey; depois entra com a que ficou guardada. Teste que apaga as
+ * passkeys antes (forgetPasskeys) passa pela criação de novo.
  */
 export async function staffLogin(page: Page, email: string, password: string) {
-  await virtualAuthenticator(page);
+  const authenticator = await virtualAuthenticator(page);
+  const saved = savedPasskeys()[email];
+  if (!saved) await forgetPasskeys(email);
   await login(page, email, password);
   await page.goto('/painel');
-  await page.getByRole('button', { name: /Criar passkey e entrar|Entrar com minha passkey/ }).click();
+  const enter = page.getByRole('button', { name: /Criar passkey e entrar|Entrar com minha passkey/ });
+  await enter.waitFor();
+  // A chave guardada entra no aparelho só agora: antes, o preenchimento
+  // automático da tela de entrar usava a passkey sozinho e o login com
+  // senha (o que o teste quer) às vezes nem acontecia.
+  if (saved) {
+    await authenticator.cdp.send('WebAuthn.addCredential', {
+      authenticatorId: authenticator.authenticatorId,
+      credential: saved,
+    });
+  }
+  await enter.click();
   // O texto do botão muda enquanto espera o aparelho: o sinal de que entrou
-  // é a tela obrigatória (com as etapas do acesso) sumir.
-  await page.getByRole('list', { name: 'Etapas do acesso' }).waitFor({ state: 'detached', timeout: 30_000 });
+  // é a tela obrigatória (com as etapas do acesso) sumir. Erro na tela
+  // (limite, passkey recusada) para na hora, com o texto no relatório.
+  let state = 'esperando';
+  await expect
+    .poll(async () => (state = await mfaGateState(page)), { timeout: 30_000, message: 'tela da passkey da equipe' })
+    .not.toBe('esperando');
+  expect(state, 'tela da passkey da equipe').toBe('entrou no painel');
+  // A chave em uso agora: a criada neste login, ou a guardada.
+  const credentials = await credentialsOf(authenticator);
+  const current = credentials.find(c => c.credentialId !== saved?.credentialId) ?? credentials[0];
+  if (current) savePasskey(email, current);
 }

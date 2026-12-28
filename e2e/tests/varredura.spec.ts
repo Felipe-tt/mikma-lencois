@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 
-import { forgetPasskeys } from './db';
 import { login, prepare, staffLogin } from './helpers';
 
 /**
@@ -74,7 +73,6 @@ test('todas as telas do painel sem erro', async ({ page, baseURL }) => {
   test.setTimeout(300_000);
   // As contas da equipe são revezadas pelos outros testes: a passkey que um
   // deles criou não está neste navegador (o login cria outra).
-  await forgetPasskeys('equipe6@e2e.mikma');
   await staffLogin(page, 'equipe6@e2e.mikma', 'senha-e2e-123');
   const start = [
     '/painel',

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { test, expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
 
-import { db, emptyCart, forgetPasskeys, rawOrder, readOrder, stockOf } from './db';
+import { db, emptyCart, rawOrder, readOrder, stockOf } from './db';
 import { ABACATE, addToCart, charges, goToPayment, login, payPix, prepare, staffLogin } from './helpers';
 
 /**
@@ -17,12 +17,11 @@ import { ABACATE, addToCart, charges, goToPayment, login, payPix, prepare, staff
  */
 const PASSWORD = 'senha-e2e-123';
 
-// Cada teste entra no painel com uma conta de equipe própria (e2e/seed.mjs):
-// o login cria uma passkey, e o limite é 10 por conta a cada 10 minutos.
+// Os testes revezam as contas de equipe (e2e/seed.mjs). A passkey de cada
+// conta fica guardada entre os logins (ver staffLogin).
 let teamIndex = 0;
 async function staffPanel(browser: Browser) {
   const email = `equipe${(teamIndex++ % 6) + 1}@e2e.mikma`;
-  await forgetPasskeys(email);
   const staff = await browser.newContext();
   await prepare(staff);
   const panel = await staff.newPage();

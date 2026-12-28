@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { db, forgetPasskeys } from './db';
+import { db } from './db';
 import { prepare, staffLogin } from './helpers';
 
 test.beforeEach(async ({ context }) => {
@@ -9,7 +9,6 @@ test.beforeEach(async ({ context }) => {
 
 test('painel: filtra por tamanho, marca os produtos e muda o preço de todos de uma vez', async ({ page }) => {
   // Contas da equipe são revezadas: a passkey de outro teste não está neste navegador.
-  await forgetPasskeys('equipe3@e2e.mikma');
   await staffLogin(page, 'equipe3@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/produtos');
   await page.getByRole('group', { name: 'Filtrar por tamanho' }).getByRole('button', { name: 'Solteiro' }).click();
@@ -41,7 +40,6 @@ test('painel: filtra por tamanho, marca os produtos e muda o preço de todos de 
 test('painel: voltar da edição de um produto mantém a lista onde estava', async ({ page }) => {
   // Tela baixa: com os produtos do teste a lista já rola.
   await page.setViewportSize({ width: 1280, height: 420 });
-  await forgetPasskeys('equipe2@e2e.mikma');
   await staffLogin(page, 'equipe2@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/produtos');
   await expect(page.getByRole('link', { name: 'Editar' })).not.toHaveCount(0);
@@ -59,7 +57,6 @@ test('painel: voltar da edição de um produto mantém a lista onde estava', asy
 
 test('painel: voltar do celular na edição com mudança pergunta antes de sair', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await forgetPasskeys('equipe2@e2e.mikma');
   await staffLogin(page, 'equipe2@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/produtos');
   await page.getByRole('link', { name: 'Editar', exact: true }).filter({ visible: true }).first().click();

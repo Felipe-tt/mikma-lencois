@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { db, forgetPasskeys, stockOf } from './db';
+import { db, stockOf } from './db';
 import { prepare, staffLogin } from './helpers';
 
 // Os testes seguem um depois do outro com as mesmas peças (o primeiro cria).
@@ -11,13 +11,32 @@ test.beforeEach(async ({ context }) => {
 
 let created: string[] = [];
 
+// Começa sempre do estoque do seed (5 peças, nenhuma etiqueta): a segunda
+// tentativa do grupo (retries no CI) ou --repeat-each partia do que a
+// anterior deixou e o primeiro teste achava 10 peças em vez de 7.
+test.beforeAll(async () => {
+  const pecas = await db().collection('pecas').where('sku', '==', 'm1_v1').get();
+  await Promise.all([...pecas.docs.map(d => d.ref.delete()), db().collection('pecas').doc('WRNG0001').delete()]);
+  await db()
+    .collection('inventory')
+    .doc('m1_v1')
+    .set({
+      sku: 'm1_v1',
+      productId: 'm1',
+      variant: { id: 'v1', size: 'solteiro', fabric: 'Malha', color: '#FFFFFF' },
+      quantity: 5,
+      reserved: 0,
+      lowStockThreshold: 0,
+      history: [],
+    });
+});
+
 async function codesOf(sku: string, status: string): Promise<string[]> {
   const snap = await db().collection('pecas').where('sku', '==', sku).where('status', '==', status).get();
   return snap.docs.map(d => d.id);
 }
 
 test('painel: etiqueta peças novas, bipa a saída no balcão e desfaz', async ({ page }) => {
-  await forgetPasskeys('equipe4@e2e.mikma');
   await staffLogin(page, 'equipe4@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/estoque');
   await page.getByRole('link', { name: 'Etiquetas e leitor' }).click();
@@ -72,7 +91,6 @@ test('painel: etiqueta peças novas, bipa a saída no balcão e desfaz', async (
 });
 
 test('painel: confere as peças do pacote do pedido e devolve se o pedido volta', async ({ page }) => {
-  await forgetPasskeys('equipe4@e2e.mikma');
   await staffLogin(page, 'equipe4@e2e.mikma', 'senha-e2e-123');
   const now = new Date().toISOString();
   // Dono de verdade: a tela do pedido busca os dados do cliente.
@@ -148,7 +166,6 @@ test('painel: confere as peças do pacote do pedido e devolve se o pedido volta'
 });
 
 test('painel: inventário acha a peça que sumiu, dá baixa e devolve quando aparece', async ({ page }) => {
-  await forgetPasskeys('equipe4@e2e.mikma');
   await staffLogin(page, 'equipe4@e2e.mikma', 'senha-e2e-123');
   const stock = await stockOf('m1_v1');
   await page.goto('/painel/estoque/pecas');

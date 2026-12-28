@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { db, forgetPasskeys } from './db';
+import { db } from './db';
 import { prepare, staffLogin } from './helpers';
 
 /**
@@ -68,7 +68,6 @@ test('e-mail recebido aparece sem rodar script no painel', async ({ page }) => {
       createdAt: now,
     });
 
-  await forgetPasskeys('atende@e2e.mikma');
   await staffLogin(page, 'atende@e2e.mikma', 'senha-e2e-123');
   await page.goto(`/painel/mensagens?c=${CONVERSATION_ID}`);
 
