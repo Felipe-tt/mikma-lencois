@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { BeddingSetBuyBox } from '@/components/product/BeddingSetBuyBox';
 import { BuyBox } from '@/components/product/BuyBox';
+import { FavoriteButton } from '@/components/product/FavoriteButton';
 import { ProductCarousel } from '@/components/product/ProductCarousel';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductReviews } from '@/components/product/ProductReviews';
@@ -236,12 +237,13 @@ export default async function ProductPage({ params }: Props) {
                   {product.category}
                 </Link>
               )}
-              {/* Compartilhar ao lado do nome, alinhado à primeira linha. */}
+              {/* Favoritar e compartilhar ao lado do nome, alinhados à primeira linha. */}
               <div className="flex items-start justify-between gap-2">
                 <h1 className="font-display min-w-0 text-[1.75rem] leading-[1.1] font-normal text-ink sm:text-[2rem]">
                   {product.name}
                 </h1>
-                <div className="-mt-1.5 -mr-2.5">
+                <div className="-mt-1.5 -mr-2.5 flex">
+                  <FavoriteButton productId={product.id} />
                   <ShareButton path={`/produtos/${product.id}`} title={product.name} />
                 </div>
               </div>

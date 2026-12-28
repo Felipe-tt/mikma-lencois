@@ -51,7 +51,7 @@ export function ReviewLinks({ order }: { order: Order }) {
           .map(item => (
             <Link
               key={item.productId}
-              href={`/produtos/${item.productId}#avaliacoes`}
+              href={`/produtos/${item.productId}#avaliar`}
               className="border inline-flex h-11 max-w-full items-center gap-1.5 rounded-full border-mist-d px-3.5 text-[12.5px] text-ink transition-colors hover:border-clay hover:text-clay"
             >
               <svg

@@ -57,13 +57,24 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
                 Ajuda com este pedido
               </h2>
               <ul className="flex flex-col gap-0.5">
-                {order.status === 'delivered' && order.items[0] && (
-                  <li>
-                    <Link href={`/produtos/${order.items[0].productId}#avaliacoes`} className={row}>
-                      Avaliar produtos{arrow}
-                    </Link>
-                  </li>
-                )}
+                {/* Um link por produto (antes só o primeiro: com dois produtos,
+                    o segundo não tinha onde ser avaliado por aqui). */}
+                {order.status === 'delivered' &&
+                  (() => {
+                    const products = order.items.filter(
+                      (it, i, all) => all.findIndex(o => o.productId === it.productId) === i,
+                    );
+                    return products.map(it => (
+                      <li key={it.productId}>
+                        <Link href={`/produtos/${it.productId}#avaliar`} className={row}>
+                          <span className="min-w-0 truncate">
+                            {products.length === 1 ? 'Avaliar o produto' : `Avaliar ${it.productName}`}
+                          </span>
+                          {arrow}
+                        </Link>
+                      </li>
+                    ));
+                  })()}
                 {order.status === 'delivered' && googleReview && (
                   <li>
                     <a href={googleReview} target="_blank" rel="noopener noreferrer" className={row}>

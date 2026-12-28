@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { IconStarSolid } from '@/components/ui/Icon';
+import { Select } from '@/components/ui/Select';
 import { addToSummary, type ReviewSummary } from '@/lib/catalog/reviewSummary';
 import type { PublicReview } from '@/lib/catalog/types';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
@@ -14,6 +15,17 @@ import type { Order } from '@/types';
 import { StarRating } from './StarRating';
 
 const PAGE = 6;
+
+// O que cada nota quer dizer, embaixo das estrelas: quem escolhe vê na hora
+// o que está dizendo (e o leitor de tela ouve junto com a nota).
+const RATING_WORDS = ['', 'Não gostei', 'Podia ser melhor', 'Bom', 'Muito bom', 'Adorei'];
+
+type Sort = 'recentes' | 'melhores' | 'piores';
+const SORT_OPTIONS: Array<{ value: Sort; label: string }> = [
+  { value: 'recentes', label: 'Mais recentes' },
+  { value: 'melhores', label: 'Melhores notas' },
+  { value: 'piores', label: 'Piores notas' },
+];
 
 interface Props {
   productId: string;
@@ -30,7 +42,11 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
   const [eligibleState, setEligibleOrderId] = useState<string | null>(null);
   const eligibleOrderId = user ? eligibleState : null;
   const [formOpen, setFormOpen] = useState(false);
-  const [rating, setRating] = useState(5);
+  // Sem nota escolhida: começar em 5 puxava a nota para cima sem a pessoa decidir.
+  const [rating, setRating] = useState(0);
+  // Já avaliou este produto (todas as compras dele): diz isso em vez de nada.
+  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
+  const [sort, setSort] = useState<Sort>('recentes');
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -52,6 +68,15 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
   }, [focusTarget]);
 
   const { count, average } = summary;
+  // Ordem escolhida (das que vieram: as 100 mais recentes). Empate: a mais nova antes.
+  const sorted =
+    sort === 'recentes'
+      ? reviews
+      : [...reviews].sort(
+          (a, b) =>
+            (sort === 'melhores' ? b.rating - a.rating : a.rating - b.rating) ||
+            (b.createdAt ?? '').localeCompare(a.createdAt ?? ''),
+        );
 
   // Verifica se o usuário tem um pedido entregue com este produto que ainda não avaliou.
   useEffect(() => {
@@ -69,6 +94,13 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
         .map(d => ({ id: d.id, ...d.data() }) as Order)
         .find(o => o.items.some(it => it.productId === productId) && !alreadyReviewedOrderIds.has(o.id));
       setEligibleOrderId(candidate?.id ?? null);
+      setAlreadyReviewed(!candidate && myReviewsSnap.size > 0);
+      // Veio pelo "Avaliar" do pedido ou do e-mail (#avaliar): o formulário
+      // já abre, sem precisar achar o botão.
+      if (candidate && window.location.hash === '#avaliar') {
+        setFormOpen(true);
+        setFocusTarget('form');
+      }
     })();
     return () => {
       cancelled = true;
@@ -77,6 +109,11 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
 
   async function handleSubmit() {
     if (!eligibleOrderId) return;
+    if (!rating) {
+      setError('Toque numa das estrelas para dar sua nota.');
+      firstStarRef.current?.focus();
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
@@ -98,6 +135,7 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
       ]);
       setSummary(prev => addToSummary(prev, rating));
       setEligibleOrderId(null);
+      setAlreadyReviewed(true);
       setFormOpen(false);
       setDone(true);
       setFocusTarget('done');
@@ -127,7 +165,11 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
         <div className="grid items-start gap-10 lg:grid-cols-[300px_1fr] lg:gap-16">
           {/* Resumo: média grande, estrelas e distribuição. Antes era uma
               linha solta no canto e a lista ocupava a largura toda. */}
-          <aside aria-label="Resumo das avaliações" className="border border-mist rounded-2xl bg-warm/50 p-6 sm:p-7">
+          <aside
+            id="avaliar"
+            aria-label="Resumo das avaliações"
+            className="border border-mist scroll-mt-24 rounded-2xl bg-warm/50 p-6 sm:p-7"
+          >
             {count > 0 ? (
               <>
                 <div className="flex items-end gap-3">
@@ -175,6 +217,12 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
               </>
             )}
 
+            {alreadyReviewed && !done && (
+              <p className="border-mist mt-6 border-t pt-6 text-[13px] leading-relaxed text-mid">
+                Você já avaliou este produto. Obrigado por contar o que achou.
+              </p>
+            )}
+
             {/* CTA de avaliar (só se comprou, recebeu e ainda não avaliou) */}
             {eligibleOrderId && !formOpen && (
               <div className="border-mist mt-6 border-t pt-6">
@@ -209,7 +257,7 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
 
             {formOpen && (
               <div className="border border-mist mb-8 animate-fade-in rounded-2xl px-5 py-5 sm:px-6 sm:py-6">
-                <p id="sua-nota" className="mb-3 text-[12px] font-semibold text-ink">
+                <p id="sua-nota" className="mb-1 text-[14px] font-semibold text-ink">
                   Sua nota
                 </p>
                 {/* Grupo de opção única (uma nota): o leitor de tela diz
@@ -217,7 +265,8 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                 <div
                   role="radiogroup"
                   aria-labelledby="sua-nota"
-                  className="mb-4 -ml-[9px] flex items-center"
+                  aria-describedby="sua-nota-texto"
+                  className="-ml-2 flex items-center"
                   onMouseLeave={() => setHoverRating(0)}
                 >
                   {[1, 2, 3, 4, 5].map(n => (
@@ -227,13 +276,27 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                       type="button"
                       role="radio"
                       aria-checked={rating === n}
-                      onClick={() => setRating(n)}
+                      // Sem nota ainda: a primeira estrela recebe o Tab.
+                      tabIndex={rating ? (rating === n ? 0 : -1) : n === 1 ? 0 : -1}
+                      onClick={() => {
+                        setRating(n);
+                        setError('');
+                      }}
+                      onKeyDown={e => {
+                        const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+                        if (!step) return;
+                        e.preventDefault();
+                        const next = Math.min(5, Math.max(1, (rating || (step > 0 ? 0 : 6)) + step));
+                        setRating(next);
+                        setError('');
+                        (e.currentTarget.parentElement?.children[next - 1] as HTMLElement | undefined)?.focus();
+                      }}
                       onMouseEnter={() => setHoverRating(n)}
                       aria-label={`${n} estrela${n > 1 ? 's' : ''}`}
-                      className="p-[9px] transition-[scale] duration-150 active:scale-90"
+                      className="rounded-full p-2 transition-[scale] duration-150 ease-out active:scale-90 motion-reduce:active:scale-100"
                     >
                       <IconStarSolid
-                        size={26}
+                        size={32}
                         fill={(hoverRating || rating) >= n ? '#b45744' : 'none'}
                         stroke={(hoverRating || rating) >= n ? '#b45744' : 'currentColor'}
                         strokeWidth="1.5"
@@ -242,8 +305,11 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                     </button>
                   ))}
                 </div>
-                <label htmlFor="avaliacao-comentario" className="sr-only">
-                  Comentário (opcional)
+                <p id="sua-nota-texto" className="mb-5 min-h-5 text-[13px] text-mid">
+                  {RATING_WORDS[hoverRating || rating] || 'Toque nas estrelas: 1 é não gostei, 5 é adorei.'}
+                </p>
+                <label htmlFor="avaliacao-comentario" className="mb-2 block text-[14px] font-semibold text-ink">
+                  Comentário <span className="font-normal text-mid">(opcional)</span>
                 </label>
                 <textarea
                   id="avaliacao-comentario"
@@ -251,7 +317,7 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                   onChange={e => setComment(e.target.value)}
                   maxLength={1000}
                   rows={3}
-                  placeholder="Conte como foi sua experiência com o produto (opcional)"
+                  placeholder="Conte como foi sua experiência: maciez, caimento no colchão, cor"
                   className="border bg-paper w-full resize-none rounded-xl border-mist-d px-4 py-3 text-[14px] text-ink transition-colors placeholder:text-faint focus:border-ink focus:outline-none"
                 />
                 {error && (
@@ -293,9 +359,24 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
               </div>
             )}
 
+            {reviews.length >= 3 && (
+              <div className="mb-3 flex justify-end">
+                <Select
+                  value={sort}
+                  onChange={v => {
+                    setSort(v as Sort);
+                    setVisible(PAGE);
+                  }}
+                  options={SORT_OPTIONS}
+                  fitContentEnd
+                  ariaLabel="Ordenar avaliações"
+                  triggerClassName="h-11 text-[12.5px] text-ink border border-mist-d bg-paper pl-4 pr-3 cursor-pointer hover:bg-warm transition-colors rounded-full flex items-center justify-between gap-2 min-w-[150px]"
+                />
+              </div>
+            )}
             {count > 0 && (
               <ul className="border-mist flex flex-col divide-y divide-mist border-t">
-                {reviews.slice(0, visible).map(r => (
+                {sorted.slice(0, visible).map(r => (
                   <li key={r.id} className="flex gap-4 py-6">
                     <span
                       aria-hidden="true"
