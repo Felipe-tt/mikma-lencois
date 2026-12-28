@@ -1,0 +1,895 @@
+/* ── Telas de entrar e criar conta ─────────────────────────────────────
+   A página é a barra de um lençol vista de perto: a malha (ponto de meia)
+   com a dobra costurada, e a etiqueta de tecido costurada nela. No fim, a
+   etiqueta recebe o nome da cliente, bordado. Tudo aqui é desenhado em
+   CSS e SVG (a malha é public/brand/malha.svg, ponto a ponto), sem foto.
+   Escuro: o quarto à noite, com a lua da marca.
+   Classes com o prefixo aut- (eslint.config.mjs as conhece). */
+
+.aut-pagina {
+  --aut-linha: rgb(var(--c-clay) / 0.62);
+  --aut-etiqueta: 251 248 242;
+  --aut-etiqueta-dobra: 236 229 217;
+  --aut-tinta: var(--c-ink);
+  --aut-campo: 255 255 255;
+  --aut-sombra: 30 18 8;
+  --aut-luz: rgb(255 251 244 / 0.55);
+  --aut-penumbra: rgb(60 40 20 / 0.16);
+  position: relative;
+  display: grid;
+  min-height: 100dvh;
+  /* A lua do celular sai pela direita, cortada: sem rolagem de lado. */
+  overflow-x: clip;
+  background: rgb(var(--c-paper));
+  color: rgb(var(--c-ink));
+}
+html.dark .aut-pagina {
+  --aut-linha: rgb(var(--c-clay) / 0.7);
+  --aut-etiqueta: 46 37 28;
+  --aut-etiqueta-dobra: 38 30 22;
+  --aut-campo: 28 22 16;
+  --aut-sombra: 0 0 0;
+  --aut-luz: rgb(255 196 140 / 0.1);
+  --aut-penumbra: rgb(0 0 0 / 0.42);
+}
+
+/* ── Coluna do formulário ─────────────────────────────────────────── */
+.aut-coluna {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+.aut-conteudo {
+  width: 100%;
+  max-width: 26.5rem;
+  margin-inline: auto;
+  padding-inline: 1.375rem;
+  flex: 1 0 auto;
+}
+
+/* Barra do lençol no topo do celular: a malha, a dobra e a costura reta.
+   A etiqueta pequena (com a marca) fica costurada na dobra, pendurada. */
+.aut-bainha {
+  position: relative;
+  height: calc(4.25rem + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  background-color: rgb(var(--c-linen));
+  background-image:
+    linear-gradient(180deg, transparent 55%, rgb(var(--aut-sombra) / 0.05) 92%, rgb(var(--aut-sombra) / 0.16)),
+    url('/brand/malha.svg');
+  background-size:
+    100% 100%,
+    44px 27.5px;
+}
+html.dark .aut-bainha {
+  background-image:
+    linear-gradient(180deg, transparent 55%, rgb(0 0 0 / 0.2) 92%, rgb(0 0 0 / 0.5)),
+    url('/brand/malha-noite.svg');
+}
+/* Sombra da dobra caindo sobre o papel. */
+.aut-bainha::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 10px;
+  background: linear-gradient(180deg, rgb(var(--aut-sombra) / 0.09), transparent);
+  pointer-events: none;
+}
+.aut-bainha-costura {
+  position: absolute;
+  inset: auto 0 9px;
+  height: 2px;
+  color: var(--aut-linha);
+}
+
+/* ── Costura (linha tracejada de máquina reta) ────────────────────── */
+.aut-costura line,
+.aut-costura rect,
+.aut-costura path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Divisor "ou": costura dos dois lados. */
+.aut-ou {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  color: rgb(var(--c-faint));
+  font-size: 13px;
+}
+.aut-ou::before,
+.aut-ou::after {
+  content: '';
+  height: 2px;
+  flex: 1;
+  background: linear-gradient(90deg, var(--aut-linha) 0 5px, transparent 5px 9px) 0 50% / 9px 1.4px repeat-x;
+  opacity: 0.75;
+}
+
+/* ── Marca (logo vetorial, desenhado a partir do logo-dark.png) ────── */
+.aut-marca {
+  position: relative;
+  display: block;
+  aspect-ratio: 800 / 242;
+}
+.aut-marca::before,
+.aut-marca::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--aut-mask) center / contain no-repeat;
+  mask: var(--aut-mask) center / contain no-repeat;
+}
+.aut-marca::before {
+  --aut-mask: url('/brand/mikma-marca.svg');
+  background: rgb(var(--aut-tinta));
+}
+.aut-marca::after {
+  --aut-mask: url('/brand/mikma-estrela.svg');
+  background: rgb(var(--c-clay));
+}
+@media (forced-colors: active) {
+  .aut-marca::before,
+  .aut-marca::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+/* ── Etiqueta de tecido ───────────────────────────────────────────── */
+/* Trama: fios finos na horizontal (a trama) e na vertical (o urdume). */
+.aut-etiqueta {
+  position: relative;
+  color: rgb(var(--c-ink));
+  background-color: rgb(var(--aut-etiqueta));
+  background-image:
+    repeating-linear-gradient(0deg, rgb(var(--aut-sombra) / 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(var(--aut-sombra) / 0.025) 0 1px, transparent 1px 4px);
+  box-shadow:
+    0 0.5px 0 rgb(var(--aut-sombra) / 0.08),
+    0 1px 2px rgb(var(--aut-sombra) / 0.12),
+    0 12px 28px -14px rgb(var(--aut-sombra) / 0.45);
+}
+html.dark .aut-etiqueta {
+  background-image:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.12) 0 1px, transparent 1px 4px);
+}
+/* Pontas dobradas (onde a etiqueta é costurada): um tom mais fundo. */
+.aut-etiqueta-ponta {
+  position: absolute;
+  inset-inline: 0;
+  background: rgb(var(--aut-etiqueta-dobra));
+}
+.aut-etiqueta-ponta[data-lado='cima'] {
+  top: 0;
+  height: var(--aut-ponta, 18px);
+  background-image: linear-gradient(180deg, rgb(var(--aut-sombra) / 0.04), rgb(var(--aut-sombra) / 0.11));
+}
+.aut-etiqueta-ponta[data-lado='baixo'] {
+  bottom: 0;
+  height: var(--aut-ponta, 18px);
+  background-image: linear-gradient(0deg, rgb(var(--aut-sombra) / 0.04), rgb(var(--aut-sombra) / 0.11));
+}
+.aut-etiqueta-ponta .aut-costura {
+  /* SVG é elemento substituído: left + right não esticam, a largura é explícita. */
+  position: absolute;
+  left: 10px;
+  width: calc(100% - 20px);
+  height: 2px;
+  color: var(--aut-linha);
+}
+.aut-etiqueta-ponta[data-lado='cima'] .aut-costura {
+  bottom: 5px;
+}
+.aut-etiqueta-ponta[data-lado='baixo'] .aut-costura {
+  top: 5px;
+}
+
+/* Etiqueta pendurada na dobra (celular): a parte de cima some sob a barra. */
+.aut-etiqueta-pendurada {
+  position: absolute;
+  left: 1.375rem;
+  top: calc(2.5rem + env(safe-area-inset-top));
+  z-index: 2;
+  width: 8.25rem;
+  height: 5.25rem;
+  rotate: -1.2deg;
+  view-transition-name: aut-etiqueta;
+  --aut-ponta: 22px;
+}
+.aut-etiqueta-pendurada .aut-marca {
+  position: absolute;
+  inset: 32px 14px 12px;
+  aspect-ratio: auto;
+}
+
+/* Etiqueta grande do computador, costurada na malha. */
+.aut-etiqueta-grande {
+  width: min(19.5rem, 68%);
+  padding: 4.25rem 2.25rem 3.75rem;
+  rotate: -1.4deg;
+  view-transition-name: aut-etiqueta;
+  --aut-ponta: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.aut-etiqueta-grande .aut-marca {
+  width: 84%;
+}
+.aut-etiqueta-dados {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(var(--c-ink) / 0.12);
+  font-size: 13px;
+  line-height: 1.75;
+  color: rgb(var(--c-mid));
+  font-variant-numeric: tabular-nums;
+}
+
+/* Etiqueta do e-mail (passo da senha e do nome): o e-mail digitado vira
+   uma etiquetinha costurada nas duas pontas. */
+.aut-etiqueta-email {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.375rem 0.5rem 1.625rem;
+  view-transition-name: aut-email;
+  box-shadow:
+    0 0.5px 0 rgb(var(--aut-sombra) / 0.08),
+    0 1px 2px rgb(var(--aut-sombra) / 0.1);
+}
+.aut-etiqueta-email::before,
+.aut-etiqueta-email::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 10px;
+  background: rgb(var(--aut-etiqueta-dobra));
+}
+.aut-etiqueta-email::before {
+  left: 0;
+  background-image: linear-gradient(90deg, rgb(var(--aut-sombra) / 0.1), rgb(var(--aut-sombra) / 0.03));
+}
+.aut-etiqueta-email::after {
+  right: 0;
+  background-image: linear-gradient(270deg, rgb(var(--aut-sombra) / 0.1), rgb(var(--aut-sombra) / 0.03));
+}
+.aut-etiqueta-email .aut-costura {
+  position: absolute;
+  top: 6px;
+  height: calc(100% - 12px);
+  width: 2px;
+  color: var(--aut-linha);
+}
+.aut-etiqueta-email .aut-costura[data-lado='esquerda'] {
+  left: 14px;
+}
+.aut-etiqueta-email .aut-costura[data-lado='direita'] {
+  right: 14px;
+}
+/* A costura das pontas se faz uma vez, quando o e-mail vira etiqueta. */
+@media (prefers-reduced-motion: no-preference) {
+  .aut-etiqueta-email .aut-costura line {
+    animation: aut-costurar 520ms var(--ease-enter) 180ms both;
+  }
+}
+@keyframes aut-costurar {
+  from {
+    stroke-dashoffset: 60;
+    stroke-dasharray: 0 60;
+  }
+  to {
+    stroke-dashoffset: 0;
+    stroke-dasharray: 5 4;
+  }
+}
+
+/* ── Tecido do computador ─────────────────────────────────────────── */
+.aut-tecido {
+  display: none;
+}
+/* O tecido vai até a borda da janela: sem a faixa reservada da barra de rolagem. */
+html:has(.aut-pagina) {
+  scrollbar-gutter: auto;
+}
+@media (min-width: 1024px) {
+  .aut-pagina {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.94fr);
+  }
+  .aut-conteudo {
+    max-width: 27rem;
+    margin-inline: clamp(3rem, 11vw, 10rem) auto;
+    padding-inline: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 2rem 3rem;
+  }
+  .aut-tecido {
+    position: sticky;
+    top: 0;
+    display: grid;
+    height: 100dvh;
+    place-items: center;
+    overflow: hidden;
+    background-color: rgb(var(--c-linen));
+    background-image:
+      radial-gradient(120% 90% at 8% 0%, var(--aut-luz), transparent 60%),
+      radial-gradient(90% 70% at 100% 100%, var(--aut-penumbra), transparent 70%),
+      linear-gradient(rgb(var(--c-linen) / 0.22), rgb(var(--c-linen) / 0.22)),
+      url('/brand/malha.svg');
+    background-size:
+      100% 100%,
+      100% 100%,
+      100% 100%,
+      92px 57.5px;
+  }
+  html.dark .aut-tecido {
+    background-image:
+      radial-gradient(120% 90% at 8% 0%, var(--aut-luz), transparent 60%),
+      radial-gradient(90% 70% at 100% 100%, var(--aut-penumbra), transparent 70%),
+      linear-gradient(transparent, transparent),
+      url('/brand/malha-noite.svg');
+  }
+  /* A dobra da barra na borda esquerda do tecido, costurada. */
+  .aut-tecido::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 30px;
+    background: linear-gradient(
+      90deg,
+      rgb(var(--aut-sombra) / 0.2),
+      rgb(var(--aut-sombra) / 0.06) 18%,
+      transparent 40%,
+      rgb(255 255 255 / 0.12) 86%,
+      rgb(var(--aut-sombra) / 0.1)
+    );
+    z-index: 1;
+  }
+  .aut-tecido-costura {
+    position: absolute;
+    inset: 0 auto 0 21px;
+    width: 2px;
+    color: var(--aut-linha);
+    z-index: 1;
+  }
+}
+
+/* A lua da marca, enorme e cortada, só à noite (tema escuro). */
+.aut-lua {
+  position: absolute;
+  top: -14%;
+  right: -22%;
+  width: 82%;
+  aspect-ratio: 1;
+  display: none;
+  color: rgb(var(--c-ink));
+  opacity: 0.1;
+}
+html.dark .aut-lua {
+  display: block;
+}
+.aut-lua-celular {
+  position: absolute;
+  top: calc(5.5rem + env(safe-area-inset-top));
+  right: -38vw;
+  width: 92vw;
+  aspect-ratio: 1;
+  display: none;
+  color: rgb(var(--c-ink));
+  opacity: 0.06;
+  pointer-events: none;
+}
+@media (max-width: 1023.98px) {
+  html.dark .aut-lua-celular {
+    display: block;
+  }
+}
+
+/* ── Título ───────────────────────────────────────────────────────── */
+.aut-titulo {
+  font-family: var(--font-dm-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.5rem, 10.5vw, 2.875rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@media (min-width: 1024px) {
+  .aut-titulo {
+    font-size: clamp(3.25rem, 4.4vw, 4.25rem);
+    line-height: 0.98;
+  }
+}
+/* A parte em itálico ("sua conta.") não se parte: desce inteira. */
+.aut-titulo em {
+  color: rgb(var(--c-clay));
+  white-space: nowrap;
+}
+.aut-titulo:focus {
+  outline: none;
+}
+.aut-apoio {
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgb(var(--c-mid));
+  text-wrap: pretty;
+}
+
+/* Saudação pela hora: antes de hidratar o script do layout marca o período
+   no <html> e o CSS mostra a frase certa (sem trocar depois). */
+.aut-saud {
+  display: none;
+}
+html[data-periodo='manha'] .aut-saud[data-p='manha'],
+html[data-periodo='tarde'] .aut-saud[data-p='tarde'],
+html[data-periodo='noite'] .aut-saud[data-p='noite'],
+html:not([data-periodo]) .aut-saud[data-p='ola'] {
+  display: inline;
+}
+
+/* ── Campos ───────────────────────────────────────────────────────── */
+.aut-rotulo {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: rgb(var(--c-ink) / 0.82);
+}
+.aut-campo {
+  display: block;
+  width: 100%;
+  height: 3.5rem;
+  padding: 0 1rem;
+  border: 1px solid rgb(var(--c-ink) / 0.18);
+  border-radius: 14px;
+  background: rgb(var(--aut-campo));
+  color: rgb(var(--c-ink));
+  font-size: 16px;
+  font-weight: 400;
+  outline: none;
+  transition:
+    border-color var(--motion-micro) var(--ease-standard),
+    box-shadow var(--motion-micro) var(--ease-standard);
+}
+.aut-campo::placeholder {
+  color: rgb(var(--c-faint));
+}
+.aut-campo:hover {
+  border-color: rgb(var(--c-ink) / 0.32);
+}
+.aut-campo:focus {
+  border-color: rgb(var(--c-ink) / 0.7);
+  box-shadow: 0 0 0 4px rgb(var(--c-clay) / 0.16);
+}
+.aut-campo[aria-invalid='true'] {
+  border-color: rgb(185 28 28);
+  box-shadow: 0 0 0 4px rgb(185 28 28 / 0.1);
+}
+html.dark .aut-campo[aria-invalid='true'] {
+  border-color: rgb(248 113 113);
+  box-shadow: 0 0 0 4px rgb(248 113 113 / 0.14);
+}
+.aut-campo-email {
+  view-transition-name: aut-email;
+}
+.aut-erro {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgb(185 28 28);
+}
+html.dark .aut-erro {
+  color: rgb(252 165 165);
+}
+.aut-dica {
+  margin-top: 0.5rem;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: rgb(var(--c-mid));
+}
+
+/* Mostrar/ocultar a senha: texto, não só o olho (48px no dedo). */
+.aut-mostrar {
+  position: absolute;
+  top: 50%;
+  right: 0.375rem;
+  display: inline-flex;
+  min-width: 4.5rem;
+  height: 2.75rem;
+  translate: 0 -50%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgb(var(--c-ink) / 0.75);
+  transition: background-color var(--motion-micro);
+}
+.aut-mostrar:hover {
+  background: rgb(var(--c-ink) / 0.06);
+  color: rgb(var(--c-ink));
+}
+
+/* ── Botões ───────────────────────────────────────────────────────── */
+.aut-botao {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 0 1.5rem;
+  border-radius: 999px;
+  background: rgb(var(--c-ink));
+  color: rgb(var(--c-paper));
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  transition:
+    background-color var(--motion-micro) var(--ease-standard),
+    scale var(--motion-press) var(--ease-standard);
+  -webkit-tap-highlight-color: transparent;
+}
+/* Pesponto por dentro do botão, como a borda de uma etiqueta. */
+.aut-botao::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed rgb(var(--c-paper) / 0.22);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.aut-botao:hover {
+  background: rgb(var(--c-clay-d));
+}
+html.dark .aut-botao:hover {
+  background: rgb(var(--c-clay-l));
+}
+.aut-botao:active:not([aria-disabled='true']) {
+  scale: 0.98;
+}
+.aut-botao[aria-disabled='true'] {
+  cursor: wait;
+}
+.aut-botao-claro {
+  background: rgb(var(--aut-campo));
+  color: rgb(var(--c-ink));
+  box-shadow: inset 0 0 0 1px rgb(var(--c-ink) / 0.18);
+  font-weight: 500;
+}
+.aut-botao-claro::after {
+  display: none;
+}
+.aut-botao-claro:hover {
+  background: rgb(var(--c-warm));
+  box-shadow: inset 0 0 0 1px rgb(var(--c-ink) / 0.3);
+}
+html.dark .aut-botao-claro:hover {
+  background: rgb(var(--c-warm-d));
+}
+.aut-botao-claro:disabled {
+  opacity: 0.65;
+}
+/* Link com cara de link: sublinhado fino que engrossa no hover. */
+.aut-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: rgb(var(--c-ink));
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--c-clay) / 0.55);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition:
+    text-decoration-color var(--motion-micro),
+    text-decoration-thickness var(--motion-micro);
+}
+.aut-link:hover {
+  text-decoration-color: rgb(var(--c-clay));
+  text-decoration-thickness: 2px;
+}
+.aut-link[aria-disabled='true'] {
+  color: rgb(var(--c-faint));
+  text-decoration-color: transparent;
+  cursor: default;
+}
+
+/* Spinner do botão: só depois de 300 ms (resposta rápida não pisca). */
+.aut-espera {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0;
+  animation:
+    spin 0.8s linear infinite,
+    aut-aparece 1ms linear 300ms forwards;
+  --animation-reduced: spin 2.5s linear infinite, aut-aparece 1ms linear 300ms forwards;
+}
+@keyframes aut-aparece {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Linha "costurando" enquanto espera a confirmação pelo e-mail. */
+.aut-alinhavo {
+  display: block;
+  height: 2px;
+  width: 100%;
+  color: var(--aut-linha);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aut-alinhavo line {
+    animation: aut-alinhavar 1.1s linear infinite;
+  }
+}
+@keyframes aut-alinhavar {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+/* ── Bordado do nome (momento final) ──────────────────────────────── */
+.aut-bordado text {
+  font-family: var(--font-dm-serif), Georgia, serif;
+  font-style: italic;
+  stroke: rgb(var(--c-clay));
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aut-bordado text {
+    stroke-dasharray: 900;
+    animation:
+      aut-contorno 950ms cubic-bezier(0.45, 0, 0.25, 1) both,
+      aut-preenche 420ms var(--ease-enter) 780ms both;
+  }
+}
+@keyframes aut-contorno {
+  from {
+    stroke-dashoffset: 900;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes aut-preenche {
+  from {
+    fill-opacity: 0;
+  }
+  to {
+    fill-opacity: 1;
+  }
+}
+.aut-cetim-base {
+  fill: rgb(var(--c-clay));
+}
+.aut-cetim-fio {
+  fill: rgb(var(--c-clay-d));
+}
+html.dark .aut-cetim-fio {
+  fill: rgb(var(--c-clay-l));
+}
+
+/* Etiqueta do momento final no celular: entra no lugar do formulário. */
+.aut-etiqueta-final {
+  width: min(17rem, 80%);
+  margin-inline: auto;
+  padding: 3.25rem 1.5rem 2.75rem;
+  rotate: -1.4deg;
+  view-transition-name: aut-etiqueta;
+  --aut-ponta: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* ── Troca de passo (View Transitions do React) ───────────────────── */
+/* Ida: o passo novo chega da direita, 16 px; volta: da esquerda. Só
+   transform e opacidade. Com menos movimento, um fade curto e no lugar. */
+::view-transition-group(.aut-passo) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-enter);
+}
+::view-transition-old(.aut-passo) {
+  animation: aut-sai 160ms var(--ease-exit) both;
+}
+::view-transition-new(.aut-passo) {
+  animation: aut-entra 320ms var(--ease-enter) 60ms both;
+}
+html:active-view-transition-type(volta)::view-transition-old(.aut-passo) {
+  animation-name: aut-sai-volta;
+}
+html:active-view-transition-type(volta)::view-transition-new(.aut-passo) {
+  animation-name: aut-entra-volta;
+}
+::view-transition-group(aut-email),
+::view-transition-group(aut-etiqueta) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(aut-email),
+::view-transition-new(aut-email),
+::view-transition-old(aut-etiqueta),
+::view-transition-new(aut-etiqueta) {
+  height: 100%;
+  object-fit: cover;
+}
+@keyframes aut-sai {
+  to {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+@keyframes aut-entra {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+@keyframes aut-sai-volta {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes aut-entra-volta {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+/* Menos movimento: o globals.css desliga as transições de visualização;
+   aqui o passo troca com um fade curto, sem deslocamento (o seletor com
+   html vence o do globals). */
+@media (prefers-reduced-motion: reduce) {
+  html::view-transition-old(.aut-passo) {
+    animation: motion-fade 120ms ease-in reverse both !important;
+  }
+  html::view-transition-new(.aut-passo) {
+    animation: motion-fade 160ms ease-out both !important;
+  }
+}
+
+/* Sem View Transitions: o passo novo entra com um fade curto. */
+@supports not (view-transition-name: none) {
+  @media (prefers-reduced-motion: no-preference) {
+    .aut-passo-fallback {
+      animation: motion-fade 200ms ease-out both;
+    }
+  }
+}
+
+/* Recado (erro geral, aviso) que aparece depois de uma ação. */
+.aut-recado {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: 14px;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.aut-recado-erro {
+  background: rgb(254 242 242);
+  color: rgb(153 27 27);
+  box-shadow: inset 0 0 0 1px rgb(254 202 202);
+}
+html.dark .aut-recado-erro {
+  background: rgb(127 29 29 / 0.25);
+  color: rgb(254 202 202);
+  box-shadow: inset 0 0 0 1px rgb(248 113 113 / 0.3);
+}
+.aut-recado-aviso {
+  background: rgb(var(--c-warm));
+  color: rgb(var(--c-ink));
+  box-shadow: inset 0 0 0 1px rgb(var(--c-ink) / 0.1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aut-recado {
+    animation: aut-recado 220ms var(--ease-enter) both;
+  }
+}
+@keyframes aut-recado {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Caixa de seleção do aceite (input de verdade por baixo). */
+.aut-caixa {
+  display: inline-flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1.5px solid rgb(var(--c-ink) / 0.35);
+  background: rgb(var(--aut-campo));
+  color: transparent;
+  transition:
+    background-color var(--motion-micro),
+    border-color var(--motion-micro),
+    color var(--motion-micro);
+}
+input:checked + .aut-caixa {
+  background: rgb(var(--c-ink));
+  border-color: rgb(var(--c-ink));
+  color: rgb(var(--c-paper));
+}
+input:focus-visible + .aut-caixa {
+  outline: 2px solid rgb(var(--c-clay));
+  outline-offset: 2px;
+}
+input[aria-invalid='true'] + .aut-caixa {
+  border-color: rgb(185 28 28);
+}
+
+/* Medidor de força da senha: quatro pontos de costura que se fecham. */
+.aut-forca {
+  display: flex;
+  gap: 5px;
+}
+.aut-forca span {
+  height: 4px;
+  flex: 1;
+  border-radius: 2px;
+  background: rgb(var(--c-ink) / 0.1);
+  transition: background-color 200ms var(--ease-standard);
+}
+.aut-forca[data-nivel='1'] span:nth-child(-n + 1),
+.aut-forca[data-nivel='2'] span:nth-child(-n + 2) {
+  background: rgb(185 28 28 / 0.75);
+}
+.aut-forca[data-nivel='3'] span:nth-child(-n + 3) {
+  background: rgb(var(--c-clay));
+}
+.aut-forca[data-nivel='4'] span {
+  background: rgb(21 128 61);
+}
+html.dark .aut-forca[data-nivel='4'] span {
+  background: rgb(74 222 128);
+}
+
+/* Entrada da etiqueta grande e dos dados ao carregar: nada (é estático). */
+.aut-ajuda {
+  margin-top: 2.5rem;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgb(var(--c-mid));
+}
+
+/* Aberto por link de e-mail: o passo certo monta depois de hidratar. */
+html.aut-retoma .aut-conteudo {
+  visibility: hidden;
+  animation: aut-revela 1ms linear 3s forwards;
+  --animation-reduced: aut-revela 1ms linear 3s forwards;
+}
+@keyframes aut-revela {
+  to {
+    visibility: visible;
+  }
+}
