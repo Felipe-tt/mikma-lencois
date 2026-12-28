@@ -6,7 +6,8 @@ import { ProductCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 // tela piscava de bege para a foto escura e o conteúdo pulava de lugar.
 export default function ShopLoading() {
   return (
-    <div aria-busy="true" aria-label="Carregando">
+    <div aria-busy="true">
+      <span className="sr-only">Carregando</span>
       {/* Modo Natal: o topo da home é o banner de Natal (arte de fundo e
           texto por cima), então o esqueleto também tem a mesma altura. */}
       <section aria-hidden="true" className="natal-hero natal-only theme-locked">

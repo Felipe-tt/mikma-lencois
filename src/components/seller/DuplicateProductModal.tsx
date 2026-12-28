@@ -70,7 +70,8 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
           <div className="flex-1 overflow-y-auto">
             {loading && (
               <div className="p-3">
-                <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">
+                <div className="flex flex-col gap-2" aria-busy="true">
+                  <span className="sr-only">Carregando</span>
                   {Array.from({ length: 5 }).map((_, i) => (
                     <div key={i} className="skeleton h-14 !rounded-lg" />
                   ))}

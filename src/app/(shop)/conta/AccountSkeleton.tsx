@@ -6,7 +6,8 @@
  */
 export function AccountSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando sua conta">
+    <div aria-busy="true">
+      <span className="sr-only">Carregando sua conta</span>
       <div className="border-mist border-b bg-warm/60">
         <div className="container-shop flex items-center gap-4 py-6 sm:gap-8 sm:py-9">
           <span className="skeleton h-14 w-14 shrink-0 !rounded-full sm:h-20 sm:w-20" />

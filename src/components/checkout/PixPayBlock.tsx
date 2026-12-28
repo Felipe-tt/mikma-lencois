@@ -117,10 +117,8 @@ export function PixPayBlock({
           <span className="text-xs font-semibold text-mid">Aguardando pagamento</span>
         </div>
         {timeLabel && (
-          <span
-            className={`tabular-nums font-mono text-xs font-bold ${urgency ? 'text-amber-700' : 'text-faint'}`}
-            aria-label={`Expira em ${timeLabel}`}
-          >
+          <span className={`tabular-nums font-mono text-xs font-bold ${urgency ? 'text-amber-700' : 'text-faint'}`}>
+            <span className="sr-only">Expira em </span>
             {timeLabel}
           </span>
         )}

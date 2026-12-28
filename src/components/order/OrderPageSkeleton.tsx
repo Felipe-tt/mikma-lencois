@@ -6,7 +6,8 @@
  */
 export function OrderPageSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando o pedido">
+    <div aria-busy="true">
+      <span className="sr-only">Carregando o pedido</span>
       <div className="border-mist border-b bg-warm/60">
         <div className="container-shop py-6 sm:py-8">
           <span className="skeleton mb-5 block h-4 w-28" />

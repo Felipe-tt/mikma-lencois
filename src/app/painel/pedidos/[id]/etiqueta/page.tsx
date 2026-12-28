@@ -70,7 +70,8 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
   // de uma linha de texto que depois "virava" a página inteira.
   if (loading) {
     return (
-      <div aria-busy="true" aria-label="Carregando etiqueta" className="max-w-2xl animate-pulse">
+      <div aria-busy="true" className="max-w-2xl animate-pulse">
+        <span className="sr-only">Carregando etiqueta</span>
         <div className="mb-6 flex items-center justify-between">
           <div className="h-4 w-32 rounded-md bg-mist" />
           <div className="h-10 w-32 rounded-[var(--panel-radius-sm)] bg-mist" />

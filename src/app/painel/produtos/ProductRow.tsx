@@ -161,7 +161,8 @@ export function ProductRow({
 /** Mesmo desenho da tela pronta (texto, busca, botões, filtros e linhas), para nada pular quando a lista chega. */
 export function ProductsSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl" aria-busy="true" aria-label="Carregando produtos">
+    <div className="mx-auto max-w-6xl" aria-busy="true">
+      <span className="sr-only">Carregando produtos</span>
       <div className="mb-6">
         <div className="skeleton mt-1 h-4 w-3/4 max-w-md rounded-sm" />
       </div>
