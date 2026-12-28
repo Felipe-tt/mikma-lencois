@@ -234,9 +234,8 @@ export function PassoCriarSenha({
       <h1 className="aut-titulo">
         Agora, sua <em>senha.</em>
       </h1>
-      <p className="aut-apoio mt-4 mb-8">
-        É a última etapa. A conta é de <strong className="break-all text-ink">{email}</strong>.
-      </p>
+      <p className="aut-apoio mt-4 mb-5">É a última etapa. A conta é deste e‑mail:</p>
+      <EtiquetaEmail email={email} rotulo="Conta:" />
 
       <form onSubmit={onCriar} noValidate className="flex flex-col gap-6">
         <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />

@@ -248,6 +248,10 @@ html.dark .aut-etiqueta {
     0 0.5px 0 rgb(var(--aut-sombra) / 0.08),
     0 1px 2px rgb(var(--aut-sombra) / 0.1);
 }
+/* Sem o "Trocar", o texto não pode chegar à costura da direita. */
+.aut-etiqueta-email[data-sem-botao] {
+  padding-right: 2rem;
+}
 .aut-etiqueta-email::before,
 .aut-etiqueta-email::after {
   content: '';
@@ -312,8 +316,10 @@ html:has(.aut-pagina) {
     padding-inline: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    padding-block: 2rem 3rem;
+    /* Topo fixo, não centralizado: o título fica no mesmo lugar em todos os
+       passos (centralizado, ele pulava de altura a cada troca). */
+    justify-content: flex-start;
+    padding-block: clamp(4.5rem, 15vh, 9rem) 3rem;
   }
   .aut-tecido {
     position: sticky;
@@ -701,6 +707,13 @@ html.dark .aut-cetim-fio {
   flex-direction: column;
   align-items: center;
   text-align: center;
+}
+/* No computador quem recebe o nome é a etiqueta grande do tecido (e dois
+   elementos com o mesmo view-transition-name cancelariam a transição). */
+@media (min-width: 1024px) {
+  .aut-etiqueta-final {
+    display: none;
+  }
 }
 
 /* ── Troca de passo (View Transitions do React) ───────────────────── */

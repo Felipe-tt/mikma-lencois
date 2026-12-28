@@ -125,7 +125,7 @@ function ConteudoFinal({ final }: { final: Final }) {
  */
 export function EtiquetaEmail({ email, rotulo, onTrocar }: { email: string; rotulo: string; onTrocar?: () => void }) {
   return (
-    <div className="aut-etiqueta aut-etiqueta-email mb-7 max-w-full self-start">
+    <div className="aut-etiqueta aut-etiqueta-email mb-7 max-w-full self-start" data-sem-botao={!onTrocar || undefined}>
       <svg aria-hidden="true" className="aut-costura" data-lado="esquerda" width="2" height="100%">
         <line x1="1" y1="0" x2="1" y2="100%" />
       </svg>
