@@ -38,10 +38,6 @@ function genericTags(src: string): Tag[] {
   return tags;
 }
 
-// Esqueletos da vitrine de produtos: ficam para a mudança que está mexendo
-// nessas telas. Quando saírem, o segundo teste pede para tirar daqui.
-const PENDENTES = ['src/app/(shop)/produtos/loading.tsx', 'src/app/(shop)/produtos/[slug]/loading.tsx'];
-
 const isOffender = ({ attrs }: Tag) =>
   /\baria-label=/.test(attrs) && !/\brole=/.test(attrs) && !/\{\s*\.\.\./.test(attrs);
 
@@ -52,14 +48,8 @@ const offendersIn = (f: string) =>
 
 describe('aria-label só em elemento com papel', () => {
   it('nenhuma div ou span sem role leva aria-label', () => {
-    const offenders = listFiles('src')
-      .filter(f => !PENDENTES.includes(f))
-      .flatMap(offendersIn);
+    const offenders = listFiles('src').flatMap(offendersIn);
     expect(offenders).toEqual([]);
-  });
-
-  it('a lista de pendentes só tem arquivo que ainda tem o problema', () => {
-    expect(PENDENTES.filter(f => offendersIn(f).length === 0)).toEqual([]);
   });
 
   it('o leitor acha a tag com aria-busy e aria-label', () => {
