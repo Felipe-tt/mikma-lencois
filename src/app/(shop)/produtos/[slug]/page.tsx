@@ -30,10 +30,11 @@ interface Props {
 // Antes toda visita que passava da Cloudflare montava a página de novo: o
 // Lighthouse media ~900 ms só de resposta do servidor. Produto criado depois do deploy sai
 // como antes (esqueleto e conteúdo em seguida). Build sem acesso ao banco
-// (catálogo vazio): um id que não existe, só para validar a rota.
+// (catálogo vazio): um id inválido, que vira 404 sem ler o banco, só para
+// o Next validar a rota.
 export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
   const ids = (await getCatalog()).map(p => ({ slug: p.id }));
-  return ids.length ? ids : [{ slug: 'sem-produtos' }];
+  return ids.length ? ids : [{ slug: '__sem-produtos__' }];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -123,7 +124,13 @@ export default async function ProductPage({ params }: Props) {
     brand: { '@type': 'Brand', name: 'Mikma Lençóis' },
     material: product.composition || DEFAULT_COMPOSITION,
     ...(s.productOrigin?.trim() ? { countryOfOrigin: s.productOrigin.trim() } : {}),
-    offers: productOfferJsonLd({ url: productUrl, priceCents: product.price, cardFees, sellable }),
+    offers: productOfferJsonLd({
+      url: productUrl,
+      priceCents: product.price,
+      cardFees,
+      sellable,
+      now: new Date(data.readAt),
+    }),
   };
   Object.assign(productJsonLd, reviewsJsonLd(reviews, reviewSummary));
 

@@ -145,5 +145,8 @@ export async function getProductPage(id: string) {
     reviewSummary,
     fronhaOptions: pillowcaseOptions,
     fronhaInventory: pillowcaseInventory,
+    // Hora desta leitura, para o priceValidUntil do JSON-LD: new Date() no
+    // render impedia a página de sair pronta do build (ISR).
+    readAt: Date.now(),
   };
 }
