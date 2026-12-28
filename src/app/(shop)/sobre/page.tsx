@@ -241,6 +241,20 @@ export default async function AboutPage() {
                 />
               </a>
             )}
+
+            {/* E-mail também à vista: quem não usa WhatsApp não tinha o
+                contato nesta página (só lá no rodapé). */}
+            {s.storeEmail?.trim() && (
+              <p className="px-1 text-[13px] leading-relaxed text-mid">
+                Prefere e-mail?{' '}
+                <a
+                  href={`mailto:${s.storeEmail.trim()}`}
+                  className="relative break-all text-ink underline decoration-mist-d underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3 hover:text-clay"
+                >
+                  {s.storeEmail.trim()}
+                </a>
+              </p>
+            )}
           </div>
         </div>
       </div>

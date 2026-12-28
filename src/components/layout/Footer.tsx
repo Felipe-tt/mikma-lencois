@@ -39,6 +39,11 @@ interface Props {
 const FOOTER_LINK =
   'inline-block py-3 text-[13px] leading-5 text-paper/70 transition-colors duration-150 hover:text-paper';
 
+// WhatsApp e e-mail com altura de toque de 44 px: antes eram só a linha
+// do texto (20 px) e no celular o dedo pegava o link de baixo.
+const CONTACT_LINK =
+  'inline-flex min-h-11 items-center text-[13px] text-paper/75 transition-colors duration-150 hover:text-paper';
+
 function FooterColumn({
   title,
   links,
@@ -153,7 +158,7 @@ export function Footer({
             </p>
 
             {/* Contato: antes a coluna "Contato" só tinha status e links legais. */}
-            <ul className="mt-1 flex flex-col gap-2.5">
+            <ul className="mt-1 flex flex-col">
               {salesPaused ? (
                 <li>
                   <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/10 px-3 py-1 text-[12px] text-amber-200">
@@ -172,22 +177,14 @@ export function Footer({
               )}
               {wa && (
                 <li>
-                  <a
-                    href={wa}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[13px] text-paper/75 transition-colors duration-150 hover:text-paper"
-                  >
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className={CONTACT_LINK}>
                     WhatsApp{storePhone ? ` · ${displayPhone(storePhone)}` : ''}
                   </a>
                 </li>
               )}
               {storeEmail && (
                 <li>
-                  <a
-                    href={`mailto:${storeEmail}`}
-                    className="text-[13px] break-all text-paper/75 transition-colors duration-150 hover:text-paper"
-                  >
+                  <a href={`mailto:${storeEmail}`} className={`${CONTACT_LINK} break-all`}>
                     {storeEmail}
                   </a>
                 </li>
