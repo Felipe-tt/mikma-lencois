@@ -60,16 +60,29 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
 
   // Descobre a dimensão real de cada foto em segundo plano (só um <img> na
   // memória, não vai pra tela), o PhotoSwipe usa isso pra calcular até
-  // onde dá pra ampliar e não deixar a foto "vazando" da tela.
+  // onde dá pra ampliar e não deixar a foto "vazando" da tela. Só depois
+  // que a página terminou de carregar: são as fotos originais, e no 4G
+  // elas disputavam a banda com a foto principal (LCP).
   useEffect(() => {
-    images.forEach(src => {
-      if (dimsRef.current[src]) return;
-      const img = new window.Image();
-      img.onload = () => {
-        dimsRef.current[src] = { w: img.naturalWidth, h: img.naturalHeight };
-      };
-      img.src = src;
-    });
+    const probe = () =>
+      images.forEach(src => {
+        if (dimsRef.current[src]) return;
+        const img = new window.Image();
+        img.onload = () => {
+          dimsRef.current[src] = { w: img.naturalWidth, h: img.naturalHeight };
+        };
+        img.src = src;
+      });
+    let timer = 0;
+    const start = () => {
+      timer = window.setTimeout(probe, 500);
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+    return () => {
+      window.removeEventListener('load', start);
+      clearTimeout(timer);
+    };
   }, [images]);
 
   // PhotoSwipe só existe no navegador (mexe com DOM/touch direto), import
