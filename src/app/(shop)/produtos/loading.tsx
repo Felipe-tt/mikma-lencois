@@ -5,7 +5,8 @@ import { ProductCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 // filtros que a página não tem mais: a grade chegava mais larga e tudo pulava.
 export default function ProductsLoading() {
   return (
-    <div aria-busy="true" aria-label="Carregando produtos">
+    <div aria-busy="true">
+      <span className="sr-only">Carregando produtos</span>
       <div className="container-shop pt-6 pb-4 sm:pt-9 sm:pb-5">
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0 flex-1">

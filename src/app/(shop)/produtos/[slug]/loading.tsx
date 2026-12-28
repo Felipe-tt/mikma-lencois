@@ -4,7 +4,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 // nome e caixa de compra à direita), pra nada pular quando ela chega.
 export default function ProductLoading() {
   return (
-    <div aria-busy="true" aria-label="Carregando produto">
+    <div aria-busy="true">
+      <span className="sr-only">Carregando produto</span>
       <div className="border-mist border-b bg-warm/40">
         <div className="container-shop py-4">
           <Skeleton className="h-3 w-64" />
