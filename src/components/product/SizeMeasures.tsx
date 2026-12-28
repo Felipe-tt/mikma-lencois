@@ -24,7 +24,16 @@ export function lineForSize(lines: PackageLine[], sizeLabel: string | undefined)
  * fronhas em cima e as cotas nas bordas; ao lado, a ficha com os números,
  * cada linha com a mesma marca da peça no desenho.
  */
-export function SizeMeasures({ line, note }: { line: PackageLine; note?: string }) {
+export function SizeMeasures({
+  line,
+  note,
+  guideLink = true,
+}: {
+  line: PackageLine;
+  note?: string;
+  /** Link "Qual é o meu tamanho?" (fora no próprio guia). */
+  guideLink?: boolean;
+}) {
   const sheet = line.pieces.find(p => p.kind === 'lencol');
   const pillow = line.pieces.find(p => p.kind === 'fronha');
 
@@ -46,10 +55,10 @@ export function SizeMeasures({ line, note }: { line: PackageLine; note?: string 
           ))}
         </dl>
       </div>
-      {(note || sheet) && (
+      {(note || (sheet && guideLink)) && (
         <div className="border-mist flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t px-4 py-2.5 @md:px-5">
           {note && <p className="min-w-0 flex-1 basis-[220px] text-[11px] leading-snug text-faint">{note}</p>}
-          {sheet && (
+          {sheet && guideLink && (
             <Link
               href="/guia-de-tamanhos"
               className="group relative inline-flex shrink-0 items-center gap-1 py-1 text-[11.5px] font-medium text-clay before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] hover:text-clay-d"
