@@ -122,8 +122,29 @@ test.afterAll(async () => {
   await db().recursiveDelete(db().collection('orders').doc(ORDER_ID));
 });
 
+/**
+ * Tela do painel montada de verdade. O PanelGuard mostra a moldura com o
+ * esqueleto até o login e a segunda etapa conferirem (`ready`) e só então
+ * monta a tela; com a máquina ocupada (suíte inteira) isso passava da espera
+ * fixa e o axe rodava no esqueleto. Todo esqueleto do painel é sem h1 e toda
+ * tela tem um; depois, espera a tela tirar o próprio esqueleto (aria-busy,
+ * o mesmo sinal do usePrefetchAfterScreen).
+ */
+async function panelScreenReady(page: Page) {
+  const content = page.locator('#painel-conteudo');
+  await content.locator('h1').first().waitFor({ state: 'attached' });
+  await expect(content.locator('[aria-busy="true"]')).toHaveCount(0);
+}
+
 /** Visita cada página e devolve os problemas: violações do axe e erros. */
-async function check(page: Page, baseURL: string, paths: string[], wait: number, theme: Theme) {
+async function check(
+  page: Page,
+  baseURL: string,
+  paths: string[],
+  wait: number,
+  theme: Theme,
+  ready?: (page: Page) => Promise<void>,
+) {
   const problems: string[] = [];
   let current = '';
   page.on('console', m => {
@@ -141,6 +162,7 @@ async function check(page: Page, baseURL: string, paths: string[], wait: number,
   for (const path of paths) {
     current = path;
     await page.goto(path, { waitUntil: 'load' });
+    await ready?.(page);
     await page.waitForTimeout(wait);
     const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
     if (isDark !== (theme === 'escuro')) problems.push(`${path} não abriu no tema ${theme}`);
@@ -214,11 +236,12 @@ for (const { nome, tema, tela } of VARIANTS) {
         // No computador o menu lateral tem 12 links antes da tela: o
         // primeiro Tab oferece o atalho, e ele leva o foco ao conteúdo.
         await page.goto('/painel');
-        // Pelo papel, não pelo id: a moldura vem no HTML e, enquanto o React
-        // troca o trecho que chegou em streaming, uma cópia escondida dela
-        // fica alguns quadros no documento (fora da árvore de acessibilidade).
+        // Só com a tela pronta: antes disso a moldura ainda troca de lugar
+        // (o trecho em streaming entra no lugar do esqueleto da raiz e o
+        // esqueleto do painel dá lugar à tela), e com a máquina ocupada o
+        // Tab e o Enter caíam no meio da troca.
+        await panelScreenReady(page);
         const main = page.getByRole('main');
-        await main.waitFor();
         await page.keyboard.press('Tab');
         const skip = page.getByRole('link', { name: 'Pular para o conteúdo' });
         await expect(skip).toBeFocused();
@@ -226,7 +249,7 @@ for (const { nome, tema, tela } of VARIANTS) {
         await expect(main).toBeFocused();
       }
       // Com login, o Firestore mantém a conexão aberta: espera fixa, sem "rede parada".
-      const problems = await check(page, baseURL!, PANEL_PATHS, 2500, tema);
+      const problems = await check(page, baseURL!, PANEL_PATHS, 2500, tema, panelScreenReady);
       expect(problems, problems.join('\n')).toEqual([]);
     });
   });

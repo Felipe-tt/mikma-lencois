@@ -54,7 +54,7 @@ test('o topo e a barra do painel aparecem já no HTML, antes do login', async ({
   // Título da tela e a barra de baixo: texto na primeira pintura.
   expect(html).toContain('aria-label="Navegação principal"');
   expect(html).toMatch(/<span class="font-display text-lg text-ink">Pedidos<\/span>/);
-  expect(html).toContain('aria-label="Carregando pedidos"');
+  expect(html).toContain('<span class="sr-only">Carregando pedidos</span>');
   // E nada de dado: e-mail de quem entrou não vai no HTML.
   expect(html).not.toMatch(/@e2e\.mikma/);
 });
