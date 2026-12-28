@@ -91,11 +91,9 @@ export function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: 
                 />
               </a>
             ) : (
-              <span
-                key={i}
-                aria-label={`Carregando ${attachmentLabel(att.filename)}`}
-                className="border border-mist block h-[90px] w-[120px] rounded-xl bg-warm"
-              />
+              <span key={i} className="border border-mist block h-[90px] w-[120px] rounded-xl bg-warm">
+                <span className="sr-only">Carregando {attachmentLabel(att.filename)}</span>
+              </span>
             ),
           )}
         </div>

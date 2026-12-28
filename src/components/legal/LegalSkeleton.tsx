@@ -3,7 +3,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 /** Mesmo esqueleto do LegalPage (título, atalhos e texto), para termos, privacidade e afins. */
 export function LegalSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando">
+    <div aria-busy="true">
+      <span className="sr-only">Carregando</span>
       <div className="container-shop pt-8 pb-8 sm:pt-12 sm:pb-10">
         <Skeleton className="mb-6 h-3 w-32" />
         <Skeleton className="h-10 w-3/4 max-w-xl sm:h-12" />

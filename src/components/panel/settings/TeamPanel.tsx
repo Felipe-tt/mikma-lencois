@@ -234,7 +234,8 @@ export function TeamPanel() {
 
       <Card variant="painel" icon={IconShield} title="Quem tem acesso hoje" desc="Sellers e admins ativos no painel">
         {loading ? (
-          <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">
+          <div className="flex flex-col gap-2" aria-busy="true">
+            <span className="sr-only">Carregando</span>
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="skeleton h-12 !rounded-lg" />
             ))}

@@ -60,7 +60,8 @@ export function DraftsStep({ f }: { f: CsvImportModel }) {
 
         {loadingDrafts && (
           <div className="ml-[30px]">
-            <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">
+            <div className="flex flex-col gap-2" aria-busy="true">
+              <span className="sr-only">Carregando</span>
               {Array.from({ length: 2 }).map((_, i) => (
                 <div key={i} className="skeleton h-10 !rounded-lg" />
               ))}

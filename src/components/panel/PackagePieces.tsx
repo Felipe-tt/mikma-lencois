@@ -175,9 +175,13 @@ export function PackagePieces({ order }: { order: Pick<Order, 'id' | 'status' | 
               </span>
               <span
                 className={`tabular-nums flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2 text-[15px] font-bold transition-colors sm:text-[14px] ${l.bipadas >= l.quantity ? 'bg-emerald-600 text-white' : 'bg-warm text-ink'}`}
-                aria-label={l.bipadas >= l.quantity ? 'Conferida' : `${l.bipadas} de ${l.quantity}`}
               >
-                {l.bipadas >= l.quantity ? <IconCheck size={18} /> : `${l.bipadas}/${l.quantity}`}
+                <span aria-hidden="true" className="flex">
+                  {l.bipadas >= l.quantity ? <IconCheck size={18} /> : `${l.bipadas}/${l.quantity}`}
+                </span>
+                <span className="sr-only">
+                  {l.bipadas >= l.quantity ? 'Conferida' : `${l.bipadas} de ${l.quantity}`}
+                </span>
               </span>
             </li>
           ))}

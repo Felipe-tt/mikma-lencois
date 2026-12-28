@@ -5,7 +5,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 /** Mesmo desenho da tela do "Montar junto" (cabeçalho, catálogo e carrinho) enquanto ela abre. */
 export function BuildSkeleton() {
   return (
-    <div className="flex h-dvh flex-col overflow-hidden" aria-busy="true" aria-label="Abrindo o carrinho">
+    <div className="flex h-dvh flex-col overflow-hidden" aria-busy="true">
+      <span className="sr-only">Abrindo o carrinho</span>
       <header className="border-mist bg-paper shrink-0 border-b">
         <div className="flex h-14 items-center gap-3 px-4 md:px-6">
           <Image

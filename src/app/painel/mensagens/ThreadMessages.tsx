@@ -19,7 +19,8 @@ export function ThreadMessages({ f }: { f: ThreadModel }) {
       >
         {loading ? (
           // Balões no lugar do texto: a conversa chega no mesmo desenho.
-          <div aria-busy="true" aria-label="Carregando mensagens" className="flex animate-pulse flex-col gap-4">
+          <div aria-busy="true" className="flex animate-pulse flex-col gap-4">
+            <span className="sr-only">Carregando mensagens</span>
             <div className="border border-mist bg-white h-16 w-[70%] self-start rounded-2xl rounded-br-md dark:bg-warm" />
             <div className="h-12 w-[55%] self-end rounded-2xl rounded-bl-md bg-mist" />
             <div className="border border-mist bg-white h-10 w-[45%] self-start rounded-2xl rounded-br-md dark:bg-warm" />

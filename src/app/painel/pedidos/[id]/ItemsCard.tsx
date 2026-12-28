@@ -55,10 +55,12 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
                   {(item.note || item.swapSku) && <SwappedPillowcase item={item} />}
                 </div>
                 <span
-                  aria-label={`${item.quantity} ${item.quantity === 1 ? 'unidade' : 'unidades'}`}
                   className={`tabular-nums flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl px-2 text-[16px] font-bold ${item.quantity > 1 ? 'bg-clay text-paper' : 'bg-warm text-ink'}`}
                 >
-                  {item.quantity}x
+                  <span aria-hidden="true">{item.quantity}x</span>
+                  <span className="sr-only">
+                    {item.quantity} {item.quantity === 1 ? 'unidade' : 'unidades'}
+                  </span>
                 </span>
               </li>
             );

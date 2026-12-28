@@ -52,11 +52,9 @@ export function ReturnPhotos({ paths, size = 64 }: { paths?: string[]; size?: nu
                 />
               </a>
             ) : (
-              <span
-                className="border border-mist block rounded-lg bg-warm"
-                style={{ width: size, height: size }}
-                aria-label={urls ? 'Foto indisponível' : 'Carregando foto'}
-              />
+              <span className="border border-mist block rounded-lg bg-warm" style={{ width: size, height: size }}>
+                <span className="sr-only">{urls ? 'Foto indisponível' : 'Carregando foto'}</span>
+              </span>
             )}
           </li>
         );

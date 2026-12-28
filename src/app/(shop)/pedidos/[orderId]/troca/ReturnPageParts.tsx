@@ -277,11 +277,8 @@ function CopyCode({ code }: { code: string }) {
 /** Esqueleto na mesma coluna estreita da página da troca (o do pedido era largo e com outra forma). */
 export function ReturnSkeleton() {
   return (
-    <div
-      aria-busy="true"
-      aria-label="Carregando a troca"
-      className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10"
-    >
+    <div aria-busy="true" className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
+      <span className="sr-only">Carregando a troca</span>
       <span className="skeleton h-4 w-28" />
       <div className="flex flex-col gap-2">
         <span className="skeleton h-3 w-40" />

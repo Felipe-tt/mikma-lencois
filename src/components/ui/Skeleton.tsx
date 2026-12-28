@@ -58,7 +58,8 @@ export function ProductGridSkeleton({
 // faixa, a lista aparecia no topo e descia quando o carrinho carregava.
 export function CartSkeleton() {
   return (
-    <div className="bg-paper min-h-screen" aria-busy="true" aria-label="Carregando o carrinho">
+    <div className="bg-paper min-h-screen" aria-busy="true">
+      <span className="sr-only">Carregando o carrinho</span>
       <div className="border-mist border-b">
         <div className="container-shop py-6 sm:py-8">
           <p aria-hidden="true" className="font-display text-3xl leading-tight font-normal text-ink sm:text-4xl">
