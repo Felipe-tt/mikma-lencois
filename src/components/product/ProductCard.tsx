@@ -15,6 +15,7 @@ import { interestFreeHint } from '@/lib/payments/orderPricing';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
 
+import { HeartIcon } from './FavoriteButton';
 import { StaffPriceInsight } from './StaffPriceInsight';
 
 interface Props {
@@ -204,29 +205,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
           favorite ? '' : 'group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0'
         }`}
       >
-        {/* O coração enche de dentro para fora ao favoritar (o recheio cresce
-            do centro), em vez de trocar de vazio para cheio num quadro. */}
-        <svg
-          aria-hidden="true"
-          key={pops}
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke={favorite ? '#b45744' : 'currentColor'}
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={favorite ? (pops > 0 ? 'animate-heart-pop' : '') : 'text-ink/70'}
-        >
-          <path
-            fill="#b45744"
-            stroke="none"
-            className={`origin-center transition-[scale] duration-300 ease-(--ease-enter) [transform-box:fill-box] ${favorite ? `scale-100 ${pops > 0 ? 'motion-safe:starting:scale-0' : ''}` : 'scale-0'}`}
-            d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"
-          />
-          <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z" />
-        </svg>
+        <HeartIcon key={pops} favorite={favorite} popped={pops > 0} />
       </button>
     </div>
   );
