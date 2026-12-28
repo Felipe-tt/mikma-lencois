@@ -90,7 +90,13 @@ export function StockAlert({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="border border-mist flex flex-col gap-2.5 rounded-2xl bg-warm/40 p-4">
+    // id: o "Avise-me" dos favoritos abre a página direto aqui.
+    <form
+      id="avise-me"
+      onSubmit={submit}
+      noValidate
+      className="border border-mist flex scroll-mt-28 flex-col gap-2.5 rounded-2xl bg-warm/40 p-4"
+    >
       <div>
         <p className="text-[14px] font-semibold text-ink">Avise-me quando chegar</p>
         <p className="mt-0.5 text-[12.5px] text-mid">Mandamos um e-mail assim que voltar ao estoque. É um aviso só.</p>

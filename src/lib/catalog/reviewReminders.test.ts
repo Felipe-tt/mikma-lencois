@@ -120,7 +120,7 @@ describe('lembrete de avaliação', () => {
     expect(r.sent).toBe(1);
     expect(sent[0].to).toBe('ana@x.com');
     expect(sent[0].subject).toBe('Conte o que achou de Lençol Floral');
-    expect(sent[0].text).toContain('/produtos/lencol#avaliacoes');
+    expect(sent[0].text).toContain('/produtos/lencol#avaliar');
     expect(sent[0].text).not.toContain('fronha#');
     expect(data.orders.p1.reviewReminderAt).toBe(NOW.toISOString());
 
@@ -190,9 +190,9 @@ describe('lembrete de avaliação', () => {
     expect(r.sent).toBe(2);
     const toGuest = sent.find(m => m.to === 'c@x.com')!;
     expect(toGuest.text).toContain('https://g.page/r/mikma/review');
-    expect(toGuest.text).not.toContain('#avaliacoes');
+    expect(toGuest.text).not.toContain('#avaliar');
     const toAna = sent.find(m => m.to === 'ana@x.com')!;
-    expect(toAna.text).toContain('/produtos/a#avaliacoes');
+    expect(toAna.text).toContain('/produtos/a#avaliar');
     expect(toAna.text).toContain('Avalie no Google: https://g.page/r/mikma/review');
   });
 
@@ -209,7 +209,7 @@ describe('lembrete de avaliação', () => {
     expect(r.sent).toBe(1);
     expect(sent[0].to).toBe('h@x.com');
     expect(sent[0].text).toMatch(/\/pedidos\/h1\?acesso=/);
-    expect(sent[0].text).not.toContain('#avaliacoes');
+    expect(sent[0].text).not.toContain('#avaliar');
     expect(data.orders.h1.reviewReminderAt).toBeDefined();
   });
 

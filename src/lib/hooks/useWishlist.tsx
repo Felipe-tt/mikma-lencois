@@ -9,10 +9,13 @@ import type { Wishlist } from '@/types';
 interface WishlistValue {
   productIds: string[];
   isFavorite: (productId: string) => boolean;
-  toggle: (productId: string) => Promise<boolean>;
+  /** O que aconteceu: entrou, saiu, não deu para salvar ou não há login. */
+  toggle: (productId: string) => Promise<ToggleResult>;
   loading: boolean;
   loggedIn: boolean;
 }
+
+export type ToggleResult = 'added' | 'removed' | 'failed' | 'signed-out';
 
 /** Interno: quem usa a lista avisa o provider, que só então começa a escutar. */
 type WishlistContextValue = WishlistValue & { want: () => void };
@@ -69,9 +72,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
   const isFavorite = useCallback((productId: string) => productIds.includes(productId), [productIds]);
 
-  const toggle = useCallback(async (productId: string) => {
+  const toggle = useCallback(async (productId: string): Promise<ToggleResult> => {
     const current = userRef.current;
-    if (!current) return false; // caller decide o que fazer (ex: abrir o login)
+    if (!current) return 'signed-out'; // caller decide o que fazer (ex: abrir o login)
     const favoriting = !idsRef.current.includes(productId);
     // Otimista: o coração muda na hora, o snapshot confirma depois.
     setSnap(withIds(ids => (favoriting ? [...ids, productId] : ids.filter(id => id !== productId))));
@@ -87,9 +90,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       );
     } catch {
       setSnap(withIds(ids => (favoriting ? ids.filter(id => id !== productId) : [...ids, productId])));
-      return !favoriting;
+      return 'failed';
     }
-    return favoriting;
+    return favoriting ? 'added' : 'removed';
   }, []);
 
   const value = useMemo(
@@ -103,7 +106,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 const EMPTY: WishlistValue = {
   productIds: [],
   isFavorite: () => false,
-  toggle: async () => false,
+  toggle: async () => 'signed-out',
   loading: false,
   loggedIn: false,
 };

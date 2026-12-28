@@ -8,18 +8,25 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { IconHeart } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { ProductGridSkeleton } from '@/components/ui/Skeleton';
+import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss';
+import { Toast } from '@/components/ui/Toast';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { useWishlist } from '@/lib/hooks/useWishlist';
 import type { Product } from '@/types';
+
+import { FavoriteActions, type StockMap } from './FavoriteActions';
 
 // Grade e contagem dos favoritos (a parte interativa). Voltar e título vêm
 // prontos do servidor.
 export function FavoritesView({ backLink, title }: { backLink: ReactNode; title: ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const { productIds, loading: wishlistLoading } = useWishlist();
+  const { productIds, loading: wishlistLoading, toggle } = useWishlist();
   const [products, setProducts] = useState<Product[]>([]);
   const [fetching, setFetching] = useState(true);
+  // Último tirado da lista, para o "Desfazer" (some sozinho).
+  const [lastRemoved, setLastRemoved] = useState<Product | null>(null);
+  const stock = useFavoriteStock(products);
 
   useEffect(() => {
     if (loading) return;
@@ -44,10 +51,12 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
     // remoção; a primeira carga aparece normal.
     const show = () => {
       const next = productIds.map(id => cache.get(id)).filter((p): p is Product => !!p && p.active !== false);
-      const removed = shownRef.current.some(p => !next.includes(p));
+      const removed = shownRef.current.filter(p => !next.includes(p));
       shownRef.current = next;
-      if (removed) startTransition(() => setProducts(next));
-      else setProducts(next);
+      if (removed.length) {
+        startTransition(() => setProducts(next));
+        setLastRemoved(removed.length === 1 ? removed[0] : null);
+      } else setProducts(next);
     };
     const missing = productIds.filter(id => !cache.has(id));
     if (missing.length === 0) {
@@ -98,12 +107,13 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
         {isLoading ? (
           // O mesmo esqueleto do loading.tsx: antes a espera trocava de
           // estilo (brilho para piscar) e de altura no meio do caminho.
-          <ProductGridSkeleton count={4} />
+          // Quatro colunas a partir do lg, como a grade (o padrão era o xl).
+          <ProductGridSkeleton count={4} fourColsFrom="lg" />
         ) : products.length === 0 ? (
           <EmptyState
             icon={<IconHeart size={40} strokeWidth={1.2} />}
             title="Nenhum favorito ainda"
-            description="Toque no coração de um produto para guardá-lo aqui."
+            description="Toque no coração de um produto para guardar aqui e decidir com calma."
             actions={[{ label: 'Ver produtos', href: '/produtos' }]}
           />
         ) : (
@@ -112,12 +122,84 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
               <ViewTransition key={p.id} exit="fav-sai" update="fav-move" default="none">
                 <div>
                   <ProductCard product={p} />
+                  <FavoriteActions product={p} stock={stock} />
                 </div>
               </ViewTransition>
             ))}
           </div>
         )}
       </div>
+      <Toast
+        open={!!lastRemoved}
+        duration={6000}
+        onTimeout={() => setLastRemoved(null)}
+        resetKey={lastRemoved}
+        from="above-mobile"
+        className="fixed top-[72px] left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 sm:top-auto sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]"
+      >
+        {lastRemoved && (
+          <SwipeToDismiss
+            onDismiss={() => setLastRemoved(null)}
+            className="flex items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-paper shadow-lg"
+          >
+            <span className="min-w-0 flex-1 truncate text-[13px]">
+              <span className="font-semibold">Tirado dos favoritos</span>
+              <span className="text-paper/60"> · {lastRemoved.name}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const p = lastRemoved;
+                setLastRemoved(null);
+                void toggle(p.id);
+              }}
+              className="relative h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold text-paper transition-[background-color,scale] after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-[''] hover:bg-paper/20 active:scale-[0.96]"
+            >
+              Desfazer
+            </button>
+          </SwipeToDismiss>
+        )}
+      </Toast>
     </div>
   );
+}
+
+/**
+ * Estoque das variações dos favoritos (só o número, por /api/stock), para
+ * dizer embaixo de cada um se dá para comprar ou se está esgotado. Até 30
+ * SKUs por consulta. Falhou: trata como sem estoque conhecido e cada
+ * favorito leva à página do produto.
+ */
+function useFavoriteStock(products: Product[]): StockMap {
+  const [stock, setStock] = useState<Record<string, number>>({});
+  const [loaded, setLoaded] = useState<Set<string>>(() => new Set());
+  const skus = products.flatMap(p => p.variants.map(v => `${p.id}_${v.id}`));
+  const missing = skus.filter(s => !loaded.has(s));
+  const key = missing.join(',');
+
+  useEffect(() => {
+    if (!key) return;
+    let cancelled = false;
+    const list = key.split(',');
+    const chunks = Array.from({ length: Math.ceil(list.length / 30) }, (_, i) => list.slice(i * 30, i * 30 + 30));
+    Promise.all(
+      chunks.map(c =>
+        fetch(`/api/stock?skus=${encodeURIComponent(c.join(','))}`)
+          .then(r => (r.ok ? (r.json() as Promise<Record<string, number>>) : null))
+          .catch(() => null),
+      ),
+    ).then(results => {
+      if (cancelled) return;
+      // Sem resposta: -1 = não sabemos (não diz "esgotado" sem saber).
+      const got: Record<string, number> = {};
+      results.forEach((r, i) => chunks[i].forEach(s => (got[s] = r ? (r[s] ?? 0) : -1)));
+      setStock(prev => ({ ...prev, ...got }));
+      setLoaded(prev => new Set([...prev, ...list]));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+
+  return missing.length ? undefined : stock;
 }

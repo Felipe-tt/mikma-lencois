@@ -2,29 +2,34 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { ProductCard } from '@/components/product/ProductCard';
+import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
 import {
   matchMattressSize,
   lookupAlias,
   type MattressSizeKey,
   type MattressWidthMap,
 } from '@/lib/catalog/mattressSizeMatch';
+import type { PackageLine } from '@/lib/shipping/packageContents';
 import type { Product } from '@/types';
 
 interface Props {
   products: Product[];
   /** Largura de cada tamanho: a do lençol, da mesma tabela da página do produto (settings.sizeGuideRows), nunca fixa aqui. */
   widths: MattressWidthMap;
+  /** Peças e medidas de cada tamanho, as mesmas do cartão da página do produto. */
+  lines: PackageLine[];
+  note?: string;
 }
 
 type Mode = 'medir' | 'nome';
 
-export function SizeGuideCalculator({ products, widths }: Props) {
+export function SizeGuideCalculator({ products, widths, lines, note }: Props) {
   const SIZE_BUTTONS: Array<{ key: MattressSizeKey; label: string; desc: string }> = (
     Object.keys(widths) as MattressSizeKey[]
   ).map(key => ({
     key,
     label: widths[key].label,
-    desc: `~${widths[key].widthCm}cm de largura`,
+    desc: `${String(widths[key].widthCm).replace('.', ',')} cm de largura`,
   }));
 
   const [mode, setMode] = useState<Mode>('medir');
@@ -106,6 +111,13 @@ export function SizeGuideCalculator({ products, widths }: Props) {
     }
   }
 
+  // Só a linha com lençol: a do "Par de fronhas" não é um tamanho de colchão.
+  const resultLine = result
+    ? lineForSize(
+        lines.filter(l => l.pieces.some(p => p.kind === 'lencol')),
+        widths[result].label,
+      )
+    : undefined;
   const matchingProducts = result ? products.filter(p => p.variants?.some(v => v.size === result)) : [];
 
   return (
@@ -274,6 +286,13 @@ export function SizeGuideCalculator({ products, widths }: Props) {
               <p className="mx-auto mt-2 max-w-[48ch] text-[13px] leading-relaxed text-clay">{heightWarning}</p>
             )}
           </div>
+
+          {/* O que vem no pacote desse tamanho, igual ao da página do produto. */}
+          {resultLine && (
+            <div className="mx-auto w-full max-w-md">
+              <SizeMeasures line={resultLine} note={note} guideLink={false} />
+            </div>
+          )}
 
           {matchingProducts.length > 0 ? (
             <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9">

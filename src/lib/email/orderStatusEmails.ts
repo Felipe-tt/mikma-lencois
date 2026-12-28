@@ -142,8 +142,7 @@ export function buildDelivered(order: OrderDoc, name: string, link?: string): Em
   // mostrava o formulário e Minha conta pedia login. Ele entra pelo pedido.
   const productIds = [...new Set(order.items.map(i => (i as { productId?: string }).productId).filter(Boolean))];
   const reviewUrl =
-    link ||
-    (productIds.length === 1 ? `${BASE_URL}/produtos/${productIds[0]}#avaliacoes` : `${BASE_URL}/conta/pedidos`);
+    link || (productIds.length === 1 ? `${BASE_URL}/produtos/${productIds[0]}#avaliar` : `${BASE_URL}/conta/pedidos`);
   // Retirada na loja: o cliente buscou, nada "chegou".
   const pickup = order.delivery?.carrier === 'pickup';
   const arrivedLine = pickup ? 'Você retirou seu pedido na loja.' : 'Seu pedido chegou.';

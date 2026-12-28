@@ -240,11 +240,11 @@ describe('convidado: avaliar e pós-venda pelo link de acesso', () => {
       const { text, html } = buildDelivered(o, 'Ana', link);
       expect(text).toContain(`\n${link}\n`);
       expect(html).not.toContain('/conta/pedidos');
-      expect(html).not.toContain('/produtos/p1#avaliacoes');
+      expect(html).not.toContain('/produtos/p1#avaliar');
     }
   });
   it('entregue com conta: produto único vai direto à avaliação; vários, à lista', () => {
-    expect(buildDelivered(one, 'Ana').text).toContain('/produtos/p1#avaliacoes');
+    expect(buildDelivered(one, 'Ana').text).toContain('/produtos/p1#avaliar');
     expect(buildDelivered(two, 'Ana').text).toContain('/conta/pedidos');
   });
   it('retirada na loja: fala em retirado, não em "chegou"', () => {
