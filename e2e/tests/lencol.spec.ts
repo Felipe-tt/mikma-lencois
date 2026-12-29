@@ -69,7 +69,7 @@ test('a folha que vira leva o texto do passo, e nunca a senha nem o recado de er
   await expect(page.locator('#login-erro')).toContainText(ERRO);
   await page.getByRole('button', { name: /Mostrar/ }).click();
   await expect(page.locator('#login-senha')).toHaveAttribute('type', 'text');
-  await page.getByRole('button', { name: 'Trocar o e-mail' }).click();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(page.locator('.aut-pagina[data-virando="volta"]')).toHaveCount(1);
   await andar(page, 1600);
 
@@ -132,6 +132,6 @@ test('aparelho lento: o lençol para de se mexer e os passos trocam num fade', a
   await expect(page.locator('#login-senha')).toBeFocused();
   await expect(page.locator('.aut-pagina[data-virando]')).toHaveCount(0);
   expect(await fades(page)).toEqual([{ nome: 'motion-fade', ms: 240 }]);
-  await page.getByRole('button', { name: 'Trocar o e-mail' }).click();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(page.locator('#login-email')).toHaveValue(EMAIL);
 });

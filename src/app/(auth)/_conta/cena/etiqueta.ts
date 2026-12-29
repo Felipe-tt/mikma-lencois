@@ -24,7 +24,7 @@ function tingir(arte: HTMLImageElement, cor: string, w: number, h: number) {
 }
 
 /** A marca tingida no tecido (cena/tecido.ts ilumina e dobra). */
-export function desenharMarca(
+function desenharMarca(
   { etiqueta: { w, h } }: Medidas,
   logo: Awaited<ReturnType<typeof carregarLogo>>,
   densidade: number,
@@ -50,7 +50,7 @@ export function desenharMarca(
 }
 
 /** A etiqueta impressa, pronta para o tecido (cena/tecido.ts ilumina e dobra). */
-export function desenharEtiqueta(
+function desenharEtiqueta(
   { etiqueta: { w, h }, largo }: Medidas,
   logo: Awaited<ReturnType<typeof carregarLogo>>,
   densidade: number,
@@ -116,4 +116,15 @@ export function desenharEtiqueta(
   for (let i = 0; i < d.data.length; i++) if (i % 4 !== 3) d.data[i] = linear[d.data[i]];
   x.putImageData(d, 0, 0);
   return c;
+}
+
+/** Tela larga: a marca impressa no lençol. Celular e tablet em pé: a etiqueta costurada nele. */
+export function desenharNoPano(
+  m: Medidas,
+  logo: Awaited<ReturnType<typeof carregarLogo>>,
+  densidade: number,
+  escuro: boolean,
+  fonte: string,
+) {
+  return m.largo ? desenharMarca(m, logo, densidade, escuro) : desenharEtiqueta(m, logo, densidade, fonte);
 }

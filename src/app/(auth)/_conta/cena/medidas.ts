@@ -32,6 +32,6 @@ export function medirPagina(pagina: HTMLElement): Medidas {
     largo: getComputedStyle(pagina).getPropertyValue('--aut-largo').trim() === '1',
     etiqueta: lugar(achar(pagina, '.aut-etiqueta')),
     forma: lugar(achar(pagina, '.aut-passo')),
-    links: Array.from(pagina.querySelectorAll('.aut-barra .aut-link'), lugar),
+    links: Array.from(pagina.querySelectorAll('.aut-canto'), lugar),
   };
 }

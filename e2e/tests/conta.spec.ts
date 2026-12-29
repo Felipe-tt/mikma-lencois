@@ -171,7 +171,7 @@ test.describe('com movimento reduzido', () => {
     );
     expect(longest).toBeLessThanOrEqual(220);
     await expect(page.locator('#login-senha')).toBeFocused();
-    await page.getByRole('button', { name: 'Trocar o e-mail' }).click();
+    await page.getByRole('button', { name: 'Voltar', exact: true }).click();
     await expect(page.locator('#login-email')).toHaveValue(EMAIL);
   });
 });
