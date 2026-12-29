@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { headerText, requestCountry, requestPlace } from './requestPlace';
+import { headerText, requestCoords, requestCountry, requestPlace } from './requestPlace';
 
 const edge = (h: Record<string, string>) => new Headers({ 'x-mikma-edge': 'segredo', ...h });
 
@@ -30,6 +30,16 @@ describe('de onde veio o acesso (e-mail de segurança)', () => {
     vi.stubEnv('EDGE_SHARED_SECRET', 'segredo');
     expect(requestPlace(new Headers({ 'cf-ipcity': 'Blumenau', 'cf-ipcountry': 'BR' }))).toBeNull();
     expect(requestPlace(new Headers({ 'x-mikma-edge': 'errado', 'cf-ipcity': 'Blumenau' }))).toBeNull();
+  });
+
+  it('coordenada sai arredondada para meio grau, e só com a prova da Cloudflare', () => {
+    vi.stubEnv('EDGE_SHARED_SECRET', 'segredo');
+    const h = { 'cf-iplatitude': '-26.91940', 'cf-iplongitude': '-49.06610' };
+    expect(requestCoords(edge(h))).toEqual({ lat: -27, lon: -49 });
+    expect(requestCoords(new Headers(h))).toBeNull();
+    expect(requestCoords(edge({ 'cf-iplatitude': '<b>', 'cf-iplongitude': '10' }))).toBeNull();
+    expect(requestCoords(edge({ 'cf-iplatitude': '-120', 'cf-iplongitude': '10' }))).toBeNull();
+    expect(requestCoords(edge({}))).toBeNull();
   });
 
   it('não deixa passar HTML nem texto gigante', () => {

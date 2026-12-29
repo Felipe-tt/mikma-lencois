@@ -17,7 +17,7 @@
   --aut-borda: 122 98 80;
   --aut-linha: 163 84 40;
   --aut-erro: 134 20 14;
-  --aut-parado: url('/brand/entrar/parado-retrato-manha.webp');
+  --aut-parado: url('/brand/entrar/parado-retrato-dia.webp');
 
   --aut-largo: 0; /* 1: marca ao lado do formulário (a cena lê) */
   --aut-margem: 22px;
@@ -43,8 +43,10 @@
   font-weight: 400;
   color: rgb(var(--c-ink));
 }
-html.dark .aut-pagina {
+html:is(.dark, [data-ceu='noite'], [data-ceu='azul']) .aut-pagina {
+  color-scheme: dark;
   --c-ink: 243 235 225;
+  --c-paper: 19 15 11;
   --c-mid: 238 229 218;
   --c-faint: 206 192 177;
   --c-clay: 240 176 134;
@@ -54,14 +56,28 @@ html.dark .aut-pagina {
   --aut-borda: 163 148 131;
   --aut-linha: 217 138 91;
   --aut-erro: 255 179 161;
-  --aut-parado: url('/brand/entrar/parado-retrato-escuro.webp');
+  --aut-parado: url('/brand/entrar/parado-retrato-noite.webp');
 }
-html[data-periodo='tarde']:not(.dark) .aut-pagina {
+html[data-ceu='amanhecer']:not(.dark) .aut-pagina {
+  --aut-parado: url('/brand/entrar/parado-retrato-amanhecer.webp');
+}
+html[data-ceu='tarde']:not(.dark) .aut-pagina {
   --aut-parado: url('/brand/entrar/parado-retrato-tarde.webp');
 }
-html[data-periodo='noite']:not(.dark) .aut-pagina {
-  --c-clay: 128 59 19;
-  --aut-parado: url('/brand/entrar/parado-retrato-noite.webp');
+html[data-ceu='entardecer']:not(.dark) .aut-pagina {
+  --aut-parado: url('/brand/entrar/parado-retrato-entardecer.webp');
+}
+/* Nas duas pontas do crepúsculo o pano fica no meio-tom: letra mais forte. */
+html[data-ceu='crepusculo']:not(.dark) .aut-pagina {
+  --c-clay: 112 48 14;
+  --c-mid: 52 36 26;
+  --c-faint: 64 46 34;
+  --aut-parado: url('/brand/entrar/parado-retrato-crepusculo.webp');
+}
+html[data-ceu='azul']:not(.dark) .aut-pagina {
+  --c-clay: 247 196 160;
+  --c-mid: 247 241 233;
+  --aut-parado: url('/brand/entrar/parado-retrato-azul.webp');
 }
 /* O lençol vai até a borda da janela: sem a faixa reservada da barra de rolagem. */
 html:has(.aut-pagina) {
@@ -103,23 +119,12 @@ html:has(.aut-pagina) {
     transition: none;
   }
 }
-/* A folha virando passa por cima da página inteira. */
-.aut-pagina[data-virando] .aut-pano {
-  z-index: 5;
-}
-.aut-pagina .aut-debaixo {
-  display: none;
-  transition: none;
-}
-.aut-pagina[data-virando] .aut-debaixo {
-  z-index: -1;
-  display: block;
-}
+/* Na troca de passo o formulário vem tecido no pano (cena/onda.ts) e só
+   depois aparece de verdade; já dá para digitar, e digitar o mostra na hora. */
 .aut-pagina[data-virando] .aut-campo {
   transition: none;
 }
-/* Na volta, o passo que chega vem impresso na folha até ela se deitar. */
-.aut-pagina[data-virando='volta'] .aut-forma {
+.aut-pagina[data-virando] .aut-passo {
   opacity: 0;
 }
 
@@ -184,7 +189,7 @@ html:has(.aut-pagina) {
   filter: brightness(0.94);
   transition: opacity 420ms linear;
 }
-html.dark .aut-corpo {
+html:is(.dark, [data-ceu='noite'], [data-ceu='azul']) .aut-corpo {
   filter: brightness(0.52) saturate(0.45);
 }
 .aut-pagina[data-cena] .aut-corpo {
@@ -419,9 +424,7 @@ html:not([data-periodo]) .aut-saud[data-p='ola'] {
   text-align: center;
   color: rgb(var(--c-mid));
 }
-.aut-ou::before,
-.aut-ou::after {
-  content: '';
+.aut-ou span {
   height: 1px;
   flex: 1;
   background: rgb(var(--aut-borda) / 0.45);
@@ -565,7 +568,7 @@ input[aria-invalid='true'] + .aut-caixa {
 .aut-forca[data-nivel='4'] span {
   background: rgb(21 100 50);
 }
-html.dark .aut-forca[data-nivel='4'] span {
+html:is(.dark, [data-ceu='noite'], [data-ceu='azul']) .aut-forca[data-nivel='4'] span {
   background: rgb(130 220 160);
 }
 
@@ -593,8 +596,8 @@ html.dark .aut-forca[data-nivel='4'] span {
   margin-block: auto;
 }
 
-/* Quando a folha não vira (aparelho modesto, sem a cena), um fade curto. */
-.aut-pagina[data-andou]:not([data-troca='folha']) .aut-passo {
+/* Quando o vento não passa (aparelho modesto, sem a cena), um fade curto. */
+.aut-pagina[data-andou]:not([data-troca='onda']) .aut-passo {
   animation: motion-fade 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animation-reduced: none;
 }
@@ -675,16 +678,25 @@ html.dark .aut-forca[data-nivel='4'] span {
     --aut-canto: clamp(28px, 3.2vw, 112px);
     --etq-w: min(39vw, 760px);
     --etq-h: calc(var(--etq-w) * 0.3025);
-    --aut-parado: url('/brand/entrar/parado-paisagem-manha.webp');
+    --aut-parado: url('/brand/entrar/parado-paisagem-dia.webp');
   }
-  html[data-periodo='tarde']:not(.dark) .aut-pagina {
-    --aut-parado: url('/brand/entrar/parado-paisagem-tarde.webp');
-  }
-  html[data-periodo='noite']:not(.dark) .aut-pagina {
+  html:is(.dark, [data-ceu='noite'], [data-ceu='azul']) .aut-pagina {
     --aut-parado: url('/brand/entrar/parado-paisagem-noite.webp');
   }
-  html.dark .aut-pagina {
-    --aut-parado: url('/brand/entrar/parado-paisagem-escuro.webp');
+  html[data-ceu='amanhecer']:not(.dark) .aut-pagina {
+    --aut-parado: url('/brand/entrar/parado-paisagem-amanhecer.webp');
+  }
+  html[data-ceu='tarde']:not(.dark) .aut-pagina {
+    --aut-parado: url('/brand/entrar/parado-paisagem-tarde.webp');
+  }
+  html[data-ceu='entardecer']:not(.dark) .aut-pagina {
+    --aut-parado: url('/brand/entrar/parado-paisagem-entardecer.webp');
+  }
+  html[data-ceu='crepusculo']:not(.dark) .aut-pagina {
+    --aut-parado: url('/brand/entrar/parado-paisagem-crepusculo.webp');
+  }
+  html[data-ceu='azul']:not(.dark) .aut-pagina {
+    --aut-parado: url('/brand/entrar/parado-paisagem-azul.webp');
   }
   .aut-barra {
     height: var(--aut-barra);
@@ -717,10 +729,10 @@ html.dark .aut-forca[data-nivel='4'] span {
   .aut-logo {
     width: 100%;
   }
-  html.dark .aut-corpo {
+  html:is(.dark, [data-ceu='noite'], [data-ceu='azul']) .aut-corpo {
     filter: none;
   }
-  html.dark .aut-logo::before {
+  html:is(.dark, [data-ceu='noite'], [data-ceu='azul']) .aut-logo::before {
     background: #cdbfb4;
   }
   .aut-forma {

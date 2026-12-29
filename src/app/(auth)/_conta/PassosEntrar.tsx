@@ -28,7 +28,11 @@ export function OuOutrasFormas({ comPasskey }: { comPasskey: boolean }) {
   const { setErro } = useFluxo();
   return (
     <>
-      <p className="aut-ou">ou</p>
+      <p className="aut-ou">
+        <span />
+        ou
+        <span />
+      </p>
       <div className="aut-outras">
         <BotaoGoogle onError={setErro} />
         {comPasskey && <BotaoPasskey onError={setErro} />}
@@ -201,7 +205,10 @@ export function PassoSenha({
         </div>
       )}
 
-      <p className="aut-ou">É a sua primeira vez aqui?</p>
+      <p className="aut-ou">
+        <span />É a sua primeira vez aqui?
+        <span />
+      </p>
       <button type="button" onClick={onCriarConta} className="aut-botao aut-botao-claro">
         Criar conta com este e-mail
       </button>

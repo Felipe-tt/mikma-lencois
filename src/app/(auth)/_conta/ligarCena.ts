@@ -1,13 +1,14 @@
-import { Component, useCallback, useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 
-import { periodoDoDia } from '@/lib/auth/saudacao';
+import { ceuEm, nomeDoCeu } from '@/lib/auth/ceu';
+import { descobrirLugar, lugarDeAgora } from '@/lib/auth/lugar.client';
 
 import type { Cena, Sentido } from './cena/cena';
 
 // O ar corre por baixo do lençol só na primeira tela da visita.
 let jaChegou = false;
 
-/** A ordem do caminho: é ela que diz se a folha vai ou volta. */
+/** A ordem do caminho: é ela que diz para que lado o vento sopra. */
 const ORDEM: Record<string, number> = {
   email: 0,
   senha: 1,
@@ -26,6 +27,13 @@ export function sentido(de: string, para: string): Sentido {
 }
 
 type Aparelho = Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+
+const ceu = () => ceuEm(Date.now(), lugarDeAgora());
+/** Marca o céu de agora no <html>: o CSS escolhe as cores das letras e o quadro parado. */
+const marcarCeu = () => {
+  const nome = nomeDoCeu(ceu());
+  if (document.documentElement.dataset.ceu !== nome) document.documentElement.dataset.ceu = nome;
+};
 
 /** Economia de dados ou celular bem antigo (até 1 GB): fica o quadro parado, sem baixar a cena. */
 const economiza = () => {
@@ -50,6 +58,13 @@ const fraco = () => {
 export function useCena(pagina: RefObject<HTMLElement | null>, parada: boolean) {
   const cena = useRef<Cena | null>(null);
 
+  useLayoutEffect(marcarCeu, []);
+  useEffect(() => {
+    void descobrirLugar().then(marcarCeu);
+    const t = setInterval(marcarCeu, 20_000);
+    return () => clearInterval(t);
+  }, []);
+
   useEffect(() => {
     const el = pagina.current;
     if (parada || !el || economiza()) return;
@@ -59,7 +74,7 @@ export function useCena(pagina: RefObject<HTMLElement | null>, parada: boolean) 
       if (!viva) return;
       const nova = await criar({
         pagina: el,
-        periodo: periodoDoDia(new Date().getHours()),
+        ceu,
         calma: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         chegada: !jaChegou,
         fraco: fraco(),

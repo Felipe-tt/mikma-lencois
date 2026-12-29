@@ -10,7 +10,11 @@ import { periodoDoDia, SAUDACAO, type Periodo } from '@/lib/auth/saudacao';
  * em cima, erro embaixo ligado pelo aria-describedby.
  */
 
-const semInscricao = () => () => {};
+/** Quem deixa a tela aberta vê a saudação virar junto com o dia. */
+const aCadaMinuto = (avisar: () => void) => {
+  const t = setInterval(avisar, 60_000);
+  return () => clearInterval(t);
+};
 
 /** "Bom dia." / "Boa tarde." / "Boa noite." pela hora do aparelho. */
 export function Saudacao() {
@@ -18,7 +22,7 @@ export function Saudacao() {
   // certa pelo data-periodo que o script do layout pôs no <html>: o título é
   // o maior elemento da tela e não pode trocar de texto depois.
   const periodo = useSyncExternalStore<Periodo | null>(
-    semInscricao,
+    aCadaMinuto,
     () => periodoDoDia(new Date().getHours()),
     () => null,
   );

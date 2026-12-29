@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { textoDoCampo } from './foto';
-import { luzDe, ondeCai } from './luz';
+import { luzDe, ondeCai, saltaAosOlhos } from './luz';
 import type { Medidas } from './medidas';
+import { andamento, criarOnda } from './onda';
 import { criarRelevo } from './relevo';
-import { andamento, criarFolha, NUMEROS } from './virada';
 
+const MANHA = { altura: 30, subindo: true };
 const tela = (W: number, H: number, largo: boolean): Medidas => ({
   W,
   H,
@@ -23,7 +24,7 @@ describe('relevo do lençol', () => {
       [320, 1900, false],
       [2560, 1440, true],
     ] as const) {
-      const r = criarRelevo(tela(W, H, largo), luzDe('manha', false, largo).dir);
+      const r = criarRelevo(tela(W, H, largo), luzDe(MANHA, false, false, largo).dir);
       expect(r.gx * r.casa).toBeGreaterThanOrEqual(W);
       expect(r.gy * r.casa).toBeGreaterThanOrEqual(H);
       expect(r.gx * r.gy).toBeLessThan(38_000);
@@ -31,13 +32,13 @@ describe('relevo do lençol', () => {
   });
   it('é mais liso embaixo do texto do que em volta', () => {
     const m = tela(390, 844, false);
-    const r = criarRelevo(m, luzDe('manha', false, false).dir);
-    const { calma } = r.assentar(r.dobrar(0), m);
+    const r = criarRelevo(m, luzDe(MANHA, false, false, false).dir);
+    const { calma } = r.assentar(r.dobrar(), m);
     expect(r.folga(calma, 195, 600)).toBeLessThan(0.2);
     expect(r.folga(calma, 385, 330)).toBeGreaterThan(0.5);
   });
   it('o que o dedo afundou volta sozinho e para de gastar quadro', () => {
-    const r = criarRelevo(tela(390, 844, false), luzDe('manha', false, false).dir);
+    const r = criarRelevo(tela(390, 844, false), luzDe(MANHA, false, false, false).dir);
     r.apertar(300, 300, 40, 0, 0);
     expect(r.relaxar(0.016)).toBe(true);
     let quadros = 0;
@@ -47,6 +48,30 @@ describe('relevo do lençol', () => {
 });
 
 describe('luz', () => {
+  const soma = (v: readonly number[]) => v.reduce((a, b) => a + b, 0);
+  it('muda aos poucos: em meio minuto de sol nada salta, a não ser quando as letras viram claras', () => {
+    for (const subindo of [true, false]) {
+      for (const [de, ate, noite] of [
+        [-5, 89, false],
+        [-30, -5, true],
+      ] as const) {
+        for (let a = de; a < ate; a += 0.1) {
+          const [x, y] = [a, a + 0.1].map(altura => luzDe({ altura, subindo }, noite, false, false));
+          expect(saltaAosOlhos(x, y)).toBe(false);
+        }
+      }
+    }
+  });
+  it('dá para ler: pano claro com letra escura até escurecer, e pano escuro com letra clara depois', () => {
+    for (let altura = -5; altura < 89; altura += 1) {
+      const { ambiente } = luzDe({ altura, subindo: false }, false, false, false);
+      expect(soma(ambiente) / 3).toBeGreaterThan(0.28);
+    }
+    for (let altura = -40; altura <= -5; altura += 1) {
+      const { ambiente, chave } = luzDe({ altura, subindo: false }, true, false, false);
+      expect((soma(ambiente) + soma(chave)) / 3).toBeLessThan(0.2);
+    }
+  });
   it('no fim a janela vai para cima do nome', () => {
     const m = tela(390, 844, false);
     const alvo = { x: 22, y: 500, w: 346, h: 160 };
@@ -57,37 +82,15 @@ describe('luz', () => {
   });
 });
 
-describe('folha que vira', () => {
-  const casos = [
-    { W: 390, topo: 0, pe: 844, largo: false },
-    { W: 1440, topo: 0, pe: 900, largo: true },
-  ];
-  const pontos = (f: Float32Array) =>
-    Array.from({ length: f.length / NUMEROS }, (_, i) => Array.from(f.subarray(i * NUMEROS, (i + 1) * NUMEROS)));
-
-  it('começa deitada, cobrindo a tela, e termina toda fora dela', () => {
-    for (const area of casos) {
-      const f = criarFolha(area);
-      for (const [x, y, z, , , , , , , mx, my] of pontos(f.mover(0).pontos)) {
-        expect(z).toBe(0);
-        expect(Math.abs(x - mx) + Math.abs(y - my)).toBeLessThan(0.01);
-      }
-      for (const [x, y, , , , , , , , mx, my] of pontos(f.mover(1).pontos)) {
-        // Só importa o tecido que existe: o canto é o fim dele.
-        const existe = area.largo ? mx > -16 : mx < area.W + 16;
-        if (existe && my < area.pe + 16) expect(x < 0 || y < 0 || x > area.W || y > area.pe).toBe(true);
-      }
-    }
-  });
-  it('no meio está no ar e dobrada, sem rasgar nem esticar demais', () => {
-    for (const area of casos) {
-      const f = criarFolha(area);
-      const p = pontos(f.mover(0.5).pontos);
-      expect(Math.max(...p.map(v => v[2]))).toBeGreaterThan(60);
-      // O tecido virou: em algum ponto o avesso olha para cima.
-      expect(p.some(v => v[3] * v[7] - v[4] * v[6] < -0.5)).toBe(true);
-      for (const v of p) {
-        for (const e of [3, 6]) expect(Math.hypot(v[e], v[e + 1], v[e + 2])).toBeLessThan(2.4);
+describe('onda da troca de passo', () => {
+  it('atravessa a tela inteira, dos dois lados', () => {
+    for (const m of [tela(390, 844, false), tela(1440, 900, true), tela(3440, 1440, true)]) {
+      for (const ida of [true, false]) {
+        const o = criarOnda(m, 0, ida);
+        const pontas = [0, m.W].flatMap(x => [0, m.V].map(y => (x * 0.94 + y * 0.342) * (ida ? 1 : -1)));
+        const [ini, largura] = o.pano(0);
+        expect(ini + largura).toBeLessThan(Math.min(...pontas));
+        expect(o.pano(1)[0] - largura * 3).toBeGreaterThan(Math.max(...pontas));
       }
     }
   });
