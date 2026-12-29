@@ -113,6 +113,11 @@ describe('suggestEmailFix', () => {
     expect(suggestEmailFix('maria@hotmial.com')).toBe('maria@hotmail.com');
     expect(suggestEmailFix('maria@outlok.com')).toBe('maria@outlook.com');
   });
+  it('nao troca um dominio proprio por outro bem diferente', () => {
+    for (const e of ['ana@casa.shop', 'ana@empresa.ind.br', 'ana@studio.design', 'ana@oi.com.br', 'ana@e2e.mikma']) {
+      expect(suggestEmailFix(e), e).toBeNull();
+    }
+  });
   it('nao sugere nada para dominios corretos, inclusive brasileiros', () => {
     for (const e of [
       'maria@gmail.com',
