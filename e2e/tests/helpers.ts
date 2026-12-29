@@ -28,11 +28,27 @@ export async function prepare(ctx: BrowserContext) {
   });
 }
 
+/**
+ * /entrar pede primeiro o e-mail e só depois a senha. Espera a página
+ * hidratar (antes disso o clique não chega ao React) e toca em Continuar uma
+ * vez só: se a tela pedir um segundo toque, a cliente também teria de dar, e
+ * o teste falha.
+ */
+export async function continueWithEmail(page: Page) {
+  await page.waitForFunction(() => {
+    const campo = document.querySelector('#login-email');
+    return !!campo && Object.keys(campo).some(k => k.startsWith('__reactProps'));
+  });
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(page.locator('#login-senha')).toBeVisible();
+}
+
 export async function login(page: Page, email: string, password: string) {
   await page.goto('/entrar');
   await page.fill('#login-email', email);
-  await page.fill('input[type=password]', password);
-  await page.locator('form button[type=submit]').last().click();
+  await continueWithEmail(page);
+  await page.fill('#login-senha', password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.waitForURL(u => !u.pathname.startsWith('/entrar'), { timeout: 30_000 });
 }
 

@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 
 import { cartOf, db, emptyCart, readOrder } from './db';
-import { addToCart, charges, login, payPix, prepare } from './helpers';
+import { addToCart, charges, continueWithEmail, login, payPix, prepare } from './helpers';
 
 /** Link de acesso do convidado, como o e-mail manda (chave de PII dos testes, ver e2e/run.mjs). */
 function guestLink(orderId: string, uid: string, validForMs = 60 * 60_000) {
@@ -67,8 +67,9 @@ test('visitante entra pelo carrinho, volta para ele e o mesmo item vira uma linh
   await expect(page).toHaveURL(/\/entrar/);
   await expect(page.getByText('Entre para ver seu carrinho.')).toBeVisible();
   await page.fill('#login-email', email);
-  await page.fill('input[type=password]', 'senha-e2e-123');
-  await page.getByRole('button', { name: 'Entrar na minha conta' }).click();
+  await continueWithEmail(page);
+  await page.fill('#login-senha', 'senha-e2e-123');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
   // Volta para o carrinho (não para a página inicial), já na conta, com as
   // duas peças numa linha só.

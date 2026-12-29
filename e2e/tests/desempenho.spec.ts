@@ -21,6 +21,7 @@ const BUDGET = {
 const JS_KB = {
   vitrine: 260, // medido: 176 (home) e 188 (/produtos)
   produto: 290, // medido: 202
+  conta: 290, // /entrar, sem o SDK do Firebase (ele baixa depois de pintar)
 };
 
 test.beforeEach(async ({ context }) => {
@@ -99,6 +100,10 @@ for (const path of ['/', '/produtos']) {
     check(path, await measure(page, path), JS_KB.vitrine);
   });
 }
+
+test('orçamento de desempenho no celular: /entrar', async ({ page }) => {
+  check('/entrar', await measure(page, '/entrar'), JS_KB.conta);
+});
 
 test('orçamento de desempenho no celular: página de produto', async ({ page }) => {
   await page.goto('/produtos');

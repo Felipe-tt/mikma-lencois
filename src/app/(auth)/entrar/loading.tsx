@@ -1,5 +1,5 @@
-import { PageLoader } from '@/components/ui/PageLoader';
+import { Carregando } from '../_conta/Carregando';
 
 export default function Loading() {
-  return <PageLoader />;
+  return <Carregando />;
 }

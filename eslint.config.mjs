@@ -58,6 +58,7 @@ const eslintConfig = [
             '^staff-insight-',
             '^natal-',
             '^fda-',
+            '^aut-',
             '^animate-(badge-bump|heart-pop|drawer-item|pulse-subtle|measure-in)$',
             '^(theme-locked|cookie-glass|nav-progress|is-on|wa-float|etiquetas-impressao)$',
           ],
