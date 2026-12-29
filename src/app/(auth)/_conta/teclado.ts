@@ -47,11 +47,16 @@ export function useSemPulo(pagina: RefObject<HTMLElement | null>, passo: string)
   useLayoutEffect(() => {
     const forma = pagina.current?.querySelector<HTMLElement>('.aut-forma');
     if (!forma) return;
+    // A sobra da tela fica acima da marca e acima do formulário: prende as duas.
+    const etiqueta = pagina.current?.querySelector<HTMLElement>('.aut-etiqueta');
+    const pecas = etiqueta ? [etiqueta, forma] : [forma];
     const prender = () => {
-      if (!forma.style.marginTop) forma.style.marginTop = getComputedStyle(forma).marginTop;
+      if (forma.style.marginTop) return;
+      const margens = pecas.map(e => getComputedStyle(e).marginTop);
+      pecas.forEach((e, i) => (e.style.marginTop = margens[i]));
     };
     const soltar = () => {
-      forma.style.marginTop = '';
+      for (const e of pecas) e.style.marginTop = '';
     };
     const parar = new AbortController();
     const { signal } = parar;
