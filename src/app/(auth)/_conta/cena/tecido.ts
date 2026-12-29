@@ -42,7 +42,7 @@ vec3 pano(vec2 q,vec3 P,vec3 X,vec3 Y,float lado,float ar,float som,vec2 vinco,v
  /* a etiqueta, costurada no pano: dobra com ele */
  vec3 LL=normalize(L);vec2 lf=normalize(L.xy);float sombra=som;
  if(lado>0.&&ar<1.){
-  vec2 e=q+g*6./(1.+1.6*length(g))-RE.xy-RE.zw*.5;e=vec2(e.x*.99755-e.y*.07,e.y*.99755+e.x*.07);
+  vec2 e=q+g*4./(1.+1.6*length(g))-RE.xy-RE.zw*.5;e=vec2(e.x*.99755-e.y*.07,e.y*.99755+e.x*.07);
   float na=smoothstep(.7,-.7,sdr(e,RE.zw*.5,2.5))*(1.-ar);
   float ds=(1.-na)*(.42*smoothstep(7.,-5.,sdr(e+lf*5.,RE.zw*.5,4.))+.18*smoothstep(3.,-1.,sdr(e,RE.zw*.5,2.5)));
   sombra=max(sombra,ds*(1.-ar));

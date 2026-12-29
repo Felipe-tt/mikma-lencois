@@ -3,8 +3,8 @@
  * impresso na folha que se vira. Entende o que estas telas têm: texto,
  * campos, botões, caixa de marcar e ícones de traço.
  */
-/** Recado de erro não vira estampa do lençol. */
-const FORA = '.aut-erro, .aut-recado, [role=alert], .sr-only, [hidden]';
+/** Recado de erro e força da senha não viram estampa do lençol. */
+const FORA = '.aut-erro, .aut-recado, [role=alert], .aut-forca, .aut-forca + .aut-dica, .sr-only, [hidden]';
 
 /**
  * O que se copia de um campo. Senha nunca: nem as letras, nem as bolinhas

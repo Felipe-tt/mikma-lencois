@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, type RefObject } from 'react';
 
 /** Abaixo disso (px visíveis) a etiqueta e o título encolhem. */
 const POUCA_ALTURA = 480;
@@ -35,4 +35,33 @@ export function useTeclado(pagina: RefObject<HTMLElement | null>) {
     vv.addEventListener('resize', conferir);
     return () => vv.removeEventListener('resize', conferir);
   }, [pagina]);
+}
+
+/**
+ * O passo fica apoiado no pé da tela: um recado de erro o empurraria para
+ * cima, com o campo fugindo do dedo. No primeiro envio ou saída de campo o
+ * topo dele é preso onde está, e o recado cresce para baixo.
+ */
+export function useSemPulo(pagina: RefObject<HTMLElement | null>, passo: string) {
+  // Layout: solta antes de o passo seguinte ser medido.
+  useLayoutEffect(() => {
+    const forma = pagina.current?.querySelector<HTMLElement>('.aut-forma');
+    if (!forma) return;
+    const prender = () => {
+      if (!forma.style.marginTop) forma.style.marginTop = getComputedStyle(forma).marginTop;
+    };
+    const soltar = () => {
+      forma.style.marginTop = '';
+    };
+    const parar = new AbortController();
+    const { signal } = parar;
+    forma.addEventListener('submit', prender, { signal, capture: true });
+    forma.addEventListener('focusout', prender, { signal });
+    window.addEventListener('resize', soltar, { signal });
+    window.visualViewport?.addEventListener('resize', soltar, { signal });
+    return () => {
+      parar.abort();
+      soltar();
+    };
+  }, [pagina, passo]);
 }

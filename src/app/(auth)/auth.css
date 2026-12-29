@@ -67,7 +67,7 @@ html[data-periodo='noite']:not(.dark) .aut-pagina {
 html:has(.aut-pagina) {
   scrollbar-gutter: auto;
 }
-.aut-pagina:is([data-passo='criar-senha'], :has(#cad-email)) {
+.aut-pagina:is([data-passo='criar-senha'], [data-passo='pronto-para-digitar'], :has(#cad-email)) {
   --aut-fixo: 575px;
 }
 
@@ -133,6 +133,13 @@ html:has(.aut-pagina) {
   padding: env(safe-area-inset-top) var(--aut-margem) 0;
 }
 
+@media (max-width: 359.98px) {
+  .aut-barra .aut-link {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
+
 /* ── A etiqueta ───────────────────────────────────────────────────── */
 /* Este desenho é o primeiro quadro; depois a cena cobre com a mesma
    etiqueta, impressa no tecido e dobrando com ele. */
@@ -162,7 +169,7 @@ html:has(.aut-pagina) {
   transition: opacity 420ms linear;
 }
 html.dark .aut-corpo {
-  filter: brightness(0.42) saturate(0.45);
+  filter: brightness(0.52) saturate(0.45);
 }
 .aut-pagina[data-cena] .aut-corpo {
   opacity: 0;
@@ -541,6 +548,16 @@ html.dark .aut-forca[data-nivel='4'] span {
   background: rgb(130 220 160);
 }
 
+/* Só um recado, sem campo: maior e no meio do pano, não no pé da tela. */
+@media (max-width: 599.98px) and (min-height: 480.02px) {
+  .aut-pagina:not([data-passo='carregando'], :has(.aut-campo)) {
+    --aut-titulo: clamp(35px, 11.4vw, 50px);
+  }
+}
+.aut-pagina:not([data-passo='carregando'], :has(.aut-campo)) .aut-forma {
+  margin-block: auto;
+}
+
 /* O fim é só o recado: a ajuda sai. */
 .aut-pagina[data-passo='fim'] .aut-ajuda {
   display: none;
@@ -577,6 +594,9 @@ html.dark .aut-forca[data-nivel='4'] span {
   margin-top: 0;
   padding-top: 12px;
 }
+.aut-pagina[data-teclado] .aut-titulo {
+  margin-bottom: 8px;
+}
 .aut-pagina[data-teclado] :is(.aut-secundario, .aut-titulo br) {
   display: none;
 }
@@ -593,6 +613,9 @@ html.dark .aut-forca[data-nivel='4'] span {
   }
   .aut-forma {
     padding-top: 12px;
+  }
+  .aut-titulo {
+    margin-bottom: 8px;
   }
   .aut-secundario,
   .aut-titulo br {
@@ -749,6 +772,12 @@ html.dark .aut-forca[data-nivel='4'] span {
   .aut-forma {
     margin-block: 0;
     padding-bottom: 20px;
+  }
+  .aut-titulo {
+    margin-bottom: 8px;
+  }
+  .aut-titulo-oi {
+    margin-bottom: 0;
   }
   .aut-secundario {
     display: none;

@@ -5,8 +5,9 @@ import { primeiroNome } from './primeiroNome';
 
 /**
  * Quanto o fim fica na tela antes de voltar para a loja: o tempo da folha
- * virar e da luz chegar ao nome (_conta/cena). Inteiro para a conta nova; curto para quem só entrou de novo,
- * que quer é chegar na loja. Com menos movimento não há o que esperar.
+ * virar e da luz chegar ao nome (_conta/cena). Inteiro para a conta nova;
+ * curto para quem só entrou de novo, que quer é chegar na loja. Com menos
+ * movimento não há o que esperar.
  */
 export function esperaDoFim(contaNova: boolean) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;

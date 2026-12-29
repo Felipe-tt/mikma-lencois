@@ -167,7 +167,7 @@ function Redefinir() {
       <h1 className="aut-titulo">
         Crie uma senha <em>nova.</em>
       </h1>
-      <p className="aut-apoio mt-2.5 mb-4">Depois de salvar, você já entra com ela.</p>
+      <p className="aut-apoio aut-secundario mt-2.5 mb-4">Depois de salvar, você já entra com ela.</p>
 
       <form onSubmit={salvar} noValidate className="flex flex-col gap-5">
         {/* O e-mail vai junto: o gerenciador de senhas salva na conta certa. */}
@@ -211,7 +211,7 @@ function Redefinir() {
         </div>
       )}
 
-      <p className="mt-8 text-[15px] text-mid">
+      <p className="mt-4 text-[15px] text-mid">
         Lembrou a senha?{' '}
         <Link href="/entrar" className="aut-link">
           Entrar

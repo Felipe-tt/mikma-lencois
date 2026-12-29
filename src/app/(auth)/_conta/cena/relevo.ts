@@ -80,12 +80,14 @@ export function criarRelevo(m: Medidas, luz: readonly number[]) {
   function calma({ forma, etiqueta: e, links }: Medidas) {
     const c = campo();
     const piso = largo ? 0.12 : 0.13;
+    // No celular a etiqueta fica no pé das pregas: o liso passa um pouco da borda dela.
+    const folga = largo ? 0.62 : 0.74;
     const area = { x: forma.x, y: forma.y + 6, w: forma.w, h: forma.h - 16 };
     cada((x, y, k) => {
-      const ex = (x - e.x - e.w / 2) / (e.w * 0.62);
-      const ey = (y - e.y - e.h / 2) / (e.h * 0.62);
+      const ex = (x - e.x - e.w / 2) / (e.w * folga);
+      const ey = (y - e.y - e.h / 2) / (e.h * folga);
       let v = piso + (1 - piso) * suave(-10, largo ? 150 : 60, ate(area, x, y, largo ? 1 : 1.6));
-      v *= 1 - 0.78 * exp(-(ex ** 4) - ey ** 4);
+      v *= 1 - (largo ? 0.78 : 0.88) * exp(-(ex ** 4) - ey ** 4);
       for (const l of links) v *= 0.3 + 0.7 * suave(0, largo ? 130 : 64, ate(l, x, y));
       c[k] = v;
     });

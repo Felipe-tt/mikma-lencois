@@ -11,10 +11,20 @@ const ATRIBUTOS = { a: 0, P: 0, X: 1, Y: 2, Q: 3 };
 /** De quão alto se olha a folha no ar, em alturas de tela. */
 const OLHAR = 2.1;
 
-/** Tudo o que fala com a placa de vídeo. Devolve null onde não há WebGL. */
+/**
+ * WebGL desenhado pelo processador (computador sem placa, máquina virtual):
+ * cada quadro travaria a página, e o quadro parado do CSS já basta.
+ */
+function semPlaca(gl: WebGLRenderingContext) {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const nome = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(nome);
+}
+
+/** Tudo o que fala com a placa de vídeo. Devolve null onde não há uma. */
 export function criarPlaca(tela: HTMLCanvasElement) {
   const contexto = tela.getContext('webgl', { alpha: true, antialias: true, powerPreference: 'low-power' });
-  if (!contexto) return null;
+  if (!contexto || semPlaca(contexto)) return null;
   const gl = contexto;
 
   function programa(vs: string, fs: string) {
@@ -230,8 +240,6 @@ export function criarPlaca(tela: HTMLCanvasElement) {
       usar(folha).por('LZ', 0);
       malhaDaFolha();
     },
-    /** Espera a placa terminar: é o que dá para cronometrar. */
-    esperar: () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)),
     soltar: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
   };
 }

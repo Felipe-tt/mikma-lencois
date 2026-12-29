@@ -67,7 +67,7 @@ export function PassoEsqueciEnviado({ onReenviar, onVoltar }: { onReenviar: () =
     <div role="status">
       {/* O formulário some com o foco dentro: o foco vem para o título. */}
       <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
-        Veja seu e-mail
+        Veja seu <em>e-mail</em>
       </h1>
       <p className="aut-apoio mt-2.5">Se este e‑mail tiver conta na Mikma, o link já está a caminho:</p>
       <EmailDito email={email.trim().toLowerCase()} rotulo="E-mail:" />

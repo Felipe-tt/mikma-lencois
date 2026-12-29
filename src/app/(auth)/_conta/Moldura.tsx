@@ -4,7 +4,7 @@ import { createContext, useContext, useRef, useState } from 'react';
 
 import { Etiqueta } from './Etiqueta';
 import { Troca, useCena } from './ligarCena';
-import { useTeclado } from './teclado';
+import { useSemPulo, useTeclado } from './teclado';
 
 /**
  * A composição de todas as telas de conta (entrar, criar conta, senha nova,
@@ -50,6 +50,7 @@ export function Moldura({
   const direto = passo === 'fim' && breve;
   const { antes, depois } = useCena(pagina, parada);
   useTeclado(pagina);
+  useSemPulo(pagina, passo);
   return (
     <div
       ref={pagina}

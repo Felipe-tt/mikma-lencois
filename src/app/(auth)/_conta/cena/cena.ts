@@ -81,6 +81,7 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
   let antes = 0;
   let lentos = 0;
   let dedoVivo = false;
+  let aquecida = false;
   let chega = chegada && !calma ? 0 : 1;
   let resto = 0;
   let anda: { t: number; de: Janela; ate: Janela } | null = null;
@@ -111,6 +112,12 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
       if (!viva || virando) return;
       dobras((arranjo + 1) % ARRANJOS);
       miudo ??= relevo.amassado();
+      if (aquecida || parado || calma) return;
+      // A primeira folha sai já aqui, por baixo do lençol: a placa de vídeo
+      // prepara tudo agora, e não no toque.
+      aquecida = true;
+      placa!.folha(criarFolha({ W: E.W, topo: 0, pe: E.V, largo: E.largo }).mover(0.3), janela, olho());
+      mostrar(false);
     };
     if (typeof requestIdleCallback === 'function') requestIdleCallback(conta, { timeout: 2000 });
     else setTimeout(conta, 300);
@@ -152,7 +159,7 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
     const real = antes ? agora - antes : 16;
     const ms = Math.min(50, real);
     antes = agora;
-    if (real < 400) vigiar(real);
+    vigiar(real);
     if (virando) {
       virando.t += ms / virando.ms;
       if (virando.t < 1) placa!.folha(virando.folha.mover(virando.ida ? virando.t : 1 - virando.t), janela, olho());
@@ -185,15 +192,19 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
   }
   /** Quadros atrasados seguidos: menos pontos e, no limite, o pano parado. */
   function vigiar(ms: number) {
-    lentos = ms > 32 ? lentos + 1 : Math.max(0, lentos - 1);
+    // Quanto pior o atraso, mais pesa: 33, 50 e 100 ms.
+    const peso = [32, 50, 100, 100].filter(limite => ms > limite).length;
+    lentos = peso ? lentos + peso : Math.max(0, lentos - 1);
     if (virando ? lentos < 7 : lentos < 14) return;
     lentos = 0;
     if (virando) {
+      // Larga a folha: o passo novo termina de entrar no fade do CSS.
       virando.t = 1;
       parado = true;
+      delete pagina.dataset.troca;
       return;
     }
-    if (qualidade > 0.5) qualidade *= 0.72;
+    if (qualidade > 0.6) qualidade *= 0.72;
     else {
       parado = true;
       chega = 1;
@@ -296,7 +307,14 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
 
   const parar = new AbortController();
   const { signal } = parar;
-  document.addEventListener('visibilitychange', acorda, { signal });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      antes = 0;
+      acorda();
+    },
+    { signal },
+  );
   pagina.addEventListener('input', digitou, { signal });
   pano.addEventListener(
     'webglcontextlost',
