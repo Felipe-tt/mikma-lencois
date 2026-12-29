@@ -31,8 +31,8 @@ test('e-mail com conta: a senha entra e volta para a loja', async ({ page }) => 
   await continueWithEmail(page);
   await expectPasswordStep(page, EMAIL);
   await page.fill('#login-senha', PASSWORD);
-  // O fim: a etiqueta com o nome e o recado, na versão curta (a conta já
-  // existia), e a volta sozinha. Dura 0,6 s: a espera começa antes do toque.
+  // O fim: o nome e o recado, na versão curta (a conta já existia), e a volta
+  // sozinha. Dura 0,6 s: a espera começa antes do toque.
   const ending = page.locator('.aut-pagina[data-breve]').getByRole('heading', { name: 'Pronto, Rita.' }).waitFor();
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await ending;
@@ -114,6 +114,24 @@ test('?esqueci=1 abre direto no "Esqueceu a senha?" e o Voltar leva ao e-mail', 
   await expect(page.getByRole('button', { name: /Reenviar link em \d+ s/ })).toBeVisible();
   await page.getByRole('button', { name: 'Voltar para entrar' }).click();
   await expectPasswordStep(page, EMAIL);
+});
+
+test('celular pequeno: o campo e o botão de cada passo aparecem sem rolar', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/entrar');
+  const inView = async (field: string) => {
+    await expect(page.locator(field)).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.aut-forma form [type=submit]')).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  };
+  await inView('#login-email');
+  await page.fill('#login-email', 'nova.cliente@e2e.mikma');
+  await continueWithEmail(page);
+  await inView('#login-senha');
+  await page.getByRole('button', { name: 'Criar conta com este e-mail' }).click();
+  await inView('#cad-nome');
+  await page.goto('/cadastro?step=password&email=nova.cliente%40e2e.mikma&token=t');
+  await inView('#cad-senha');
 });
 
 test.describe('com movimento reduzido', () => {

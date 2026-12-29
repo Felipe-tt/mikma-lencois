@@ -5,8 +5,7 @@ import { useState } from 'react';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
 import { EMAIL_MAX } from '@/lib/validation/signup';
 
-import { BotaoPrincipal, CampoSenha, ErroDoCampo, RecadoDeErro, Saudacao } from './Campos';
-import { EtiquetaEmail } from './Etiqueta';
+import { BotaoPrincipal, CampoSenha, EmailDito, ErroDoCampo, RecadoDeErro, Saudacao } from './Campos';
 import { useFluxo } from './fluxo';
 import { BotaoGoogle, BotaoPasskey } from './OutrasFormas';
 
@@ -17,7 +16,7 @@ export function SugestaoDeEmail({ email, onUsar }: { email: string; onUsar: (v: 
   return (
     <p className="aut-dica">
       Você quis dizer{' '}
-      <button type="button" onClick={() => onUsar(sugestao)} className="aut-link min-h-0! py-2">
+      <button type="button" onClick={() => onUsar(sugestao)} className="aut-link aut-link-no-texto">
         {sugestao}
       </button>
       ?
@@ -29,8 +28,8 @@ export function OuOutrasFormas({ comPasskey }: { comPasskey: boolean }) {
   const { setErro, setContaNova } = useFluxo();
   return (
     <>
-      <p className="aut-ou mt-9 mb-5">ou</p>
-      <div className="flex flex-col gap-3">
+      <p className="aut-ou">{comPasskey ? 'ou entre com' : 'ou continue com'}</p>
+      <div className="aut-outras">
         <BotaoGoogle onError={setErro} onEntrou={setContaNova} />
         {comPasskey && <BotaoPasskey onError={setErro} />}
       </div>
@@ -68,13 +67,11 @@ export function PassoEmail({
   };
   return (
     <>
-      {motivo && <p className="mb-4 text-[15px] font-medium text-clay">{motivo}</p>}
-      <h1 className="aut-titulo">
-        <Saudacao />
-        <br />
-        Entre ou crie <em>sua conta.</em>
+      {motivo && <p className="mb-2 text-[15px] font-medium text-clay">{motivo}</p>}
+      <h1 className="aut-titulo aut-titulo-oi">
+        <Saudacao /> <em>Entre ou crie sua conta.</em>
       </h1>
-      <p id="login-email-dica" className="aut-apoio mt-4 mb-8">
+      <p id="login-email-dica" className="sr-only">
         Comece pelo seu e‑mail. Se for a primeira vez, a conta é criada em seguida.
       </p>
 
@@ -94,7 +91,7 @@ export function PassoEmail({
             setEmail(e.target.value.replace(/\s/g, ''));
             if (erro.msg) setErro('');
           }}
-          className="aut-campo aut-campo-email"
+          className="aut-campo"
           placeholder="nome@exemplo.com"
           autoComplete="username webauthn"
           inputMode="email"
@@ -120,7 +117,7 @@ export function PassoEmail({
       {semConta && (
         <p className="mt-6 text-[15px] text-mid">
           Prefere não criar conta?{' '}
-          <Link href={semConta} className="aut-link">
+          <Link href={semConta} className="aut-link aut-link-no-texto">
             Comprar sem cadastro
           </Link>
         </p>
@@ -151,19 +148,19 @@ export function PassoSenha({
   const noCampo = erro.campo === 'login-senha';
   return (
     <>
-      <EtiquetaEmail email={email} rotulo="Entrando como" onTrocar={() => ir('email', 'volta')} />
+      <EmailDito email={email} rotulo="Entrando como" onTrocar={() => ir('email')} />
       <h1 className="aut-titulo">
         Digite sua <em>senha.</em>
       </h1>
 
-      <form onSubmit={onEntrar} className="mt-8">
+      <form onSubmit={onEntrar} className="mt-4">
         {/* O e-mail vai junto, para o gerenciador de senhas salvar na conta certa. */}
         <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
-        <div className="mb-2 flex items-end justify-between gap-3">
-          <label htmlFor="login-senha" className="aut-rotulo mb-0!">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="login-senha" className="aut-rotulo">
             Sua senha
           </label>
-          <button type="button" onClick={onEsqueci} className="aut-link -my-2 text-[14px]">
+          <button type="button" onClick={onEsqueci} className="aut-link">
             Esqueci minha senha
           </button>
         </div>
@@ -196,7 +193,7 @@ export function PassoSenha({
 
       {/* Errou duas vezes: o caminho do link fica à vista, não só o erro de novo. */}
       {falhas >= 2 && (
-        <div className="aut-recado aut-recado-aviso mt-4 flex-col gap-1!">
+        <div className="aut-recado mt-4 flex-col gap-1!">
           <p>Não lembra a senha? Mandamos um link para você criar outra.</p>
           <button type="button" onClick={onEsqueci} className="aut-link self-start">
             Receber o link por e-mail
@@ -204,8 +201,7 @@ export function PassoSenha({
         </div>
       )}
 
-      <p className="aut-ou mt-9 mb-5">ou</p>
-      <p className="mb-3 text-[15px] text-mid">É a sua primeira vez aqui?</p>
+      <p className="aut-ou">É a sua primeira vez aqui?</p>
       <button type="button" onClick={onCriarConta} className="aut-botao aut-botao-claro">
         Criar conta com este e-mail
       </button>

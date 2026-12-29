@@ -60,11 +60,3 @@ export async function entrarComGoogle() {
   );
   return sdk.getAdditionalUserInfo(entrou)?.isNewUser ?? false;
 }
-
-/** Data de criação da conta aberta agora (vai na etiqueta do fim: "Cliente desde ..."). */
-export async function contaCriadaEm(): Promise<Date | null> {
-  const [, { auth }] = await carregar();
-  const t = auth.currentUser?.metadata.creationTime;
-  const d = t ? new Date(t) : null;
-  return d && !Number.isNaN(d.getTime()) ? d : null;
-}

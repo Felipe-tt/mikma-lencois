@@ -5,8 +5,7 @@ import { focusOnMount } from '@/lib/auth/formFocus';
 import { PASSWORD_MAX } from '@/lib/validation/password';
 import { EMAIL_MAX, NAME_MAX, stripNameChars, validateEmail, validateName } from '@/lib/validation/signup';
 
-import { BotaoPrincipal, CampoSenha, ErroDoCampo, RecadoDeErro } from './Campos';
-import { EtiquetaEmail } from './Etiqueta';
+import { BotaoPrincipal, CampoSenha, EmailDito, ErroDoCampo, RecadoDeErro } from './Campos';
 import { textoReenvio, useFluxo } from './fluxo';
 import { ForcaSenha } from './ForcaSenha';
 import { OuOutrasFormas, SugestaoDeEmail } from './PassosEntrar';
@@ -47,7 +46,7 @@ export function PassoNome({
   };
   return (
     <>
-      {!pedirEmail && <EtiquetaEmail email={email} rotulo="Conta para" onTrocar={() => ir('email', 'volta')} />}
+      {!pedirEmail && <EmailDito email={email} rotulo="Conta para" onTrocar={() => ir('email')} />}
       <h1 className="aut-titulo">
         {pedirEmail ? (
           <>
@@ -59,7 +58,7 @@ export function PassoNome({
           </>
         )}
       </h1>
-      <p className="aut-apoio mt-4 mb-8">
+      <p className="aut-apoio aut-secundario mt-2.5 mb-4">
         {pedirEmail
           ? 'Leva um minuto. Depois é só confirmar pelo e‑mail e criar sua senha.'
           : 'Depois mandamos um e‑mail para confirmar que ele é seu.'}
@@ -139,9 +138,9 @@ export function PassoNome({
       {pedirEmail && (
         <>
           <OuOutrasFormas comPasskey={false} />
-          <p className="aut-ja-tem mt-6 text-[14px] text-mid">
+          <p className="mt-4 text-center text-[15px] text-mid lg:text-left">
             Já tem conta?{' '}
-            <button type="button" onClick={onEntrar} className="aut-link">
+            <button type="button" onClick={onEntrar} className="aut-link aut-link-no-texto">
               Entrar
             </button>
           </p>
@@ -159,9 +158,9 @@ export function PassoEnviado({ onReenviar, onOutroEmail }: { onReenviar: () => v
       <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
         Veja seu <em>e-mail.</em>
       </h1>
-      <p className="aut-apoio mt-4 mb-5">Mandamos um link de confirmação para:</p>
-      <EtiquetaEmail email={email} rotulo="E-mail:" />
-      <p className="aut-apoio -mt-2">
+      <p className="aut-apoio mt-2.5">Mandamos um link de confirmação para:</p>
+      <EmailDito email={email} rotulo="E-mail:" />
+      <p className="aut-apoio">
         Abra o e‑mail e toque em <strong className="text-ink">Confirmar meu e-mail</strong>. O link vale por 15 minutos.
         Se este e‑mail já tiver conta, a mensagem explica como entrar.
       </p>
@@ -218,7 +217,7 @@ export function PassoCriarSenha({
   const { email, erro, ocupado } = useFluxo();
   return (
     <>
-      <p className="mb-5 flex items-center gap-2 text-[15px] font-medium text-ink">
+      <p className="aut-secundario mb-2 flex items-center gap-2 text-[15px] font-medium text-ink">
         <svg viewBox="0 0 20 20" className="h-5 w-5 text-clay" aria-hidden="true">
           <circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="3 2.4" />
           <path
@@ -234,8 +233,8 @@ export function PassoCriarSenha({
       <h1 className="aut-titulo">
         Agora, sua <em>senha.</em>
       </h1>
-      <p className="aut-apoio mt-4 mb-5">É a última etapa. A conta é deste e‑mail:</p>
-      <EtiquetaEmail email={email} rotulo="Conta:" />
+      <p className="aut-apoio aut-secundario mt-2.5">É a última etapa. A conta é deste e‑mail:</p>
+      <EmailDito email={email} rotulo="Conta:" />
 
       <form onSubmit={onCriar} noValidate className="flex flex-col gap-6">
         <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
@@ -286,11 +285,16 @@ export function PassoCriarSenha({
             </span>
             <span className="text-[15px] leading-relaxed text-mid">
               Li e aceito os{' '}
-              <Link href="/termos" className="aut-link min-h-0! underline" target="_blank" rel="noopener noreferrer">
+              <Link href="/termos" className="aut-link aut-link-no-texto" target="_blank" rel="noopener noreferrer">
                 Termos de Uso
               </Link>{' '}
               e a{' '}
-              <Link href="/privacidade" className="aut-link min-h-0!" target="_blank" rel="noopener noreferrer">
+              <Link
+                href="/privacidade"
+                className="aut-link aut-link-no-texto"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Política de Privacidade
               </Link>
               .

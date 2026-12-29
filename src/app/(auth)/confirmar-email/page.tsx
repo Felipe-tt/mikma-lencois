@@ -6,7 +6,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { focusOnMount } from '@/lib/auth/formFocus';
 import { userMessage } from '@/lib/platform/userMessage';
 
-import { EtiquetaEmail } from '../_conta/Etiqueta';
+import { Aguarda, EmailDito } from '../_conta/Campos';
+import { Carregando } from '../_conta/Carregando';
 import { Moldura } from '../_conta/Moldura';
 
 /**
@@ -57,51 +58,51 @@ function Confirmar() {
 
   if (estado === 'erro') {
     return (
-      <div role="status">
-        <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
-          Não foi possível <em>confirmar.</em>
-        </h1>
-        <p className="aut-apoio mt-4 mb-8">{erro}</p>
-        <Link href="/cadastro" className="aut-botao">
-          Tentar de novo
-        </Link>
-      </div>
+      <Moldura passo="erro">
+        <div role="status">
+          <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
+            Não foi possível <em>confirmar.</em>
+          </h1>
+          <p className="aut-apoio mt-2.5 mb-4">{erro}</p>
+          <Link href="/cadastro" className="aut-botao">
+            Tentar de novo
+          </Link>
+        </div>
+      </Moldura>
     );
   }
 
   return (
-    <div role="status">
-      {email && <EtiquetaEmail email={email} rotulo="E-mail:" />}
-      {estado === 'ok' ? (
-        <>
-          <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
-            E-mail <em>confirmado.</em>
-          </h1>
-          <p className="aut-apoio mt-4">Agora é só criar sua senha. Levando você até lá…</p>
-        </>
-      ) : (
-        <>
-          <h1 className="aut-titulo">
-            Confirmando seu <em>e-mail…</em>
-          </h1>
-          <div className="mt-6 flex items-center gap-4 text-[15px] text-mid">
-            <svg aria-hidden="true" className="aut-costura aut-alinhavo w-16 shrink-0" height="2">
-              <line x1="0" y1="1" x2="100%" y2="1" />
-            </svg>
-            Só um instante.
-          </div>
-        </>
-      )}
-    </div>
+    <Moldura passo={estado}>
+      <div role="status">
+        {email && <EmailDito email={email} rotulo="E-mail:" />}
+        {estado === 'ok' ? (
+          <>
+            <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
+              E-mail <em>confirmado.</em>
+            </h1>
+            <p className="aut-apoio mt-2.5">Agora é só criar sua senha. Levando você até lá…</p>
+          </>
+        ) : (
+          <>
+            <h1 className="aut-titulo">
+              Confirmando seu <em>e-mail…</em>
+            </h1>
+            <div className="mt-6 flex items-center gap-4 text-[15px] text-mid">
+              <Aguarda />
+              Só um instante.
+            </div>
+          </>
+        )}
+      </div>
+    </Moldura>
   );
 }
 
 export default function ConfirmarEmailPage() {
   return (
-    <Moldura>
-      <Suspense>
-        <Confirmar />
-      </Suspense>
-    </Moldura>
+    <Suspense fallback={<Carregando />}>
+      <Confirmar />
+    </Suspense>
   );
 }

@@ -1,12 +1,12 @@
 import { Moldura } from './Moldura';
 
 /**
- * Enquanto a rota carrega: a mesma moldura (barra, tecido, etiqueta) e o
+ * Enquanto a rota carrega: a mesma moldura (o lençol e a etiqueta) e o
  * lugar do título, para nada pular quando a página chega.
  */
 export function Carregando() {
   return (
-    <Moldura>
+    <Moldura passo="carregando" parada>
       <div role="status" aria-label="Carregando" className="flex flex-col gap-3">
         <span aria-hidden="true" className="aut-esboco h-11 w-[78%]" />
         <span aria-hidden="true" className="aut-esboco h-11 w-[56%]" />

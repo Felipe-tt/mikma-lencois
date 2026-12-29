@@ -1,619 +1,243 @@
 /* ── Telas de entrar e criar conta ─────────────────────────────────────
-   A página é a barra de um lençol vista de perto: a malha de jérsei
-   com a dobra costurada, e a etiqueta de tecido costurada nela. No fim, a
-   etiqueta recebe o nome da cliente, bordado. Tudo aqui é desenhado em
-   CSS e SVG (public/brand/malha.svg e dobras.svg), sem foto.
-   Escuro: o quarto à noite, com a lua da marca.
+   A página é um lençol de malha na luz da janela, com a etiqueta da marca
+   costurada nele e o formulário direto no pano. Aqui fica o quadro parado
+   (o que se vê antes, ou sem, a cena de _conta/cena) e o lugar de cada
+   coisa: a cena mede tudo daqui.
    Classes com o prefixo aut- (eslint.config.mjs as conhece). */
 
 .aut-pagina {
-  --aut-linha: rgb(var(--c-clay) / 0.62);
-  --aut-etiqueta: 251 248 242;
-  --aut-etiqueta-dobra: 236 229 217;
-  --aut-tinta: var(--c-ink);
-  --aut-campo: 255 255 255;
-  --aut-sombra: 30 18 8;
-  --aut-luz: rgb(255 251 244 / 0.55);
-  --aut-penumbra: rgb(60 40 20 / 0.16);
+  /* Texto direto no pano pede mais contraste que no papel da loja. */
+  --c-ink: 30 18 8;
+  --c-mid: 68 49 35;
+  --c-faint: 84 64 48;
+  --c-clay: 143 70 25;
+  --aut-pano: 224 215 202;
+  --aut-sombra: 60 38 18;
+  --aut-campo: 255 253 249;
+  --aut-borda: 122 98 80;
+  --aut-linha: 163 84 40;
+  --aut-erro: 134 20 14;
+  --aut-parado: url('/brand/entrar/parado-retrato-manha.webp');
+
+  --aut-largo: 0; /* 1: etiqueta ao lado do formulário (a cena lê) */
+  --aut-margem: 22px;
+  --aut-barra: calc(56px + env(safe-area-inset-top));
+  --aut-sobra: max(0px, 100dvh - 690px);
+  --aut-titulo: clamp(32px, 9.8vw, 40px);
+  --aut-oi: clamp(50px, 17.6vw, 76px);
+  --aut-oi-2: clamp(23px, 6.9vw, 29px);
+  /* A etiqueta cede para o campo e o botão caberem na tela: --aut-fixo é o
+     quanto o resto do passo ocupa até o pé do botão. */
+  --aut-fixo: 474px;
+  --etq-h: clamp(76px, 100dvh - var(--aut-fixo), min(48vw, 204px));
+  --etq-w: calc(var(--etq-h) / 0.62);
+  --etq-ponta: min(24px, var(--etq-h) * 0.16);
+
   position: relative;
-  display: grid;
+  isolation: isolate;
+  display: flex;
   min-height: 100dvh;
-  /* A lua do celular sai pela direita, cortada: sem rolagem de lado. */
-  overflow-x: clip;
-  background: rgb(var(--c-paper));
+  flex-direction: column;
+  overflow: clip;
+  background: rgb(var(--aut-pano));
+  font-weight: 400;
   color: rgb(var(--c-ink));
 }
 html.dark .aut-pagina {
-  --aut-linha: rgb(var(--c-clay) / 0.7);
-  --aut-etiqueta: 46 37 28;
-  --aut-etiqueta-dobra: 38 30 22;
-  --aut-campo: 28 22 16;
+  --c-ink: 243 235 225;
+  --c-mid: 238 229 218;
+  --c-faint: 206 192 177;
+  --c-clay: 240 176 134;
+  --aut-pano: 29 27 27;
   --aut-sombra: 0 0 0;
-  --aut-luz: rgb(255 196 140 / 0.1);
-  --aut-penumbra: rgb(0 0 0 / 0.42);
+  --aut-campo: 14 11 9;
+  --aut-borda: 163 148 131;
+  --aut-linha: 217 138 91;
+  --aut-erro: 255 179 161;
+  --aut-parado: url('/brand/entrar/parado-retrato-escuro.webp');
 }
-
-/* ── Coluna do formulário ─────────────────────────────────────────── */
-.aut-coluna {
-  position: relative;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+html[data-periodo='tarde']:not(.dark) .aut-pagina {
+  --aut-parado: url('/brand/entrar/parado-retrato-tarde.webp');
 }
-.aut-conteudo {
-  width: 100%;
-  max-width: 26.5rem;
-  margin-inline: auto;
-  padding-inline: 1.375rem;
-  --aut-recuo: 1.375rem;
-  flex: 1 0 auto;
+html[data-periodo='noite']:not(.dark) .aut-pagina {
+  --c-clay: 128 59 19;
+  --aut-parado: url('/brand/entrar/parado-retrato-noite.webp');
 }
-
-/* Barra do lençol no topo do celular: a malha, a dobra e a costura reta.
-   A etiqueta pequena (com a marca) fica costurada na dobra, pendurada. */
-.aut-bainha {
-  position: relative;
-  height: calc(5.5rem + env(safe-area-inset-top));
-  padding-top: env(safe-area-inset-top);
-  background-color: #f3ede2;
-  /* A barra dobrada do lençol: luz na quina da dobra e sombra embaixo,
-     uma prega mole de lado e a malha fina por baixo de tudo. */
-  background-image:
-    linear-gradient(
-      180deg,
-      transparent 56%,
-      rgb(255 255 255 / 0.6) 68%,
-      rgb(var(--aut-sombra) / 0.05) 82%,
-      rgb(var(--aut-sombra) / 0.16)
-    ),
-    radial-gradient(60% 140% at 72% 10%, rgb(90 64 38 / 0.1), transparent 70%),
-    radial-gradient(70% 120% at 12% 0%, rgb(255 255 255 / 0.7), transparent 70%), url('/brand/malha.svg');
-  background-size:
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    50px 50px;
-}
-html.dark .aut-bainha {
-  background-color: #16120e;
-  background-image:
-    linear-gradient(180deg, transparent 56%, rgb(242 226 196 / 0.07) 68%, rgb(0 0 0 / 0.3) 84%, rgb(0 0 0 / 0.55)),
-    radial-gradient(60% 140% at 30% 10%, rgb(0 0 0 / 0.35), transparent 70%),
-    radial-gradient(80% 160% at 92% -20%, rgb(242 226 196 / 0.16), transparent 70%), url('/brand/malha-noite.svg');
-}
-/* Sombra da dobra caindo sobre o papel. */
-.aut-bainha::after {
-  content: '';
-  position: absolute;
-  inset: 100% 0 auto;
-  height: 10px;
-  background: linear-gradient(180deg, rgb(var(--aut-sombra) / 0.09), transparent);
-  pointer-events: none;
-}
-.aut-bainha-costura {
-  position: absolute;
-  inset: auto 0 12px;
-  height: 2px;
-  color: var(--aut-linha);
-}
-
-/* ── Costura (linha tracejada de máquina reta) ────────────────────── */
-.aut-costura line,
-.aut-costura rect,
-.aut-costura path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-dasharray: 5 4;
-  vector-effect: non-scaling-stroke;
-}
-
-/* Divisor "ou": costura dos dois lados. */
-.aut-ou {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  color: rgb(var(--c-faint));
-  font-size: 13px;
-}
-.aut-ou::before,
-.aut-ou::after {
-  content: '';
-  height: 2px;
-  flex: 1;
-  background: linear-gradient(90deg, var(--aut-linha) 0 5px, transparent 5px 9px) 0 50% / 9px 1.4px repeat-x;
-  opacity: 0.75;
-}
-
-/* ── Marca (logo vetorial, desenhado a partir do logo-dark.png) ────── */
-.aut-marca {
-  position: relative;
-  display: block;
-  aspect-ratio: 800 / 242;
-}
-.aut-marca::before,
-.aut-marca::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  -webkit-mask: var(--aut-mask) center / contain no-repeat;
-  mask: var(--aut-mask) center / contain no-repeat;
-}
-.aut-marca::before {
-  --aut-mask: url('/brand/mikma-marca.svg');
-  background: rgb(var(--aut-tinta));
-}
-.aut-marca::after {
-  --aut-mask: url('/brand/mikma-estrela.svg');
-  background: rgb(var(--c-clay));
-}
-@media (forced-colors: active) {
-  .aut-marca::before,
-  .aut-marca::after {
-    forced-color-adjust: none;
-    background: CanvasText;
-  }
-}
-
-/* ── Etiqueta de tecido ───────────────────────────────────────────── */
-/* Trama: fios finos na horizontal (a trama) e na vertical (o urdume). */
-.aut-etiqueta {
-  position: relative;
-  color: rgb(var(--c-ink));
-  background-color: rgb(var(--aut-etiqueta));
-  background-image:
-    repeating-linear-gradient(0deg, rgb(var(--aut-sombra) / 0.035) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgb(var(--aut-sombra) / 0.025) 0 1px, transparent 1px 4px);
-  box-shadow:
-    0 0.5px 0 rgb(var(--aut-sombra) / 0.08),
-    0 1px 2px rgb(var(--aut-sombra) / 0.12),
-    0 12px 28px -14px rgb(var(--aut-sombra) / 0.45);
-}
-html.dark .aut-etiqueta {
-  background-image:
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.12) 0 1px, transparent 1px 4px);
-}
-/* Pontas dobradas (onde a etiqueta é costurada): um tom mais fundo. */
-.aut-etiqueta-ponta {
-  position: absolute;
-  inset-inline: 0;
-  background: rgb(var(--aut-etiqueta-dobra));
-}
-.aut-etiqueta-ponta[data-lado='cima'] {
-  top: 0;
-  height: var(--aut-ponta, 18px);
-  background-image: linear-gradient(180deg, rgb(var(--aut-sombra) / 0.04), rgb(var(--aut-sombra) / 0.11));
-}
-.aut-etiqueta-ponta[data-lado='baixo'] {
-  bottom: 0;
-  height: var(--aut-ponta, 18px);
-  background-image: linear-gradient(0deg, rgb(var(--aut-sombra) / 0.04), rgb(var(--aut-sombra) / 0.11));
-}
-.aut-etiqueta-ponta .aut-costura {
-  /* SVG é elemento substituído: left + right não esticam, a largura é explícita. */
-  position: absolute;
-  left: 10px;
-  width: calc(100% - 20px);
-  height: 2px;
-  color: var(--aut-linha);
-}
-.aut-etiqueta-ponta[data-lado='cima'] .aut-costura {
-  bottom: 5px;
-}
-.aut-etiqueta-ponta[data-lado='baixo'] .aut-costura {
-  top: 5px;
-}
-
-/* Etiqueta pendurada na dobra (celular): a parte de cima some sob a barra.
-   Ao abrir a página ela balança uma vez, presa pela costura de cima, e
-   assenta (mola curta). Com menos movimento, já aparece parada. */
-.aut-etiqueta-pendurada {
-  position: absolute;
-  left: 1.375rem;
-  top: calc(3.25rem + env(safe-area-inset-top));
-  z-index: 2;
-  width: 9.5rem;
-  height: 6rem;
-  rotate: -1.2deg;
-  transform-origin: 50% 0;
-  view-transition-name: aut-etiqueta;
-  --aut-ponta: 24px;
-}
-.aut-etiqueta-pendurada .aut-marca {
-  position: absolute;
-  inset: 36px 15px 14px;
-  aspect-ratio: auto;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .aut-etiqueta-pendurada {
-    animation: aut-balanco 1300ms linear(0, 0.42 6%, 0.86 13%, 1.08 21%, 1.06 28%, 0.97 38%, 0.99 52%, 1) both;
-  }
-}
-@keyframes aut-balanco {
-  from {
-    rotate: -9deg;
-    translate: 0 -10px;
-  }
-  45% {
-    rotate: 1.8deg;
-  }
-  70% {
-    rotate: -2.1deg;
-  }
-  to {
-    rotate: -1.2deg;
-    translate: 0 0;
-  }
-}
-
-/* Etiqueta grande do computador, costurada na malha. */
-.aut-etiqueta-grande {
-  width: min(22.5rem, 64%);
-  padding: 4.75rem 2.5rem 4.25rem;
-  rotate: -1.6deg;
-  view-transition-name: aut-etiqueta;
-  --aut-ponta: 26px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  transition: rotate 600ms var(--ease-enter);
-}
-.aut-etiqueta-grande .aut-marca {
-  width: 84%;
-}
-/* Os dados da etiqueta como letra tecida: serifa, na cor da linha, com os
-   fios da trama passando por dentro das letras. */
-.aut-etiqueta-dados {
-  margin-top: 1.75rem;
-  padding-top: 1.375rem;
-  border-top: 1px solid rgb(var(--c-ink) / 0.1);
-  font-family: var(--font-dm-serif), Georgia, serif;
-  font-size: 17px;
-  line-height: 1.55;
-  letter-spacing: 0.01em;
-  color: rgb(var(--c-clay-d));
-  font-variant-numeric: lining-nums;
-}
-@supports (background-clip: text) {
-  .aut-etiqueta-dados {
-    background: repeating-linear-gradient(0deg, rgb(var(--c-clay-d)) 0 1.3px, rgb(var(--c-clay) / 0.82) 1.3px 2.2px);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-}
-html.dark .aut-etiqueta-dados {
-  color: rgb(var(--c-clay-l));
-}
-@supports (background-clip: text) {
-  html.dark .aut-etiqueta-dados {
-    background: repeating-linear-gradient(0deg, rgb(var(--c-clay-l)) 0 1.3px, rgb(var(--c-clay) / 0.9) 1.3px 2.2px);
-    -webkit-background-clip: text;
-    background-clip: text;
-  }
-}
-@media (forced-colors: active) {
-  .aut-etiqueta-dados {
-    background: none;
-    color: CanvasText;
-  }
-}
-.aut-etiqueta-dados span {
-  display: block;
-}
-.aut-etiqueta-desde {
-  font-size: 14.5px;
-  white-space: nowrap;
-}
-.aut-etiqueta-dados small {
-  display: block;
-  margin-top: 0.5rem;
-  font-family: var(--font-inter), system-ui, sans-serif;
-  font-size: 11.5px;
-  letter-spacing: 0.02em;
-}
-
-/* Etiqueta do e-mail (passo da senha e do nome): o e-mail digitado vira
-   uma etiquetinha costurada nas duas pontas. */
-.aut-etiqueta-email {
-  display: flex;
-  min-height: 3.25rem;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.375rem 0.5rem 1.625rem;
-  view-transition-name: aut-email;
-  box-shadow:
-    0 0.5px 0 rgb(var(--aut-sombra) / 0.08),
-    0 1px 2px rgb(var(--aut-sombra) / 0.1);
-}
-/* Sem o "Trocar", o texto não pode chegar à costura da direita. */
-.aut-etiqueta-email[data-sem-botao] {
-  padding-right: 2rem;
-}
-.aut-etiqueta-email::before,
-.aut-etiqueta-email::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  width: 10px;
-  background: rgb(var(--aut-etiqueta-dobra));
-}
-.aut-etiqueta-email::before {
-  left: 0;
-  background-image: linear-gradient(90deg, rgb(var(--aut-sombra) / 0.1), rgb(var(--aut-sombra) / 0.03));
-}
-.aut-etiqueta-email::after {
-  right: 0;
-  background-image: linear-gradient(270deg, rgb(var(--aut-sombra) / 0.1), rgb(var(--aut-sombra) / 0.03));
-}
-.aut-etiqueta-email .aut-costura {
-  position: absolute;
-  top: 6px;
-  height: calc(100% - 12px);
-  width: 2px;
-  color: var(--aut-linha);
-}
-.aut-etiqueta-email .aut-costura[data-lado='esquerda'] {
-  left: 14px;
-}
-.aut-etiqueta-email .aut-costura[data-lado='direita'] {
-  right: 14px;
-}
-/* A costura das pontas se faz uma vez, quando o e-mail vira etiqueta. */
-@media (prefers-reduced-motion: no-preference) {
-  .aut-etiqueta-email .aut-costura line {
-    animation: aut-costurar 520ms var(--ease-enter) 180ms both;
-  }
-}
-@keyframes aut-costurar {
-  from {
-    stroke-dashoffset: 60;
-    stroke-dasharray: 0 60;
-  }
-  to {
-    stroke-dashoffset: 0;
-    stroke-dasharray: 5 4;
-  }
-}
-
-/* ── Tecido do computador ─────────────────────────────────────────── */
-.aut-tecido {
-  display: none;
-}
-/* O tecido vai até a borda da janela: sem a faixa reservada da barra de rolagem. */
+/* O lençol vai até a borda da janela: sem a faixa reservada da barra de rolagem. */
 html:has(.aut-pagina) {
   scrollbar-gutter: auto;
 }
-@media (min-width: 1024px) {
-  .aut-pagina {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.94fr);
-  }
-  .aut-conteudo {
-    max-width: 27rem;
-    margin-inline: clamp(3rem, 11vw, 10rem) auto;
-    padding-inline: 0;
-    --aut-recuo: 0;
-    display: flex;
-    flex-direction: column;
-    /* Topo fixo, não centralizado: o título fica no mesmo lugar em todos os
-       passos (centralizado, ele pulava de altura a cada troca). */
-    justify-content: flex-start;
-    padding-block: clamp(4.5rem, 15vh, 9rem) 3rem;
-  }
-  .aut-tecido {
-    position: sticky;
-    top: 0;
-    display: grid;
-    height: 100dvh;
-    place-items: center;
-    overflow: hidden;
-    isolation: isolate;
-    background-color: #f3ede2;
-    /* Um lençol de malha um pouco amarrotado sob a luz da manhã: a luz
-       rasante da janela, à esquerda; as dobras moles (public/brand/
-       dobras.svg, sombra e crista) e a malha fina, que só se vê de perto. */
-    background-image:
-      radial-gradient(90% 70% at 6% 0%, rgb(255 253 247 / 0.6), transparent 65%),
-      linear-gradient(100deg, transparent 48%, rgb(80 55 30 / 0.1)), url('/brand/dobras.svg'), url('/brand/malha.svg');
-    background-size:
-      100% 100%,
-      100% 100%,
-      100% 100%,
-      70px 70px;
-  }
-  /* Noite: o luar entra pelo alto, à direita (de onde vem a lua), pega as
-     cristas das dobras e apaga devagar sobre a malha. */
-  html.dark .aut-tecido {
-    background-color: #16120e;
-    background-image:
-      radial-gradient(70% 55% at 82% 12%, rgb(240 222 190 / 0.18), rgb(240 222 190 / 0.05) 50%, transparent 78%),
-      linear-gradient(100deg, transparent 40%, rgb(0 0 0 / 0.25)), url('/brand/dobras-noite.svg'),
-      url('/brand/malha-noite.svg');
-  }
-  /* A dobra da barra na borda esquerda do tecido, costurada. */
-  .aut-tecido::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 34px;
-    background: linear-gradient(
-      90deg,
-      rgb(var(--aut-sombra) / 0.24),
-      rgb(var(--aut-sombra) / 0.07) 18%,
-      transparent 40%,
-      rgb(255 255 255 / 0.14) 84%,
-      rgb(var(--aut-sombra) / 0.14)
-    );
-    z-index: 1;
-  }
-  .aut-tecido-costura {
-    position: absolute;
-    inset: 0 auto 0 23px;
-    width: 2px;
-    color: var(--aut-linha);
-    z-index: 1;
-  }
+.aut-pagina:is([data-passo='criar-senha'], [data-passo='pronto-para-digitar'], :has(#cad-email)) {
+  --aut-fixo: 575px;
 }
 
-/* Luz que acompanha o ponteiro sobre a malha (só com mouse e com
-   movimento liberado). Um disco de luz suave que só se desloca (transform),
-   sem repintar a malha. */
-.aut-luz {
+/* ── O lençol ─────────────────────────────────────────────────────── */
+.aut-tecido,
+.aut-tecido::after,
+.aut-pano {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 64vmax;
-  height: 64vmax;
-  margin: -32vmax 0 0 -32vmax;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 252 244 / 0.22), rgb(255 252 244 / 0.07) 55%, transparent);
+  inset: 0;
+  z-index: -1;
+}
+.aut-tecido {
+  background: var(--aut-parado) 0 0 / 100% 100%;
+}
+.aut-tecido::after {
+  content: '';
+  background: url('/brand/entrar/malha.webp') 0 0 / 128px;
+  mix-blend-mode: soft-light;
+  opacity: 0.7;
+}
+.aut-pano {
+  width: 100%;
+  height: 100%;
   opacity: 0;
+  transition: opacity 420ms linear;
   pointer-events: none;
-  will-change: transform;
-  transition: opacity 600ms var(--ease-standard);
-  z-index: 0;
 }
-html.dark .aut-luz {
-  background: radial-gradient(closest-side, rgb(245 226 192 / 0.07), rgb(245 226 192 / 0.025) 55%, transparent);
-}
-.aut-luz[data-ligada] {
+.aut-pagina[data-cena] .aut-pano {
   opacity: 1;
 }
-@media (prefers-reduced-motion: reduce), (hover: none) {
-  .aut-luz {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .aut-pagina :is(.aut-pano, .aut-corpo) {
+    transition: none;
   }
 }
-
-/* A lua da marca à noite: crescente com halo de luar sobre o tecido,
-   um pouco translúcida, com manchas leves na superfície. */
-.aut-lua {
-  position: absolute;
-  top: 7%;
-  right: 10%;
-  width: min(8.5rem, 20%);
-  aspect-ratio: 1;
+/* A folha virando passa por cima da página inteira. */
+.aut-pagina[data-virando] .aut-pano {
+  z-index: 5;
+}
+.aut-pagina .aut-debaixo {
   display: none;
-  color: #eadfc6;
-  opacity: 0.86;
-  rotate: -18deg;
-  overflow: visible;
-  filter: drop-shadow(0 0 10px rgb(240 222 190 / 0.35)) drop-shadow(0 0 42px rgb(240 222 190 / 0.18));
-  z-index: 0;
+  transition: none;
 }
-.aut-lua-mancha {
-  fill: #b8a888;
-  opacity: 0.22;
-}
-html.dark .aut-lua {
+.aut-pagina[data-virando] .aut-debaixo {
+  z-index: -1;
   display: block;
 }
-.aut-lua-celular {
+.aut-pagina[data-virando] .aut-campo {
+  transition: none;
+}
+/* Na volta, o passo que chega vem impresso na folha até ela se deitar. */
+.aut-pagina[data-virando='volta'] .aut-forma {
+  opacity: 0;
+}
+
+.aut-barra {
+  display: flex;
+  height: var(--aut-barra);
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: env(safe-area-inset-top) var(--aut-margem) 0;
+}
+
+@media (max-width: 359.98px) {
+  .aut-barra .aut-link {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
+
+/* ── A etiqueta ───────────────────────────────────────────────────── */
+/* Este desenho é o primeiro quadro; depois a cena cobre com a mesma
+   etiqueta, impressa no tecido e dobrando com ele. */
+.aut-etiqueta {
+  width: var(--etq-w);
+  height: var(--etq-h);
+  flex: none;
+  align-self: center;
+  margin-top: calc(6px + min(52px, var(--aut-sobra) * 0.3));
+}
+.aut-corpo {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  rotate: -4deg;
+  border-radius: 2.5px;
+  background: linear-gradient(
+    #efe6d7 0 var(--etq-ponta),
+    #fbf7ee var(--etq-ponta) calc(100% - var(--etq-ponta)),
+    #efe6d7 calc(100% - var(--etq-ponta))
+  );
+  box-shadow: 3px 5px 9px rgb(var(--aut-sombra) / 0.28);
+  filter: brightness(0.94);
+  transition: opacity 420ms linear;
+}
+html.dark .aut-corpo {
+  filter: brightness(0.52) saturate(0.45);
+}
+.aut-pagina[data-cena] .aut-corpo {
+  opacity: 0;
+}
+/* A costura que prende a etiqueta. */
+.aut-corpo::before,
+.aut-corpo::after {
+  content: '';
   position: absolute;
-  top: calc(6.5rem + env(safe-area-inset-top));
-  right: -38vw;
-  width: 92vw;
-  aspect-ratio: 1;
-  display: none;
-  color: rgb(var(--c-ink));
-  opacity: 0.05;
-  pointer-events: none;
+  inset: calc(var(--etq-ponta) - 10px) 10px auto;
+  height: 1.7px;
+  background: repeating-linear-gradient(90deg, #a9592c 0 5px, transparent 5px 8.6px);
 }
-@media (max-width: 1023.98px) {
-  html.dark .aut-lua-celular {
-    display: block;
-  }
+.aut-corpo::after {
+  inset: auto 10px calc(var(--etq-ponta) - 10px);
 }
-
-/* O fim no computador: o tecido toma a tela inteira, a etiqueta com o nome
-   vai para o centro (maior) e o recado fica embaixo, sobre a malha. */
-@media (min-width: 1024px) {
-  .aut-pagina[data-final] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .aut-pagina[data-final] > .aut-coluna,
-  .aut-pagina[data-final] > .aut-tecido {
-    grid-area: 1 / 1;
-  }
-  .aut-pagina[data-final] > .aut-coluna {
-    z-index: 2;
-    pointer-events: none;
-  }
-  .aut-pagina[data-final] > .aut-coluna > :not(.aut-conteudo),
-  .aut-pagina[data-final] .aut-ajuda {
-    display: none;
-  }
-  .aut-pagina[data-final] .aut-conteudo {
-    min-height: 100dvh;
-    max-width: 32rem;
-    margin-inline: auto;
-    justify-content: flex-end;
-    padding-block: 0 8vh;
-    text-align: center;
-  }
-  .aut-pagina[data-final] .aut-conteudo * {
-    pointer-events: auto;
-  }
-  .aut-pagina[data-final] .aut-etiqueta-grande {
-    width: min(28rem, 32vw);
-    padding: 5.25rem 3rem 4.5rem;
-    rotate: -1deg;
-    translate: 0 -9vh;
-  }
-  /* O recado embaixo fica sobre um véu da cor do papel, para ler bem. */
-  .aut-pagina[data-final] .aut-tecido::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0;
-    height: 40%;
-    background: linear-gradient(rgb(var(--c-paper) / 0), rgb(var(--c-paper) / 0.86) 62%, rgb(var(--c-paper) / 0.94));
-    z-index: 1;
-  }
-  .aut-pagina[data-final] .aut-tecido-costura,
-  .aut-pagina[data-final] .aut-tecido::before {
-    display: none;
-  }
-  .aut-pagina[data-final] .aut-titulo {
-    font-size: 2.75rem;
-  }
+.aut-logo {
+  position: relative;
+  width: 82%;
+  aspect-ratio: 800 / 242;
 }
-
-/* Rodapé discreto da coluna no computador: fecha a composição embaixo. */
-.aut-rodape {
+.aut-logo::before,
+.aut-logo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #1e1208;
+  -webkit-mask: url('/brand/mikma-marca.svg') center / contain no-repeat;
+  mask: url('/brand/mikma-marca.svg') center / contain no-repeat;
+}
+.aut-logo::after {
+  background: #a35428;
+  -webkit-mask-image: url('/brand/mikma-estrela.svg');
+  mask-image: url('/brand/mikma-estrela.svg');
+}
+.aut-dados {
   display: none;
 }
-@media (min-width: 1024px) {
-  .aut-rodape {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    margin: auto clamp(3rem, 11vw, 10rem) 0;
-    max-width: 27rem;
-    padding: 1.25rem 0 0.25rem;
-    border-top: 1px solid rgb(var(--c-ink) / 0.08);
-    font-size: 12.5px;
-    color: rgb(var(--c-faint));
-  }
-}
 
-/* ── Título ───────────────────────────────────────────────────────── */
+/* ── O formulário, direto no pano ─────────────────────────────────── */
+.aut-forma {
+  position: relative;
+  width: 100%;
+  max-width: 484px;
+  margin: auto auto 0;
+  padding: 20px var(--aut-margem) calc(max(20px, env(safe-area-inset-bottom)) + min(40px, var(--aut-sobra) * 0.22));
+}
 .aut-titulo {
   font-family: var(--font-dm-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(2.5rem, 10.5vw, 2.875rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
+  font-size: var(--aut-titulo);
+  line-height: 1.05;
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
-@media (min-width: 1024px) {
-  .aut-titulo {
-    font-size: clamp(3.25rem, 4.4vw, 4.25rem);
-    line-height: 0.98;
-  }
+/* A primeira tela cumprimenta: a saudação é a maior coisa escrita na página. */
+.aut-titulo-oi {
+  margin-left: -0.03em;
+  font-size: var(--aut-oi);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+}
+.aut-titulo-oi em {
+  display: block;
+  margin: 8px 0 18px 0.06em;
+  font-size: var(--aut-oi-2);
+  line-height: 1.15;
+  letter-spacing: 0;
 }
 /* A parte em itálico ("sua conta.") não se parte: desce inteira. */
 .aut-titulo em {
@@ -624,8 +248,8 @@ html.dark .aut-lua {
   outline: none;
 }
 .aut-apoio {
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 15.5px;
+  line-height: 1.45;
   color: rgb(var(--c-mid));
   text-wrap: pretty;
 }
@@ -642,170 +266,176 @@ html:not([data-periodo]) .aut-saud[data-p='ola'] {
   display: inline;
 }
 
-/* ── Campos ───────────────────────────────────────────────────────── */
 .aut-rotulo {
   display: block;
-  margin-bottom: 0.5rem;
-  font-size: 14px;
-  line-height: 1.3;
+  padding: 4px 0;
+  font-size: 14.5px;
+  line-height: 1.4;
   font-weight: 500;
-  color: rgb(var(--c-ink) / 0.82);
 }
 .aut-campo {
   display: block;
   width: 100%;
-  height: 3.5rem;
-  padding: 0 1rem;
-  border: 1px solid rgb(var(--c-ink) / 0.18);
-  border-radius: 14px;
-  background: rgb(var(--aut-campo));
+  height: 56px;
+  padding: 0 18px;
+  border: 1.5px solid rgb(var(--aut-borda));
+  border-radius: 7px;
+  background: rgb(var(--aut-campo) / 0.74);
   color: rgb(var(--c-ink));
-  font-size: 16px;
-  font-weight: 400;
+  font-size: 17px;
   outline: none;
   transition:
-    border-color var(--motion-micro) var(--ease-standard),
-    box-shadow var(--motion-micro) var(--ease-standard);
+    background-color 200ms,
+    border-color 200ms;
 }
 .aut-campo::placeholder {
-  color: rgb(var(--c-faint));
+  color: rgb(var(--c-mid));
+  opacity: 0.9;
 }
 .aut-campo:hover {
-  border-color: rgb(var(--c-ink) / 0.32);
+  border-color: rgb(var(--c-ink) / 0.8);
 }
 .aut-campo:focus {
-  border-color: rgb(var(--c-ink) / 0.7);
-  box-shadow: 0 0 0 4px rgb(var(--c-clay) / 0.16);
+  border-color: rgb(var(--c-ink));
+  background: rgb(var(--aut-campo) / 0.95);
+  box-shadow: 0 0 0 1px rgb(var(--c-ink));
 }
 .aut-campo[aria-invalid='true'] {
-  border-color: rgb(185 28 28);
-  box-shadow: 0 0 0 4px rgb(185 28 28 / 0.1);
+  border-color: rgb(var(--aut-erro));
 }
-html.dark .aut-campo[aria-invalid='true'] {
-  border-color: rgb(248 113 113);
-  box-shadow: 0 0 0 4px rgb(248 113 113 / 0.14);
-}
-.aut-campo-email {
-  view-transition-name: aut-email;
+.aut-campo[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 1px rgb(var(--aut-erro));
 }
 .aut-erro {
   display: flex;
   gap: 0.5rem;
-  margin-top: 0.625rem;
-  font-size: 14px;
-  line-height: 1.45;
-  color: rgb(185 28 28);
-}
-html.dark .aut-erro {
-  color: rgb(252 165 165);
+  margin-top: 0.75rem;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: rgb(var(--aut-erro));
 }
 .aut-dica {
   margin-top: 0.5rem;
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.45;
   color: rgb(var(--c-mid));
 }
-
-/* Mostrar/ocultar a senha: texto, não só o olho (48px no dedo). */
+/* Mostrar/ocultar a senha: texto, não só o olho. */
 .aut-mostrar {
   position: absolute;
-  top: 50%;
-  right: 0.375rem;
-  display: inline-flex;
-  min-width: 4.5rem;
-  height: 2.75rem;
-  translate: 0 -50%;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  font-size: 13.5px;
+  top: 6px;
+  right: 6px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 15px;
   font-weight: 500;
-  color: rgb(var(--c-ink) / 0.75);
-  transition: background-color var(--motion-micro);
 }
 .aut-mostrar:hover {
-  background: rgb(var(--c-ink) / 0.06);
-  color: rgb(var(--c-ink));
+  background: rgb(var(--c-ink) / 0.07);
 }
 
 /* ── Botões ───────────────────────────────────────────────────────── */
 .aut-botao {
   position: relative;
-  display: inline-flex;
+  display: flex;
   width: 100%;
-  min-height: 3.5rem;
+  min-height: 56px;
   align-items: center;
   justify-content: center;
-  gap: 0.625rem;
-  padding: 0 1.5rem;
-  border-radius: 999px;
-  background: rgb(var(--c-ink));
+  gap: 12px;
+  padding: 8px 18px;
+  border: 1.3px solid transparent;
+  border-radius: 7px;
+  background: rgb(var(--c-ink)) border-box;
   color: rgb(var(--c-paper));
-  font-size: 15.5px;
+  font-size: 17px;
   font-weight: 500;
-  letter-spacing: 0.005em;
+  text-align: center;
+  box-shadow:
+    0 1px 1px rgb(var(--aut-sombra) / 0.4),
+    1px 5px 10px -2px rgb(var(--aut-sombra) / 0.42);
   transition:
-    background-color var(--motion-micro) var(--ease-standard),
-    scale var(--motion-press) var(--ease-standard);
+    background-color var(--motion-micro),
+    translate 120ms,
+    box-shadow 120ms;
   -webkit-tap-highlight-color: transparent;
 }
-/* No foco do teclado, o botão ganha um pesponto em volta (o único lugar
-   onde a costura aparece nos botões). */
-.aut-botao:focus-visible {
-  outline: 1.5px dashed rgb(var(--c-clay));
-  outline-offset: 4px;
-}
 .aut-botao:hover {
-  background: rgb(var(--c-clay-d));
-}
-html.dark .aut-botao:hover {
-  background: rgb(var(--c-clay-l));
+  background: rgb(var(--c-ink) / 0.9);
 }
 .aut-botao:active:not([aria-disabled='true']) {
-  scale: 0.98;
+  translate: 0 2px;
+  box-shadow: 0 0 1px rgb(var(--aut-sombra) / 0.5);
 }
 .aut-botao[aria-disabled='true'] {
   cursor: wait;
 }
 .aut-botao-claro {
-  background: rgb(var(--aut-campo));
+  border-color: rgb(var(--aut-borda) / 0.8);
+  background: rgb(var(--aut-campo) / 0.66) padding-box;
   color: rgb(var(--c-ink));
-  box-shadow: inset 0 0 0 1px rgb(var(--c-ink) / 0.18);
-  font-weight: 500;
+  box-shadow: none;
 }
 .aut-botao-claro:hover {
-  background: rgb(var(--c-warm));
-  box-shadow: inset 0 0 0 1px rgb(var(--c-ink) / 0.3);
+  background: rgb(var(--aut-campo) / 0.92) padding-box;
 }
-html.dark .aut-botao-claro:hover {
-  background: rgb(var(--c-warm-d));
+.aut-botao-claro:active:not([aria-disabled='true']) {
+  border-color: rgb(var(--c-ink) / 0.8);
+  box-shadow: none;
 }
 .aut-botao-claro:disabled {
   opacity: 0.65;
 }
+/* Google e passkey lado a lado, quando os dois cabem. */
+.aut-outras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+  gap: 12px;
+}
+.aut-outras .aut-botao {
+  padding-inline: 10px;
+  font-size: 16px;
+}
+.aut-ou {
+  margin: 14px 0 10px;
+  font-size: 14px;
+  text-align: center;
+  color: rgb(var(--c-mid));
+}
 /* Link com cara de link: sublinhado fino que engrossa no hover. */
 .aut-link {
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: 44px;
   align-items: center;
-  color: rgb(var(--c-ink));
+  font-size: 15px;
   font-weight: 500;
+  color: rgb(var(--c-ink));
   text-decoration: underline;
-  text-decoration-color: rgb(var(--c-clay) / 0.55);
-  text-decoration-thickness: 1px;
+  text-decoration-color: rgb(var(--aut-linha));
+  text-decoration-thickness: 1.3px;
   text-underline-offset: 5px;
-  transition:
-    text-decoration-color var(--motion-micro),
-    text-decoration-thickness var(--motion-micro);
 }
 .aut-link:hover {
-  text-decoration-color: rgb(var(--c-clay));
   text-decoration-thickness: 2px;
 }
 .aut-link[aria-disabled='true'] {
   color: rgb(var(--c-faint));
   text-decoration-color: transparent;
   cursor: default;
+}
+/* Link no meio de uma frase: segue a linha do texto. */
+.aut-link-no-texto {
+  display: inline;
+  min-height: 0;
+  padding-block: 12px;
+  font-size: inherit;
+}
+.aut-pagina :is(.aut-link, .aut-botao, .aut-mostrar):focus-visible {
+  outline: 2.5px solid rgb(var(--c-ink));
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 /* Spinner do botão: só depois de 300 ms (resposta rápida não pisca). */
@@ -826,336 +456,73 @@ html.dark .aut-botao-claro:hover {
     opacity: 1;
   }
 }
-
-/* Linha "costurando" enquanto espera a confirmação pelo e-mail. */
-.aut-alinhavo {
-  display: block;
-  height: 2px;
-  width: 100%;
-  color: var(--aut-linha);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .aut-alinhavo line {
-    animation: aut-alinhavar 1.1s linear infinite;
-  }
-}
-@keyframes aut-alinhavar {
-  to {
-    stroke-dashoffset: -18;
-  }
+/* Espera longa (confirmação pelo e-mail): aparece já, e gira sem pressa. */
+.aut-aguarda {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-width: 1.5px;
+  color: rgb(var(--c-clay));
+  opacity: 1;
+  animation: spin 1.6s linear infinite;
+  --animation-reduced: spin 3.2s linear infinite;
 }
 
-/* ── O fim: o nome bordado na etiqueta ───────────────────────────── */
-/* Linha do tempo (a etiqueta já chegou ao centro pela View Transition):
-   0,40 s a agulha passa o contorno; 1,00 s o cetim cobre as letras;
-   1,30 s a costura fecha em volta da etiqueta; 1,40 s o brilho da linha;
-   1,95 s volta para a loja. Com menos movimento, tudo já pronto. */
-.aut-bordado text {
-  font-family: var(--font-dm-serif), Georgia, serif;
-  font-style: italic;
-}
-.aut-bordado-ponto {
-  fill: none;
-  stroke: rgb(var(--c-clay-d));
-  stroke-width: 1.1;
-  stroke-dasharray: 2.4 1.3;
-  stroke-linecap: round;
-}
-html.dark .aut-bordado-ponto {
-  stroke: rgb(var(--c-clay-l));
-}
-.aut-bordado-agulha {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 8;
-  stroke-linejoin: round;
-}
-.aut-bordado-brilho {
-  opacity: 0;
-}
-.aut-cetim-base {
-  fill: rgb(var(--c-clay));
-}
-.aut-cetim-fio {
-  fill: rgb(var(--c-clay-d));
-  opacity: 0.55;
-}
-.aut-cetim-luz {
-  fill: #fff3e2;
-  opacity: 0.35;
-}
-html.dark .aut-cetim-fio {
-  fill: rgb(var(--c-clay-l));
-}
-.aut-pesponto {
-  position: absolute;
-  inset: 11px;
-  width: calc(100% - 22px);
-  height: calc(100% - 22px);
-  overflow: visible;
-  pointer-events: none;
-}
-.aut-pesponto-linha {
-  fill: none;
-  stroke: var(--aut-linha);
-  stroke-width: 1.3;
-  stroke-dasharray: 5 4;
-  vector-effect: non-scaling-stroke;
-}
-.aut-pesponto-revela {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 10;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .aut-bordado-agulha {
-    stroke-dasharray: 1700;
-    animation: aut-agulha 900ms cubic-bezier(0.5, 0, 0.3, 1) 400ms both;
-  }
-  .aut-bordado-cetim {
-    animation: aut-cetim 420ms cubic-bezier(0.4, 0, 0.2, 1) 1000ms both;
-  }
-  .aut-bordado-brilho {
-    animation: aut-brilho 620ms ease-out 1400ms both;
-  }
-  .aut-pesponto-revela {
-    stroke-dasharray: 100;
-    animation: aut-fecha 520ms cubic-bezier(0.5, 0, 0.2, 1) 1250ms both;
-  }
-  .aut-etiqueta-desde {
-    animation: motion-fade 400ms ease-out 1350ms both;
-  }
-}
-/* Versão curta (quem só entrou de novo): o mesmo bordado em 0,6 s, com
-   contorno e cetim juntos, a costura fechando e o brilho no fim. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-breve] .aut-bordado-agulha {
-    animation-duration: 380ms;
-    animation-delay: 0ms;
-  }
-  [data-breve] .aut-bordado-cetim {
-    animation-duration: 300ms;
-    animation-delay: 180ms;
-  }
-  [data-breve] .aut-pesponto-revela {
-    animation-duration: 360ms;
-    animation-delay: 200ms;
-  }
-  [data-breve] .aut-bordado-brilho {
-    animation-duration: 320ms;
-    animation-delay: 280ms;
-  }
-  [data-breve] .aut-etiqueta-desde {
-    animation-duration: 260ms;
-    animation-delay: 250ms;
-  }
-}
-@keyframes aut-agulha {
-  from {
-    stroke-dashoffset: 1700;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes aut-cetim {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes aut-brilho {
-  from {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(470px);
-  }
-}
-@keyframes aut-fecha {
-  from {
-    stroke-dashoffset: 100;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Etiqueta do momento final no celular: entra no lugar do formulário. */
-.aut-etiqueta-final {
-  width: min(19rem, 84%);
-  margin-inline: auto;
-  padding: 3.5rem 1.75rem 3rem;
-  rotate: -1.4deg;
-  view-transition-name: aut-etiqueta;
-  --aut-ponta: 24px;
+/* O e-mail já digitado, com "Trocar". */
+.aut-email {
   display: flex;
-  flex-direction: column;
+  max-width: 100%;
+  min-height: 44px;
   align-items: center;
-  text-align: center;
-}
-/* No computador quem recebe o nome é a etiqueta grande do tecido (e dois
-   elementos com o mesmo view-transition-name cancelariam a transição). */
-@media (min-width: 1024px) {
-  .aut-etiqueta-final {
-    display: none;
-  }
-}
-
-/* ── Troca de passo (View Transitions do React) ───────────────────── */
-/* Ida: o passo novo chega da direita, 16 px; volta: da esquerda. Só
-   transform e opacidade. Com menos movimento, um fade curto e no lugar. */
-/* Curto de propósito: enquanto a transição roda, o toque não chega aos
-   botões do passo (quem toca "Entrar" logo depois perderia o toque). */
-::view-transition-group(.aut-passo) {
-  animation-duration: 260ms;
-  animation-timing-function: var(--ease-enter);
-}
-::view-transition-old(.aut-passo) {
-  animation: aut-sai 140ms var(--ease-exit) both;
-}
-::view-transition-new(.aut-passo) {
-  animation: aut-entra 240ms var(--ease-enter) 30ms both;
-}
-html:active-view-transition-type(volta)::view-transition-old(.aut-passo) {
-  animation-name: aut-sai-volta;
-}
-html:active-view-transition-type(volta)::view-transition-new(.aut-passo) {
-  animation-name: aut-entra-volta;
-}
-::view-transition-group(aut-email),
-::view-transition-group(aut-etiqueta) {
-  animation-duration: 270ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-/* A etiqueta indo para o centro, no fim, pode levar mais tempo (nas
-   trocas de passo ela fica parada e não deve segurar a transição). */
-html:has(.aut-pagina[data-final])::view-transition-group(aut-etiqueta) {
-  animation-duration: 520ms;
-}
-::view-transition-old(aut-email),
-::view-transition-new(aut-email),
-::view-transition-old(aut-etiqueta),
-::view-transition-new(aut-etiqueta) {
-  height: 100%;
-  object-fit: cover;
-}
-@keyframes aut-sai {
-  to {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-}
-@keyframes aut-entra {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-}
-@keyframes aut-sai-volta {
-  to {
-    opacity: 0;
-    transform: translateX(12px);
-  }
-}
-@keyframes aut-entra-volta {
-  from {
-    opacity: 0;
-    transform: translateX(-16px);
-  }
-}
-/* Menos movimento: o globals.css desliga as transições de visualização;
-   aqui o passo troca com um fade curto, sem deslocamento (o seletor com
-   html vence o do globals). */
-@media (prefers-reduced-motion: reduce) {
-  html::view-transition-old(.aut-passo) {
-    animation: motion-fade 120ms ease-in reverse both !important;
-  }
-  html::view-transition-new(.aut-passo) {
-    animation: motion-fade 160ms ease-out both !important;
-  }
-}
-
-/* Sem View Transitions: o passo novo entra com um fade curto. */
-@supports not (view-transition-name: none) {
-  @media (prefers-reduced-motion: no-preference) {
-    .aut-passo-fallback {
-      animation: motion-fade 200ms ease-out both;
-    }
-  }
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 15px;
+  line-height: 1.35;
 }
 
 /* Recado (erro geral, aviso) que aparece depois de uma ação. */
 .aut-recado {
   display: flex;
   gap: 0.625rem;
-  padding: 0.875rem 1rem;
-  border-radius: 14px;
-  font-size: 14.5px;
-  line-height: 1.5;
+  padding: 0.75rem 0.875rem;
+  border: 1.5px solid rgb(var(--c-ink) / 0.3);
+  border-radius: 8px;
+  background: rgb(var(--aut-campo) / 0.88);
+  font-size: 15px;
+  line-height: 1.45;
 }
 .aut-recado-erro {
-  background: rgb(254 242 242);
-  color: rgb(153 27 27);
-  box-shadow: inset 0 0 0 1px rgb(254 202 202);
-}
-html.dark .aut-recado-erro {
-  background: rgb(127 29 29 / 0.25);
-  color: rgb(254 202 202);
-  box-shadow: inset 0 0 0 1px rgb(248 113 113 / 0.3);
-}
-.aut-recado-aviso {
-  background: rgb(var(--c-warm));
-  color: rgb(var(--c-ink));
-  box-shadow: inset 0 0 0 1px rgb(var(--c-ink) / 0.1);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .aut-recado {
-    animation: aut-recado 220ms var(--ease-enter) both;
-  }
-}
-@keyframes aut-recado {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+  border-color: rgb(var(--aut-erro));
+  color: rgb(var(--aut-erro));
 }
 
 /* Caixa de seleção do aceite (input de verdade por baixo). */
 .aut-caixa {
   display: inline-flex;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 24px;
+  height: 24px;
   flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
-  border: 1.5px solid rgb(var(--c-ink) / 0.35);
-  background: rgb(var(--aut-campo));
+  border: 1.5px solid rgb(var(--aut-borda));
+  border-radius: 6px;
+  background: rgb(var(--aut-campo) / 0.82);
   color: transparent;
-  transition:
-    background-color var(--motion-micro),
-    border-color var(--motion-micro),
-    color var(--motion-micro);
 }
 input:checked + .aut-caixa {
-  background: rgb(var(--c-ink));
   border-color: rgb(var(--c-ink));
+  background: rgb(var(--c-ink));
   color: rgb(var(--c-paper));
 }
 input:focus-visible + .aut-caixa {
-  outline: 2px solid rgb(var(--c-clay));
+  outline: 2.5px solid rgb(var(--c-ink));
   outline-offset: 2px;
 }
 input[aria-invalid='true'] + .aut-caixa {
-  border-color: rgb(185 28 28);
+  border-color: rgb(var(--aut-erro));
 }
 
-/* Medidor de força da senha: quatro pontos de costura que se fecham. */
+/* Medidor de força da senha: quatro tracinhos que se enchem. */
 .aut-forca {
   display: flex;
   gap: 5px;
@@ -1164,59 +531,278 @@ input[aria-invalid='true'] + .aut-caixa {
   height: 4px;
   flex: 1;
   border-radius: 2px;
-  background: rgb(var(--c-ink) / 0.1);
-  transition: background-color 200ms var(--ease-standard);
+  background: rgb(var(--c-ink) / 0.2);
+  transition: background-color 200ms;
 }
 .aut-forca[data-nivel='1'] span:nth-child(-n + 1),
 .aut-forca[data-nivel='2'] span:nth-child(-n + 2) {
-  background: rgb(185 28 28 / 0.75);
+  background: rgb(var(--aut-erro));
 }
 .aut-forca[data-nivel='3'] span:nth-child(-n + 3) {
   background: rgb(var(--c-clay));
 }
 .aut-forca[data-nivel='4'] span {
-  background: rgb(21 128 61);
+  background: rgb(21 100 50);
 }
 html.dark .aut-forca[data-nivel='4'] span {
-  background: rgb(74 222 128);
+  background: rgb(130 220 160);
 }
 
-/* Entrada da etiqueta grande e dos dados ao carregar: nada (é estático). */
-.aut-ajuda {
-  margin-top: 1.25rem;
-  font-size: 14px;
-  line-height: 1.6;
-  color: rgb(var(--c-mid));
+/* Só um recado, sem campo: maior e no meio do pano, não no pé da tela. */
+@media (max-width: 599.98px) and (min-height: 480.02px) {
+  .aut-pagina:not([data-passo='carregando'], :has(.aut-campo)) {
+    --aut-titulo: clamp(35px, 11.4vw, 50px);
+  }
+}
+.aut-pagina:not([data-passo='carregando'], :has(.aut-campo)) .aut-forma {
+  margin-block: auto;
 }
 
-/* "Já tem conta?" e "Precisa de ajuda?" são um grupo só: linhas seguidas. */
-.aut-conteudo:has(.aut-ja-tem) .aut-ajuda {
-  margin-top: 0.25rem;
+/* O fim é só o recado: a ajuda sai. */
+.aut-pagina[data-passo='fim'] .aut-ajuda {
+  display: none;
+}
+.aut-pagina[data-passo='fim'] {
+  --aut-titulo: clamp(44px, 13.6vw, 60px);
+}
+.aut-pagina[data-passo='fim'] .aut-titulo em {
+  display: block;
+}
+.aut-pagina[data-passo='fim'] .aut-forma {
+  margin-block: auto;
+}
+
+/* Quando a folha não vira (aparelho modesto, sem a cena), um fade curto. */
+.aut-pagina[data-andou]:not([data-troca='folha']) .aut-passo {
+  animation: motion-fade 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animation-reduced: none;
+}
+
+/* ── Pouca altura: teclado aberto no celular ou zoom ──────────────── */
+/* O teclado não muda a altura que o CSS vê: Moldura.tsx marca a página. */
+.aut-pagina[data-teclado] {
+  --aut-barra: 42px;
+  --aut-titulo: 24px;
+  --aut-oi: 30px;
+  --aut-oi-2: 20px;
+  --etq-h: 74px;
+}
+.aut-pagina[data-teclado] .aut-etiqueta {
+  margin-top: 0;
+}
+.aut-pagina[data-teclado] .aut-forma {
+  margin-top: 0;
+  padding-top: 12px;
+}
+.aut-pagina[data-teclado] .aut-titulo {
+  margin-bottom: 8px;
+}
+.aut-pagina[data-teclado] :is(.aut-secundario, .aut-titulo br) {
+  display: none;
+}
+@media (max-width: 599.98px) and (max-height: 480px) {
+  .aut-pagina {
+    --aut-barra: 42px;
+    --aut-titulo: 24px;
+    --aut-oi: 30px;
+    --aut-oi-2: 20px;
+    --etq-h: 74px;
+  }
+  .aut-etiqueta {
+    margin-top: 0;
+  }
+  .aut-forma {
+    padding-top: 12px;
+  }
+  .aut-titulo {
+    margin-bottom: 8px;
+  }
+  .aut-secundario,
+  .aut-titulo br {
+    display: none;
+  }
+}
+
+/* ── Tablet em pé ─────────────────────────────────────────────────── */
+@media (min-width: 600px) {
+  .aut-pagina {
+    --aut-titulo: 46px;
+    --aut-oi: 88px;
+    --aut-oi-2: 34px;
+    --aut-fixo: 560px;
+    --etq-h: clamp(120px, 100dvh - var(--aut-fixo), 250px);
+  }
+  .aut-barra {
+    width: 100%;
+    max-width: 588px;
+    align-self: center;
+  }
+  .aut-forma {
+    max-width: 588px;
+    margin-block: auto;
+  }
+}
+
+/* ── De lado: computador, celular deitado, zoom de 200% ───────────── */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 520px) {
+  /* O texto no pano alisado, à esquerda; a etiqueta atravessa as pregas. */
+  .aut-pagina {
+    --aut-largo: 1;
+    --aut-margem: clamp(40px, 9vw, 176px);
+    --aut-coluna: clamp(400px, 32vw, 576px);
+    --aut-barra: 104px;
+    --aut-titulo: clamp(46px, 3.9vw, 72px);
+    --aut-oi: clamp(76px, 7.2vw, 136px);
+    --aut-oi-2: clamp(31px, 2.6vw, 48px);
+    --etq-w: min(31vw, 62vh, 640px);
+    --etq-h: calc(var(--etq-w) * 0.86);
+    --etq-ponta: 36px;
+    --aut-parado: url('/brand/entrar/parado-paisagem-manha.webp');
+  }
+  html[data-periodo='tarde']:not(.dark) .aut-pagina {
+    --aut-parado: url('/brand/entrar/parado-paisagem-tarde.webp');
+  }
+  html[data-periodo='noite']:not(.dark) .aut-pagina {
+    --aut-parado: url('/brand/entrar/parado-paisagem-noite.webp');
+  }
+  html.dark .aut-pagina {
+    --aut-parado: url('/brand/entrar/parado-paisagem-escuro.webp');
+  }
+  .aut-barra,
+  .aut-forma {
+    width: var(--aut-coluna);
+    max-width: none;
+    align-self: flex-start;
+    margin-left: var(--aut-margem);
+    padding: 0;
+  }
+  .aut-etiqueta {
+    position: absolute;
+    top: 50%;
+    right: 10%;
+    margin: 0;
+    translate: 0 -46%;
+  }
+  .aut-corpo::before {
+    top: 25px;
+  }
+  .aut-corpo::after {
+    bottom: 25px;
+  }
+  .aut-logo {
+    width: 76%;
+  }
+  .aut-dados {
+    display: block;
+    margin-top: 6%;
+    font:
+      400 calc(var(--etq-w) * 0.0545) / 1.55 var(--font-dm-serif),
+      Georgia,
+      serif;
+    text-align: center;
+    color: #8a4518;
+  }
+  .aut-dados span {
+    display: block;
+  }
+  .aut-dados small {
+    display: block;
+    font:
+      400 calc(var(--etq-w) * 0.0385) / 2 var(--font-inter),
+      sans-serif;
+    color: #6b4a34;
+  }
+  .aut-forma {
+    margin-block: auto;
+    padding-bottom: 72px;
+  }
+  .aut-titulo-oi {
+    white-space: nowrap;
+  }
+  .aut-titulo-oi em {
+    margin: 10px 0 34px 0.06em;
+  }
+  .aut-apoio {
+    font-size: clamp(16.5px, 1.2vw, 19px);
+  }
+  .aut-pagina[data-passo='fim'] {
+    --aut-titulo: clamp(64px, 5.8vw, 108px);
+  }
+  .aut-pagina[data-passo='fim'] .aut-forma {
+    width: min(50vw, 900px);
+  }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  .aut-pagina {
+    --aut-barra: 76px;
+    --aut-titulo: 42px;
+    --aut-oi: 72px;
+    --aut-oi-2: 28px;
+  }
+  .aut-titulo-oi em {
+    margin-bottom: 20px;
+  }
+  .aut-forma {
+    padding-bottom: 32px;
+  }
+}
+@media (min-width: 600px) and (max-height: 520px) {
+  .aut-pagina {
+    --aut-margem: 24px;
+    --aut-barra: 48px;
+    --aut-coluna: min(54vw, 480px);
+    --aut-titulo: 27px;
+    --aut-oi: 38px;
+    --aut-oi-2: 21px;
+    --etq-w: min(32vw, 72vh, 320px);
+    --etq-ponta: 22px;
+  }
+  .aut-etiqueta {
+    right: 5%;
+  }
+  .aut-corpo::before {
+    top: 12px;
+  }
+  .aut-corpo::after {
+    bottom: 12px;
+  }
+  .aut-titulo-oi em {
+    margin: 4px 0 8px 0.06em;
+  }
+  .aut-forma {
+    margin-block: 0;
+    padding-bottom: 20px;
+  }
+  .aut-titulo {
+    margin-bottom: 8px;
+  }
+  .aut-titulo-oi {
+    margin-bottom: 0;
+  }
+  .aut-secundario {
+    display: none;
+  }
 }
 
 /* Aberto por link de e-mail (?esqueci=1, ?step=password): o passo certo só
    monta depois de hidratar, então até lá aparece o esboço do formulário em
    vez do passo 1. Sem JavaScript o script do layout nem roda e nada se
    esconde. Se o JavaScript travar, o formulário volta em 2,5 s. */
-html.aut-retoma .aut-conteudo {
-  position: relative;
-}
-html.aut-retoma .aut-conteudo > * {
+html.aut-retoma .aut-forma > * {
   visibility: hidden;
   animation: aut-revela 1ms linear 2.5s forwards;
   --animation-reduced: aut-revela 1ms linear 2.5s forwards;
 }
-html.aut-retoma .aut-conteudo::before {
+html.aut-retoma .aut-forma::before {
   content: '';
   position: absolute;
-  left: var(--aut-recuo, 0);
-  right: var(--aut-recuo, 0);
+  left: var(--aut-margem);
+  right: var(--aut-margem);
   height: 13rem;
   background:
-    linear-gradient(rgb(var(--c-ink) / 0.06) 0 0) 0 0 / 78% 2.75rem no-repeat,
-    linear-gradient(rgb(var(--c-ink) / 0.06) 0 0) 0 3.5rem / 54% 2.75rem no-repeat,
-    linear-gradient(rgb(var(--c-ink) / 0.06) 0 0) 0 9.5rem / 100% 3.5rem no-repeat;
-  border-radius: 12px;
+    linear-gradient(rgb(var(--c-ink) / 0.08) 0 0) 0 0 / 78% 2.25rem no-repeat,
+    linear-gradient(rgb(var(--c-ink) / 0.08) 0 0) 0 2.75rem / 54% 2.25rem no-repeat,
+    linear-gradient(rgb(var(--c-ink) / 0.08) 0 0) 0 8.5rem / 100% 3.5rem no-repeat;
   animation: aut-some 1ms linear 2.5s forwards;
   --animation-reduced: aut-some 1ms linear 2.5s forwards;
 }
@@ -1234,6 +820,21 @@ html.aut-retoma .aut-conteudo::before {
 /* Lugar do conteúdo enquanto a rota carrega (sem brilho correndo). */
 .aut-esboco {
   display: block;
-  border-radius: 12px;
-  background: rgb(var(--c-ink) / 0.06);
+  border-radius: 8px;
+  background: rgb(var(--c-ink) / 0.08);
+}
+
+@media (forced-colors: active) {
+  .aut-logo::before,
+  .aut-logo::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .aut-pagina[data-cena] .aut-corpo {
+    opacity: 1;
+  }
+  .aut-tecido,
+  .aut-pagina .aut-pano {
+    display: none;
+  }
 }

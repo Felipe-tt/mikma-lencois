@@ -1,12 +1,13 @@
 'use client';
 import { focusOnMount } from '@/lib/auth/formFocus';
 
-import { EtiquetaFinal, primeiroNome, type Final } from './Etiqueta';
+import { primeiroNome } from './primeiroNome';
 
 /**
- * Quanto o fim fica na tela antes de voltar para a loja: o tempo do bordado
- * (auth.css). Inteiro para a conta nova; curto para quem só entrou de novo,
- * que quer é chegar na loja. Com menos movimento não há o que esperar.
+ * Quanto o fim fica na tela antes de voltar para a loja: o tempo da folha
+ * virar e da luz chegar ao nome (_conta/cena). Inteiro para a conta nova;
+ * curto para quem só entrou de novo, que quer é chegar na loja. Com menos
+ * movimento não há o que esperar.
  */
 export function esperaDoFim(contaNova: boolean) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
@@ -25,45 +26,43 @@ export function destinoEmPalavras(path: string | null) {
 }
 
 /**
- * O fim: a etiqueta recebe o nome bordado (no computador, a etiqueta grande
- * do tecido; no celular, esta, no lugar do formulário) e a página volta
- * para onde a pessoa estava. O recado é lido pelo leitor de tela.
+ * O fim: o nome da pessoa no lençol, com a luz da janela indo até ele, e a
+ * volta para onde ela estava. O recado é lido pelo leitor de tela.
  */
 export function Pronto({
-  final,
+  nome,
   contaNova,
   destino,
   onPular,
 }: {
-  final: Final;
+  nome: string;
   contaNova: boolean;
   destino: string;
-  /** Pula a animação e segue já. */
+  /** Não espera a animação: segue já. */
   onPular: () => void;
 }) {
-  const nome = primeiroNome(final.nome);
+  const quem = primeiroNome(nome);
   return (
-    <div className="flex flex-col">
-      <EtiquetaFinal final={final} />
-      <div role="status" className="mt-10 text-center lg:mt-0">
+    <>
+      <div role="status">
         <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
-          Pronto
-          {nome ? (
+          {contaNova ? 'Boas-vindas à Mikma' : 'Pronto'}
+          {quem ? (
             <>
-              , <em>{nome}.</em>
+              , <em>{quem}.</em>
             </>
           ) : (
             '.'
           )}
         </h1>
-        <p className="aut-apoio mt-4">
+        <p className="aut-apoio mt-3">
           {contaNova ? 'Sua conta está criada. ' : ''}
           {destino}
         </p>
       </div>
-      <button type="button" onClick={onPular} className="aut-link mt-1 self-center text-[14px]">
+      <button type="button" onClick={onPular} className="aut-link mt-1">
         Continuar agora
       </button>
-    </div>
+    </>
   );
 }
