@@ -1,5 +1,7 @@
 import { useEffect, useRef, type FocusEvent, type FormEvent, type RefObject } from 'react';
 
+import { periodoDoDia } from '@/lib/auth/saudacao';
+
 import type { Cena } from './cena/cena';
 import { primeiroNome } from './primeiroNome';
 
@@ -47,7 +49,7 @@ export function useCena(pagina: RefObject<HTMLElement | null>, estado: Estado, p
       const nova = await criar({
         pagina: el,
         escuro: document.documentElement.classList.contains('dark'),
-        hora: new Date().getHours(),
+        periodo: periodoDoDia(new Date().getHours()),
         calma,
         chegada: !jaChegou,
       });

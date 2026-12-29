@@ -20,16 +20,13 @@ export function AjudaProvider({ whatsapp, children }: { whatsapp: string | null;
   return <Ajuda value={whatsapp}>{children}</Ajuda>;
 }
 
-function LinhaDeAjuda() {
+function LinkDeAjuda() {
   const whatsapp = useContext(Ajuda);
   if (!whatsapp) return null;
   return (
-    <p className="aut-ajuda">
-      Precisa de ajuda?{' '}
-      <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="aut-link aut-link-no-texto">
-        Fale com a gente no WhatsApp
-      </a>
-    </p>
+    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="aut-link aut-ajuda">
+      Ajuda no WhatsApp
+    </a>
   );
 }
 
@@ -76,13 +73,13 @@ export function Moldura({
         <Link href="/" className="aut-link">
           Voltar para a loja
         </Link>
+        <LinkDeAjuda />
       </div>
       <Etiqueta final={final} />
       <div className="aut-forma">
         <div key={final ? 'fim' : passo} className="aut-passo">
           {children}
         </div>
-        <LinhaDeAjuda />
       </div>
     </div>
   );

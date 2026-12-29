@@ -68,11 +68,10 @@ export function PassoEmail({
   return (
     <>
       {motivo && <p className="mb-2 text-[15px] font-medium text-clay">{motivo}</p>}
-      <h1 className="aut-titulo">
-        <Saudacao /> <br />
-        Entre ou crie <em>sua conta.</em>
+      <h1 className="aut-titulo aut-titulo-oi">
+        <Saudacao /> <em>Entre ou crie sua conta.</em>
       </h1>
-      <p id="login-email-dica" className="aut-apoio aut-secundario mt-2.5 mb-4">
+      <p id="login-email-dica" className="sr-only">
         Comece pelo seu e‑mail. Se for a primeira vez, a conta é criada em seguida.
       </p>
 

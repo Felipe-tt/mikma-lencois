@@ -1,7 +1,11 @@
+import type { Periodo } from '@/lib/auth/saudacao';
+
 import { comum, entre, total, tracar, type Campo, type Trecho } from './caminho';
 import { criarDesenho } from './desenho';
 import { criarFonte } from './letras';
 import { criarLogo } from './logo';
+import { luzDe, ondeCai, type Janela } from './luz';
+import { criarLuzDaEtiqueta } from './luzDaEtiqueta';
 import { criarMalha, type Malha, type Quadro } from './malha';
 import { ouvirMao } from './mao';
 import { achar, medirPagina } from './medidas';
@@ -31,7 +35,7 @@ interface Animacao {
 export interface Opcoes {
   pagina: HTMLElement;
   escuro: boolean;
-  hora: number;
+  periodo: Periodo;
   /** Menos movimento: tudo aparece pronto. */
   calma: boolean;
   /** A primeira tela da visita: a linha entra e borda o logo. Depois, já está lá. */
@@ -48,23 +52,32 @@ function tela(classe: string, pai: Element) {
   return c;
 }
 
-export async function montar({ pagina, escuro, hora, calma, chegada }: Opcoes) {
+export async function montar({ pagina, escuro, periodo, calma, chegada }: Opcoes) {
   const etiqueta = achar(pagina, '.aut-etiqueta');
   const corpo = achar(pagina, '.aut-corpo');
   const forma = achar(pagina, '.aut-forma');
   const cMalha = tela('aut-malha', achar(pagina, '.aut-tecido'));
   const cLogo = tela('aut-logo aut-logo-bordado', corpo);
   const cNome = tela('aut-nome', corpo);
+  const cLuz = tela('aut-luz', corpo);
   const cLinha = tela('aut-linha', pagina);
   const x = cLinha.getContext('2d')!;
   const dpr = Math.min(2, devicePixelRatio || 1);
   const fonte = criarFonte(pagina);
   const M = criarMolas(calma);
 
+  const luz = luzDe(periodo, escuro);
+  const iluminar = criarLuzDaEtiqueta(cLuz, luz);
+  let janela: Janela = { x: 0, y: 0, w: 0, h: 0 };
+  /** Quanto falta para a luz assentar: na chegada ela atravessa o lençol. */
+  let correndo = 0;
+  let lentos = 0;
+
   let malha: Malha | null = null;
   let viva = true;
   let quadro = 0;
   let antes = 0;
+  let ultimo = 0;
   let panoVivo = true;
   let nomeSujo = true;
   let passoAtual = '';
@@ -99,7 +112,10 @@ export async function montar({ pagina, escuro, hora, calma, chegada }: Opcoes) {
   // ── Medidas ──
   let E = medirPagina(pagina);
   function medir(deUmaVez = false) {
+    const { W, V } = E;
     E = medirPagina(pagina);
+    // A janela da casa não anda quando a etiqueta muda de tamanho.
+    if (!janela.w || W !== E.W || V !== E.V) janela = ondeCai(E, escuro);
     for (const [c, cw, ch] of [
       [cLinha, E.W, E.H],
       [cNome, E.etiqueta.w, E.etiqueta.h],
@@ -111,8 +127,11 @@ export async function montar({ pagina, escuro, hora, calma, chegada }: Opcoes) {
       c.style.height = `${ch}px`;
     }
     nome.caber(E.nome, deUmaVez);
-    malha?.tamanho(E.W, E.H);
     malha?.lugares(E);
+    void malha?.estender(E).then(() => {
+      panoVivo = true;
+      acorda();
+    });
     panoVivo = true;
     nomeSujo = true;
   }
@@ -184,17 +203,34 @@ export async function montar({ pagina, escuro, hora, calma, chegada }: Opcoes) {
     });
 
   // ── Quadro ──
-  function desenharPano() {
-    if (!malha || !panoVivo) return;
-    const q: Quadro = {
+  function comoEsta(): Quadro {
+    const [dx, dy] = [correndo * E.V * 0.55, correndo * E.V * 0.42];
+    return {
       amp: M.amp.v,
       tensao: M.tensao.v,
       dedo: { x: M.dedoX.v, y: M.dedoY.v, f: M.dedoF.v },
       campo: campo ? { ...campo, f: 0.5 + 0.7 * M.tensao.v - 0.4 * M.folga.v } : { x0: 0, x1: 0, y: -99, f: 0 },
       onda,
+      janela: { ...janela, x: janela.x - dx, y: janela.y - dy },
     };
-    malha.desenhar(q);
+  }
+  function desenharPano() {
+    if (!panoVivo) return;
+    const q = comoEsta();
+    iluminar(E, q.janela);
+    malha?.desenhar(q);
     panoVivo = false;
+  }
+  /** Quadros atrasados seguidos: desenha menos pixels e, no limite, deixa o pano parado. */
+  function vigiar(ms: number) {
+    lentos = ms > 34 ? lentos + 1 : Math.max(0, lentos - 1);
+    if (!malha || lentos < 12) return;
+    lentos = 0;
+    if (malha.aliviar()) return;
+    correndo = onda.f = 0;
+    M.dedoF.v = M.dedoF.alvo = 0;
+    malha.desenhar({ ...comoEsta(), amp: M.amp.alvo });
+    malha.parar();
   }
   function passar(agora: number) {
     quadro = 0;
@@ -215,6 +251,8 @@ export async function montar({ pagina, escuro, hora, calma, chegada }: Opcoes) {
     if (mexeu || nomeSujo) nome.desenhar(E.etiqueta.w, E.etiqueta.h, campo?.doNome ?? false);
     nomeSujo = mexeu;
     const agulhando = desenharLinha({ E, caminho, ponta, viajando: viagem !== null, bordandoLogo, toque, s });
+    if (antes && malha && panoVivo) vigiar(agora - ultimo);
+    ultimo = agora;
     desenharPano();
     if (vivo || molas.vivo || mexeu || agulhando) acorda();
     else antes = 0;
@@ -222,20 +260,17 @@ export async function montar({ pagina, escuro, hora, calma, chegada }: Opcoes) {
 
   // ── Início ──
   const fontes = document.fonts.load(fonte(100), 'Mã').catch(() => []);
-  const pano = criarMalha(cMalha, { largo: pagina.offsetWidth >= 600, hora, escuro }).catch(() => null);
+  const pano = criarMalha(cMalha, luz).catch(() => null);
   await fontes;
   medir();
   await logo.preparar(E.logo.w).catch(() => {});
   malha = await pano;
+  await malha?.estender(E);
   medir();
-  const parado: Quadro = {
-    amp: 1,
-    tensao: 0,
-    dedo: { x: 0, y: 0, f: 0 },
-    campo: { x0: 0, x1: 0, y: -99, f: 0 },
-    onda,
-  };
-  if (malha && !malha.serve(parado)) malha = null; // aparelho lento: fica o quadro parado
+  if (malha) {
+    malha.cronometrar(comoEsta());
+    while (malha && malha.cronometrar(comoEsta()) > 24) if (!malha.aliviar()) malha = null; // fica o quadro parado
+  }
   if (!malha) cMalha.remove();
   pagina.dataset.cena = '';
 
@@ -270,6 +305,11 @@ export async function montar({ pagina, escuro, hora, calma, chegada }: Opcoes) {
     const id = {};
     viagem = id;
     const novo = (caminho = tracarAgora());
+    correndo = 1;
+    void animar(1700, f => {
+      correndo = 1 - sai(f);
+      panoVivo = true;
+    });
     void soprar(1, 1700);
     await animar(460, f => {
       if (id === viagem) ponta = entre(0, novo[0].L, suave(f));
@@ -347,7 +387,7 @@ export async function montar({ pagina, escuro, hora, calma, chegada }: Opcoes) {
       parar.abort();
       mudou.disconnect();
       malha?.soltar();
-      for (const c of [cMalha, cLogo, cNome, cLinha]) c.remove();
+      for (const c of [cMalha, cLogo, cNome, cLuz, cLinha]) c.remove();
       for (const d of ['cena', 'bordando', 'costurada']) delete pagina.dataset[d];
       for (const a of animacoes) a.ok();
     },

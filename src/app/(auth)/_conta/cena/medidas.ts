@@ -4,6 +4,8 @@ import type { Area } from './nome';
 
 /** O que a cena precisa saber da página: quem manda no lugar das coisas é o CSS (auth.css). */
 export interface MedidasDaCena extends Medidas {
+  /** Altura da janela do navegador. */
+  V: number;
   forma: { x: number; y: number; w: number; h: number };
   /** O logo no lugar e no tamanho deste passo. */
   logo: { x: number; y: number; w: number; k: number };
@@ -45,6 +47,7 @@ export function medirPagina(pagina: HTMLElement): MedidasDaCena {
   return {
     W: r.width,
     H: r.height,
+    V: Math.max(560, document.documentElement.clientHeight),
     largo,
     barra: achar(pagina, '.aut-barra').offsetHeight,
     etiqueta: { x: l, y: t, w, h, vies },

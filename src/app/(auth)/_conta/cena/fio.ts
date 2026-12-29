@@ -16,8 +16,8 @@ export function fio(x: Ctx, ps: Pt[], larg: number, escuro: boolean) {
   };
   x.lineCap = 'round';
   x.lineJoin = 'round';
-  risco(escuro ? 'rgba(0,0,0,.4)' : 'rgba(60,34,14,.2)', larg + 1.6, 1.1, 2.4);
-  risco(escuro ? 'rgba(0,0,0,.55)' : 'rgba(60,30,10,.36)', larg, 0.6, 1.3);
+  risco(escuro ? 'rgba(0,0,0,.4)' : 'rgba(60,34,14,.2)', larg + 1.6, 2, 2.4);
+  risco(escuro ? 'rgba(0,0,0,.55)' : 'rgba(60,30,10,.36)', larg, 1, 1.3);
   risco('#84401a', larg, 0, 0);
   risco('#b8622f', larg * 0.66, -0.2, -0.3);
   // Torção dos cabos: tracinhos em diagonal.

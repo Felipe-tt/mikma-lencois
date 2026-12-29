@@ -20,12 +20,14 @@
   --aut-campo: 255 252 246;
   --aut-erro: 134 20 14;
   --aut-fio: 168 84 38;
-  --aut-parado: url('/brand/entrar/parado-retrato-claro.webp');
+  --aut-parado: url('/brand/entrar/parado-retrato-manha.webp');
 
   --aut-largo: 0; /* 1: etiqueta ao lado do formulário (a cena lê) */
   --aut-margem: 24px;
   --aut-barra: calc(58px + env(safe-area-inset-top));
   --aut-titulo: clamp(30px, 9.4vw, 38px);
+  --aut-oi: clamp(46px, 15vw, 62px);
+  --aut-oi-2: clamp(23px, 6.9vw, 29px);
   /* A etiqueta cede para o campo e o botão caberem na tela: --aut-fixo é o
      quanto o resto do passo ocupa até o pé do botão. */
   --aut-fixo: 446px;
@@ -53,11 +55,17 @@ html.dark .aut-pagina {
   --aut-pano: 34 28 23;
   --aut-etiqueta: 206 194 174;
   --aut-vies: 184 170 148;
-  --aut-etiqueta-clay: 112 52 20;
+  --aut-etiqueta-clay: 92 38 10;
   --aut-sombra: 0 0 0;
   --aut-campo: 20 15 11;
   --aut-erro: 255 170 150;
   --aut-parado: url('/brand/entrar/parado-retrato-escuro.webp');
+}
+html[data-periodo='tarde']:not(.dark) .aut-pagina {
+  --aut-parado: url('/brand/entrar/parado-retrato-tarde.webp');
+}
+html[data-periodo='noite']:not(.dark) .aut-pagina {
+  --aut-parado: url('/brand/entrar/parado-retrato-noite.webp');
 }
 /* O lençol vai até a borda da janela: sem a faixa reservada da barra de rolagem. */
 html:has(.aut-pagina) {
@@ -123,13 +131,27 @@ html:has(.aut-pagina) {
   z-index: 3;
   pointer-events: none;
 }
+/* A luz da janela por cima da etiqueta e do que está bordado nela. */
+.aut-luz {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 3;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 400ms;
+  pointer-events: none;
+}
+.aut-pagina[data-cena] .aut-luz {
+  opacity: 1;
+}
 
 .aut-barra {
   display: flex;
   height: var(--aut-barra);
   flex: none;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 16px;
   padding: env(safe-area-inset-top) var(--aut-margem) 16px;
 }
 
@@ -138,7 +160,7 @@ html:has(.aut-pagina) {
   position: relative;
   width: min(100% - 2 * var(--aut-margem), 620px);
   min-height: var(--aut-etiqueta-min);
-  max-height: min(118vw, 480px);
+  max-height: min(98vw, 480px);
   flex: 1 1 var(--aut-etiqueta-min);
   align-self: center;
   margin-top: -16px;
@@ -152,16 +174,16 @@ html:has(.aut-pagina) {
   position: absolute;
   inset: 4px 5px;
   box-shadow:
-    0 1px 1.5px rgb(var(--aut-sombra) / 0.4),
-    0 5px 8px -3px rgb(var(--aut-sombra) / 0.32),
-    0 22px 26px -14px rgb(var(--aut-sombra) / 0.46);
+    1px 1px 1.5px rgb(var(--aut-sombra) / 0.45),
+    5px 5px 9px -2px rgb(var(--aut-sombra) / 0.36),
+    18px 22px 28px -12px rgb(var(--aut-sombra) / 0.42);
   transition: box-shadow 420ms;
 }
 html.dark .aut-etiqueta::before {
   box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.6),
-    0 8px 12px -4px rgb(0 0 0 / 0.6),
-    0 26px 34px -12px rgb(0 0 0 / 0.75);
+    1px 1px 2px rgb(0 0 0 / 0.6),
+    7px 8px 12px -4px rgb(0 0 0 / 0.6),
+    20px 26px 34px -12px rgb(0 0 0 / 0.75);
 }
 .aut-pagina[data-costurada] .aut-etiqueta::before {
   box-shadow:
@@ -401,8 +423,8 @@ html.dark .aut-corpo {
   position: relative;
   width: 100%;
   max-width: 440px;
-  margin: 0 auto;
-  padding: 26px var(--aut-margem) 0;
+  margin: auto auto 0;
+  padding: 26px var(--aut-margem) max(20px, env(safe-area-inset-bottom));
 }
 .aut-titulo {
   font-family: var(--font-dm-serif), Georgia, serif;
@@ -411,6 +433,17 @@ html.dark .aut-corpo {
   line-height: 1.1;
   letter-spacing: -0.005em;
   text-wrap: balance;
+}
+/* A primeira tela cumprimenta: a saudação é a maior coisa escrita na página. */
+.aut-titulo-oi {
+  font-size: var(--aut-oi);
+  line-height: 1;
+}
+.aut-titulo-oi em {
+  display: block;
+  margin: 8px 0 16px;
+  font-size: var(--aut-oi-2);
+  line-height: 1.15;
 }
 /* A parte em itálico ("sua conta.") não se parte: desce inteira. */
 .aut-titulo em {
@@ -727,13 +760,6 @@ html.dark .aut-forca[data-nivel='4'] span {
   background: rgb(130 220 160);
 }
 
-.aut-ajuda {
-  padding: 14px 0 max(18px, env(safe-area-inset-bottom));
-  font-size: 14px;
-  line-height: 1.6;
-  text-align: center;
-  color: rgb(var(--c-mid));
-}
 /* O fim é só o recado: a ajuda sai e o texto fica no meio do espaço. */
 .aut-pagina[data-final] .aut-ajuda {
   display: none;
@@ -758,6 +784,8 @@ html.dark .aut-forca[data-nivel='4'] span {
 .aut-pagina[data-teclado] {
   --aut-barra: 42px;
   --aut-titulo: 23px;
+  --aut-oi: 26px;
+  --aut-oi-2: 20px;
   --aut-etiqueta-min: 78px;
   --vies: 14px;
 }
@@ -777,6 +805,8 @@ html.dark .aut-forca[data-nivel='4'] span {
   .aut-pagina {
     --aut-barra: 42px;
     --aut-titulo: 23px;
+    --aut-oi: 26px;
+    --aut-oi-2: 20px;
     --aut-etiqueta-min: 78px;
     --vies: 14px;
   }
@@ -800,6 +830,8 @@ html.dark .aut-forca[data-nivel='4'] span {
   .aut-pagina {
     --aut-etiqueta-min: clamp(130px, 100dvh - var(--aut-fixo) - 60px, 400px);
     --aut-titulo: 40px;
+    --aut-oi: 76px;
+    --aut-oi-2: 34px;
     --vies: 36px;
     --dados: 82px;
     --logo-w: 62;
@@ -825,13 +857,21 @@ html.dark .aut-forca[data-nivel='4'] span {
     --aut-coluna: clamp(380px, 29vw, 480px);
     --aut-etiqueta-w: min(46vw, 900px);
     --aut-titulo: clamp(42px, 3.3vw, 58px);
+    --aut-oi: clamp(66px, 5.9vw, 104px);
+    --aut-oi-2: clamp(29px, 2.35vw, 42px);
     --vies: 42px;
     --dados: 0px;
     --logo-w: 80;
     --logo-desce: -3cqh;
     --logo-com-nome: 0.44;
     --logo-topo: 6cqh;
-    --aut-parado: url('/brand/entrar/parado-paisagem-claro.webp');
+    --aut-parado: url('/brand/entrar/parado-paisagem-manha.webp');
+  }
+  html[data-periodo='tarde']:not(.dark) .aut-pagina {
+    --aut-parado: url('/brand/entrar/parado-paisagem-tarde.webp');
+  }
+  html[data-periodo='noite']:not(.dark) .aut-pagina {
+    --aut-parado: url('/brand/entrar/parado-paisagem-noite.webp');
   }
   html.dark .aut-pagina {
     --aut-parado: url('/brand/entrar/parado-paisagem-escuro.webp');
@@ -879,11 +919,6 @@ html.dark .aut-forca[data-nivel='4'] span {
   .aut-apoio {
     font-size: clamp(16.5px, 1.2vw, 19px);
   }
-  .aut-ajuda {
-    padding: 14px 0 0;
-    font-size: 15px;
-    text-align: left;
-  }
   .aut-pagina[data-final] {
     --aut-titulo: clamp(56px, 4.6vw, 84px);
   }
@@ -900,6 +935,8 @@ html.dark .aut-forca[data-nivel='4'] span {
     --aut-coluna: calc(100% - 3 * var(--aut-margem) - var(--aut-etiqueta-w));
     --aut-etiqueta-w: min(42vw, 440px);
     --aut-titulo: 26px;
+    --aut-oi: 34px;
+    --aut-oi-2: 21px;
     --vies: 24px;
     --logo-w: 74;
     --logo-topo: 3cqh;
