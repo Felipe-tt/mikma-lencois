@@ -1,4 +1,4 @@
-import { startNavigation } from '@/components/ui/NavigationProgress';
+import { irComLencol } from '@/components/layout/EntradaNoLogin';
 import { setReturnTo } from '@/lib/auth/returnTo';
 
 import type { CartModel } from './cartModel';
@@ -26,8 +26,7 @@ export function LoginFromCart({
         type="button"
         onClick={() => {
           setReturnTo('/carrinho');
-          startNavigation('/entrar');
-          router.push('/entrar');
+          irComLencol(() => router.push('/entrar'));
         }}
         className="relative font-semibold text-clay underline-offset-4 after:absolute after:-inset-x-1 after:-inset-y-3 hover:text-clay-d hover:underline"
       >

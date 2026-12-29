@@ -363,6 +363,27 @@ export async function montar({ pagina, ceu, calma, chegada, fraco }: Opcoes) {
     for (const d of ['cena', 'virando', 'troca']) delete pagina.dataset[d];
   }
 
+  /** A onda entre o que está escrito e o pano vazio: tira o texto ou o traz. */
+  function ventar(ida: boolean, tira: boolean) {
+    if (!viva || calma || parado) return Promise.resolve(viva);
+    assentar();
+    const { ms, pano: vai } = criarOnda(E, Math.max(0, -pagina.getBoundingClientRect().top) / E.z, ida);
+    const texto = fotografar(pagina, nitidez());
+    const nada = document.createElement('canvas');
+    placa!.imagem('TX', tira ? texto : nada);
+    placa!.imagem('TN', tira ? nada : texto);
+    pagina.dataset.virando = ida ? 'ida' : 'volta';
+    // Sem passo novo atrás, a onda para assim que o último fio some.
+    const corre: Onda = tira ? { ms: ms * 0.46, pano: t => vai(t * 0.78) } : { ms, pano: vai };
+    const agora = { h: assentado.h.slice(), calma: assentado.calma.slice() };
+    return new Promise<boolean>(pronto => {
+      onda = { t: 0, corre, de: agora, ate: agora, fim: () => pronto(true) };
+      soprar();
+      antes = 0;
+      acorda();
+    });
+  }
+
   /** O pano como está, no pedaço que se vê. */
   function retrato() {
     if (!viva || calma || (parado && fraco)) return null;
@@ -373,28 +394,9 @@ export async function montar({ pagina, ceu, calma, chegada, fraco }: Opcoes) {
   return {
     retrato,
     /** Sai para a loja: o mesmo vento, sem passo novo para tecer. */
-    levar(ida: boolean) {
-      if (!viva || calma || parado) return Promise.resolve(viva);
-      assentar();
-      const topo = Math.max(0, -pagina.getBoundingClientRect().top) / E.z;
-      const corre = criarOnda(E, topo, ida);
-      // Sem passo novo atrás, a onda para assim que o último fio some.
-      placa!.imagem('TX', fotografar(pagina, nitidez()));
-      placa!.imagem('TN', document.createElement('canvas'));
-      pagina.dataset.virando = ida ? 'ida' : 'volta';
-      return new Promise<boolean>(pronto => {
-        const agora = { h: assentado.h.slice(), calma: assentado.calma.slice() };
-        onda = {
-          t: 0,
-          corre: { ms: corre.ms * 0.46, pano: t => corre.pano(t * 0.78) },
-          de: agora,
-          ate: agora,
-          fim: () => pronto(true),
-        };
-        antes = 0;
-        acorda();
-      });
-    },
+    levar: (ida: boolean) => ventar(ida, true),
+    /** Chegou da loja: o pano está vazio e o vento traz o que vai escrito. */
+    tecer: () => void ventar(true, false),
     /** Antes de a página trocar: guarda o que está escrito nela. */
     fotografar() {
       if (!viva || parado || calma) return;
