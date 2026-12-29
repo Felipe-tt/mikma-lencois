@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { FieldValue } from 'firebase-admin/firestore';
 
-import { db, forgetPasskeys } from './db';
+import { db } from './db';
 import { prepare, staffLogin } from './helpers';
 
 test.beforeEach(async ({ context }) => {
@@ -14,7 +14,6 @@ test('painel: vendedor salva Configurações e Pesos padrão, mas não o descont
   test.setTimeout(120_000);
   const store = db().collection('settings').doc('store');
   const before = (await store.get()).data() ?? {};
-  await forgetPasskeys('vendedor@e2e.mikma');
   await staffLogin(page, 'vendedor@e2e.mikma', 'senha-e2e-123');
 
   try {

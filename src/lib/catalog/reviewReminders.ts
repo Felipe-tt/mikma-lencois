@@ -101,7 +101,7 @@ export function reviewReminderEmail(
   const one = products.length === 1;
   const links = products.map(p => ({
     ...p,
-    url: accessUrl || `${BASE_URL}/produtos/${encodeURIComponent(p.productId)}#avaliacoes`,
+    url: accessUrl || `${BASE_URL}/produtos/${encodeURIComponent(p.productId)}#avaliar`,
   }));
   const list = one
     ? ''

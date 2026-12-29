@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
 
 import { startNavigation } from '@/components/ui/NavigationProgress';
+import { addCartLine } from '@/lib/cart/addCartLine';
 import { readPendingPurchase, clearPendingPurchase } from '@/lib/cart/pendingPurchase';
-import { trackAddToCart } from '@/lib/content/analytics';
-import { loadFirestore } from '@/lib/firebase/lazyDb';
 import { interestFreeHint } from '@/lib/payments/orderPricing';
-import type { ProductVariant, CartItem } from '@/types';
+import type { ProductVariant } from '@/types';
 
 import type { BuyState } from './buyState';
 import type { GuestPurchase } from './guestPurchase';
@@ -63,52 +62,15 @@ export function usePurchase({
   /** Devolve quantas unidades entraram de fato (0 se já estava no limite do estoque). */
   async function addItemToCart(variant: ProductVariant, finalQty: number): Promise<number> {
     if (!user) return 0;
-    const sku = `${product.id}_${variant.id}`;
-    const stock = Math.min(getStock(variant), maxQty ?? Infinity);
-    // Uma escolha de fronha diferente vira uma linha separada no carrinho,
-    // mesmo pro mesmo produto/variante — combinar quantidade ali juntaria
-    // pedidos com trocas diferentes numa linha só, perdendo a informação.
-    const lineKey = note ? `${sku}::${note}` : sku;
-    const { db, doc, runTransaction, serverTimestamp } = await loadFirestore();
-    const cartRef = doc(db, 'carts', user.uid);
-    // Transação: ler e gravar o carrinho em dois passos soltos apagava o que
-    // outra aba ou quem monta junto pôs entre a leitura e a gravação.
-    const delta = await runTransaction(db, async tx => {
-      const cartSnap = await tx.get(cartRef);
-      const existingItems: CartItem[] = cartSnap.exists() ? (cartSnap.data().items ?? []) : [];
-      const existing = existingItems.find(i => (i.note ? `${i.sku}::${i.note}` : i.sku) === lineKey);
-      const newQty = Math.min(stock, (existing?.quantity ?? 0) + finalQty);
-      const added = newQty - (existing?.quantity ?? 0);
-      if (added <= 0) return 0;
-
-      const newItem: CartItem = {
-        productId: product.id,
-        productName: product.name,
-        sku,
-        variant,
-        quantity: newQty,
-        unitPrice: product.price,
-        image: product.images[0] ?? '',
-        ...(note ? { note } : {}),
-        ...(swapSku && swapQtyPerUnit ? { swapSku, swapQtyPerUnit, ...(swapImage ? { swapImage } : {}) } : {}),
-      };
-
-      const updatedItems = existing
-        ? existingItems.map(i => ((i.note ? `${i.sku}::${i.note}` : i.sku) === lineKey ? newItem : i))
-        : [...existingItems, newItem];
-
-      tx.set(cartRef, { userId: user.uid, items: updatedItems, updatedAt: serverTimestamp() }, { merge: true });
-      return added;
+    return addCartLine({
+      uid: user.uid,
+      product,
+      variant,
+      qty: finalQty,
+      stock: Math.min(getStock(variant), maxQty ?? Infinity),
+      note,
+      swap: { swapSku, swapQtyPerUnit, swapImage },
     });
-    if (delta <= 0) return 0;
-    trackAddToCart({
-      sku,
-      productId: product.id,
-      productName: product.name,
-      unitPriceCents: product.price,
-      quantity: delta,
-    });
-    return delta;
   }
 
   async function addToCart(variant = selectedVariant, amount = qty) {

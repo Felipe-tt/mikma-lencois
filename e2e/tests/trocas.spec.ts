@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { db, forgetPasskeys, stockOf } from './db';
+import { db, stockOf } from './db';
 import { login, prepare, staffLogin } from './helpers';
 
 /**
@@ -64,7 +64,6 @@ test('equipe conclui a troca só depois de aprovar, e o estoque volta uma vez', 
   await rejected.retRef.update({ status: 'recusada', motivoRecusa: 'Peças lavadas ou com sinais de uso.' });
   const before = await stockOf('p2_v1');
 
-  await forgetPasskeys(STAFF);
   await staffLogin(page, STAFF, 'senha-e2e-123');
   await page.goto('/painel/trocas');
   const cardOf = (id: string) =>
@@ -126,7 +125,6 @@ test('pedido sem troca: a página da troca diz que não há, mesmo com o vazio j
 test('pedido apagado: a equipe vê que não existe, mesmo com o vazio já no cache', async ({ page }) => {
   test.setTimeout(120_000);
   const orderRef = db().collection('orders').doc();
-  await forgetPasskeys(STAFF);
   await staffLogin(page, STAFF, 'senha-e2e-123');
   // Primeira visita: o servidor diz que não existe e o vazio fica no cache.
   await page.goto(`/pedidos/${orderRef.id}`);

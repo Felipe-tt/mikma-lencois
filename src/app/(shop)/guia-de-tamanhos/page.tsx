@@ -5,6 +5,7 @@ import { getCatalog } from '@/lib/catalog/catalog';
 import { parseMattressWidthsFromSizeGuide } from '@/lib/catalog/mattressSizeMatch';
 import { shareMeta } from '@/lib/content/seo';
 import { getStoreSettings } from '@/lib/settings/settings';
+import { packageContents, parseTable } from '@/lib/shipping/packageContents';
 import type { Product } from '@/types';
 
 async function getActiveProducts(): Promise<Product[]> {
@@ -30,6 +31,10 @@ export const metadata: Metadata = {
 export default async function SizeGuidePage() {
   const [products, settings] = await Promise.all([getActiveProducts(), getStoreSettings()]);
   const widths = parseMattressWidthsFromSizeGuide(settings.sizeGuideRows);
+  // A mesma tabela do cartão de medidas da página do produto (Configurações).
+  const table = parseTable(settings.sizeGuideColumns, settings.sizeGuideRows);
+  const lines = packageContents(table.columns, table.rows);
+  const note = settings.sizeGuideNote || '';
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
@@ -41,7 +46,43 @@ export default async function SizeGuidePage() {
         Meça a largura do colchão (não da cama) e a gente te diz exatamente qual tamanho comprar, sem chute.
       </p>
 
-      <SizeGuideCalculator products={products} widths={widths} />
+      <SizeGuideCalculator products={products} widths={widths} lines={lines} note={note} />
+
+      {/* Todas as medidas de uma vez, para quem já sabe o colchão e só quer
+          conferir. Lista e não tabela larga: no celular nada corta. */}
+      {lines.length > 0 && (
+        <section aria-labelledby="todas-medidas" className="border-mist mt-14 border-t pt-10">
+          <h2 id="todas-medidas" className="font-display mb-1 text-[1.6rem] leading-tight font-normal text-ink">
+            Medidas de cada tamanho
+          </h2>
+          <p className="mb-6 text-[13px] text-mid">Em centímetros: largura × comprimento do colchão.</p>
+          <dl className="border-mist divide-y divide-mist border-y">
+            {lines.map(line => (
+              <div key={line.size} className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
+                <dt className="text-[15px] font-semibold text-ink">{line.title}</dt>
+                <dd className="flex flex-col gap-1 text-[14px] text-mid">
+                  {line.pieces.map((piece, i) => (
+                    <span key={i}>
+                      {piece.kind === 'lencol' ? 'Lençol' : `${piece.qty ? `${piece.qty} ` : ''}${piece.label}`}:{' '}
+                      <span className="tabular-nums font-medium whitespace-nowrap text-ink">
+                        {[piece.dims.l, piece.dims.c]
+                          .filter(n => n !== undefined)
+                          .map(n => String(n).replace('.', ','))
+                          .join(' × ')}{' '}
+                        cm
+                      </span>
+                      {piece.kind === 'lencol' && piece.dims.a ? (
+                        <>, colchão de até {String(piece.dims.a).replace('.', ',')} cm de altura</>
+                      ) : null}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {note && <p className="mt-4 text-[12px] leading-snug text-faint">{note}</p>}
+        </section>
+      )}
     </div>
   );
 }

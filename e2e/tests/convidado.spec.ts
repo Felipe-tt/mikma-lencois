@@ -213,6 +213,8 @@ test('convidado avalia o produto do pedido entregue', async ({ page, baseURL }) 
 
   await page.goto('/produtos/p3#avaliacoes');
   await page.getByRole('button', { name: 'Avaliar produto' }).click();
+  // Sem nota escolhida de antemão: a pessoa escolhe.
+  await page.getByRole('radio', { name: '5 estrelas' }).click();
   await page.getByPlaceholder(/Conte como foi sua experiência/).fill('Macio e bem costurado.');
   await page
     .getByRole('button', { name: /Publicar|Enviar/ })

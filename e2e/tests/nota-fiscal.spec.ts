@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'crypto';
 
 import { test, expect } from '@playwright/test';
 
-import { db, forgetPasskeys } from './db';
+import { db } from './db';
 import { prepare, staffLogin } from './helpers';
 
 test.beforeEach(async ({ context }) => {
@@ -10,7 +10,6 @@ test.beforeEach(async ({ context }) => {
 });
 
 test('painel: IBS e CBS do Simples na aba Nota fiscal, conferidos ao salvar', async ({ page }) => {
-  await forgetPasskeys('admin@e2e.mikma');
   await staffLogin(page, 'admin@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/configuracoes');
   await page
@@ -43,7 +42,6 @@ test('painel: IBS e CBS do Simples na aba Nota fiscal, conferidos ao salvar', as
 });
 
 test('painel: e-mail da contabilidade salvo fora das configurações públicas', async ({ page }) => {
-  await forgetPasskeys('admin@e2e.mikma');
   await staffLogin(page, 'admin@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/configuracoes');
   await page

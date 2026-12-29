@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-import { db, forgetPasskeys, readOrder } from './db';
+import { db, readOrder } from './db';
 import { prepare, staffLogin } from './helpers';
 
 /**
@@ -64,7 +64,6 @@ test('painel: ação perigosa abre no botão seguro e entregue pergunta antes', 
   const paid = await createOrder('paid', 'jadlog_package');
   const shipped = await createOrder('shipped', 'jadlog_package');
   const pickup = await createOrder('preparing', 'pickup');
-  await forgetPasskeys(STAFF);
   await staffLogin(page, STAFF, 'senha-e2e-123');
 
   // Cancelar o pedido: foco no "Não cancelar"; Enter fecha sem cancelar.

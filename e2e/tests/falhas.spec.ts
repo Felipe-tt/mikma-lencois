@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { emptyCart } from './db';
+import { cartOf, emptyCart } from './db';
 import { addToCart, goToPayment, login, prepare } from './helpers';
 
 test.beforeEach(async ({ context }) => {
@@ -73,4 +73,36 @@ test('checkout: frete e PIX fora do ar e internet caindo, sem perder nada', asyn
   await page.unroute('**/api/payment/create-pix');
   await pay.click();
   await expect(page.getByText('Pague com PIX').first()).toBeVisible();
+});
+
+test('gravação que entrou mas a resposta se perdeu: um toque em Adicionar põe uma peça só', async ({ page }) => {
+  const email = 'falhas@e2e.mikma';
+  await emptyCart(email);
+  await login(page, email, 'senha-e2e-123');
+  await page.goto('/produtos/p1');
+  // A gravação do carrinho chega ao banco, mas a resposta cai no caminho
+  // (internet do celular): o Firestore repete a transação sozinho.
+  let lost = 0;
+  await page.route(/documents:commit/, async route => {
+    const response = await route.fetch();
+    if (lost++ === 0) return route.abort('connectionreset');
+    return route.fulfill({ response });
+  });
+  await page
+    .getByRole('button', { name: /^Adicionar ao carrinho$/ })
+    .first()
+    .click();
+  await expect(page.getByText(/adicionado/i).first()).toBeVisible();
+  expect(lost, 'a resposta da primeira gravação se perdeu').toBeGreaterThan(0);
+  expect((await cartOf(email)).map(i => i.quantity)).toEqual([1]);
+
+  // O + do carrinho, do mesmo jeito: um toque, uma peça a mais. A segunda
+  // gravação é a repetição da transação; depois dela o número fica.
+  await page.goto('/carrinho');
+  const more = page.getByRole('button', { name: /^Aumentar quantidade de / }).first();
+  await expect(more).toBeEnabled();
+  lost = 0;
+  await more.click();
+  await expect.poll(() => lost, { message: 'gravação do + e a repetição dela' }).toBeGreaterThanOrEqual(2);
+  expect((await cartOf(email)).map(i => i.quantity)).toEqual([2]);
 });

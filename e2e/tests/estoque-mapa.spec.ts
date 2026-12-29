@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 
-import { forgetPasskeys } from './db';
 import { prepare, staffLogin } from './helpers';
 
 test.beforeEach(async ({ context }) => {
@@ -8,7 +7,6 @@ test.beforeEach(async ({ context }) => {
 });
 
 test('painel: estoque por tamanho mostra as pilhas, abre a foto e lembra a tela escolhida', async ({ page }) => {
-  await forgetPasskeys('equipe5@e2e.mikma');
   await staffLogin(page, 'equipe5@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/estoque');
 

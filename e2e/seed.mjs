@@ -8,8 +8,9 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 export const USERS = {
   cliente: { email: 'cliente@e2e.mikma', password: 'senha-e2e-123', name: 'Maria Souza', role: 'customer' },
   admin: { email: 'admin@e2e.mikma', password: 'senha-e2e-123', name: 'Felipe Admin', role: 'admin' },
-  // Equipe dos testes dos Correios: cada login no painel cria uma passkey, e o
-  // limite é 10 por conta a cada 10 minutos. Uma conta por teste.
+  // Equipe dos testes dos Correios, em rodízio. Criar passkey tem limite por
+  // conta (10 chamadas a cada 10 minutos, duas por passkey): o staffLogin
+  // cria uma por conta e depois entra com ela (e2e/tests/helpers.ts).
   ...Object.fromEntries(
     [1, 2, 3, 4, 5, 6].map(n => [
       `equipe${n}`,
@@ -254,7 +255,7 @@ export const USERS = {
       state: 'SP',
     },
   },
-  // Equipe das trocas (trocas.spec.ts), longe do limite de passkeys das outras.
+  // Equipe das trocas (trocas.spec.ts).
   equipe7: { email: 'equipe7@e2e.mikma', password: 'senha-e2e-123', name: 'Equipe 7', role: 'admin' },
   // Equipe da acessibilidade (acessibilidade.spec.ts): uma passkey por variação.
   equipe8: { email: 'equipe8@e2e.mikma', password: 'senha-e2e-123', name: 'Equipe 8', role: 'admin' },
