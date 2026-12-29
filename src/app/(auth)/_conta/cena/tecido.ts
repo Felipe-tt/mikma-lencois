@@ -7,7 +7,7 @@
 export const RASTRO = '4.4';
 
 const COMUM = `precision highp float;
-uniform vec2 M,G;uniform float NT,K,C,JN,VH;uniform vec3 L,LC,AC;uniform vec4 RE,JG;
+uniform vec2 M,G;uniform float NT,Z,K,C,JN,VH;uniform vec3 L,LC,AC;uniform vec4 RE,JG;
 uniform sampler2D T1,T2,TE,TX,TN,TF;uniform float VT,GA,ET;uniform vec4 RV;uniform vec3 ON;
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -40,7 +40,7 @@ vec3 pano(vec2 q,vec2 onda,vec2 fc){
  /* a trama corre um pouco com a inclinação: dobra junto */
  vec2 m=q+g*ht*.22;
  float lon=clamp(1.1-2.2*dot(g,g),0.,1.)*smoothstep(.8,1.2,K);
- float mi=malha(m,max(3.9,4.4/K)),fino=(vn(m*.9)-.5)*.6+(vn(m*2.1)-.5)*.4,barra=vn(vec2(m.x*.011,m.y*.42))-.5,nuvem=vn(m*.035)-.5;
+ float mi=malha(m,max(3.9/Z,4.4/K)),fino=(vn(m*.9)-.5)*.6+(vn(m*2.1)-.5)*.4,barra=vn(vec2(m.x*.011,m.y*.42))-.5,nuvem=vn(m*.035)-.5;
  vec3 cor=vec3(.93,.895,.84),LL=normalize(L);
  float sombra=0.,et=0.;
  if(ET<.5){

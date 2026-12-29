@@ -131,3 +131,13 @@ export function fotografar(pagina: HTMLElement, densidade: number) {
   }
   return tela;
 }
+
+/** O pedaço do pano que se vê na janela. */
+export function recortar(pano: HTMLCanvasElement, pagina: HTMLElement) {
+  const k = pano.width / pagina.clientWidth;
+  const c = document.createElement('canvas');
+  c.width = pano.width;
+  c.height = Math.round(innerHeight * k);
+  c.getContext('2d')!.drawImage(pano, 0, Math.round(pagina.getBoundingClientRect().top * k));
+  return c;
+}

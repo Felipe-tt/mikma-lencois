@@ -2,6 +2,7 @@ import { Component, useCallback, useEffect, useLayoutEffect, useRef, type ReactN
 
 import { ceuEm, nomeDoCeu } from '@/lib/auth/ceu';
 import { descobrirLugar, lugarDeAgora } from '@/lib/auth/lugar.client';
+import { registrarVento } from '@/lib/auth/saida.client';
 
 import type { Cena, Sentido } from './cena/cena';
 
@@ -69,6 +70,7 @@ export function useCena(pagina: RefObject<HTMLElement | null>, parada: boolean) 
     const el = pagina.current;
     if (parada || !el || economiza()) return;
     let viva = true;
+    let esquecer = () => {};
     const montar = async () => {
       const { montar: criar } = await import('./cena/cena');
       if (!viva) return;
@@ -85,6 +87,7 @@ export function useCena(pagina: RefObject<HTMLElement | null>, parada: boolean) 
         return;
       }
       cena.current = nova;
+      esquecer = registrarVento(nova);
       jaChegou = true;
     };
     const comecar = () => void montar().catch(() => {}); // sem a cena, o formulário segue igual
@@ -97,6 +100,7 @@ export function useCena(pagina: RefObject<HTMLElement | null>, parada: boolean) 
       viva = false;
       clearTimeout(t);
       if (ocioso) cancelIdleCallback(ocioso);
+      esquecer();
       cena.current?.desmontar();
       cena.current = null;
     };

@@ -19,6 +19,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   const s = await getStoreSettings();
   return (
     <main>
+      {/* Extensões que escurecem páginas: o login já escurece sozinho à noite. */}
+      <meta name="darkreader-lock" />
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
       <AjudaProvider whatsapp={storeWhatsapp(s)}>{children}</AjudaProvider>
     </main>

@@ -104,6 +104,7 @@ export function criarPlaca(tela: HTMLCanvasElement) {
         G: [r.gx, r.gy],
         C: r.casa,
         K: tela.width / m.W,
+        Z: m.z,
         VH: m.V,
         GA: m.largo ? 1.25 : 0.82,
         VT: comum.VT ?? 0,

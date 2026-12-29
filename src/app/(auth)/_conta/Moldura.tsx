@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { createContext, useContext, useRef, useState } from 'react';
 
 import { WhatsAppIcon } from '@/components/contact/WhatsApp';
@@ -7,6 +6,7 @@ import { IconArrowLeft } from '@/components/ui/Icon';
 
 import { Etiqueta } from './Etiqueta';
 import { Troca, useCena } from './ligarCena';
+import { LinkParaLoja } from './LinkParaLoja';
 import { useSemPulo, useTeclado } from './teclado';
 
 /**
@@ -69,9 +69,9 @@ export function Moldura({
             <IconArrowLeft size={24} strokeWidth={1.8} aria-hidden="true" />
           </button>
         ) : (
-          <Link href="/" aria-label="Voltar para a loja" title="Voltar para a loja" className="aut-canto">
+          <LinkParaLoja href="/" aria-label="Voltar para a loja" title="Voltar para a loja" className="aut-canto">
             <IconArrowLeft size={24} strokeWidth={1.8} aria-hidden="true" />
-          </Link>
+          </LinkParaLoja>
         )}
         <LinkDeAjuda />
       </div>

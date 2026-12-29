@@ -159,3 +159,20 @@ test('de noite as letras ficam claras; o sol vem do lugar de quem abre, sem pedi
   await expect(html).toHaveAttribute('data-ceu', 'noite');
   expect(await letra()).toBe('243 235 225');
 });
+
+test('sair para a loja: o lençol é puxado, some da tela, e o login volta inteiro depois', async ({ page }) => {
+  await comPlaca(page);
+  await page.goto('/entrar');
+  await expect(cena(page)).toHaveCount(1);
+  await page.getByRole('link', { name: 'Voltar para a loja' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('[data-lencol]')).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL('/entrar');
+  await expect(page.locator('#login-email')).toBeVisible();
+  await expect(page.locator('.aut-pagina:visible')).not.toHaveAttribute('data-saindo', /.*/);
+  await expect(page.locator('.aut-passo:visible')).toHaveCSS('opacity', '1');
+  // O voltar do navegador também não deixa nada por cima da loja.
+  await page.goBack().catch(() => null);
+  await expect(page.locator('[data-lencol]')).toHaveCount(0);
+});

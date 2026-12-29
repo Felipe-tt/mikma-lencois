@@ -326,7 +326,7 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
     });
   };
   const sairDoEsqueci = () => {
-    if (user) router.push(consumeReturnTo() ?? '/');
+    if (user) seguir();
     else ir(email ? 'senha' : 'email');
   };
 

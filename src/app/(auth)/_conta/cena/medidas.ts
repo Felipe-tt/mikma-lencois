@@ -2,6 +2,11 @@ import type { Retangulo } from './luz';
 
 /** O que a cena precisa saber da página: quem manda no lugar das coisas é o CSS (auth.css). */
 export interface Medidas {
+  /**
+   * Quantos px da página vale uma unidade da cena. Acima de LARGURA a cena é a
+   * mesma, só ampliada: as dobras não ficam finas demais para a grade delas.
+   */
+  z: number;
   /** Tamanho da página e altura da janela do navegador. */
   W: number;
   H: number;
@@ -13,6 +18,8 @@ export interface Medidas {
   links: Retangulo[];
 }
 
+const LARGURA = 1920;
+
 function achar(pagina: Element, seletor: string) {
   const el = pagina.querySelector<HTMLElement>(seletor);
   if (!el) throw new Error(`cena: falta ${seletor}`);
@@ -21,15 +28,18 @@ function achar(pagina: Element, seletor: string) {
 
 export function medirPagina(pagina: HTMLElement): Medidas {
   const p = pagina.getBoundingClientRect();
+  const largo = getComputedStyle(pagina).getPropertyValue('--aut-largo').trim() === '1';
+  const z = largo ? Math.max(1, pagina.clientWidth / LARGURA) : 1;
   const lugar = (el: Element): Retangulo => {
     const r = el.getBoundingClientRect();
-    return { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height };
+    return { x: (r.left - p.left) / z, y: (r.top - p.top) / z, w: r.width / z, h: r.height / z };
   };
   return {
-    W: pagina.clientWidth,
-    H: pagina.offsetHeight,
-    V: Math.max(560, document.documentElement.clientHeight),
-    largo: getComputedStyle(pagina).getPropertyValue('--aut-largo').trim() === '1',
+    z,
+    W: pagina.clientWidth / z,
+    H: pagina.offsetHeight / z,
+    V: Math.max(560, document.documentElement.clientHeight) / z,
+    largo,
     etiqueta: lugar(achar(pagina, '.aut-etiqueta')),
     forma: lugar(achar(pagina, '.aut-passo')),
     links: Array.from(pagina.querySelectorAll('.aut-canto'), lugar),
