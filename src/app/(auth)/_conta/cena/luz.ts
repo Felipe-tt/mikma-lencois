@@ -30,7 +30,7 @@ const DO_DIA: Record<Periodo, Omit<Luz, 'escuro'>> = {
 };
 const LUA: Omit<Luz, 'escuro'> = {
   dir: [-0.7, -0.52, 0.42],
-  janela: [0.112, 0.121, 0.142],
+  janela: [0.1, 0.108, 0.128],
   ambiente: [0.0245, 0.0205, 0.0175],
   forca: 0.93,
 };
@@ -52,7 +52,7 @@ export function ondeCai(
     return { x: 0.4 * W, y: 0.44 * V, w: 0.36, h: 0.6 };
   }
   const y = Math.min(e.y + e.h * 0.6, V * 0.32);
-  if (escuro) return { x: e.x + e.w * 0.56, y, w: 0.2, h: 0.3 };
+  if (escuro) return { x: e.x + e.w * 0.56, y, w: 0.2, h: 0.27 };
   return { x: 0.56 * W, y, w: 0.23, h: 0.36 };
 }
 

@@ -26,7 +26,7 @@ void main(){
   // Debaixo do texto o pano fica passado: menos dobra, mais leitura. A barra também é mais firme.
   vec2 d=max(abs(p-uForma.xy)-uForma.zw,0.);d.x*=mix(1.6,1.,uLargo);
   float solto=mix(.13,1.,smoothstep(-10.,mix(56.,110.,uLargo),length(d)));
-  solto*=mix(.4,1.,smoothstep(uBarra-6.,uBarra+56.,p.y))*uAmp;
+  solto*=mix(.22,1.,smoothstep(uBarra-6.,uBarra+56.,p.y))*uAmp;
   g*=solto;float alt=(b.x*255.-110.)/1.2*solto,oc=(b.y*2.-1.)*solto,so=mix(1.,b.z,min(1.,solto));
   // Barra do lençol: tecido dobrado em dois, com um degrau na costura.
   float y=p.y-uBarra;

@@ -32,7 +32,12 @@ type Ponto = [number, number, number, number];
 
 const INCLINACAO = 0.3; // o ponto entra levemente em diagonal
 const GIRO = 0.14; // quanto a direção pode virar de um ponto para o outro
-const ABERTURA = 0.5; // quanto a coluna pode alargar por ponto, num encontro (fração do passo)
+/**
+ * Quanto a coluna pode alargar por ponto, num encontro (fração do passo). O
+ * primeiro é o que fica melhor quase sempre; se sobrar buraco na letra, os
+ * outros são tentados e fica o que tapou mais.
+ */
+const ABERTURAS = [0.5, 0.95, 0.25];
 
 const aleatorio = (s: number) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 
@@ -165,7 +170,13 @@ function* direcoes({ alfa, w, h, raio }: Desenho, M: Uint8Array, D: Float32Array
 }
 
 /** O bastidor: onde cada coluna de pontos já ocupa o pano. */
-function bastidor(M: Uint8Array, D: Float32Array, { w, h, escala, linha, semente }: Desenho, campo: Campo) {
+function bastidor(
+  M: Uint8Array,
+  D: Float32Array,
+  { w, h, escala, linha, semente }: Desenho,
+  campo: Campo,
+  abertura: number,
+) {
   const { ang, certeza } = campo;
   const passo = linha * escala * 0.8;
   const ocupado = new Int32Array(M.length);
@@ -227,8 +238,8 @@ function bastidor(M: Uint8Array, D: Float32Array, { w, h, escala, linha, semente
         // Fio fino que chega num traço bem mais largo para na beira dele.
         if (miolo(mx, my, dx, dy, e, d) > antes * 1.35 + passo * 0.5) break;
         const solto = Math.max(0, certeza[em(mx, my)] - 0.8) * 10;
-        e = Math.min(e, antes + passo * (ABERTURA + solto));
-        d = Math.min(d, antes + passo * (ABERTURA + solto));
+        e = Math.min(e, antes + passo * (abertura + solto));
+        d = Math.min(d, antes + passo * (abertura + solto));
       }
       if (e + d < 0.8) break;
       const cx = mx + (dx * (d - e)) / 2;
@@ -259,6 +270,45 @@ function vale(coluna: Ponto[], passo: number) {
   return maior > passo * 1.6 && maior * coluna.length > passo * 13;
 }
 
+/** Pixels da letra que nenhum ponto cobriu, contando só os do miolo da falha (a beirada sempre sobra). */
+function buraco(M: Uint8Array, coberto: Uint8Array, w: number, h: number, passo: number) {
+  const nu = M.map((v, i) => (v && !coberto[i] ? 1 : 0));
+  return distancias(nu, w, h).reduce((n, d) => n + (d > passo * 0.75 ? 1 : 0), 0);
+}
+
+/** Uma tentativa: enche a letra de colunas e diz quanto ficou descoberto. */
+function* assentar(
+  desenho: Desenho,
+  M: Uint8Array,
+  D: Float32Array,
+  campo: Campo,
+  partidas: number[],
+  abertura: number,
+) {
+  const { w, h } = desenho;
+  const { ocupado, andar, passo, rnd } = bastidor(M, D, desenho, campo, abertura);
+  const colunas: Ponto[][] = [];
+  const boas = new Set<number>();
+  let serie = 0;
+  let vistos = 0;
+  for (const i of partidas) {
+    if (!(++vistos & 1023)) yield;
+    if (ocupado[i]) continue;
+    if (!(serie & 7)) yield;
+    const sx = (i % w) + 0.5;
+    const sy = ((i / w) | 0) + 0.5;
+    const base = ++serie * 4000;
+    const volta = andar(sx, sy, -1, base).reverse();
+    const coluna = volta.concat(andar(sx, sy, 1, base).slice(volta.length ? 1 : 0));
+    if (!coluna.length || !vale(coluna, passo)) continue;
+    colunas.push(coluna);
+    boas.add(serie);
+  }
+  yield;
+  const coberto = Uint8Array.from(ocupado, id => (boas.has(Math.round(id / 4000)) ? 1 : 0));
+  return { colunas, rnd, falta: buraco(M, coberto, w, h, passo), passo };
+}
+
 /**
  * Assenta os pontos. É um gerador: sem worker, quem chama devolve a vez ao
  * navegador a cada `yield` (planejar.ts).
@@ -272,28 +322,20 @@ export function* pontear(desenho: Desenho): Generator<undefined, Float32Array> {
   const D = distancias(M, w, h);
   yield;
   const campo = yield* direcoes(desenho, M, D);
-  const { ocupado, andar, passo, rnd } = bastidor(M, D, desenho, campo);
-  yield;
   // Começa pelo miolo dos traços largos e retos, longe dos encontros, onde a
   // direção é certa (baldes em vez de ordenar milhares de pixels).
   const baldes: number[][] = Array.from({ length: 400 }, () => []);
   for (let i = 0; i < M.length; i++) {
     if (D[i] > 0.9) baldes[399 - Math.min(399, (D[i] * 12 * campo.certeza[i] ** 1.5) | 0)].push(i);
   }
-  const colunas: Ponto[][] = [];
-  let serie = 0;
-  let vistos = 0;
-  for (const i of baldes.flat()) {
-    if (!(++vistos & 1023)) yield;
-    if (ocupado[i]) continue;
-    if (!(serie & 7)) yield;
-    const sx = (i % w) + 0.5;
-    const sy = ((i / w) | 0) + 0.5;
-    const base = ++serie * 4000;
-    const volta = andar(sx, sy, -1, base).reverse();
-    const coluna = volta.concat(andar(sx, sy, 1, base).slice(volta.length ? 1 : 0));
-    if (coluna.length && vale(coluna, passo)) colunas.push(coluna);
+  const partidas = baldes.flat();
+  let melhor = yield* assentar(desenho, M, D, campo, partidas, ABERTURAS[0]);
+  for (const abertura of ABERTURAS.slice(1)) {
+    if (melhor.falta <= melhor.passo ** 2) break;
+    const outra = yield* assentar(desenho, M, D, campo, partidas, abertura);
+    if (outra.falta < melhor.falta) melhor = outra;
   }
+  const { colunas, rnd } = melhor;
   // Borda da esquerda para a direita, coluna por coluna.
   const comeco = (c: Ponto[]) => Math.min(c[0][0], c[c.length - 1][0]);
   colunas.sort((p, q) => comeco(p) - comeco(q));
