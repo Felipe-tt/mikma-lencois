@@ -3,6 +3,16 @@ import { focusOnMount } from '@/lib/auth/formFocus';
 
 import { EtiquetaFinal, primeiroNome, type Final } from './Etiqueta';
 
+/**
+ * Quanto o fim fica na tela antes de voltar para a loja: o tempo do bordado
+ * (auth.css). Inteiro para a conta nova; curto para quem só entrou de novo,
+ * que quer é chegar na loja. Com menos movimento não há o que esperar.
+ */
+export function esperaDoFim(contaNova: boolean) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+  return contaNova ? 1950 : 600;
+}
+
 /** Para onde a pessoa volta, em palavras ("Voltando para o seu carrinho."). */
 export function destinoEmPalavras(path: string | null) {
   if (path?.startsWith('/carrinho')) return 'Voltando para o seu carrinho.';

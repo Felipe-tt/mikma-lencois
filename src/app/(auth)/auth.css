@@ -926,6 +926,30 @@ html.dark .aut-cetim-fio {
     animation: motion-fade 400ms ease-out 1350ms both;
   }
 }
+/* Versão curta (quem só entrou de novo): o mesmo bordado em 0,6 s, com
+   contorno e cetim juntos, a costura fechando e o brilho no fim. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-breve] .aut-bordado-agulha {
+    animation-duration: 380ms;
+    animation-delay: 0ms;
+  }
+  [data-breve] .aut-bordado-cetim {
+    animation-duration: 300ms;
+    animation-delay: 180ms;
+  }
+  [data-breve] .aut-pesponto-revela {
+    animation-duration: 360ms;
+    animation-delay: 200ms;
+  }
+  [data-breve] .aut-bordado-brilho {
+    animation-duration: 320ms;
+    animation-delay: 280ms;
+  }
+  [data-breve] .aut-etiqueta-desde {
+    animation-duration: 260ms;
+    animation-delay: 250ms;
+  }
+}
 @keyframes aut-agulha {
   from {
     stroke-dashoffset: 1700;
@@ -985,15 +1009,17 @@ html.dark .aut-cetim-fio {
 /* ── Troca de passo (View Transitions do React) ───────────────────── */
 /* Ida: o passo novo chega da direita, 16 px; volta: da esquerda. Só
    transform e opacidade. Com menos movimento, um fade curto e no lugar. */
+/* Curto de propósito: enquanto a transição roda, o toque não chega aos
+   botões do passo (quem toca "Entrar" logo depois perderia o toque). */
 ::view-transition-group(.aut-passo) {
-  animation-duration: 320ms;
+  animation-duration: 260ms;
   animation-timing-function: var(--ease-enter);
 }
 ::view-transition-old(.aut-passo) {
-  animation: aut-sai 160ms var(--ease-exit) both;
+  animation: aut-sai 140ms var(--ease-exit) both;
 }
 ::view-transition-new(.aut-passo) {
-  animation: aut-entra 320ms var(--ease-enter) 60ms both;
+  animation: aut-entra 240ms var(--ease-enter) 30ms both;
 }
 html:active-view-transition-type(volta)::view-transition-old(.aut-passo) {
   animation-name: aut-sai-volta;
@@ -1003,8 +1029,13 @@ html:active-view-transition-type(volta)::view-transition-new(.aut-passo) {
 }
 ::view-transition-group(aut-email),
 ::view-transition-group(aut-etiqueta) {
-  animation-duration: 520ms;
+  animation-duration: 270ms;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A etiqueta indo para o centro, no fim, pode levar mais tempo (nas
+   trocas de passo ela fica parada e não deve segurar a transição). */
+html:has(.aut-pagina[data-final])::view-transition-group(aut-etiqueta) {
+  animation-duration: 520ms;
 }
 ::view-transition-old(aut-email),
 ::view-transition-new(aut-email),

@@ -5,6 +5,7 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -21,7 +22,7 @@ import { userMessage } from '@/lib/platform/userMessage';
 import { checkPassword } from '@/lib/validation/password';
 import { normalizeEmail, validateEmail, validateName } from '@/lib/validation/signup';
 
-import { contaCriadaEm, entrarComSenha, preCarregar } from './acoes';
+import { contaCriadaEm, entrarComSenha, preCarregar, usePreCarregar } from './acoes';
 import type { Final } from './Etiqueta';
 import { FluxoProvider, useEstadoDoFluxo, type Passo } from './fluxo';
 import { Moldura } from './Moldura';
@@ -29,7 +30,7 @@ import { usePasskeyNoCampo } from './OutrasFormas';
 import { PassoCriarSenha, PassoEnviado, PassoNome, type ErrosDeCampo } from './PassosCadastro';
 import { PassoEmail, PassoSenha } from './PassosEntrar';
 import { PassoEsqueci, PassoEsqueciEnviado } from './PassosEsqueci';
-import { destinoEmPalavras, Pronto } from './Pronto';
+import { destinoEmPalavras, esperaDoFim, Pronto } from './Pronto';
 
 const Esperando = dynamic(() => import('./Esperando'), { ssr: false });
 
@@ -54,6 +55,7 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
   const router = useRouter();
   const fluxo = useEstadoDoFluxo(inicio, '');
   const { passo, ir, definir, email, setEmail, setErro, setOcupado, setEspera, avisarReenvio, limparReenvio } = fluxo;
+  const { contaNova, setContaNova } = fluxo;
   const [senha, setSenha] = useState('');
   const [nome, setNome] = useState('');
   const [lgpd, setLgpd] = useState(false);
@@ -61,7 +63,6 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
   const [aviso, setAviso] = useState('');
   const [falhas, setFalhas] = useState(0);
   const [token, setToken] = useState('');
-  const [contaNova, setContaNova] = useState(false);
   const [desde, setDesde] = useState<Date | null>(null);
   // Uma ação de cada vez: o toque repetido (ou o Enter) para aqui.
   const enviando = useRef(false);
@@ -121,30 +122,27 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
   const pronto = useDeferredValue(Boolean(user) && viuSemConta);
   const emEsqueci = passo === 'esqueci' || passo === 'esqueci-enviado';
 
+  // Já estava com a conta aberta: segue direto (menos no "esqueci" do e-mail).
+  const jaEstava = Boolean(user) && !viuSemConta && !emEsqueci;
   useEffect(() => {
-    if (!user) return;
-    if (!viuSemConta) {
-      // Já estava com a conta aberta: segue direto (menos no "esqueci" do e-mail).
-      if (!emEsqueci) router.push(consumeReturnTo() ?? '/');
-      return;
-    }
+    if (jaEstava) router.push(consumeReturnTo() ?? '/');
+  }, [jaEstava, router]);
+
+  // useLayoutEffect: o relógio começa junto com o bordado. O useEffect só
+  // roda quando a View Transition termina, e a espera somava as duas.
+  useLayoutEffect(() => {
     if (!pronto) return;
     contaCriadaEm()
       .then(setDesde)
       .catch(() => {});
     navigator.vibrate?.(12);
-    // O bordado leva 1,95 s (auth.css); com menos movimento ele já aparece
-    // pronto e a espera é só para ler o recado.
-    const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const t = setTimeout(seguir, calmo ? 1100 : 1950);
+    // A página de destino já carrega enquanto a etiqueta borda.
+    router.prefetch(peekReturnTo() ?? '/');
+    const t = setTimeout(seguir, esperaDoFim(contaNova));
     return () => clearTimeout(t);
-  }, [user, viuSemConta, pronto, emEsqueci, router, seguir]);
+  }, [pronto, router, seguir, contaNova]);
 
-  // O SDK do Firebase baixa com a tela já desenhada, para o "Entrar" não esperar.
-  useEffect(() => {
-    const t = setTimeout(preCarregar, 1500);
-    return () => clearTimeout(t);
-  }, []);
+  usePreCarregar();
 
   usePasskeyNoCampo(setErro, passo === 'email' && !pronto);
 
@@ -430,7 +428,7 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
 
   return (
     <FluxoProvider value={fluxo}>
-      <Moldura final={final}>
+      <Moldura final={final} breve={!contaNova}>
         <p aria-live="polite" className="sr-only">
           {aviso}
         </p>

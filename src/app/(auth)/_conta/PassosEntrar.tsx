@@ -26,12 +26,12 @@ export function SugestaoDeEmail({ email, onUsar }: { email: string; onUsar: (v: 
 }
 
 export function OuOutrasFormas({ comPasskey }: { comPasskey: boolean }) {
-  const { setErro } = useFluxo();
+  const { setErro, setContaNova } = useFluxo();
   return (
     <>
       <p className="aut-ou mt-9 mb-5">ou</p>
       <div className="flex flex-col gap-3">
-        <BotaoGoogle onError={setErro} />
+        <BotaoGoogle onError={setErro} onEntrou={setContaNova} />
         {comPasskey && <BotaoPasskey onError={setErro} />}
       </div>
     </>

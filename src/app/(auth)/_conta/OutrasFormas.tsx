@@ -95,7 +95,14 @@ const MSG_GOOGLE: Array<[RegExp, string | null]> = [
   [/account-exists-with-different-credential/, 'Este e-mail já tem conta com senha. Entre com e-mail e senha.'],
 ];
 
-export function BotaoGoogle({ onError }: { onError: (msg: string) => void }) {
+export function BotaoGoogle({
+  onError,
+  onEntrou,
+}: {
+  onError: (msg: string) => void;
+  /** Entrou; `nova` diz se a conta nasceu agora. */
+  onEntrou: (nova: boolean) => void;
+}) {
   const interno = useSyncExternalStore(
     semInscricao,
     () => navegadorInterno(navigator.userAgent),
@@ -129,7 +136,7 @@ export function BotaoGoogle({ onError }: { onError: (msg: string) => void }) {
     setOcupado(true);
     onError('');
     try {
-      await entrarComGoogle();
+      onEntrou(await entrarComGoogle());
     } catch (e: unknown) {
       const code = (e as { code?: string } | null)?.code ?? (e instanceof Error ? e.message : '');
       const hit = MSG_GOOGLE.find(([re]) => re.test(code));

@@ -73,10 +73,19 @@ function useLuzQueSegue() {
   return luz;
 }
 
-export function Moldura({ children, final = null }: { children: React.ReactNode; final?: Final | null }) {
+export function Moldura({
+  children,
+  final = null,
+  breve = false,
+}: {
+  children: React.ReactNode;
+  final?: Final | null;
+  /** No fim, a versão curta do bordado (quem só entrou de novo). */
+  breve?: boolean;
+}) {
   const luz = useLuzQueSegue();
   return (
-    <div className="aut-pagina" data-final={final ? '' : undefined}>
+    <div className="aut-pagina" data-final={final ? '' : undefined} data-breve={final && breve ? '' : undefined}>
       <div className="aut-coluna">
         {/* Celular: a barra do lençol. */}
         <div className="aut-bainha lg:hidden">

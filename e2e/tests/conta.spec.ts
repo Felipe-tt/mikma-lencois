@@ -31,9 +31,11 @@ test('e-mail com conta: a senha entra e volta para a loja', async ({ page }) => 
   await continueWithEmail(page);
   await expectPasswordStep(page, EMAIL);
   await page.fill('#login-senha', PASSWORD);
+  // O fim: a etiqueta com o nome e o recado, na versão curta (a conta já
+  // existia), e a volta sozinha. Dura 0,6 s: a espera começa antes do toque.
+  const ending = page.locator('.aut-pagina[data-breve]').getByRole('heading', { name: 'Pronto, Rita.' }).waitFor();
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  // O fim: a etiqueta com o nome e o recado, e a volta sozinha.
-  await expect(page.getByRole('heading', { name: 'Pronto, Rita.' })).toBeVisible();
+  await ending;
   await page.waitForURL(u => !u.pathname.startsWith('/entrar'), { timeout: 30_000 });
 });
 
