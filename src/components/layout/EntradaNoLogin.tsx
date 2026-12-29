@@ -27,14 +27,16 @@ export function EntradaNoLogin() {
     const fim = new AbortController();
     const op = { capture: true, passive: true, signal: fim.signal };
     const mexeu = () => {
-      if (document.querySelector('a[href="/entrar"]'))
-        {void carregar().then(
+      if (document.querySelector('a[href="/entrar"]')) {
+        void carregar().then(
           m => m.preparar(),
           () => {},
-        );}
+        );
+      }
     };
-    for (const ev of ['pointerdown', 'pointermove', 'scroll', 'keydown'])
-      {window.addEventListener(ev, mexeu, { ...op, once: true });}
+    for (const ev of ['pointerdown', 'pointermove', 'scroll', 'keydown']) {
+      window.addEventListener(ev, mexeu, { ...op, once: true });
+    }
     const vai = (e: Event) => {
       const href = destino(e);
       if (!href) return;
