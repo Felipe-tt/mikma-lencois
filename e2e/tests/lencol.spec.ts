@@ -208,3 +208,24 @@ test('com menos movimento, a loja leva direto ao login, sem o lençol por cima',
   await expect(page.locator('#login-email')).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { lencois: number }).lencois)).toBe(0);
 });
+
+test('em qualquer tamanho de janela a marca não encosta no formulário', async ({ page }) => {
+  await page.goto('/entrar');
+  await expect(page.locator('#login-email')).toBeVisible();
+  for (const [width, height] of [
+    [390, 844],
+    [899, 900],
+    [901, 917],
+    [900, 760],
+    [1024, 700],
+    [1100, 1000],
+    [1280, 800],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const marca = (await page.locator('.aut-etiqueta').boundingBox())!;
+    const campo = (await page.locator('#login-email').boundingBox())!;
+    const folga = Math.max(marca.x - (campo.x + campo.width), campo.y - (marca.y + marca.height));
+    expect(folga, `${width}x${height}`).toBeGreaterThan(12);
+  }
+});
