@@ -12,6 +12,7 @@ import { entrarComSenha } from '../_conta/acoes';
 import { Aguarda, BotaoPrincipal, CampoSenha, EmailDito, ErroDoCampo, RecadoDeErro } from '../_conta/Campos';
 import { Carregando } from '../_conta/Carregando';
 import { ForcaSenha } from '../_conta/ForcaSenha';
+import { LinkParaLoja } from '../_conta/LinkParaLoja';
 import { Moldura } from '../_conta/Moldura';
 
 type Estado = 'conferindo' | 'pronto-para-digitar' | 'invalido' | 'salva';
@@ -159,9 +160,15 @@ function Redefinir() {
             {entrou ? 'Ela já vale, e você já está na sua conta.' : 'Ela já vale. Entre com ela.'}
           </p>
         </div>
-        <Link href={entrou ? '/' : '/entrar'} className="aut-botao mt-7">
-          {entrou ? 'Ir para a loja' : 'Entrar'}
-        </Link>
+        {entrou ? (
+          <LinkParaLoja ida href="/" className="aut-botao mt-7">
+            Ir para a loja
+          </LinkParaLoja>
+        ) : (
+          <Link href="/entrar" className="aut-botao mt-7">
+            Entrar
+          </Link>
+        )}
       </Moldura>
     );
   }

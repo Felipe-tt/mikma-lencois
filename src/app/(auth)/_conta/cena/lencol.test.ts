@@ -8,6 +8,7 @@ import { criarRelevo } from './relevo';
 
 const MANHA = { altura: 30, subindo: true };
 const tela = (W: number, H: number, largo: boolean): Medidas => ({
+  z: 1,
   W,
   H,
   V: Math.min(H, 1440),

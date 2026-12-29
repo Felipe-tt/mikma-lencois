@@ -83,6 +83,10 @@ html[data-ceu='azul']:not(.dark) .aut-pagina {
 html:has(.aut-pagina) {
   scrollbar-gutter: auto;
 }
+/* O escurecer automático do navegador pinta a letra de claro e não mexe no pano. */
+html:not(.dark):has(.aut-pagina) {
+  color-scheme: only light;
+}
 .aut-pagina:is([data-passo='criar-senha'], [data-passo='pronto-para-digitar'], :has(#cad-email)) {
   --aut-fixo: 575px;
 }
@@ -125,6 +129,17 @@ html:has(.aut-pagina) {
   transition: none;
 }
 .aut-pagina[data-virando] .aut-passo {
+  opacity: 0;
+}
+/* Saindo para a loja (lib/auth/saida.client.ts): só o lençol fica. */
+.aut-pagina[data-saindo] :is(.aut-passo, .aut-canto) {
+  pointer-events: none;
+}
+.aut-pagina[data-saindo][data-cena] .aut-canto {
+  opacity: 0;
+  transition: opacity 260ms;
+}
+.aut-pagina[data-saindo][data-cena]:not([data-virando]) .aut-passo {
   opacity: 0;
 }
 
@@ -862,13 +877,17 @@ html.aut-retoma .aut-forma::before {
 /* ── Ultrawide: saudação, formulário no meio da tela, marca ───────── */
 @media (min-width: 1800px) and (min-aspect-ratio: 2 / 1) {
   .aut-pagina {
+    /* Um centésimo da tela de 21:9: tudo cresce junto, com qualquer zoom. */
+    --u: min(1vw, 2.39vh);
+    --aut-canto: calc(var(--u) * 3.2);
+    --aut-barra: max(104px, calc(var(--u) * 3));
     --aut-margem: var(--aut-canto);
-    --aut-coluna: clamp(460px, 19vw, 680px);
+    --aut-coluna: max(460px, calc(var(--u) * 19));
     --aut-ao-lado: calc(50vw - var(--aut-coluna) / 2 - var(--aut-margem));
-    --aut-titulo: 4.1vw;
-    --aut-oi: 6.6vw;
-    --aut-oi-2: 2.15vw;
-    --etq-w: 27vw;
+    --aut-titulo: calc(var(--u) * 4.1);
+    --aut-oi: calc(var(--u) * 6.6);
+    --aut-oi-2: calc(var(--u) * 2.15);
+    --etq-w: calc(var(--u) * 27);
   }
   .aut-forma {
     width: calc(var(--aut-ao-lado) + var(--aut-coluna));
@@ -890,7 +909,7 @@ html.aut-retoma .aut-forma::before {
     grid-column: 1;
     align-self: center;
     margin-block: 0;
-    padding-right: 3vw;
+    padding-right: calc(var(--u) * 3);
   }
   .aut-passo > .aut-titulo em {
     margin-bottom: 0;
@@ -899,8 +918,10 @@ html.aut-retoma .aut-forma::before {
   .aut-campo,
   .aut-botao {
     height: auto;
-    min-height: clamp(60px, 2.7vw, 84px);
-    font-size: clamp(18px, 0.78vw, 24px);
+    min-height: max(60px, calc(var(--u) * 2.44));
+    padding-inline: max(18px, calc(var(--u) * 0.53));
+    border-radius: max(7px, calc(var(--u) * 0.2));
+    font-size: max(18px, calc(var(--u) * 0.7));
   }
   .aut-mostrar {
     top: 0;
@@ -911,10 +932,34 @@ html.aut-retoma .aut-forma::before {
   .aut-rotulo,
   .aut-ou,
   .aut-forma .aut-link {
-    font-size: clamp(16px, 0.66vw, 21px);
+    font-size: max(16px, calc(var(--u) * 0.61));
   }
   .aut-canto {
-    width: 60px;
-    height: 60px;
+    width: max(60px, calc(var(--u) * 1.75));
+    height: max(60px, calc(var(--u) * 1.75));
+  }
+  .aut-canto svg {
+    width: 42%;
+    height: 42%;
+  }
+  .aut-outras {
+    gap: max(12px, calc(var(--u) * 0.4));
+  }
+  .aut-outras .aut-botao {
+    font-size: max(17px, calc(var(--u) * 0.6));
+  }
+  .aut-campo + .aut-botao,
+  .aut-passo form > .aut-botao {
+    margin-top: max(16px, calc(var(--u) * 0.6));
+  }
+  .aut-botao {
+    gap: max(12px, calc(var(--u) * 0.35));
+  }
+  .aut-botao svg {
+    width: 1.3em;
+    height: 1.3em;
+  }
+  .aut-ou {
+    margin-block: max(14px, calc(var(--u) * 0.45)) max(10px, calc(var(--u) * 0.35));
   }
 }

@@ -2,7 +2,7 @@ import { ehNoite, type Ceu } from '@/lib/auth/ceu';
 
 import { carregarLogo, desenharNoPano } from './etiqueta';
 import { desenharFolhas } from './folhas';
-import { fotografar } from './foto';
+import { fotografar, recortar } from './foto';
 import { entreLuzes, luzDe, ondeCai, saltaAosOlhos, type Janela, type Luz } from './luz';
 import { medirPagina, type Medidas } from './medidas';
 import { criarOnda, type Onda } from './onda';
@@ -79,13 +79,17 @@ export async function montar({ pagina, ceu, calma, chegada, fraco }: Opcoes) {
   let dedoVivo = false;
   let chega = chegada && !calma ? 0 : 1;
   let anda: { t: number; de: Janela; ate: Janela } | null = null;
-  let onda: { t: number; corre: Onda; de: typeof assentado; ate: typeof assentado } | null = null;
+  let onda: { t: number; corre: Onda; de: typeof assentado; ate: typeof assentado; fim?: () => void } | null = null;
   let passa: { t: number; de: Luz } | null = null;
   let foto: { imagem: HTMLCanvasElement; onde: Medidas } | null = null;
 
   const densidade = () => {
-    const teto = Math.min(devicePixelRatio || 1, E.largo ? 2 : 1.75) * qualidade;
-    return Math.min(teto, Math.sqrt((E.largo ? 2.6e6 : 1.1e6) / (E.W * E.H)));
+    const dpr = devicePixelRatio || 1;
+    const teto = Math.min(dpr, E.largo ? 2 : 1.75) * E.z * qualidade;
+    // Monitor grande de ponto graúdo: menos pontos que os da tela aparece borrado.
+    const largos = dpr < 1.5 ? 5e6 : 2.6e6;
+    const pontos = E.largo ? largos : 1.1e6;
+    return Math.min(teto, qualidade * Math.sqrt(pontos / (E.W * E.H)));
   };
   function vestir() {
     passa = null;
@@ -207,12 +211,14 @@ export async function montar({ pagina, ceu, calma, chegada, fraco }: Opcoes) {
   }
   function assentar() {
     if (!onda) return;
+    const { fim } = onda;
     assentado = onda.ate;
     onda = null;
     foto = null;
     placa!.onda(null);
     delete pagina.dataset.virando;
     mostrar();
+    fim?.();
   }
   /** Quem já digita não espera os fios. */
   const digitou = () => {
@@ -221,7 +227,7 @@ export async function montar({ pagina, ceu, calma, chegada, fraco }: Opcoes) {
   const nitidez = () => Math.min(devicePixelRatio || 1, 2);
   /** O texto antigo no tamanho da página de agora, que pode ter mudado com o passo. */
   function naMedida(imagem: HTMLCanvasElement) {
-    const [w, h] = [Math.round(E.W * nitidez()), Math.round(E.H * nitidez())];
+    const [w, h] = [E.W, E.H].map(v => Math.round(v * E.z * nitidez()));
     if (Math.abs(imagem.width - w) < 2 && Math.abs(imagem.height - h) < 2) return imagem;
     const c = document.createElement('canvas');
     c.width = w;
@@ -250,7 +256,7 @@ export async function montar({ pagina, ceu, calma, chegada, fraco }: Opcoes) {
   const tamanho = new ResizeObserver(([{ target }]) => {
     const e = target as HTMLElement;
     const [w, h] = e === pagina ? [E.W, E.H] : [E.etiqueta.w, E.etiqueta.h];
-    if (Math.abs(e.offsetWidth - w) > 1 || Math.abs(e.offsetHeight - h) > 1) mudou();
+    if (Math.abs(e.offsetWidth - w * E.z) > 1 || Math.abs(e.offsetHeight - h * E.z) > 1) mudou();
   });
   tamanho.observe(pagina);
   /** A luz acompanha o sol; se mudou de vez, passa aos poucos. */
@@ -300,7 +306,7 @@ export async function montar({ pagina, ceu, calma, chegada, fraco }: Opcoes) {
     const aperta = (e: { clientX: number; clientY: number }, forca: number) => {
       if (parado || onda) return;
       const r = pagina.getBoundingClientRect();
-      const [x, y] = [e.clientX - r.left, e.clientY - r.top];
+      const [x, y] = [(e.clientX - r.left) / E.z, (e.clientY - r.top) / E.z];
       const [vx, vy] = u ? [x - u[0], y - u[1]] : [0, 0];
       u = [x, y];
       const f = (E.largo ? 52 : 44) * forca * (0.45 + 0.55 * relevo.folga(assentado.calma, x, y));
@@ -357,7 +363,38 @@ export async function montar({ pagina, ceu, calma, chegada, fraco }: Opcoes) {
     for (const d of ['cena', 'virando', 'troca']) delete pagina.dataset[d];
   }
 
+  /** O pano como está, no pedaço que se vê. */
+  function retrato() {
+    if (!viva || calma || (parado && fraco)) return null;
+    mostrar(false);
+    return recortar(pano, pagina);
+  }
+
   return {
+    retrato,
+    /** Sai para a loja: o mesmo vento, sem passo novo para tecer. */
+    levar(ida: boolean) {
+      if (!viva || calma || parado) return Promise.resolve(viva);
+      assentar();
+      const topo = Math.max(0, -pagina.getBoundingClientRect().top) / E.z;
+      const corre = criarOnda(E, topo, ida);
+      // Sem passo novo atrás, a onda para assim que o último fio some.
+      placa!.imagem('TX', fotografar(pagina, nitidez()));
+      placa!.imagem('TN', document.createElement('canvas'));
+      pagina.dataset.virando = ida ? 'ida' : 'volta';
+      return new Promise<boolean>(pronto => {
+        const agora = { h: assentado.h.slice(), calma: assentado.calma.slice() };
+        onda = {
+          t: 0,
+          corre: { ms: corre.ms * 0.46, pano: t => corre.pano(t * 0.78) },
+          de: agora,
+          ate: agora,
+          fim: () => pronto(true),
+        };
+        antes = 0;
+        acorda();
+      });
+    },
     /** Antes de a página trocar: guarda o que está escrito nela. */
     fotografar() {
       if (!viva || parado || calma) return;
@@ -382,7 +419,7 @@ export async function montar({ pagina, ceu, calma, chegada, fraco }: Opcoes) {
       janela = janelaDeAntes;
       if (venta) {
         pagina.dataset.troca = 'onda';
-        const topo = Math.max(0, -pagina.getBoundingClientRect().top);
+        const topo = Math.max(0, -pagina.getBoundingClientRect().top) / E.z;
         // Se a página mudou de tamanho, a grade é outra e as dobras já nascem no lugar.
         const deOnde = de.h.length === ate.h.length ? de : ate;
         onda = { t: 0, corre: criarOnda(E, topo, sentido > 0), de: deOnde, ate };

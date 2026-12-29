@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { useState } from 'react';
 
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
@@ -7,6 +6,7 @@ import { EMAIL_MAX } from '@/lib/validation/signup';
 
 import { BotaoPrincipal, CampoSenha, EmailDito, ErroDoCampo, RecadoDeErro, Saudacao } from './Campos';
 import { useFluxo } from './fluxo';
+import { LinkParaLoja } from './LinkParaLoja';
 import { BotaoGoogle, BotaoPasskey } from './OutrasFormas';
 
 /** Sugestão de erro de digitação no domínio: "Você quis dizer maria@gmail.com?" (toque troca). */
@@ -121,9 +121,9 @@ export function PassoEmail({
       {semConta && (
         <p className="mt-6 text-[15px] text-mid">
           Prefere não criar conta?{' '}
-          <Link href={semConta} className="aut-link aut-link-no-texto">
+          <LinkParaLoja ida href={semConta} className="aut-link aut-link-no-texto">
             Comprar sem cadastro
-          </Link>
+          </LinkParaLoja>
         </p>
       )}
 
