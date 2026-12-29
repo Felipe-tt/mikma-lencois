@@ -14,6 +14,7 @@ import {
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { focusField, retypePassword } from '@/lib/auth/formFocus';
+import { linhaDaEtiqueta } from '@/lib/auth/linhaDaEtiqueta';
 import { loginError } from '@/lib/auth/loginError';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
@@ -350,7 +351,9 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
     else ir(email ? 'senha' : 'email', 'volta');
   };
 
-  const final: Final | null = pronto ? { nome: user?.displayName || nome, desde } : null;
+  const final: Final | null = pronto
+    ? { nome: user?.displayName || nome, linha: linhaDaEtiqueta(contaNova, desde) }
+    : null;
   const semConta = volta && /^\/(carrinho|checkout)/.test(volta) ? '/carrinho' : null;
 
   function conteudo(p: Passo) {
