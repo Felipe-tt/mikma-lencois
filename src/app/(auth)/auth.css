@@ -1183,10 +1183,15 @@ html.dark .aut-forca[data-nivel='4'] span {
 
 /* Entrada da etiqueta grande e dos dados ao carregar: nada (é estático). */
 .aut-ajuda {
-  margin-top: 2.5rem;
+  margin-top: 1.25rem;
   font-size: 14px;
   line-height: 1.6;
   color: rgb(var(--c-mid));
+}
+
+/* "Já tem conta?" e "Precisa de ajuda?" são um grupo só: linhas seguidas. */
+.aut-conteudo:has(.aut-ja-tem) .aut-ajuda {
+  margin-top: 0.25rem;
 }
 
 /* Aberto por link de e-mail (?esqueci=1, ?step=password): o passo certo só

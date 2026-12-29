@@ -13,7 +13,8 @@ import { Costura, Marca } from './Tecido';
 
 export interface Final {
   nome: string;
-  desde: Date | null;
+  /** Embaixo do nome: boas-vindas ou "Cliente desde ...". */
+  linha: string;
 }
 
 function Pontas() {
@@ -27,13 +28,6 @@ function Pontas() {
       </span>
     </>
   );
-}
-
-const MES = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
-
-/** "dezembro de 2026" */
-function mesEAno(d: Date) {
-  return MES.format(d);
 }
 
 /** Primeiro nome, como vai bordado (até 14 letras). */
@@ -152,9 +146,7 @@ function ConteudoFinal({ final }: { final: Final }) {
       <div className="mt-4 w-full">
         <Bordado nome={primeiroNome(final.nome) || 'Você'} />
       </div>
-      <p className="aut-etiqueta-dados aut-etiqueta-desde mt-2! w-full">
-        {final.desde ? <>Cliente desde {mesEAno(final.desde)}</> : 'Cliente Mikma'}
-      </p>
+      <p className="aut-etiqueta-dados aut-etiqueta-desde mt-2! w-full">{final.linha}</p>
     </>
   );
 }

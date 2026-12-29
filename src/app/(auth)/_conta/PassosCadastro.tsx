@@ -139,7 +139,7 @@ export function PassoNome({
       {pedirEmail && (
         <>
           <OuOutrasFormas comPasskey={false} />
-          <p className="mt-8 text-[15px] text-mid">
+          <p className="aut-ja-tem mt-6 text-[14px] text-mid">
             Já tem conta?{' '}
             <button type="button" onClick={onEntrar} className="aut-link">
               Entrar
