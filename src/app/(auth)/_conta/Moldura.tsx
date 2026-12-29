@@ -33,13 +33,10 @@ function LinkDeAjuda() {
 export function Moldura({
   children,
   passo,
-  breve = false,
   parada = false,
 }: {
   children: React.ReactNode;
   passo: string;
-  /** No fim, a versão curta (quem só entrou de novo). */
-  breve?: boolean;
   /** Só o quadro parado, sem a cena (enquanto a rota carrega). */
   parada?: boolean;
 }) {
@@ -47,18 +44,11 @@ export function Moldura({
   const [primeiro] = useState(passo);
   const [andou, setAndou] = useState(false);
   if (passo !== primeiro && !andou) setAndou(true);
-  const direto = passo === 'fim' && breve;
   const { antes, depois } = useCena(pagina, parada);
   useTeclado(pagina);
   useSemPulo(pagina, passo);
   return (
-    <div
-      ref={pagina}
-      className="aut-pagina"
-      data-passo={passo}
-      data-breve={direto ? '' : undefined}
-      data-andou={andou ? '' : undefined}
-    >
+    <div ref={pagina} className="aut-pagina" data-passo={passo} data-andou={andou ? '' : undefined}>
       <div aria-hidden="true" className="aut-tecido" />
       <div className="aut-barra">
         <Link href="/" className="aut-link">
@@ -68,7 +58,7 @@ export function Moldura({
       </div>
       <Etiqueta />
       <div className="aut-forma">
-        <Troca passo={passo} direto={direto} antes={antes} depois={depois}>
+        <Troca passo={passo} antes={antes} depois={depois}>
           <div key={passo} className="aut-passo">
             {children}
           </div>

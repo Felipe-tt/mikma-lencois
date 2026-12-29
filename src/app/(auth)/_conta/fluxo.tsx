@@ -30,7 +30,7 @@ export function useEstadoDoFluxo(inicial: Passo, emailInicial: string) {
   const [erro, setErroState] = useState<Erro>(SEM_ERRO);
   const [ocupado, setOcupado] = useState(false);
   const [espera, setEspera] = useState(0);
-  // A conta foi criada agora (senha ou primeira vez com o Google): o fim vem inteiro.
+  // A conta foi criada agora, com senha: vê as boas-vindas.
   const [contaNova, setContaNova] = useState(false);
   const [reenviado, avisarReenvio, limparReenvio] = useFlash(4000);
 

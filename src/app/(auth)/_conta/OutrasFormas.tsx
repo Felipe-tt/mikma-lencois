@@ -58,7 +58,6 @@ export function BotaoPasskey({ onError }: { onError: (msg: string) => void }) {
       await lib.signInWithPasskey();
     } catch (err) {
       if (!lib || !lib.passkeyCancelled(err)) onError(lib ? lib.passkeyErrorText(err, erroPasskey) : erroPasskey);
-    } finally {
       setOcupado(false);
     }
   }
@@ -98,14 +97,7 @@ const MSG_GOOGLE: Array<[RegExp, string | null]> = [
   [/account-exists-with-different-credential/, 'Este e-mail já tem conta com senha. Entre com e-mail e senha.'],
 ];
 
-export function BotaoGoogle({
-  onError,
-  onEntrou,
-}: {
-  onError: (msg: string) => void;
-  /** Entrou; `nova` diz se a conta nasceu agora. */
-  onEntrou: (nova: boolean) => void;
-}) {
+export function BotaoGoogle({ onError }: { onError: (msg: string) => void }) {
   const interno = useSyncExternalStore(
     semInscricao,
     () => navegadorInterno(navigator.userAgent),
@@ -139,13 +131,13 @@ export function BotaoGoogle({
     setOcupado(true);
     onError('');
     try {
-      onEntrou(await entrarComGoogle());
+      // Deu certo: segue ocupado até a página de destino abrir.
+      await entrarComGoogle();
     } catch (e: unknown) {
       const code = (e as { code?: string } | null)?.code ?? (e instanceof Error ? e.message : '');
       const hit = MSG_GOOGLE.find(([re]) => re.test(code));
       const msg = hit ? hit[1] : 'Não foi possível entrar com o Google. Tente de novo.';
       if (msg) onError(msg);
-    } finally {
       setOcupado(false);
     }
   }

@@ -51,12 +51,11 @@ export async function entrarComSenha(email: string, senha: string) {
 
 /**
  * Google em janela (o resolver vem aqui para não carregar o iframe do Google
- * em toda página). Diz se a conta foi criada agora.
+ * em toda página).
  */
 export async function entrarComGoogle() {
   const [sdk, { auth }, { withSecondFactor }] = await carregar();
-  const entrou = await withSecondFactor(() =>
+  await withSecondFactor(() =>
     sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider(), sdk.browserPopupRedirectResolver),
   );
-  return sdk.getAdditionalUserInfo(entrou)?.isNewUser ?? false;
 }

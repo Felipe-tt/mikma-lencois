@@ -25,12 +25,12 @@ export function SugestaoDeEmail({ email, onUsar }: { email: string; onUsar: (v: 
 }
 
 export function OuOutrasFormas({ comPasskey }: { comPasskey: boolean }) {
-  const { setErro, setContaNova } = useFluxo();
+  const { setErro } = useFluxo();
   return (
     <>
       <p className="aut-ou">{comPasskey ? 'ou entre com' : 'ou continue com'}</p>
       <div className="aut-outras">
-        <BotaoGoogle onError={setErro} onEntrou={setContaNova} />
+        <BotaoGoogle onError={setErro} />
         {comPasskey && <BotaoPasskey onError={setErro} />}
       </div>
     </>
