@@ -87,7 +87,7 @@ export function criarRelevo(m: Medidas, luz: readonly number[]) {
       const ex = (x - e.x - e.w / 2) / (e.w * folga);
       const ey = (y - e.y - e.h / 2) / (e.h * folga);
       let v = piso + (1 - piso) * suave(-10, largo ? 150 : 60, ate(area, x, y, largo ? 1 : 1.6));
-      v *= 1 - (largo ? 0.78 : 0.88) * exp(-(ex ** 4) - ey ** 4);
+      v *= 1 - (largo ? 0.5 : 0.62) * exp(-(ex ** 4) - ey ** 4);
       for (const l of links) v *= 0.3 + 0.7 * suave(0, largo ? 130 : 64, ate(l, x, y));
       c[k] = v;
     });
@@ -106,7 +106,7 @@ export function criarRelevo(m: Medidas, luz: readonly number[]) {
         ang: d[2] + r(1) * 0.14,
         longo: d[3] * ex * (1 + r(4) * 0.2),
         larg: d[4] * larg * 0.8 * (1 + r(5) * 0.2),
-        alt: d[5] * larg * (largo ? 1.55 : 1.85) * (1 + r(6) * 0.25),
+        alt: d[5] * larg * (largo ? 2.05 : 2.3) * (1 + r(6) * 0.25),
         curva: d[6] + r(7) * 0.08,
         lado: d[7],
         fase: semente(i + v * 5) * 6,
@@ -191,16 +191,9 @@ export function criarRelevo(m: Medidas, luz: readonly number[]) {
   /** O pano como fica embaixo do texto de um passo. */
   function assentar(cru: Float32Array, onde: Medidas) {
     const c = calma(onde);
-    const e = onde.etiqueta;
     const out = campo();
-    cada((x, y, k) => {
+    cada((_x, _y, k) => {
       out[k] = cru[k] * c[k];
-      // A costura da etiqueta repuxa o pano em volta.
-      const d = max(e.x - x, x - e.x - e.w, e.y - y, y - e.y - e.h);
-      if (d > 26) return;
-      const ao = max(e.y - y, y - e.y - e.h) > max(e.x - x, x - e.x - e.w) ? x : y;
-      const irr = sin(ao * 0.071 + e.y * 0.1) * 0.6 + sin(ao * 0.147 + e.x) * 0.4;
-      out[k] += 2.4 * (suave(4, -9, d) - 0.35 * exp((-d * d) / 40)) + 0.82 * exp((-(d - 9) * (d - 9)) / 90) * irr;
     });
     return { h: out, calma: c };
   }

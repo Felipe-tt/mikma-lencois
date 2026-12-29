@@ -6,7 +6,7 @@
  */
 const COMUM = `precision highp float;
 uniform vec2 M,G;uniform float NT,K,C,JN,AB,VH;uniform vec3 L,LC,AC;uniform vec4 RE,JG;
-uniform sampler2D T1,T2,TE,TS,TB,TX;
+uniform sampler2D T1,T2,TE,TS,TB,TX,TF;uniform float VT,GA,ET;
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 /* amostra bicúbica em 4 leituras: a grade é grossa e não pode aparecer */
@@ -15,14 +15,19 @@ vec4 le(sampler2D t,vec4 w,vec4 o){vec2 g=1./G;return (texture2D(t,o.xy*g)*w.x+t
 /* jérsei: colunas de pontos em V, cada ponto um pouco diferente do vizinho */
 float malha(vec2 p,float w){vec2 q=vec2(p.x/w,p.y/(w*.80));q.x+=.10*(vn(p*.09)-.5);float i=floor(q.x),x=fract(q.x)-.5,y=q.y-abs(x)*1.25+.12*h2(vec2(i,3.)),j=floor(y),f=fract(y)-.5,perna=1.-pow(abs(abs(x)*4.-1.),2.),fio=1.-4.*f*f;return (perna*.62+fio*.38)*(.86+.28*h2(vec2(i+step(0.,x)*.5,j)));}
 float sdr(vec2 p,vec2 b,float r){vec2 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
+/* o galho na frente da janela: a ponta balança mais que o pé */
+float galho(vec2 p){vec2 u=(p-JG.xy)/(VH*GA);u=vec2(u.x*.97+u.y*.24,u.y*.97-u.x*.24)+.5;
+ float solto=clamp(1.1-u.x+u.y*.35,0.,1.3);
+ vec2 a=vec2(sin(VT*.83+u.y*2.4)+.45*sin(VT*1.71+u.x*5.),.8*sin(VT*.67+u.x*2.8)+.5*sin(VT*1.43+u.y*6.))*.0085*solto;
+ float d=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.);
+ return (1.-.86*texture2D(TF,u+a).r*d)*(1.-.52*texture2D(TF,(u-.5)*.9+.5+a*1.7+vec2(.02,-.03)).g);}
 /* o retângulo da janela com caixilho, de borda macia */
 float janela(vec2 p){if(JN<=0.)return 1.;
  vec2 z=(p-JG.xy)/VH;z=vec2(z.x*.90+z.y*.44,z.y*.90-z.x*.44);z.x+=z.y*.10;
  float b=(.030+.018*clamp(z.y+.5,0.,1.))*clamp(JG.w*2.,.62,1.1);vec2 m=JG.zw;
  float j=smoothstep(-m.x-b,-m.x+b,z.x)*smoothstep(m.x+b,m.x-b,z.x)*smoothstep(-m.y-b,-m.y+b,z.y)*smoothstep(m.y+b,m.y-b,z.y);
- float cx=smoothstep(.012,.012+b*1.2,abs(z.x)+.004),cy=1.;
- for(int i=-1;i<2;i++)cy*=smoothstep(.010,.010+b*1.2,abs(z.y-float(i)*m.y*.5));
- return mix(1.,j*(.25+.75*cx)*(.25+.75*cy),JN);}
+ float cx=smoothstep(.010,.010+b,abs(z.x)+.004),cy=smoothstep(.008,.008+b,abs(z.y+m.y*.12));
+ return mix(1.,j*(.2+.8*cx)*(.2+.8*cy)*galho(p),JN);}
 /* a sombra que a folha no ar joga: nítida onde ela encosta, macia onde sobe */
 float sombraDaFolha(vec2 p){vec2 u=p/M,e=1.6/(M/4.);
  float n=(texture2D(TS,u).a*2.+texture2D(TS,u+vec2(e.x,0)).a+texture2D(TS,u-vec2(e.x,0)).a+texture2D(TS,u+vec2(0,e.y)).a+texture2D(TS,u-vec2(0,e.y)).a)/6.;
@@ -38,10 +43,13 @@ vec3 pano(vec2 q,vec3 P,vec3 X,vec3 Y,float lado,float ar,float som,vec2 vinco,v
  float w0=max(3.9,4.4/K),lon=clamp(1.1-2.2*dot(g,g),0.,1.)*smoothstep(.8,1.2,K)*mix(1.,abs(X.x),ar);
  float mi=malha(lado>0.?m:m*vec2(1.,-1.)+vec2(w0*.5,0.),w0),fino=(vn(m*.9)-.5)*.6+(vn(m*2.1)-.5)*.4,barra=vn(vec2(m.x*.011,m.y*.42))-.5,nuvem=vn(m*.035)-.5;
  if(lado<0.)mi=1.18-mi;
- vec3 cor=vec3(.905,.862,.785);
- /* a etiqueta, costurada no pano: dobra com ele */
- vec3 LL=normalize(L);vec2 lf=normalize(L.xy);float sombra=som,et=0.;
- if(lado>0.&&ar<1.){
+ vec3 cor=vec3(.93,.895,.84);
+ /* a marca, tingida no próprio pano: dobra com ele */
+ vec3 LL=normalize(L);float sombra=som,et=0.;
+ vec2 lf=normalize(L.xy);
+ if(lado>0.&&ar<1.&&ET<.5){vec2 e=(q+g*7./(1.+1.3*length(g))-RE.xy)/RE.zw;
+  if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){vec4 te=texture2D(TE,e)*(1.-ar)*(.93+.07*mi);et=te.a;cor=cor*(1.-et)+te.rgb*(1.+2.6*NT);}}
+ if(lado>0.&&ar<1.&&ET>.5){
   vec2 e=q+g*4./(1.+1.6*length(g))-RE.xy-RE.zw*.5;e=vec2(e.x*.99755-e.y*.07,e.y*.99755+e.x*.07);
   float na=smoothstep(.7,-.7,sdr(e,RE.zw*.5,2.5))*(1.-ar);
   float ds=(1.-na)*(.42*smoothstep(7.,-5.,sdr(e+lf*5.,RE.zw*.5,4.))+.18*smoothstep(3.,-1.,sdr(e,RE.zw*.5,2.5)));
@@ -62,7 +70,7 @@ vec3 pano(vec2 q,vec3 P,vec3 X,vec3 Y,float lado,float ar,float som,vec2 vinco,v
  vec3 amb=AC*pow(vec3(ao),vec3(.74,1.,1.30))*(1.-sombra*.55)*(.93+.07*N.z)*(1.+pelo)*max(.25,1.+(.10+1.6*NT+.62*ar*(1.-NT))*dot(N.xy,mix(vec2(.35,-.6),vec2(-.5,-.6),ar*(1.-NT))))*mix(1.,.55+.45*lam,AB)*mix(1.,.42+.58*clamp(N.z,0.,1.),ar);
  float tex=1.+lon*(mi-.62)*(.34+.14*NT)+fino*.045+barra*.022+nuvem*.022;
  /* no escuro a etiqueta guarda um pouco de luz: a marca se lê fora do luar */
- cor*=(amb+key+AC*vec3(4.2,4.6,5.)*NT*et*(1.-sombra*.55))*tex;
+ cor*=(amb+key+AC*4.5*NT*et)*tex;
  cor=cor/(1.+max(cor-.92,0.)*.55);return pow(max(cor,0.),vec3(.4545))+(h2(fc)-.5)/255.;}
 `;
 

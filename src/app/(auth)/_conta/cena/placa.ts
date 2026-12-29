@@ -5,7 +5,7 @@ import { BORRAO, CHAO, FOLHA, PLANO, TELA, V_FOLHA } from './tecido';
 import { NUMEROS, type Folha } from './virada';
 
 /** As texturas, cada uma sempre na mesma unidade: relevo (2), etiqueta, sombra (2) e o texto impresso. */
-const TEXTURAS = ['T1', 'T2', 'TE', 'TS', 'TB', 'TX'] as const;
+const TEXTURAS = ['T1', 'T2', 'TE', 'TS', 'TB', 'TX', 'TF'] as const;
 type Textura = (typeof TEXTURAS)[number];
 const ATRIBUTOS = { a: 0, P: 0, X: 1, Y: 2, Q: 3 };
 /** De quão alto se olha a folha no ar, em alturas de tela. */
@@ -150,6 +150,8 @@ export function criarPlaca(tela: HTMLCanvasElement) {
         L: luz.dir,
         LC: luz.chave,
         AC: luz.ambiente,
+        GA: m.largo ? 1.25 : 0.82,
+        VT: 0,
         RE: [e.x, e.y, e.w, e.h],
       };
       [sw, sh] = [Math.ceil(m.W / 4), Math.ceil(m.H / 4)];
@@ -163,9 +165,16 @@ export function criarPlaca(tela: HTMLCanvasElement) {
       gl.bindRenderbuffer(gl.RENDERBUFFER, fundura);
       gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, sw, sh);
     },
-    imagem(nome: 'TE' | 'TX', c: TexImageSource) {
+    imagem(nome: 'TE' | 'TX' | 'TF', c: TexImageSource) {
       segurar(nome);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    },
+    marca(etiqueta: boolean) {
+      comum.ET = etiqueta ? 1 : 0;
+    },
+    /** A hora do vento, em segundos. */
+    vento(t: number) {
+      comum.VT = t;
     },
     relevo({ gx, gy, inclinacao, extra }: Relevo) {
       // Números, não cor: sem multiplicar pelo alfa.

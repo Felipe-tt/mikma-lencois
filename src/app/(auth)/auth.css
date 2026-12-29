@@ -838,3 +838,67 @@ html.aut-retoma .aut-forma::before {
     display: none;
   }
 }
+
+/* TESTE: a marca no pano, sem etiqueta */
+.aut-pagina {
+  --etq-w: min(74vw, 330px);
+  --etq-h: calc(var(--etq-w) * 0.3025);
+}
+.aut-etiqueta {
+  transform: none;
+  margin-block: clamp(20px, 7vh, 64px) 0;
+}
+.aut-corpo {
+  background: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+.aut-corpo::before,
+.aut-corpo::after,
+.aut-dados {
+  display: none !important;
+}
+@media (min-width: 900px), (min-width: 600px) and (max-height: 520px) {
+  .aut-pagina {
+    --etq-w: min(39vw, 760px);
+    --etq-h: calc(var(--etq-w) * 0.3025);
+  }
+  .aut-etiqueta {
+    margin-block: 0;
+  }
+}
+
+@media (max-width: 899.98px) and (min-height: 520.02px), (max-width: 599.98px) {
+  .aut-pagina {
+    --etq-w: clamp(120px, (100dvh - var(--aut-fixo)) / 0.66, min(74vw, 420px));
+    --etq-h: calc(var(--etq-w) * 0.6);
+  }
+  .aut-pagina[data-teclado] {
+    --etq-w: 120px;
+  }
+  .aut-etiqueta {
+    margin-block: auto;
+  }
+  .aut-forma {
+    margin-block: 0;
+  }
+}
+@media (min-width: 600px) and (max-height: 520px) {
+  .aut-pagina {
+    --etq-w: min(calc(100vw - var(--aut-margem) * 2 - var(--aut-coluna) - 5vw), 34vw);
+    --etq-h: calc(var(--etq-w) * 0.3025);
+  }
+}
+
+@media (min-width: 900px) and (min-height: 520.02px) {
+  .aut-pagina {
+    /* Tela muito larga: formulário e marca ficam juntos no centro. */
+    --aut-fora: max(0px, (100vw - 1720px) / 2);
+    --aut-margem: max(clamp(40px, 9vw, 150px), var(--aut-fora));
+  }
+  .aut-etiqueta {
+    right: max(7vw, var(--aut-fora));
+  }
+}
