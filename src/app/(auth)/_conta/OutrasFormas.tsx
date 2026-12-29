@@ -83,7 +83,10 @@ export function BotaoPasskey({ onError }: { onError: (msg: string) => void }) {
           <path d="M12 12c0 3.6-1 6.7-2.9 9" />
         </svg>
       )}
-      <span>Entrar com passkey</span>
+      <span>
+        <span className="sr-only">Entrar com </span>
+        <span className="inline-block first-letter:uppercase">passkey</span>
+      </span>
     </button>
   );
 }
@@ -114,7 +117,7 @@ export function BotaoGoogle({
   if (interno) {
     // O Google não deixa entrar de dentro do Instagram, do Facebook e afins.
     return (
-      <div className="aut-recado aut-recado-aviso flex-col gap-1!">
+      <div className="aut-recado flex-col gap-1!">
         <p>Para entrar com o Google, abra esta página no Chrome ou no Safari.</p>
         <button
           type="button"
@@ -180,7 +183,13 @@ export function BotaoGoogle({
           />
         </svg>
       )}
-      {ocupado ? 'Abrindo o Google…' : 'Continuar com o Google'}
+      {ocupado ? (
+        'Abrindo o Google…'
+      ) : (
+        <span>
+          <span className="sr-only">Continuar com o </span>Google
+        </span>
+      )}
     </button>
   );
 }

@@ -1,11 +1,12 @@
 'use client';
 import { focusOnMount } from '@/lib/auth/formFocus';
 
-import { EtiquetaFinal, primeiroNome, type Final } from './Etiqueta';
+import type { Final } from './Etiqueta';
+import { primeiroNome } from './primeiroNome';
 
 /**
  * Quanto o fim fica na tela antes de voltar para a loja: o tempo do bordado
- * (auth.css). Inteiro para a conta nova; curto para quem só entrou de novo,
+ * (cena.fechar). Inteiro para a conta nova; curto para quem só entrou de novo,
  * que quer é chegar na loja. Com menos movimento não há o que esperar.
  */
 export function esperaDoFim(contaNova: boolean) {
@@ -25,9 +26,9 @@ export function destinoEmPalavras(path: string | null) {
 }
 
 /**
- * O fim: a etiqueta recebe o nome bordado (no computador, a etiqueta grande
- * do tecido; no celular, esta, no lugar do formulário) e a página volta
- * para onde a pessoa estava. O recado é lido pelo leitor de tela.
+ * O fim: a etiqueta recebe o nome bordado e a linha a costura no lençol
+ * (_conta/cena); aqui, o recado, lido pelo leitor de tela, e a volta para
+ * onde a pessoa estava.
  */
 export function Pronto({
   final,
@@ -43,9 +44,8 @@ export function Pronto({
 }) {
   const nome = primeiroNome(final.nome);
   return (
-    <div className="flex flex-col">
-      <EtiquetaFinal final={final} />
-      <div role="status" className="mt-10 text-center lg:mt-0">
+    <>
+      <div role="status">
         <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
           Pronto
           {nome ? (
@@ -56,14 +56,14 @@ export function Pronto({
             '.'
           )}
         </h1>
-        <p className="aut-apoio mt-4">
+        <p className="aut-apoio mt-2.5">
           {contaNova ? 'Sua conta está criada. ' : ''}
           {destino}
         </p>
       </div>
-      <button type="button" onClick={onPular} className="aut-link mt-1 self-center text-[14px]">
+      <button type="button" onClick={onPular} className="aut-link mt-1">
         Continuar agora
       </button>
-    </div>
+    </>
   );
 }

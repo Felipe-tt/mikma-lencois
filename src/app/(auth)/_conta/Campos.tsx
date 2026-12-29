@@ -6,7 +6,7 @@ import { periodoDoDia, SAUDACAO, type Periodo } from '@/lib/auth/saudacao';
 
 /**
  * Peças de formulário das telas de conta (só delas: o modal de login tem as
- * suas). Campo alto (56 px), texto de 16 px (o iPhone não dá zoom), rótulo
+ * suas). Campo alto (56 px), texto de 18 px (o iPhone não dá zoom), rótulo
  * em cima, erro embaixo ligado pelo aria-describedby.
  */
 
@@ -60,6 +60,28 @@ export function RecadoDeErro({ id, campo, children }: { id?: string; campo?: boo
   );
 }
 
+/** Espera sem prazo: um alinhavo que anda, ao lado do texto. */
+export function Alinhavo() {
+  return <span aria-hidden="true" className="aut-alinhavo" />;
+}
+
+/** O e-mail já digitado, com "Trocar" para voltar a ele. */
+export function EmailDito({ email, rotulo, onTrocar }: { email: string; rotulo: string; onTrocar?: () => void }) {
+  return (
+    <div className="aut-email">
+      <p className="min-w-0">
+        <span className="sr-only">{rotulo} </span>
+        <span className={`break-all ${onTrocar ? '' : 'font-medium'}`}>{email}</span>
+      </p>
+      {onTrocar && (
+        <button type="button" onClick={onTrocar} className="aut-link shrink-0">
+          Trocar<span className="sr-only"> o e-mail</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'className'>;
 
 /** Senha com "Mostrar" em texto (e não só um olho), alvo de 44 px. */
@@ -67,7 +89,7 @@ export function CampoSenha({ id, ...props }: InputProps & { id: string }) {
   const [ver, setVer] = useState(false);
   return (
     <div className="relative">
-      <input {...props} id={id} type={ver ? 'text' : 'password'} className="aut-campo pr-[5.5rem]" />
+      <input {...props} id={id} type={ver ? 'text' : 'password'} className="aut-campo pr-24" />
       <button
         type="button"
         onClick={() => setVer(v => !v)}

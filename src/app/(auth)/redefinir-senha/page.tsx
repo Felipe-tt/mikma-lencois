@@ -3,14 +3,15 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+import { useAuth } from '@/components/providers/AuthContext';
 import { focusField, focusOnMount } from '@/lib/auth/formFocus';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { userMessage } from '@/lib/platform/userMessage';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/validation/password';
 
 import { entrarComSenha } from '../_conta/acoes';
-import { BotaoPrincipal, CampoSenha, ErroDoCampo, RecadoDeErro } from '../_conta/Campos';
-import { EtiquetaEmail } from '../_conta/Etiqueta';
+import { Alinhavo, BotaoPrincipal, CampoSenha, EmailDito, ErroDoCampo, RecadoDeErro } from '../_conta/Campos';
+import { Carregando } from '../_conta/Carregando';
 import { ForcaSenha } from '../_conta/ForcaSenha';
 import { Moldura } from '../_conta/Moldura';
 
@@ -27,6 +28,7 @@ function Redefinir() {
   const email = params.get('email') ?? '';
   const token = params.get('token') ?? '';
 
+  const { user } = useAuth();
   const [estado, setEstado] = useState<Estado>('conferindo');
   const [motivo, setMotivo] = useState('');
   const [senha, setSenha] = useState('');
@@ -116,54 +118,58 @@ function Redefinir() {
 
   if (estado === 'conferindo') {
     return (
-      <div role="status" className="flex items-center gap-4 text-[15px] text-mid">
-        <svg aria-hidden="true" className="aut-costura aut-alinhavo w-16 shrink-0" height="2">
-          <line x1="0" y1="1" x2="100%" y2="1" />
-        </svg>
-        Conferindo o link…
-      </div>
+      <Moldura passo={estado}>
+        <div role="status" className="flex items-center gap-4 text-[15px] text-mid">
+          <Alinhavo />
+          Conferindo o link…
+        </div>
+      </Moldura>
     );
   }
 
   if (estado === 'invalido') {
     return (
-      <div role="alert">
-        <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
-          Este link já não <em>vale.</em>
-        </h1>
-        {/* O servidor às vezes devolve só "Link inválido": não repete o título. */}
-        {!/^link inválido\.?$/i.test(motivo.trim()) && <p className="aut-apoio mt-4">{motivo}</p>}
-        <p className="aut-apoio mt-4 mb-8">
-          Peça um link novo: ele vale por pouco tempo e só o último enviado funciona.
-        </p>
-        <Link href="/entrar?esqueci=1" className="aut-botao">
-          Pedir um link novo
-        </Link>
-        <Link href="/entrar" className="aut-link mt-5">
-          Voltar para o login
-        </Link>
-      </div>
+      <Moldura passo={estado}>
+        <div role="alert">
+          <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
+            Este link já não <em>vale.</em>
+          </h1>
+          {/* O servidor às vezes devolve só "Link inválido": não repete o título. */}
+          {!/^link inválido\.?$/i.test(motivo.trim()) && <p className="aut-apoio mt-2.5">{motivo}</p>}
+          <p className="aut-apoio mt-2.5 mb-4">
+            Peça um link novo: ele vale por pouco tempo e só o último enviado funciona.
+          </p>
+          <Link href="/entrar?esqueci=1" className="aut-botao">
+            Pedir um link novo
+          </Link>
+          <Link href="/entrar" className="aut-link mt-5">
+            Voltar para o login
+          </Link>
+        </div>
+      </Moldura>
     );
   }
 
   if (estado === 'salva') {
     return (
-      <div role="status">
-        <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
-          Senha nova <em>salva.</em>
-        </h1>
-        <p className="aut-apoio mt-4">Ela já vale. Voltando para a loja…</p>
-      </div>
+      <Moldura passo={estado} nome={user?.displayName ?? ''}>
+        <div role="status">
+          <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
+            Senha nova <em>salva.</em>
+          </h1>
+          <p className="aut-apoio mt-2.5">Ela já vale. Voltando para a loja…</p>
+        </div>
+      </Moldura>
     );
   }
 
   return (
-    <>
-      <EtiquetaEmail email={email} rotulo="Conta:" />
+    <Moldura passo={estado} comErro={noCampo}>
+      <EmailDito email={email} rotulo="Conta:" />
       <h1 className="aut-titulo">
         Crie uma senha <em>nova.</em>
       </h1>
-      <p className="aut-apoio mt-4 mb-8">Depois de salvar, você já entra com ela.</p>
+      <p className="aut-apoio mt-2.5 mb-4">Depois de salvar, você já entra com ela.</p>
 
       <form onSubmit={salvar} noValidate className="flex flex-col gap-5">
         {/* O e-mail vai junto: o gerenciador de senhas salva na conta certa. */}
@@ -213,16 +219,14 @@ function Redefinir() {
           Entrar
         </Link>
       </p>
-    </>
+    </Moldura>
   );
 }
 
 export default function RedefinirSenhaPage() {
   return (
-    <Moldura>
-      <Suspense>
-        <Redefinir />
-      </Suspense>
-    </Moldura>
+    <Suspense fallback={<Carregando />}>
+      <Redefinir />
+    </Suspense>
   );
 }

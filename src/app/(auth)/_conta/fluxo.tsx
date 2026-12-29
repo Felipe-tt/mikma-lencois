@@ -1,5 +1,5 @@
 'use client';
-import { addTransitionType, createContext, startTransition, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
 import { useFlash } from '@/lib/hooks/useFlash';
 
@@ -16,8 +16,6 @@ import { useFlash } from '@/lib/hooks/useFlash';
  */
 export type Passo =
   'email' | 'senha' | 'esperando' | 'nome' | 'enviado' | 'esqueci' | 'esqueci-enviado' | 'criar-senha';
-
-export type Direcao = 'ida' | 'volta';
 
 interface Erro {
   msg: string;
@@ -46,19 +44,16 @@ export function useEstadoDoFluxo(inicial: Passo, emailInicial: string) {
   // Estável: vai para o efeito do passkey no campo de e-mail.
   const setErro = useCallback((msg: string, campo = '') => setErroState({ msg, campo }), []);
 
-  /** Troca de passo com a transição de ida ou de volta (View Transitions, onde houver). */
-  const ir = useCallback((p: Passo, direcao: Direcao = 'ida', comErro: Erro = SEM_ERRO) => {
-    startTransition(() => {
-      addTransitionType(direcao);
-      setPasso(p);
-      setErroState(comErro);
-    });
+  /** Troca de passo, com o erro que ele já deve mostrar (se houver). */
+  const ir = useCallback((p: Passo, comErro: Erro = SEM_ERRO) => {
+    setPasso(p);
+    setErroState(comErro);
   }, []);
 
   return {
     passo,
     ir,
-    /** Sem transição: para abrir já no passo certo (link do e-mail), ainda no primeiro desenho. */
+    /** Só o passo: para abrir já no certo (link do e-mail), ainda no primeiro desenho. */
     definir: setPasso,
     email,
     setEmail,

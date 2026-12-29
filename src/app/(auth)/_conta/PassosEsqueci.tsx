@@ -2,8 +2,7 @@
 import { focusOnMount } from '@/lib/auth/formFocus';
 import { EMAIL_MAX } from '@/lib/validation/signup';
 
-import { BotaoPrincipal } from './Campos';
-import { EtiquetaEmail } from './Etiqueta';
+import { BotaoPrincipal, EmailDito } from './Campos';
 import { textoReenvio, useFluxo } from './fluxo';
 
 /**
@@ -27,7 +26,7 @@ export function PassoEsqueci({
       <h1 className="aut-titulo">
         Esqueceu a <em>senha?</em>
       </h1>
-      <p id="forgot-dica" className="aut-apoio mt-4 mb-8">
+      <p id="forgot-dica" className="aut-apoio aut-secundario mt-2.5 mb-4">
         Sem problema. Mandamos um link para o seu e‑mail, e por ele você cria uma senha nova.
       </p>
       <form onSubmit={onEnviar}>
@@ -70,9 +69,9 @@ export function PassoEsqueciEnviado({ onReenviar, onVoltar }: { onReenviar: () =
       <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
         Veja seu e-mail
       </h1>
-      <p className="aut-apoio mt-4 mb-5">Se este e‑mail tiver conta na Mikma, o link já está a caminho:</p>
-      <EtiquetaEmail email={email.trim().toLowerCase()} rotulo="E-mail:" />
-      <p className="aut-apoio -mt-2">
+      <p className="aut-apoio mt-2.5">Se este e‑mail tiver conta na Mikma, o link já está a caminho:</p>
+      <EmailDito email={email.trim().toLowerCase()} rotulo="E-mail:" />
+      <p className="aut-apoio">
         Abra o e‑mail e toque em <strong className="text-ink">Criar nova senha</strong>. Não chegou? Olhe em Promoções
         ou em Lixo eletrônico.
       </p>
