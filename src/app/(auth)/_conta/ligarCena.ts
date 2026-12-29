@@ -25,8 +25,22 @@ export function sentido(de: string, para: string): Sentido {
   return (ORDEM[para] ?? 1) >= (ORDEM[de] ?? 0) ? 1 : -1;
 }
 
-const economiza = () =>
-  (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+type Aparelho = Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+
+/** Economia de dados ou celular bem antigo (até 1 GB): fica o quadro parado, sem baixar a cena. */
+const economiza = () => {
+  const { connection, deviceMemory = 8 } = navigator as Aparelho;
+  return connection?.saveData === true || deviceMemory <= 1;
+};
+/**
+ * Celular fraco de verdade (até 2 GB): a cena vem mais leve e sem vento, e ao
+ * primeiro atraso para de vez. O navegador arredonda a memória para baixo, por
+ * isso o corte não sobe: pegaria aparelho bom. Os outros a cena mede rodando.
+ */
+const fraco = () => {
+  const { deviceMemory = 8, hardwareConcurrency = 8 } = navigator as Aparelho;
+  return deviceMemory <= 2 || hardwareConcurrency < 4;
+};
 
 /**
  * Liga a cena (o lençol e a luz) aos passos do formulário. Ela baixa e monta
@@ -48,6 +62,7 @@ export function useCena(pagina: RefObject<HTMLElement | null>, parada: boolean) 
         periodo: periodoDoDia(new Date().getHours()),
         calma: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         chegada: !jaChegou,
+        fraco: fraco(),
       });
       if (!nova) return;
       if (!viva) {

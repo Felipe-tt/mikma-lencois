@@ -5,7 +5,7 @@
  * Medidas em px da página, y para baixo, z para quem olha; luz linear.
  */
 const COMUM = `precision highp float;
-uniform vec2 M,G;uniform float NT,K,C,JN,AB,VH;uniform vec3 L,LC,AC;uniform vec4 RE,JG;
+uniform vec2 M,G;uniform float NT,K,C,JN,VH;uniform vec3 L,LC,AC;uniform vec4 RE,JG;
 uniform sampler2D T1,T2,TE,TS,TB,TX,TF;uniform float VT,GA,ET;
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -60,14 +60,13 @@ vec3 pano(vec2 q,vec3 P,vec3 X,vec3 Y,float lado,float ar,float som,vec2 vinco,v
    float tr=.5+.25*sin(e.x*2.513)+.25*sin(e.y*3.299);
    cor=mix(cor,te.rgb*(1.+1.1*NT)*(.955+.07*tr*smoothstep(.9,1.6,K)),na);mi=mix(mi,.62,na);barra*=1.-na;}}
  vec3 N=normalize(normalize(cross(X,Y))-g.x*X-g.y*Y)*lado;
- float jan=janela(P.xy-LL.xy/LL.z*(P.z+ht)*1.15),lam=1.;
- if(AB>0.){vec2 z=(P.xy-vec2(M.x*.88,VH*.06))/VH;lam=mix(1.,.30+.98*exp(-dot(z,z)*1.25),AB);}
+ float jan=janela(P.xy-LL.xy/LL.z*(P.z+ht)*1.15);
  /* algodão: difusa que dá a volta, sem brilho de cetim, só o pelinho na quina;
     no ar, um pouco da luz atravessa */
  float dir=dot(N,LL),dif=max((dir+.22)/(LL.z+.22),0.);dif=dif<1.?dif:1.+(dif-1.)*.55;dif+=ar*max(-dir,0.)*.24;
  float pelo=pow(1.-clamp(N.z,0.,1.),1.5)*.55,ao=clamp(1.+oc*1.05,.35,1.06);
- vec3 key=LC*dif*so*(1.-sombra)*jan*lam;
- vec3 amb=AC*pow(vec3(ao),vec3(.74,1.,1.30))*(1.-sombra*.55)*(.93+.07*N.z)*(1.+pelo)*max(.25,1.+(.10+1.6*NT+.62*ar*(1.-NT))*dot(N.xy,mix(vec2(.35,-.6),vec2(-.5,-.6),ar*(1.-NT))))*mix(1.,.55+.45*lam,AB)*mix(1.,.42+.58*clamp(N.z,0.,1.),ar);
+ vec3 key=LC*dif*so*(1.-sombra)*jan;
+ vec3 amb=AC*pow(vec3(ao),vec3(.74,1.,1.30))*(1.-sombra*.55)*(.93+.07*N.z)*(1.+pelo)*max(.25,1.+(.10+1.6*NT+.62*ar*(1.-NT))*dot(N.xy,mix(vec2(.35,-.6),vec2(-.5,-.6),ar*(1.-NT))))*mix(1.,.42+.58*clamp(N.z,0.,1.),ar);
  float tex=1.+lon*(mi-.62)*(.34+.14*NT)+fino*.045+barra*.022+nuvem*.022;
  /* no escuro a etiqueta guarda um pouco de luz: a marca se lê fora do luar */
  cor*=(amb+key+AC*4.5*NT*et)*tex;

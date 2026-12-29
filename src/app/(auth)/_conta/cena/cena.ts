@@ -29,6 +29,8 @@ export interface Opcoes {
   calma: boolean;
   /** A primeira tela da visita: o lençol chega com o ar por baixo. */
   chegada: boolean;
+  /** Aparelho fraco: menos pontos, sem vento e, ao primeiro atraso, pano parado. */
+  fraco: boolean;
 }
 /** 1 vai para a frente, -1 volta, 0 troca sem virar a folha. */
 export type Sentido = 1 | -1 | 0;
@@ -45,7 +47,7 @@ function tela(classe: string, pagina: Element) {
   return c;
 }
 
-export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
+export async function montar({ pagina, periodo, calma, chegada, fraco }: Opcoes) {
   const pano = tela('aut-pano', pagina);
   /** Durante a virada: o lençol de baixo, parado, e a folha passa por cima da página. */
   const debaixo = tela('aut-pano aut-debaixo', pagina);
@@ -55,8 +57,7 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
     debaixo.remove();
     return null;
   }
-  const serifada = getComputedStyle(pagina.querySelector('.aut-titulo') ?? pagina).fontFamily;
-  const [logo] = await Promise.all([carregarLogo(), document.fonts.load(`20px ${serifada}`, 'Mã').catch(() => [])]);
+  const logo = await carregarLogo();
 
   placa.imagem('TF', desenharFolhas());
   let E = medirPagina(pagina);
@@ -75,7 +76,7 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
   let miudo: Float32Array | null = null;
   let janela: Janela = [0, 0, 0, 0];
   let inclina = [0, 0];
-  let qualidade = 1;
+  let qualidade = fraco ? 0.72 : 1;
 
   let viva = true;
   /** Aparelho que não dá conta: o pano fica parado e os passos trocam num fade. */
@@ -106,7 +107,7 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
     if (!anda) janela = ondeCai(E, escuro, noFim());
     placa!.vestir(E, relevo, luz, densidade());
     placa!.marca(!E.largo);
-    placa!.imagem('TE', desenharNoPano(E, logo, densidade(), escuro, serifada));
+    placa!.imagem('TE', desenharNoPano(E, logo, densidade(), escuro));
   }
   const noFim = () => (pagina.dataset.passo === 'fim' ? E.forma : undefined);
   /** As próximas dobras ficam prontas numa hora vaga: o toque não espera a conta. */
@@ -159,7 +160,7 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
   }
   function passar(agora: number) {
     quadro = 0;
-    const venta = !calma && !parado && vento.sopra(agora);
+    const venta = !calma && !parado && !fraco && !('teclado' in pagina.dataset) && vento.sopra(agora);
     const soVento = !virando && !dedoVivo && chega === 1 && resto === 0 && !anda;
     if (soVento && venta && antes && agora - antes < QUADRO_DO_VENTO) return acorda();
     const real = antes ? agora - antes : 16;
@@ -212,7 +213,7 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
       delete pagina.dataset.troca;
       return;
     }
-    if (qualidade > 0.6) qualidade *= 0.72;
+    if (qualidade > 0.6 && !fraco) qualidade *= 0.72;
     else {
       parado = true;
       chega = 1;

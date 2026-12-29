@@ -51,10 +51,9 @@ function desenharMarca(
 
 /** A etiqueta impressa, pronta para o tecido (cena/tecido.ts ilumina e dobra). */
 function desenharEtiqueta(
-  { etiqueta: { w, h }, largo }: Medidas,
+  { etiqueta: { w, h } }: Medidas,
   logo: Awaited<ReturnType<typeof carregarLogo>>,
   densidade: number,
-  serifada: string,
 ) {
   const e = Math.min(3, Math.max(2, densidade * 1.25));
   const c = document.createElement('canvas');
@@ -65,7 +64,7 @@ function desenharEtiqueta(
   x.fillStyle = '#fbf7ee';
   x.fillRect(0, 0, w, h);
   // As pontas dobradas para dentro, onde passa a costura.
-  const ponta = largo ? 36 : Math.min(24, h * 0.16);
+  const ponta = Math.min(24, h * 0.16);
   for (const [topo, sinal] of [
     [0, 1],
     [h - ponta, -1],
@@ -94,22 +93,12 @@ function desenharEtiqueta(
       }
     }
   }
-  const lw = w * (largo ? 0.76 : 0.82);
+  const lw = w * 0.82;
   const lh = lw * 0.3025;
-  const ly = largo ? h * 0.24 : (h - lh) / 2 + 1;
+  const ly = (h - lh) / 2 + 1;
   ['#1e1208', '#a35428'].forEach((cor, i) => {
     x.drawImage(tingir(logo[i], cor, lw * e, lh * e), (w - lw) / 2, ly, lw, lh);
   });
-  if (largo) {
-    x.textAlign = 'center';
-    x.fillStyle = '#8a4518';
-    x.font = `${w * 0.0545}px ${serifada}`;
-    x.fillText('Malha 100% algodão', w / 2, h * 0.61);
-    x.fillText('Feita em Blumenau, SC', w / 2, h * 0.61 + w * 0.085);
-    x.fillStyle = '#6b4a34';
-    x.font = `${w * 0.0385}px ${getComputedStyle(document.body).fontFamily}`;
-    x.fillText('Direto da fábrica', w / 2, h * 0.61 + w * 0.165);
-  }
   // O tecido trabalha em luz linear.
   const d = x.getImageData(0, 0, c.width, c.height);
   const linear = Uint8Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2 * 255);
@@ -124,7 +113,6 @@ export function desenharNoPano(
   logo: Awaited<ReturnType<typeof carregarLogo>>,
   densidade: number,
   escuro: boolean,
-  fonte: string,
 ) {
-  return m.largo ? desenharMarca(m, logo, densidade, escuro) : desenharEtiqueta(m, logo, densidade, fonte);
+  return m.largo ? desenharMarca(m, logo, densidade, escuro) : desenharEtiqueta(m, logo, densidade);
 }

@@ -146,7 +146,6 @@ export function criarPlaca(tela: HTMLCanvasElement) {
         VH: m.V,
         NT: luz.escuro ? 1 : 0,
         JN: luz.forca,
-        AB: luz.abajur ? 1 : 0,
         L: luz.dir,
         LC: luz.chave,
         AC: luz.ambiente,

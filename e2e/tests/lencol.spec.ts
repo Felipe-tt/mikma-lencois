@@ -117,6 +117,16 @@ test('sem WebGL a página fica com o quadro parado e os passos trocam num fade',
   expect(await fades(page)).toEqual([{ nome: 'motion-fade', ms: 240 }]);
 });
 
+test('celular bem antigo nem baixa a cena: fica o quadro parado', async ({ page }) => {
+  await comPlaca(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { value: 1 }));
+  await page.goto('/entrar');
+  await page.fill('#login-email', EMAIL);
+  await page.waitForTimeout(2500); // o tempo de a cena tentar montar
+  await expect(page.locator('.aut-pagina canvas')).toHaveCount(0);
+  await expect(page.locator('.aut-logo')).toBeVisible();
+});
+
 test('aparelho lento: o lençol para de se mexer e os passos trocam num fade', async ({ page }) => {
   await comPlaca(page);
   // Um quadro a cada 90 ms, como num celular que não dá conta.

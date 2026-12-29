@@ -10,7 +10,7 @@
   --c-ink: 30 18 8;
   --c-mid: 68 49 35;
   --c-faint: 84 64 48;
-  --c-clay: 143 70 25;
+  --c-clay: 136 65 22;
   --aut-pano: 224 215 202;
   --aut-sombra: 60 38 18;
   --aut-campo: 255 253 249;
@@ -19,7 +19,7 @@
   --aut-erro: 134 20 14;
   --aut-parado: url('/brand/entrar/parado-retrato-manha.webp');
 
-  --aut-largo: 0; /* 1: etiqueta ao lado do formulário (a cena lê) */
+  --aut-largo: 0; /* 1: marca ao lado do formulário (a cena lê) */
   --aut-margem: 22px;
   --aut-barra: calc(76px + env(safe-area-inset-top));
   --aut-sobra: max(0px, 100dvh - 690px);
@@ -29,8 +29,8 @@
   /* A etiqueta cede para o campo e o botão caberem na tela: --aut-fixo é o
      quanto o resto do passo ocupa até o pé do botão. */
   --aut-fixo: 474px;
-  --etq-h: clamp(76px, 100dvh - var(--aut-fixo), min(48vw, 204px));
-  --etq-w: calc(var(--etq-h) / 0.62);
+  --etq-w: clamp(120px, (100dvh - var(--aut-fixo)) / 0.66, min(74vw, 420px));
+  --etq-h: calc(var(--etq-w) * 0.6);
   --etq-ponta: min(24px, var(--etq-h) * 0.16);
 
   position: relative;
@@ -164,7 +164,7 @@ html:has(.aut-pagina) {
   height: var(--etq-h);
   flex: none;
   align-self: center;
-  margin-top: calc(6px + min(52px, var(--aut-sobra) * 0.3));
+  margin-block: auto;
 }
 .aut-corpo {
   position: relative;
@@ -176,9 +176,9 @@ html:has(.aut-pagina) {
   rotate: -4deg;
   border-radius: 2.5px;
   background: linear-gradient(
-    #efe6d7 0 var(--etq-ponta),
-    #fbf7ee var(--etq-ponta) calc(100% - var(--etq-ponta)),
-    #efe6d7 calc(100% - var(--etq-ponta))
+    #ecdcc0 0 var(--etq-ponta),
+    #f8edd8 var(--etq-ponta) calc(100% - var(--etq-ponta)),
+    #ecdcc0 calc(100% - var(--etq-ponta))
   );
   box-shadow: 3px 5px 9px rgb(var(--aut-sombra) / 0.28);
   filter: brightness(0.94);
@@ -197,7 +197,7 @@ html.dark .aut-corpo {
   position: absolute;
   inset: calc(var(--etq-ponta) - 10px) 10px auto;
   height: 1.7px;
-  background: repeating-linear-gradient(90deg, #a9592c 0 5px, transparent 5px 8.6px);
+  background: repeating-linear-gradient(90deg, #d9bd9a 0 3.1px, transparent 3.1px 5.2px);
 }
 .aut-corpo::after {
   inset: auto 10px calc(var(--etq-ponta) - 10px);
@@ -221,16 +221,12 @@ html.dark .aut-corpo {
   -webkit-mask-image: url('/brand/mikma-estrela.svg');
   mask-image: url('/brand/mikma-estrela.svg');
 }
-.aut-dados {
-  display: none;
-}
-
 /* ── O formulário, direto no pano ─────────────────────────────────── */
 .aut-forma {
   position: relative;
   width: 100%;
   max-width: 484px;
-  margin: auto auto 0;
+  margin: 0 auto;
   padding: 20px var(--aut-margem) calc(max(20px, env(safe-area-inset-bottom)) + min(40px, var(--aut-sobra) * 0.22));
 }
 .aut-titulo {
@@ -610,7 +606,7 @@ html.dark .aut-forca[data-nivel='4'] span {
   --aut-titulo: 24px;
   --aut-oi: 30px;
   --aut-oi-2: 20px;
-  --etq-h: 74px;
+  --etq-w: 120px;
 }
 .aut-pagina[data-teclado] .aut-etiqueta {
   margin-top: 0;
@@ -631,7 +627,7 @@ html.dark .aut-forca[data-nivel='4'] span {
     --aut-titulo: 24px;
     --aut-oi: 30px;
     --aut-oi-2: 20px;
-    --etq-h: 74px;
+    --etq-w: 120px;
   }
   .aut-etiqueta {
     margin-top: 0;
@@ -655,7 +651,6 @@ html.dark .aut-forca[data-nivel='4'] span {
     --aut-oi: 88px;
     --aut-oi-2: 34px;
     --aut-fixo: 560px;
-    --etq-h: clamp(120px, 100dvh - var(--aut-fixo), 250px);
   }
   .aut-barra {
     height: 104px;
@@ -663,13 +658,12 @@ html.dark .aut-forca[data-nivel='4'] span {
   }
   .aut-forma {
     max-width: 588px;
-    margin-block: auto;
   }
 }
 
 /* ── De lado: computador, celular deitado, zoom de 200% ───────────── */
 @media (min-width: 900px), (min-width: 600px) and (max-height: 520px) {
-  /* O texto no pano alisado, à esquerda; a etiqueta atravessa as pregas. */
+  /* O texto no pano alisado, à esquerda; a marca, no próprio lençol. */
   .aut-pagina {
     --aut-largo: 1;
     --aut-margem: clamp(40px, 9vw, 176px);
@@ -678,9 +672,9 @@ html.dark .aut-forca[data-nivel='4'] span {
     --aut-titulo: clamp(46px, 3.9vw, 72px);
     --aut-oi: clamp(76px, 7.2vw, 136px);
     --aut-oi-2: clamp(31px, 2.6vw, 48px);
-    --etq-w: min(31vw, 62vh, 640px);
-    --etq-h: calc(var(--etq-w) * 0.86);
-    --etq-ponta: 36px;
+    --aut-canto: clamp(28px, 3.2vw, 112px);
+    --etq-w: min(39vw, 760px);
+    --etq-h: calc(var(--etq-w) * 0.3025);
     --aut-parado: url('/brand/entrar/parado-paisagem-manha.webp');
   }
   html[data-periodo='tarde']:not(.dark) .aut-pagina {
@@ -694,8 +688,8 @@ html.dark .aut-forca[data-nivel='4'] span {
   }
   .aut-barra {
     height: var(--aut-barra);
+    padding-inline: var(--aut-canto);
   }
-  .aut-barra,
   .aut-forma {
     width: var(--aut-coluna);
     max-width: none;
@@ -710,34 +704,24 @@ html.dark .aut-forca[data-nivel='4'] span {
     margin: 0;
     translate: 0 -46%;
   }
-  .aut-corpo::before {
-    top: 25px;
+  .aut-corpo {
+    rotate: none;
+    background: none;
+    box-shadow: none;
+    filter: none;
   }
+  .aut-corpo::before,
   .aut-corpo::after {
-    bottom: 25px;
+    content: none;
   }
   .aut-logo {
-    width: 76%;
+    width: 100%;
   }
-  .aut-dados {
-    display: block;
-    margin-top: 6%;
-    font:
-      400 calc(var(--etq-w) * 0.0545) / 1.55 var(--font-dm-serif),
-      Georgia,
-      serif;
-    text-align: center;
-    color: #8a4518;
+  html.dark .aut-corpo {
+    filter: none;
   }
-  .aut-dados span {
-    display: block;
-  }
-  .aut-dados small {
-    display: block;
-    font:
-      400 calc(var(--etq-w) * 0.0385) / 2 var(--font-inter),
-      sans-serif;
-    color: #6b4a34;
+  html.dark .aut-logo::before {
+    background: #cdbfb4;
   }
   .aut-forma {
     margin-block: auto;
@@ -776,22 +760,19 @@ html.dark .aut-forca[data-nivel='4'] span {
 @media (min-width: 600px) and (max-height: 520px) {
   .aut-pagina {
     --aut-margem: 24px;
-    --aut-barra: 48px;
+    --aut-canto: 24px;
+    --aut-barra: 60px;
     --aut-coluna: min(54vw, 480px);
     --aut-titulo: 27px;
     --aut-oi: 38px;
     --aut-oi-2: 21px;
-    --etq-w: min(32vw, 72vh, 320px);
-    --etq-ponta: 22px;
+    --etq-w: min(calc(100vw - var(--aut-margem) * 2 - var(--aut-coluna) - 5vw), 34vw);
   }
   .aut-etiqueta {
     right: 5%;
   }
-  .aut-corpo::before {
-    top: 12px;
-  }
-  .aut-corpo::after {
-    bottom: 12px;
+  .aut-barra {
+    padding-top: 8px;
   }
   .aut-titulo-oi em {
     margin: 4px 0 8px 0.06em;
@@ -866,71 +847,6 @@ html.aut-retoma .aut-forma::before {
   }
 }
 
-/* TESTE: a marca no pano, sem etiqueta */
-.aut-pagina {
-  --etq-w: min(74vw, 330px);
-  --etq-h: calc(var(--etq-w) * 0.3025);
-}
-.aut-etiqueta {
-  transform: none;
-  margin-block: clamp(20px, 7vh, 64px) 0;
-}
-.aut-corpo {
-  background: none !important;
-  box-shadow: none !important;
-  filter: none !important;
-  transform: none !important;
-  clip-path: none !important;
-}
-.aut-corpo::before,
-.aut-corpo::after,
-.aut-dados {
-  display: none !important;
-}
-@media (min-width: 900px), (min-width: 600px) and (max-height: 520px) {
-  .aut-pagina {
-    --etq-w: min(39vw, 760px);
-    --etq-h: calc(var(--etq-w) * 0.3025);
-  }
-  .aut-etiqueta {
-    margin-block: 0;
-  }
-}
-
-@media (max-width: 899.98px) and (min-height: 520.02px), (max-width: 599.98px) {
-  .aut-pagina {
-    --etq-w: clamp(120px, (100dvh - var(--aut-fixo)) / 0.66, min(74vw, 420px));
-    --etq-h: calc(var(--etq-w) * 0.6);
-  }
-  .aut-pagina[data-teclado] {
-    --etq-w: 120px;
-  }
-  .aut-etiqueta {
-    margin-block: auto;
-  }
-  .aut-forma {
-    margin-block: 0;
-  }
-}
-@media (min-width: 600px) and (max-height: 520px) {
-  .aut-pagina {
-    --etq-w: min(calc(100vw - var(--aut-margem) * 2 - var(--aut-coluna) - 5vw), 34vw);
-    --etq-h: calc(var(--etq-w) * 0.3025);
-  }
-}
-
-/* Computador: os links ficam nos cantos da página, não em cima da coluna. */
-@media (min-width: 900px) and (min-height: 520.02px) {
-  .aut-pagina {
-    --aut-canto: clamp(28px, 3.2vw, 112px);
-  }
-  .aut-barra {
-    width: 100%;
-    margin-left: 0;
-    padding-inline: var(--aut-canto);
-  }
-}
-
 /* ── Ultrawide: saudação, formulário no meio da tela, marca ───────── */
 @media (min-width: 1800px) and (min-aspect-ratio: 2 / 1) {
   .aut-pagina {
@@ -988,17 +904,5 @@ html.aut-retoma .aut-forma::before {
   .aut-canto {
     width: 60px;
     height: 60px;
-  }
-}
-
-/* Celular deitado: os dois botões também nos cantos da tela. */
-@media (min-width: 600px) and (max-height: 520px) {
-  .aut-pagina {
-    --aut-barra: 60px;
-  }
-  .aut-barra {
-    width: 100%;
-    margin-left: 0;
-    padding: 8px 24px 0;
   }
 }
