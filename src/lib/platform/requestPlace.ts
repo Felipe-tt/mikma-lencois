@@ -56,3 +56,19 @@ export function requestCountry(headers: Headers): string | null {
   const code = (headers.get('cf-ipcountry') ?? '').trim().toUpperCase();
   return /^[A-Z][A-Z0-9]$/.test(code) && code !== 'XX' ? code : null;
 }
+
+/**
+ * Latitude e longitude aproximadas, arredondadas de propósito para meio grau
+ * (uns 50 km): bastam para saber a altura do sol e não dizem o bairro. Só de
+ * header provado da Cloudflare. null quando não dá para saber.
+ */
+export function requestCoords(headers: Headers): { lat: number; lon: number } | null {
+  if (!cameThroughEdge(headers)) return null;
+  const ler = (nome: string, limite: number) => {
+    const v = headers.get(nome)?.trim();
+    const n = v ? Number(v) : NaN;
+    return Math.abs(n) <= limite ? Math.round(n * 2) / 2 : null;
+  };
+  const [lat, lon] = [ler('cf-iplatitude', 90), ler('cf-iplongitude', 180)];
+  return lat === null || lon === null ? null : { lat, lon };
+}

@@ -4,7 +4,7 @@ import { continueWithEmail, prepare } from './helpers';
 
 /**
  * O lençol das telas de conta (src/app/(auth)/_conta/cena): trocar de passo
- * vira a folha com o texto antigo impresso. Aqui: o que nunca vai na
+ * desfia o texto antigo e tece o novo. Aqui: o que nunca vai na
  * estampa, e o que acontece no aparelho que não dá conta da animação.
  */
 const EMAIL = 'rita@exemplo.com';
@@ -26,7 +26,7 @@ const comPlaca = (page: Page) =>
   });
 const cena = (page: Page) => page.locator('.aut-pagina[data-cena]');
 
-/** Anda o relógio da página: a folha vira igual, por mais lento que seja o computador do teste. */
+/** Anda o relógio da página: o vento passa igual, por mais lento que seja o computador do teste. */
 async function andar(page: Page, ms: number) {
   for (let t = 0; t < ms; t += 40) await page.clock.runFor(40);
 }
@@ -35,7 +35,7 @@ async function errarSenha(page: Page) {
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 }
 
-test('a folha que vira leva o texto do passo, e nunca a senha nem o recado de erro', async ({ page }) => {
+test('o vento leva o texto do passo, e nunca a senha nem o recado de erro', async ({ page }) => {
   test.slow();
   await comPlaca(page);
   await page.addInitScript(() => {
@@ -91,7 +91,7 @@ test('o recado de senha errada não empurra o campo', async ({ page }) => {
   expect((await campo.boundingBox())?.y).toBeCloseTo(antes?.y ?? 0, 0);
 });
 
-/** O fade do CSS, que entra quando a folha não vira. */
+/** O fade do CSS, que entra quando o vento não passa. */
 const fades = (page: Page) =>
   page.evaluate(() =>
     document
@@ -144,4 +144,18 @@ test('aparelho lento: o lençol para de se mexer e os passos trocam num fade', a
   expect(await fades(page)).toEqual([{ nome: 'motion-fade', ms: 240 }]);
   await page.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(page.locator('#login-email')).toHaveValue(EMAIL);
+});
+
+test('de noite as letras ficam claras; o sol vem do lugar de quem abre, sem pedir permissão', async ({ page }) => {
+  await page.route('**/api/lugar', route => route.fulfill({ json: { lugar: { lat: -23.5, lon: -46.5 } } }));
+  await page.clock.install({ time: new Date('2026-06-21T12:00:00-03:00') });
+  await page.goto('/entrar');
+  const html = page.locator('html');
+  const letra = () => page.locator('.aut-pagina').evaluate(e => getComputedStyle(e).getPropertyValue('--c-ink').trim());
+  await expect(html).toHaveAttribute('data-ceu', 'dia');
+  expect(await letra()).toBe('30 18 8');
+  // No inverno de São Paulo, às 18h30 já é noite.
+  await page.clock.fastForward('06:30:00');
+  await expect(html).toHaveAttribute('data-ceu', 'noite');
+  expect(await letra()).toBe('243 235 225');
 });

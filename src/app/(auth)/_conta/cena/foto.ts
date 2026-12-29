@@ -1,6 +1,6 @@
 /**
- * O que está escrito na página, copiado para uma imagem: é o que vai
- * impresso na folha que se vira. Entende o que estas telas têm: texto,
+ * O que está escrito na página, copiado para uma imagem: é o que
+ * a onda leva embora quando o passo troca. Entende o que estas telas têm: texto,
  * campos, botões, caixa de marcar e ícones de traço.
  */
 /** Recado de erro e força da senha não viram estampa do lençol. */
@@ -113,7 +113,7 @@ export function fotografar(pagina: HTMLElement, densidade: number) {
     }
   }
 
-  for (const el of pagina.querySelectorAll('.aut-barra *, .aut-passo *')) {
+  for (const el of pagina.querySelectorAll('.aut-passo *')) {
     if (el.closest(FORA)) continue;
     const s = getComputedStyle(el);
     const r = el.getBoundingClientRect();

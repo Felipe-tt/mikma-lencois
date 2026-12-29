@@ -3,9 +3,8 @@ import type { Medidas } from './medidas';
 
 /**
  * O relevo do lençol, numa grade pequena (a placa de vídeo só ilumina): as
- * dobras, o que o dedo afundou, o ar da chegada e o amassado miúdo que fica
- * quando a folha de cima sai. Cada prega nasce de um ponto onde o pano está
- * preso, fora da tela, e abre em leque.
+ * dobras, o que o dedo afundou e o ar da chegada. Cada prega nasce de um ponto
+ * onde o pano está preso, fora da tela, e abre em leque.
  */
 type Prega = readonly number[];
 // x, y (fração da janela) de onde sai, ângulo, comprimento, largura, altura, curva, assimetria
@@ -53,8 +52,6 @@ const suave = (a: number, b: number, v: number) => {
 const ate = (r: Retangulo, x: number, y: number, kx = 1) =>
   sqrt((max(r.x - x, x - r.x - r.w, 0) * kx) ** 2 + max(r.y - y, y - r.y - r.h, 0) ** 2);
 
-/** Quantos arranjos de dobras existem: cada folha virada cai de um jeito. */
-export const ARRANJOS = 4;
 /** Quanto dura o ar que corre por baixo na chegada. */
 export const CHEGADA = 1700;
 
@@ -95,28 +92,25 @@ export function criarRelevo(m: Medidas, luz: readonly number[]) {
   }
 
   /** As pregas grandes e, em cima de cada uma, outra menor que sai dela. */
-  function pregas(v: number) {
+  function pregas() {
     const ex = largo ? W / 1440 : W / 390;
     const larg = sqrt(ex);
-    const f = (largo ? DE_LADO : EM_PE).map((d, i) => {
-      const r = (s: number) => (semente(i * 7 + s + v * 31) - 0.5) * (v ? 2 : 0);
-      return {
-        x: d[0] * W + r(2) * W * 0.04,
-        y: d[1] * V + r(3) * V * 0.03,
-        ang: d[2] + r(1) * 0.14,
-        longo: d[3] * ex * (1 + r(4) * 0.2),
-        larg: d[4] * larg * 0.8 * (1 + r(5) * 0.2),
-        alt: d[5] * larg * (largo ? 2.05 : 2.3) * (1 + r(6) * 0.25),
-        curva: d[6] + r(7) * 0.08,
-        lado: d[7],
-        fase: semente(i + v * 5) * 6,
-      };
-    });
+    const f = (largo ? DE_LADO : EM_PE).map(([x, y, ang, longo, fino, alt, curva, lado], i) => ({
+      x: x * W,
+      y: y * V,
+      ang,
+      longo: longo * ex,
+      larg: fino * larg * 0.8,
+      alt: alt * larg * (largo ? 2.05 : 2.3),
+      curva,
+      lado,
+      fase: semente(i) * 6,
+    }));
     const maiores = f.length;
     for (let i = 0; i < maiores * 2; i++) {
       const o = f[i % maiores];
-      const z = semente(i * 3.1 + v * 9);
-      const z2 = semente(i * 5.7 + v * 3 + 1);
+      const z = semente(i * 3.1);
+      const z2 = semente(i * 5.7 + 1);
       const em = o.longo * (0.12 + 0.5 * z2);
       const fora = o.larg * (z - 0.5) * 6;
       f.push({
@@ -134,20 +128,20 @@ export function criarRelevo(m: Medidas, luz: readonly number[]) {
     return f;
   }
 
-  /** Um arranjo inteiro de dobras, ainda sem descontar o texto (calma). */
-  function dobrar(v: number) {
+  /** Todas as dobras, ainda sem descontar o texto (calma). */
+  function dobrar() {
     const out = campo();
     const M = largo ? 1 : 0.62;
     cada((x, y, k) => {
-      const wx = x + 40 * M * sin((y * 0.0061) / M + v);
-      const wy = y + 34 * M * sin((x * 0.0072) / M + 1.3 * v);
+      const wx = x + 40 * M * sin((y * 0.0061) / M);
+      const wy = y + 34 * M * sin((x * 0.0072) / M);
       out[k] =
         7 * M * sin((wx * 0.0068) / M + (wy * 0.0041) / M + 0.6) +
-        4.5 * M * sin((wy * 0.0112) / M - (wx * 0.0062) / M + 2.1 + v) +
-        1.5 * M * sin((wx * 0.021) / M + (wy * 0.016) / M + v * 2) +
+        4.5 * M * sin((wy * 0.0112) / M - (wx * 0.0062) / M + 2.1) +
+        1.5 * M * sin((wx * 0.021) / M + (wy * 0.016) / M) +
         1.1 * M * sin((wy * 0.031) / M - (wx * 0.019) / M);
     });
-    for (const f of pregas(v)) {
+    for (const f of pregas()) {
       const [c, s] = [cos(f.ang), sin(f.ang)];
       let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9];
       // Cada prega só visita a caixa em volta dela.
@@ -196,22 +190,6 @@ export function criarRelevo(m: Medidas, luz: readonly number[]) {
       out[k] = cru[k] * c[k];
     });
     return { h: out, calma: c };
-  }
-
-  /** Vincos miúdos que a folha de cima deixa quando sai e que somem sozinhos. */
-  function amassado() {
-    const M = largo ? 1.5 : 1;
-    const out = campo();
-    cada((x, y, k) => {
-      const [a, b] = [x / M, y / M];
-      const r = (p: number) => exp(-(p * p) * 5);
-      out[k] =
-        M *
-        (2.6 * r(sin(a * 0.017 + b * 0.031 + 1.4 * sin(b * 0.011 + 1))) +
-          2.1 * r(sin(a * 0.036 - b * 0.021 + 1.7 * sin(a * 0.013))) +
-          1.2 * sin(a * 0.052 + b * 0.034 + 2 * sin(b * 0.021)));
-    });
-    return out;
   }
 
   /** O dedo (ou o mouse) afunda o pano; se anda, junta uma prega na frente. */
@@ -344,19 +322,12 @@ export function criarRelevo(m: Medidas, luz: readonly number[]) {
     extra,
     dobrar,
     assentar,
-    amassado,
     apertar,
     relaxar,
     esquecerDedo: () => dedo.fill(0),
     /** Junta tudo o que mexe no pano agora. `chegada`: 0 a 1 (1 = já assentou). */
-    compor(
-      { h, calma: c }: { h: Float32Array; calma: Float32Array },
-      miudo: Float32Array | null,
-      quanto: number,
-      chegada: number,
-    ) {
+    compor({ h, calma: c }: { h: Float32Array; calma: Float32Array }, chegada: number) {
       for (let k = 0; k < n; k++) altura[k] = h[k] + dedo[k];
-      if (miudo && quanto > 0) for (let k = 0; k < n; k++) altura[k] += miudo[k] * quanto * (0.45 + 0.55 * c[k]);
       if (chegada < 1) soprar(chegada, c);
       inclinar();
     },
