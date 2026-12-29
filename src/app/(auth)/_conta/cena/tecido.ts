@@ -97,7 +97,7 @@ void main(){
  vec3 cor=pano(vQ,vP,vX,vY,lado,ar,som,vi,gl_FragCoord.xy);
  vec4 tx=texture2D(TX,vQ/M);
  if(lado>0.)cor=cor*(1.-tx.a)+tx.rgb*(1.-.32*som)*mix(1.,.86,ar);
- else cor*=1.+(NT>.5?dot(tx.rgb,vec3(.33))*.20:-(tx.a-dot(tx.rgb,vec3(.33)))*.095);
+ else cor*=1.+(NT>.5?dot(tx.rgb,vec3(.33))*.11:-(tx.a-dot(tx.rgb,vec3(.33)))*.05);
  /* na quina da volta o pano já olha para o outro lado: fica na sombra */
  cor*=1.-.5*ar*smoothstep(.34,0.,abs(vira));
  /* a costura da bainha, em duas agulhas, e a beirada mais grossa */

@@ -98,6 +98,11 @@ html:has(.aut-pagina) {
 .aut-pagina[data-cena] .aut-pano {
   opacity: 1;
 }
+@media (prefers-reduced-motion: reduce) {
+  .aut-pagina :is(.aut-pano, .aut-corpo) {
+    transition: none;
+  }
+}
 /* A folha virando passa por cima da página inteira. */
 .aut-pagina[data-virando] .aut-pano {
   z-index: 5;
