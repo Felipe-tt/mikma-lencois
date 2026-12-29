@@ -679,8 +679,12 @@ html:is(.dark, [data-ceu='noite'], [data-ceu='azul']) .aut-forca[data-nivel='4']
   }
 }
 
-/* ── De lado: computador, celular deitado, zoom de 200% ───────────── */
-@media (min-width: 900px), (min-width: 600px) and (max-height: 520px) {
+/* ── De lado: computador, celular deitado, zoom de 200% ─────────────
+   Janela estreita e quase quadrada continua com a marca em cima: ao lado
+   não cabem as duas coisas. A mesma conta está em entrada.client.ts. */
+@media (min-width: 1100px),
+  (min-width: 900px) and (min-aspect-ratio: 7 / 6),
+  (min-width: 600px) and (max-height: 520px) {
   /* O texto no pano alisado, à esquerda; a marca, no próprio lençol. */
   .aut-pagina {
     --aut-largo: 1;
@@ -691,7 +695,8 @@ html:is(.dark, [data-ceu='noite'], [data-ceu='azul']) .aut-forca[data-nivel='4']
     --aut-oi: clamp(76px, 7.2vw, 136px);
     --aut-oi-2: clamp(31px, 2.6vw, 48px);
     --aut-canto: clamp(28px, 3.2vw, 112px);
-    --etq-w: min(39vw, 760px);
+    /* A marca (a 10% da borda) nunca chega no formulário. */
+    --etq-w: min(39vw, 760px, 86vw - var(--aut-margem) - var(--aut-coluna));
     --etq-h: calc(var(--etq-w) * 0.3025);
     --aut-parado: url('/brand/entrar/parado-paisagem-dia.webp');
   }
@@ -764,10 +769,10 @@ html:is(.dark, [data-ceu='noite'], [data-ceu='azul']) .aut-forca[data-nivel='4']
     font-size: clamp(16.5px, 1.2vw, 19px);
   }
   .aut-pagina[data-passo='fim'] {
-    --aut-titulo: clamp(64px, 5.8vw, 108px);
+    --aut-titulo: clamp(54px, 5.4vw, 104px);
   }
   .aut-pagina[data-passo='fim'] .aut-forma {
-    width: min(50vw, 900px);
+    width: min(50vw, 900px, 87vw - var(--aut-margem) - var(--etq-w));
   }
 }
 @media (min-width: 900px) and (max-height: 760px) {

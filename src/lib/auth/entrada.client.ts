@@ -18,13 +18,15 @@ const CENA = 2500;
 
 const pode = () => !economiza() && !fraco() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Quando o auth.css põe a marca ao lado do formulário. */
+const DE_LADO =
+  '(min-width: 1100px), (min-width: 900px) and (min-aspect-ratio: 7 / 6), (min-width: 600px) and (max-height: 520px)';
+
 /** O mesmo quadro parado que o auth.css escolhe para a hora e o tamanho da tela. */
 function endereco() {
   const ceu = nomeDoCeu(ceuEm(Date.now(), lugarDeAgora()));
   const nome = document.documentElement.classList.contains('dark') ? 'noite' : ceu;
-  const forma = matchMedia('(min-width: 900px), (min-width: 600px) and (max-height: 520px)').matches
-    ? 'paisagem'
-    : 'retrato';
+  const forma = matchMedia(DE_LADO).matches ? 'paisagem' : 'retrato';
   return `/brand/entrar/parado-${forma}-${nome}.webp`;
 }
 
