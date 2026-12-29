@@ -31,12 +31,31 @@ test('e-mail com conta: a senha entra e volta para a loja', async ({ page }) => 
   await continueWithEmail(page);
   await expectPasswordStep(page, EMAIL);
   await page.fill('#login-senha', PASSWORD);
-  // O fim: o nome e o recado, na versão curta (a conta já existia), e a volta
-  // sozinha. Dura 0,6 s: a espera começa antes do toque.
-  const ending = page.locator('.aut-pagina[data-breve]').getByRole('heading', { name: 'Pronto, Rita.' }).waitFor();
+  // Direto para a loja: nenhuma tela aparece e some no caminho.
+  await page.evaluate(() => {
+    const w = window as Window & { passos?: string[] };
+    w.passos = [];
+    const pagina = document.querySelector<HTMLElement>('.aut-pagina')!;
+    new MutationObserver(() => w.passos!.push(pagina.dataset.passo ?? '')).observe(pagina, {
+      attributeFilter: ['data-passo'],
+    });
+  });
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await ending;
   await page.waitForURL(u => !u.pathname.startsWith('/entrar'), { timeout: 30_000 });
+  expect(await page.evaluate(() => (window as Window & { passos?: string[] }).passos)).toEqual([]);
+});
+
+test('conta criada: as boas-vindas ficam até a pessoa tocar no botão', async ({ page }) => {
+  await page.route('**/api/auth/register', route => route.fulfill({ json: { ok: true, ticket: 't' } }));
+  await page.goto(`/cadastro?step=password&email=${encodeURIComponent(EMAIL)}&token=t`);
+  await page.fill('#cad-senha', PASSWORD);
+  await page.locator('#cad-lgpd').check();
+  await page.getByRole('button', { name: 'Criar minha conta' }).click();
+  await expect(page.getByRole('heading', { name: 'Boas-vindas à Mikma, Rita.' })).toBeFocused();
+  await page.waitForTimeout(5000);
+  await expect(page.getByRole('heading', { name: 'Boas-vindas à Mikma, Rita.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ir para a loja' }).click();
+  await page.waitForURL(u => u.pathname === '/');
 });
 
 test('e-mail sem conta: mesma tela da senha, e dali cria a conta só com o nome', async ({ page }) => {

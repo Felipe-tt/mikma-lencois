@@ -21,7 +21,7 @@ function Confirmar() {
   const token = params.get('token') ?? '';
 
   const incompleto = !email || !token;
-  const [resultado, setResultado] = useState<'conferindo' | 'ok' | 'erro'>('conferindo');
+  const [resultado, setResultado] = useState<'conferindo' | 'erro'>('conferindo');
   const [erroDoServidor, setErro] = useState('');
   const estado = incompleto ? 'erro' : resultado;
   const erro = incompleto ? 'O link veio incompleto. Peça um novo e-mail de confirmação.' : erroDoServidor;
@@ -29,7 +29,6 @@ function Confirmar() {
   useEffect(() => {
     if (incompleto) return;
     let vivo = true;
-    let t: ReturnType<typeof setTimeout> | undefined;
     fetch('/api/auth/verify-code', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -39,11 +38,8 @@ function Confirmar() {
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error);
         if (!vivo) return;
-        setResultado('ok');
-        // Uma pausa curta para ver a confirmação; depois, a senha.
-        t = setTimeout(() => {
-          router.push(`/cadastro?step=password&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`);
-        }, 1200);
+        // Direto para a senha: é lá que aparece "E-mail confirmado".
+        router.push(`/cadastro?step=password&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`);
       })
       .catch((err: unknown) => {
         if (!vivo) return;
@@ -52,7 +48,6 @@ function Confirmar() {
       });
     return () => {
       vivo = false;
-      clearTimeout(t);
     };
   }, [email, token, incompleto, router]);
 
@@ -76,24 +71,13 @@ function Confirmar() {
     <Moldura passo={estado}>
       <div role="status">
         {email && <EmailDito email={email} rotulo="E-mail:" />}
-        {estado === 'ok' ? (
-          <>
-            <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
-              E-mail <em>confirmado.</em>
-            </h1>
-            <p className="aut-apoio mt-2.5">Agora é só criar sua senha. Levando você até lá…</p>
-          </>
-        ) : (
-          <>
-            <h1 className="aut-titulo">
-              Confirmando seu <em>e-mail…</em>
-            </h1>
-            <div className="mt-6 flex items-center gap-4 text-[15px] text-mid">
-              <Aguarda />
-              Só um instante.
-            </div>
-          </>
-        )}
+        <h1 className="aut-titulo">
+          Confirmando seu <em>e-mail…</em>
+        </h1>
+        <div className="mt-6 flex items-center gap-4 text-[15px] text-mid">
+          <Aguarda />
+          Só um instante.
+        </div>
       </div>
     </Moldura>
   );

@@ -90,8 +90,6 @@ export function useCena(pagina: RefObject<HTMLElement | null>, parada: boolean) 
 
 interface PropsDaTroca {
   passo: string;
-  /** Troca sem virar a folha (quem só entrou de novo vai direto). */
-  direto: boolean;
   antes: () => void;
   depois: (s: Sentido) => void;
   children: ReactNode;
@@ -104,11 +102,11 @@ interface PropsDaTroca {
  */
 export class Troca extends Component<PropsDaTroca> {
   getSnapshotBeforeUpdate({ passo }: PropsDaTroca) {
-    if (passo !== this.props.passo && !this.props.direto) this.props.antes();
+    if (passo !== this.props.passo) this.props.antes();
     return null;
   }
   componentDidUpdate({ passo }: PropsDaTroca) {
-    if (passo !== this.props.passo) this.props.depois(this.props.direto ? 0 : sentido(passo, this.props.passo));
+    if (passo !== this.props.passo) this.props.depois(sentido(passo, this.props.passo));
   }
   render() {
     return this.props.children;

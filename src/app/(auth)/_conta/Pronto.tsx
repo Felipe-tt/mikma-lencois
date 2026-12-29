@@ -3,50 +3,29 @@ import { focusOnMount } from '@/lib/auth/formFocus';
 
 import { primeiroNome } from './primeiroNome';
 
-/**
- * Quanto o fim fica na tela antes de voltar para a loja: o tempo da folha
- * virar e da luz chegar ao nome (_conta/cena). Inteiro para a conta nova;
- * curto para quem só entrou de novo, que quer é chegar na loja. Com menos
- * movimento não há o que esperar.
- */
-export function esperaDoFim(contaNova: boolean) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
-  return contaNova ? 1950 : 600;
-}
-
-/** Para onde a pessoa volta, em palavras ("Voltando para o seu carrinho."). */
+/** O botão do fim diz para onde a pessoa vai: de volta ao que estava fazendo, ou para a loja. */
 export function destinoEmPalavras(path: string | null) {
-  if (path?.startsWith('/carrinho')) return 'Voltando para o seu carrinho.';
-  if (path?.startsWith('/checkout')) return 'Voltando para a sua compra.';
-  if (path?.startsWith('/favoritos')) return 'Voltando para os seus favoritos.';
+  if (path?.startsWith('/carrinho')) return 'Voltar para o carrinho';
+  if (path?.startsWith('/checkout')) return 'Continuar a compra';
+  if (path?.startsWith('/favoritos')) return 'Ver meus favoritos';
   if (path?.startsWith('/conta') || path?.startsWith('/pedidos') || path?.startsWith('/perfil')) {
-    return 'Abrindo a sua conta.';
+    return 'Abrir minha conta';
   }
-  return 'Voltando para a loja.';
+  return 'Ir para a loja';
 }
 
 /**
- * O fim: o nome da pessoa no lençol, com a luz da janela indo até ele, e a
- * volta para onde ela estava. O recado é lido pelo leitor de tela.
+ * Boas-vindas de quem acabou de criar a conta, com a luz da janela indo até
+ * o nome. Fica até a pessoa tocar no botão. Quem só entrou de novo não passa
+ * por aqui: vai direto para onde estava.
  */
-export function Pronto({
-  nome,
-  contaNova,
-  destino,
-  onPular,
-}: {
-  nome: string;
-  contaNova: boolean;
-  destino: string;
-  /** Não espera a animação: segue já. */
-  onPular: () => void;
-}) {
+export function Pronto({ nome, destino, onSeguir }: { nome: string; destino: string; onSeguir: () => void }) {
   const quem = primeiroNome(nome);
   return (
     <>
       <div role="status">
         <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
-          {contaNova ? 'Boas-vindas à Mikma' : 'Pronto'}
+          Boas-vindas à Mikma
           {quem ? (
             <>
               , <em>{quem}.</em>
@@ -55,13 +34,10 @@ export function Pronto({
             '.'
           )}
         </h1>
-        <p className="aut-apoio mt-3">
-          {contaNova ? 'Sua conta está criada. ' : ''}
-          {destino}
-        </p>
+        <p className="aut-apoio mt-3">Sua conta está criada.</p>
       </div>
-      <button type="button" onClick={onPular} className="aut-link mt-1">
-        Continuar agora
+      <button type="button" onClick={onSeguir} className="aut-botao mt-7">
+        {destino}
       </button>
     </>
   );

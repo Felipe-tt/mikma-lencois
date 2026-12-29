@@ -1,7 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { focusField, retypePassword } from '@/lib/auth/formFocus';
@@ -20,7 +20,7 @@ import { usePasskeyNoCampo } from './OutrasFormas';
 import { PassoCriarSenha, PassoEnviado, PassoNome, type ErrosDeCampo } from './PassosCadastro';
 import { PassoEmail, PassoSenha } from './PassosEntrar';
 import { PassoEsqueci, PassoEsqueciEnviado } from './PassosEsqueci';
-import { destinoEmPalavras, esperaDoFim, Pronto } from './Pronto';
+import { destinoEmPalavras, Pronto } from './Pronto';
 
 const Esperando = dynamic(() => import('./Esperando'), { ssr: false });
 
@@ -33,10 +33,7 @@ function lerUrl(): string {
   return window.location.search;
 }
 
-/**
- * Volta para onde a pessoa estava, uma vez só (o "Continuar agora" e o tempo
- * do fim chamam o mesmo).
- */
+/** Volta para onde a pessoa estava, uma vez só. */
 function useSeguir() {
   const router = useRouter();
   const seguiu = useRef(false);
@@ -111,10 +108,12 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
 
   const seguir = useSeguir();
 
-  // A conta abriu nesta tela (e não já estava aberta): o fim com o nome.
+  // A conta abriu nesta tela (e não já estava aberta). Quem só entrou segue
+  // direto; quem acabou de criar a conta vê as boas-vindas.
   const [viuSemConta, setViuSemConta] = useState(false);
   if (!authLoading && !user && !viuSemConta) setViuSemConta(true);
-  const pronto = Boolean(user) && viuSemConta;
+  const entrou = Boolean(user) && viuSemConta;
+  const pronto = entrou && contaNova;
   const emEsqueci = passo === 'esqueci' || passo === 'esqueci-enviado';
 
   // Já estava com a conta aberta: segue direto (menos no "esqueci" do e-mail).
@@ -123,19 +122,19 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
     if (jaEstava) router.push(consumeReturnTo() ?? '/');
   }, [jaEstava, router]);
 
-  // useLayoutEffect: o relógio começa junto com a folha.
-  useLayoutEffect(() => {
-    if (!pronto) return;
-    navigator.vibrate?.(12);
-    // A página de destino já carrega enquanto o fim aparece.
-    router.prefetch(peekReturnTo() ?? '/');
-    const t = setTimeout(seguir, esperaDoFim(contaNova));
-    return () => clearTimeout(t);
-  }, [pronto, router, seguir, contaNova]);
+  useEffect(() => {
+    if (entrou && !contaNova) seguir();
+  }, [entrou, contaNova, seguir]);
+
+  // A página de destino carrega enquanto a pessoa digita a senha ou lê as boas-vindas.
+  const falta = passo === 'senha' || pronto;
+  useEffect(() => {
+    if (falta) router.prefetch(peekReturnTo() ?? '/');
+  }, [falta, router]);
 
   usePreCarregar();
 
-  usePasskeyNoCampo(setErro, passo === 'email' && !pronto);
+  usePasskeyNoCampo(setErro, passo === 'email' && !entrou);
 
   async function acao(fn: () => Promise<void>) {
     if (enviando.current) return;
@@ -418,17 +417,12 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
 
   return (
     <FluxoProvider value={fluxo}>
-      <Moldura passo={pronto ? 'fim' : passo} breve={!contaNova}>
+      <Moldura passo={pronto ? 'fim' : passo}>
         <p aria-live="polite" className="sr-only">
           {aviso}
         </p>
         {pronto ? (
-          <Pronto
-            nome={user?.displayName || nome}
-            contaNova={contaNova}
-            destino={destinoEmPalavras(volta)}
-            onPular={seguir}
-          />
+          <Pronto nome={user?.displayName || nome} destino={destinoEmPalavras(volta)} onSeguir={seguir} />
         ) : (
           conteudo(passo)
         )}

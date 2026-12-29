@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
 import { focusField, focusOnMount } from '@/lib/auth/formFocus';
@@ -22,7 +22,6 @@ type Estado = 'conferindo' | 'pronto-para-digitar' | 'invalido' | 'salva';
  * entra na conta com ela. Link vencido ou já usado leva a pedir outro.
  */
 function Redefinir() {
-  const router = useRouter();
   const params = useSearchParams();
   const email = params.get('email') ?? '';
   const token = params.get('token') ?? '';
@@ -35,6 +34,7 @@ function Redefinir() {
   // Sem campo (link vencido, sem internet), o recado é um alerta.
   const [noCampo, setNoCampo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [entrou, setEntrou] = useState(false);
   const enviando = useRef(false);
 
   // Sem os parâmetros (acesso direto): volta para entrar. Navegação inteira,
@@ -101,11 +101,11 @@ function Redefinir() {
       // a troca já valeu e ela entra pela tela de login.
       try {
         await entrarComSenha(email, senha);
+        setEntrou(true);
       } catch (loginErr) {
         console.error('[redefinir-senha] login automático falhou', loginErr);
       }
       setEstado('salva');
-      setTimeout(() => router.push('/'), 2500);
     } catch (err: unknown) {
       setErro(userMessage(err, 'Não foi possível salvar a senha nova. Tente de novo.'));
     } finally {
@@ -155,8 +155,13 @@ function Redefinir() {
           <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
             Senha nova <em>salva.</em>
           </h1>
-          <p className="aut-apoio mt-2.5">Ela já vale. Voltando para a loja…</p>
+          <p className="aut-apoio mt-2.5">
+            {entrou ? 'Ela já vale, e você já está na sua conta.' : 'Ela já vale. Entre com ela.'}
+          </p>
         </div>
+        <Link href={entrou ? '/' : '/entrar'} className="aut-botao mt-7">
+          {entrou ? 'Ir para a loja' : 'Entrar'}
+        </Link>
       </Moldura>
     );
   }
