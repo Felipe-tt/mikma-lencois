@@ -1,41 +1,37 @@
 /* ── Telas de entrar e criar conta ─────────────────────────────────────
-   A página é um lençol de malha visto de perto. Uma linha entra pela barra
-   costurada, borda o logo na etiqueta de tecido e para embaixo do campo; no
-   nome, ela borda a etiqueta enquanto a pessoa digita. Aqui fica o quadro
-   parado (o que se vê antes, ou sem, a cena de _conta/cena) e o lugar de
-   cada coisa: a cena mede tudo daqui.
+   A página é um lençol de malha na luz da janela, com a etiqueta da marca
+   costurada nele e o formulário direto no pano. Aqui fica o quadro parado
+   (o que se vê antes, ou sem, a cena de _conta/cena) e o lugar de cada
+   coisa: a cena mede tudo daqui.
    Classes com o prefixo aut- (eslint.config.mjs as conhece). */
 
 .aut-pagina {
   /* Texto direto no pano pede mais contraste que no papel da loja. */
-  --c-mid: 66 48 35;
-  --c-faint: 80 60 45;
-  --c-clay: 128 59 23;
-  --aut-pano: 250 245 235;
-  --aut-etiqueta: 249 245 236;
-  --aut-vies: 232 223 208;
-  --aut-etiqueta-tinta: 30 18 8;
-  --aut-etiqueta-clay: 138 68 30;
-  --aut-sombra: 52 32 16;
-  --aut-campo: 255 252 246;
+  --c-ink: 30 18 8;
+  --c-mid: 68 49 35;
+  --c-faint: 84 64 48;
+  --c-clay: 143 70 25;
+  --aut-pano: 224 215 202;
+  --aut-sombra: 60 38 18;
+  --aut-campo: 255 253 249;
+  --aut-borda: 122 98 80;
+  --aut-linha: 163 84 40;
   --aut-erro: 134 20 14;
-  --aut-fio: 168 84 38;
   --aut-parado: url('/brand/entrar/parado-retrato-manha.webp');
 
   --aut-largo: 0; /* 1: etiqueta ao lado do formulário (a cena lê) */
-  --aut-margem: 24px;
-  --aut-barra: calc(58px + env(safe-area-inset-top));
-  --aut-titulo: clamp(30px, 9.4vw, 38px);
-  --aut-oi: clamp(46px, 15vw, 62px);
+  --aut-margem: 22px;
+  --aut-barra: calc(56px + env(safe-area-inset-top));
+  --aut-sobra: max(0px, 100dvh - 690px);
+  --aut-titulo: clamp(32px, 9.8vw, 40px);
+  --aut-oi: clamp(50px, 17.6vw, 76px);
   --aut-oi-2: clamp(23px, 6.9vw, 29px);
   /* A etiqueta cede para o campo e o botão caberem na tela: --aut-fixo é o
      quanto o resto do passo ocupa até o pé do botão. */
-  --aut-fixo: 446px;
-  --aut-etiqueta-min: clamp(104px, 100dvh - var(--aut-fixo), 206px);
-  --vies: 25px;
-  --dados: 53px; /* altura do texto de baixo da etiqueta */
-  --logo-w: 68; /* largura do logo, em % da etiqueta */
-  --logo-com-nome: 0.5;
+  --aut-fixo: 474px;
+  --etq-h: clamp(76px, 100dvh - var(--aut-fixo), min(48vw, 204px));
+  --etq-w: calc(var(--etq-h) / 0.62);
+  --etq-ponta: min(24px, var(--etq-h) * 0.16);
 
   position: relative;
   isolation: isolate;
@@ -48,102 +44,78 @@
   color: rgb(var(--c-ink));
 }
 html.dark .aut-pagina {
-  --c-ink: 244 236 226;
-  --c-mid: 238 228 216;
+  --c-ink: 243 235 225;
+  --c-mid: 226 215 202;
   --c-faint: 206 192 177;
-  --c-clay: 247 188 148;
-  --aut-pano: 34 28 23;
-  --aut-etiqueta: 206 194 174;
-  --aut-vies: 184 170 148;
-  --aut-etiqueta-clay: 92 38 10;
+  --c-clay: 240 176 134;
+  --aut-pano: 29 27 27;
   --aut-sombra: 0 0 0;
-  --aut-campo: 20 15 11;
-  --aut-erro: 255 170 150;
+  --aut-campo: 14 11 9;
+  --aut-borda: 163 148 131;
+  --aut-linha: 217 138 91;
+  --aut-erro: 255 179 161;
   --aut-parado: url('/brand/entrar/parado-retrato-escuro.webp');
 }
 html[data-periodo='tarde']:not(.dark) .aut-pagina {
   --aut-parado: url('/brand/entrar/parado-retrato-tarde.webp');
 }
 html[data-periodo='noite']:not(.dark) .aut-pagina {
-  --c-clay: 112 48 17;
+  --c-clay: 128 59 19;
   --aut-parado: url('/brand/entrar/parado-retrato-noite.webp');
 }
 /* O lençol vai até a borda da janela: sem a faixa reservada da barra de rolagem. */
 html:has(.aut-pagina) {
   scrollbar-gutter: auto;
 }
-.aut-pagina[data-passo='senha'] {
-  --aut-fixo: 372px;
-}
-.aut-pagina[data-passo='nome'] {
-  --aut-fixo: 480px;
-}
-.aut-pagina[data-passo='criar-senha'] {
-  --aut-fixo: 570px;
+.aut-pagina:is([data-passo='criar-senha'], :has(#cad-email)) {
+  --aut-fixo: 575px;
 }
 
 /* ── O lençol ─────────────────────────────────────────────────────── */
-.aut-tecido {
+.aut-tecido,
+.aut-tecido::after,
+.aut-pano {
   position: absolute;
   inset: 0;
   z-index: -1;
 }
-.aut-tecido::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    url('/brand/entrar/malha.webp') 0 0 / 128px,
-    var(--aut-parado) 50% 0 / 100% 100%;
-  background-blend-mode: soft-light;
+.aut-tecido {
+  background: var(--aut-parado) 0 0 / 100% 100%;
 }
-/* A barra costurada, enquanto a cena não chega (ou se ela não vier). */
 .aut-tecido::after {
   content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: calc(var(--aut-barra) + 14px);
-  background:
-    repeating-linear-gradient(90deg, rgb(var(--aut-fio)) 0 9px, transparent 9px 13px) 0 calc(100% - 12px) / 100% 2.5px
-      no-repeat,
-    linear-gradient(180deg, transparent 60%, rgb(var(--aut-sombra) / 0.05) 82%, rgb(var(--aut-sombra) / 0.2));
+  background: url('/brand/entrar/malha.webp') 0 0 / 128px;
+  mix-blend-mode: soft-light;
+  opacity: 0.7;
 }
-.aut-pagina[data-cena]:has(.aut-malha) .aut-tecido::after {
-  display: none;
-}
-.aut-pagina[data-cena] .aut-tecido::after {
-  background: linear-gradient(180deg, transparent 60%, rgb(var(--aut-sombra) / 0.05) 82%, rgb(var(--aut-sombra) / 0.2));
-}
-.aut-malha {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+.aut-pano {
   width: 100%;
   height: 100%;
   opacity: 0;
-  transition: opacity 300ms;
-}
-.aut-pagina[data-cena] .aut-malha {
-  opacity: 1;
-}
-.aut-linha {
-  position: absolute;
-  inset: 0 auto auto 0;
-  z-index: 3;
+  transition: opacity 420ms linear;
   pointer-events: none;
 }
-/* A luz da janela por cima da etiqueta e do que está bordado nela. */
-.aut-luz {
-  position: absolute;
-  inset: 0 auto auto 0;
-  z-index: 3;
-  mix-blend-mode: multiply;
+.aut-pagina[data-cena] .aut-pano {
+  opacity: 1;
+}
+/* A folha virando passa por cima da página inteira. */
+.aut-pagina[data-virando] .aut-pano {
+  z-index: 5;
+}
+.aut-pagina .aut-debaixo {
+  display: none;
+  transition: none;
+}
+.aut-pagina[data-virando] .aut-debaixo {
+  z-index: -1;
+  display: block;
+}
+.aut-pagina[data-virando] .aut-campo {
+  transition: none;
+}
+/* Na volta, o passo que chega vem impresso na folha até ela se deitar. */
+.aut-pagina[data-virando='volta'] .aut-forma {
   opacity: 0;
-  transition: opacity 400ms;
-  pointer-events: none;
-}
-.aut-pagina[data-cena] .aut-luz {
-  opacity: 1;
 }
 
 .aut-barra {
@@ -153,303 +125,107 @@ html:has(.aut-pagina) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: env(safe-area-inset-top) var(--aut-margem) 16px;
+  padding: env(safe-area-inset-top) var(--aut-margem) 0;
 }
 
 /* ── A etiqueta ───────────────────────────────────────────────────── */
+/* Este desenho é o primeiro quadro; depois a cena cobre com a mesma
+   etiqueta, impressa no tecido e dobrando com ele. */
 .aut-etiqueta {
-  position: relative;
-  width: min(100% - 2 * var(--aut-margem), 620px);
-  min-height: var(--aut-etiqueta-min);
-  max-height: min(98vw, 480px);
-  flex: 1 1 var(--aut-etiqueta-min);
+  width: var(--etq-w);
+  height: var(--etq-h);
+  flex: none;
   align-self: center;
-  margin-top: -16px;
-  rotate: -1.1deg;
-  transform-origin: 50% 16px;
-  color: rgb(var(--aut-etiqueta-tinta));
+  margin-top: calc(6px + min(52px, var(--aut-sobra) * 0.3));
 }
-/* A sombra fica atrás; embaixo a etiqueta ainda está solta e levanta um pouco. */
-.aut-etiqueta::before {
-  content: '';
-  position: absolute;
-  inset: 4px 5px;
-  box-shadow:
-    1px 1px 1.5px rgb(var(--aut-sombra) / 0.45),
-    5px 5px 9px -2px rgb(var(--aut-sombra) / 0.36),
-    18px 22px 28px -12px rgb(var(--aut-sombra) / 0.42);
-  transition: box-shadow 420ms;
-}
-html.dark .aut-etiqueta::before {
-  box-shadow:
-    1px 1px 2px rgb(0 0 0 / 0.6),
-    7px 8px 12px -4px rgb(0 0 0 / 0.6),
-    20px 26px 34px -12px rgb(0 0 0 / 0.75);
-}
-.aut-pagina[data-costurada] .aut-etiqueta::before {
-  box-shadow:
-    0 1px 1.5px rgb(var(--aut-sombra) / 0.42),
-    0 3px 5px -2px rgb(var(--aut-sombra) / 0.34);
-}
-/* Bordas de tecido cortado: nenhuma é uma reta perfeita, e o miolo entra um
-   pouco em relação às pontas dobradas. */
 .aut-corpo {
-  position: absolute;
-  inset: 0;
-  container-type: size;
-  background: rgb(var(--aut-etiqueta));
-  clip-path: polygon(
-    0% 0.15%,
-    9% 0.24%,
-    18% 0.23%,
-    27% 0.07%,
-    36% 0.03%,
-    45% 0.2%,
-    55% 0.36%,
-    64% 0.27%,
-    73% 0.14%,
-    82% 0.07%,
-    91% 0.24%,
-    100% 0.27%,
-    99.82% calc(var(--vies) * 0.33),
-    99.78% calc(var(--vies) * 0.67),
-    99.72% calc(var(--vies) * 0.97),
-    99.3% calc(var(--vies) * 1.03),
-    99.35% 20%,
-    99.47% 30%,
-    99.53% 41%,
-    99.39% 52%,
-    99.32% 63%,
-    99.43% 74%,
-    99.49% calc(100% - var(--vies) * 1.03),
-    99.96% calc(100% - var(--vies) * 0.97),
-    99.89% calc(100% - var(--vies) * 0.67),
-    99.84% calc(100% - var(--vies) * 0.33),
-    100% 99.85%,
-    91% 99.77%,
-    82% 99.74%,
-    73% 99.56%,
-    64% 99.57%,
-    55% 99.69%,
-    45% 99.81%,
-    36% 99.75%,
-    27% 99.75%,
-    18% 99.62%,
-    9% 99.57%,
-    0% 99.62%,
-    0.16% calc(100% - var(--vies) * 0.33),
-    0.11% calc(100% - var(--vies) * 0.67),
-    0.06% calc(100% - var(--vies) * 0.97),
-    0.48% calc(100% - var(--vies) * 1.03),
-    0.5% 82%,
-    0.48% 74%,
-    0.59% 63%,
-    0.68% 52%,
-    0.58% 41%,
-    0.49% 30%,
-    0.54% calc(var(--vies) * 1.03),
-    0.18% calc(var(--vies) * 0.97),
-    0.16% calc(var(--vies) * 0.67),
-    0.21% calc(var(--vies) * 0.33)
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  rotate: -4deg;
+  border-radius: 2.5px;
+  background: linear-gradient(
+    #efe6d7 0 var(--etq-ponta),
+    #fbf7ee var(--etq-ponta) calc(100% - var(--etq-ponta)),
+    #efe6d7 calc(100% - var(--etq-ponta))
   );
+  box-shadow: 3px 5px 9px rgb(var(--aut-sombra) / 0.28);
+  filter: brightness(0.94);
+  transition: opacity 420ms linear;
 }
 html.dark .aut-corpo {
-  background: linear-gradient(200deg, rgb(222 211 192), rgb(var(--aut-etiqueta)) 45%, rgb(172 159 139));
+  filter: brightness(0.42) saturate(0.45);
 }
-/* Luz por cima de tudo: a etiqueta não é chapada. */
+.aut-pagina[data-cena] .aut-corpo {
+  opacity: 0;
+}
+/* A costura que prende a etiqueta. */
+.aut-corpo::before,
 .aut-corpo::after {
   content: '';
   position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: linear-gradient(
-    101deg,
-    rgb(255 255 255 / 0.34),
-    transparent 22% 48%,
-    rgb(var(--aut-sombra) / 0.075) 66%,
-    transparent 84%,
-    rgb(var(--aut-sombra) / 0.05)
-  );
-  pointer-events: none;
+  inset: calc(var(--etq-ponta) - 10px) 10px auto;
+  height: 1.7px;
+  background: repeating-linear-gradient(90deg, #a9592c 0 5px, transparent 5px 8.6px);
 }
-.aut-trama {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      90deg,
-      rgb(var(--aut-sombra) / 0.1) 0 1px,
-      rgb(255 255 255 / 0.35) 1px 2px,
-      rgb(var(--aut-sombra) / 0.07) 2px 3px,
-      transparent 5px calc(100% - 5px),
-      rgb(var(--aut-sombra) / 0.07) calc(100% - 3px) calc(100% - 2px),
-      rgb(255 255 255 / 0.25) calc(100% - 2px) calc(100% - 1px),
-      rgb(var(--aut-sombra) / 0.16) calc(100% - 1px)
-    ),
-    url('/brand/entrar/trama.webp') 0 0 / 64px;
+.aut-corpo::after {
+  inset: auto 10px calc(var(--etq-ponta) - 10px);
 }
-.aut-vies {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--vies);
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.3), transparent 30% 72%, rgb(var(--aut-sombra) / 0.14))
-    rgb(var(--aut-vies));
-  box-shadow: 0 1px 1.5px rgb(var(--aut-sombra) / 0.28);
-}
-.aut-vies[data-lado='baixo'] {
-  inset: auto 0 0;
-  background: linear-gradient(0deg, rgb(var(--aut-sombra) / 0.12), transparent 34% 74%, rgb(255 255 255 / 0.3))
-    rgb(var(--aut-vies));
-  box-shadow: 0 -1px 1.5px rgb(var(--aut-sombra) / 0.2);
-}
-/* A costura que prende a etiqueta na barra (a cena desenha a dela por cima). */
-.aut-vies[data-lado='cima']::after {
-  content: '';
-  position: absolute;
-  inset: 13px 0 auto;
-  height: 2.5px;
-  background: repeating-linear-gradient(90deg, rgb(var(--aut-fio)) 0 9px, transparent 9px 13px);
-}
-.aut-pagina[data-cena] .aut-vies::after {
-  display: none;
-}
-
-/* O logo ocupa o meio da etiqueta até haver um nome; aí encolhe e sobe. */
 .aut-logo {
-  --logo-meio: calc(
-    var(--vies) + (100cqh - 2 * var(--vies) - var(--dados) - var(--logo-w) * 0.3025cqw) / 2 + var(--logo-desce, 0px)
-  );
-  position: absolute;
-  top: var(--logo-meio);
-  left: calc((100cqw - var(--logo-w) * 1cqw) / 2);
-  width: calc(var(--logo-w) * 1cqw);
-  height: calc(var(--logo-w) * 0.3025cqw);
-  transform-origin: 50% 0;
-  transition:
-    transform 520ms cubic-bezier(0.3, 0.7, 0.2, 1),
-    opacity 240ms;
+  position: relative;
+  width: 82%;
+  aspect-ratio: 800 / 242;
 }
-.aut-pagina[data-com-nome] .aut-logo {
-  transform: translateY(calc(var(--vies) + var(--logo-topo, 5cqh) - var(--logo-meio))) scale(var(--logo-com-nome));
-}
-/* Mesmo lugar, sem transição: é por ele que a cena mede. */
-.aut-logo-guia {
-  visibility: hidden;
-  transition: none;
-}
-.aut-logo-impresso::before,
-.aut-logo-impresso::after {
+.aut-logo::before,
+.aut-logo::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: currentColor;
+  background: #1e1208;
   -webkit-mask: url('/brand/mikma-marca.svg') center / contain no-repeat;
   mask: url('/brand/mikma-marca.svg') center / contain no-repeat;
 }
-.aut-logo-impresso::after {
-  background: rgb(148 74 33);
+.aut-logo::after {
+  background: #a35428;
   -webkit-mask-image: url('/brand/mikma-estrela.svg');
   mask-image: url('/brand/mikma-estrela.svg');
 }
-/* Na chegada o logo vira risco de giz e a agulha o refaz em linha. */
-.aut-pagina[data-bordando] .aut-logo-impresso {
-  opacity: 0.2;
-}
-.aut-nome {
-  position: absolute;
-  inset: 0 auto auto 0;
-}
-/* O que a etiqueta diz embaixo: os dados da malha e, no fim, o recado. */
-.aut-dados,
-.aut-dito {
-  position: absolute;
-  inset: auto 0 calc(var(--vies) + 13px);
-  font:
-    400 14px/1.4 var(--font-dm-serif),
-    Georgia,
-    serif;
-  letter-spacing: 0.01em;
-  text-align: center;
-  color: rgb(var(--aut-etiqueta-clay));
-  transition: opacity 260ms;
-}
-.aut-dados span {
-  display: block;
-}
-.aut-dito {
-  opacity: 0;
-}
-.aut-pagina[data-final] .aut-dados {
-  opacity: 0;
-}
-.aut-pagina[data-final] .aut-dito {
-  opacity: 1;
-  transition-delay: 180ms;
-}
-/* O nome impresso, só quando a cena não veio (economia de dados, rede ruim). */
-.aut-nome-impresso {
-  position: absolute;
-  inset: 46% 0 auto;
-  font:
-    italic 400 min(20cqw, 34cqh) / 1 var(--font-dm-serif),
-    Georgia,
-    serif;
-  text-align: center;
-  color: rgb(var(--aut-etiqueta-clay));
-}
-.aut-pagina[data-cena] .aut-nome-impresso {
+.aut-dados {
   display: none;
-}
-
-/* Etiqueta baixa (tela curta, teclado aberto): ou o logo, ou o nome. */
-@container (max-height: 159px) {
-  .aut-logo {
-    --dados: 0px;
-    --logo-w: 44;
-    --logo-com-nome: 0;
-    --logo-desce: 0px;
-  }
-  .aut-pagina .aut-dados,
-  .aut-pagina:not([data-final]) .aut-dito {
-    --some: 1;
-    opacity: 0;
-  }
-}
-
-/* Etiqueta média: com nome, o texto de baixo dá o lugar para ele. */
-@container (max-height: 239px) {
-  .aut-pagina[data-com-nome] .aut-dados {
-    --some: 1;
-    opacity: 0;
-  }
 }
 
 /* ── O formulário, direto no pano ─────────────────────────────────── */
 .aut-forma {
   position: relative;
   width: 100%;
-  max-width: 440px;
+  max-width: 484px;
   margin: auto auto 0;
-  padding: 26px var(--aut-margem) max(20px, env(safe-area-inset-bottom));
+  padding: 20px var(--aut-margem) calc(max(20px, env(safe-area-inset-bottom)) + min(40px, var(--aut-sobra) * 0.22));
 }
 .aut-titulo {
   font-family: var(--font-dm-serif), Georgia, serif;
   font-weight: 400;
   font-size: var(--aut-titulo);
-  line-height: 1.1;
-  letter-spacing: -0.005em;
+  line-height: 1.05;
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
 /* A primeira tela cumprimenta: a saudação é a maior coisa escrita na página. */
 .aut-titulo-oi {
+  margin-left: -0.03em;
   font-size: var(--aut-oi);
-  line-height: 1;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
 }
 .aut-titulo-oi em {
   display: block;
-  margin: 8px 0 16px;
+  margin: 8px 0 18px 0.06em;
   font-size: var(--aut-oi-2);
   line-height: 1.15;
+  letter-spacing: 0;
 }
 /* A parte em itálico ("sua conta.") não se parte: desce inteira. */
 .aut-titulo em {
@@ -485,18 +261,16 @@ html:not([data-periodo]) .aut-saud[data-p='ola'] {
   line-height: 1.4;
   font-weight: 500;
 }
-/* A borda inteira aparece (contraste de 3:1 com o pano): a linha que passa
-   embaixo é enfeite, não é ela que mostra onde fica o campo. */
 .aut-campo {
   display: block;
   width: 100%;
   height: 56px;
-  padding: 0 14px;
-  border: 1.5px solid rgb(var(--c-ink) / 0.62);
-  border-radius: 8px;
-  background: rgb(var(--aut-campo) / 0.82);
+  padding: 0 18px;
+  border: 1.5px solid rgb(var(--aut-borda));
+  border-radius: 7px;
+  background: rgb(var(--aut-campo) / 0.74);
   color: rgb(var(--c-ink));
-  font-size: 18px;
+  font-size: 17px;
   outline: none;
   transition:
     background-color 200ms,
@@ -529,10 +303,6 @@ html:not([data-periodo]) .aut-saud[data-p='ola'] {
   font-weight: 500;
   color: rgb(var(--aut-erro));
 }
-/* Com a cena, a linha frouxa pende embaixo do campo: o recado desce um pouco. */
-.aut-pagina[data-cena] .aut-erro {
-  margin-top: 1.75rem;
-}
 .aut-dica {
   margin-top: 0.5rem;
   font-size: 14px;
@@ -564,15 +334,16 @@ html:not([data-periodo]) .aut-saud[data-p='ola'] {
   justify-content: center;
   gap: 12px;
   padding: 8px 18px;
-  border-radius: 10px;
-  background: rgb(var(--c-ink));
+  border: 1.3px solid transparent;
+  border-radius: 7px;
+  background: rgb(var(--c-ink)) border-box;
   color: rgb(var(--c-paper));
   font-size: 17px;
   font-weight: 500;
   text-align: center;
   box-shadow:
-    0 1px 1.5px rgb(var(--aut-sombra) / 0.35),
-    0 10px 14px -8px rgb(var(--aut-sombra) / 0.5);
+    0 1px 1px rgb(var(--aut-sombra) / 0.4),
+    1px 5px 10px -2px rgb(var(--aut-sombra) / 0.42);
   transition:
     background-color var(--motion-micro),
     translate 120ms,
@@ -590,15 +361,17 @@ html:not([data-periodo]) .aut-saud[data-p='ola'] {
   cursor: wait;
 }
 .aut-botao-claro {
-  background: rgb(var(--aut-campo) / 0.72);
+  border-color: rgb(var(--aut-borda) / 0.8);
+  background: rgb(var(--aut-campo) / 0.66) padding-box;
   color: rgb(var(--c-ink));
-  box-shadow: inset 0 0 0 1.2px rgb(var(--c-ink) / 0.55);
+  box-shadow: none;
 }
 .aut-botao-claro:hover {
-  background: rgb(var(--aut-campo));
+  background: rgb(var(--aut-campo) / 0.92) padding-box;
 }
 .aut-botao-claro:active:not([aria-disabled='true']) {
-  box-shadow: inset 0 0 0 1.2px rgb(var(--c-ink) / 0.8);
+  border-color: rgb(var(--c-ink) / 0.8);
+  box-shadow: none;
 }
 .aut-botao-claro:disabled {
   opacity: 0.65;
@@ -628,8 +401,8 @@ html:not([data-periodo]) .aut-saud[data-p='ola'] {
   font-weight: 500;
   color: rgb(var(--c-ink));
   text-decoration: underline;
-  text-decoration-color: rgb(var(--c-clay));
-  text-decoration-thickness: 1px;
+  text-decoration-color: rgb(var(--aut-linha));
+  text-decoration-thickness: 1.3px;
   text-underline-offset: 5px;
 }
 .aut-link:hover {
@@ -671,18 +444,15 @@ html:not([data-periodo]) .aut-saud[data-p='ola'] {
     opacity: 1;
   }
 }
-/* Espera longa (confirmação pelo e-mail): um alinhavo que anda. */
-.aut-alinhavo {
-  width: 64px;
-  height: 2.5px;
-  flex: none;
-  background: repeating-linear-gradient(90deg, rgb(var(--c-clay)) 0 9px, transparent 9px 13px) 0 0 / 65px 100%;
-  animation: aut-alinhavar 1.4s linear infinite;
-}
-@keyframes aut-alinhavar {
-  to {
-    background-position-x: 65px;
-  }
+/* Espera longa (confirmação pelo e-mail): aparece já, e gira sem pressa. */
+.aut-aguarda {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-width: 1.5px;
+  color: rgb(var(--c-clay));
+  opacity: 1;
+  animation: spin 1.6s linear infinite;
+  --animation-reduced: spin 3.2s linear infinite;
 }
 
 /* O e-mail já digitado, com "Trocar". */
@@ -722,7 +492,7 @@ html:not([data-periodo]) .aut-saud[data-p='ola'] {
   flex: none;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid rgb(var(--c-ink) / 0.62);
+  border: 1.5px solid rgb(var(--aut-borda));
   border-radius: 6px;
   background: rgb(var(--aut-campo) / 0.82);
   color: transparent;
@@ -740,7 +510,7 @@ input[aria-invalid='true'] + .aut-caixa {
   border-color: rgb(var(--aut-erro));
 }
 
-/* Medidor de força da senha: quatro pontos de costura que se fecham. */
+/* Medidor de força da senha: quatro tracinhos que se enchem. */
 .aut-forca {
   display: flex;
   gap: 5px;
@@ -766,72 +536,58 @@ html.dark .aut-forca[data-nivel='4'] span {
   background: rgb(130 220 160);
 }
 
-/* O fim é só o recado: a ajuda sai e o texto fica no meio do espaço. */
-.aut-pagina[data-final] .aut-ajuda {
+/* O fim é só o recado: a ajuda sai. */
+.aut-pagina[data-passo='fim'] .aut-ajuda {
   display: none;
 }
-.aut-pagina[data-final] {
-  --aut-titulo: 42px;
+.aut-pagina[data-passo='fim'] {
+  --aut-titulo: clamp(44px, 13.6vw, 60px);
 }
-.aut-pagina[data-final] .aut-forma {
+.aut-pagina[data-passo='fim'] .aut-titulo em {
+  display: block;
+}
+.aut-pagina[data-passo='fim'] .aut-forma {
   margin-block: auto;
-  padding-block: 14px;
-  text-align: center;
 }
 
-/* A primeira tela já nasce pronta; as seguintes chegam num fade curto. */
-.aut-pagina[data-andou] .aut-passo {
-  animation: motion-fade 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animation-reduced: motion-fade 160ms ease-out both;
+/* Quando a folha não vira (aparelho modesto, sem a cena), um fade curto. */
+.aut-pagina[data-andou]:not([data-troca='folha']) .aut-passo {
+  animation: motion-fade 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animation-reduced: none;
 }
 
 /* ── Pouca altura: teclado aberto no celular ou zoom ──────────────── */
 /* O teclado não muda a altura que o CSS vê: Moldura.tsx marca a página. */
 .aut-pagina[data-teclado] {
   --aut-barra: 42px;
-  --aut-titulo: 23px;
-  --aut-oi: 26px;
+  --aut-titulo: 24px;
+  --aut-oi: 30px;
   --aut-oi-2: 20px;
-  --aut-etiqueta-min: 78px;
-  --vies: 14px;
-}
-html:not(.dark) .aut-pagina[data-teclado] {
-  --c-clay: 90 36 11;
+  --etq-h: 74px;
 }
 .aut-pagina[data-teclado] .aut-etiqueta {
-  flex-grow: 0;
-}
-.aut-pagina[data-teclado] .aut-vies::after {
-  inset-block: 6px auto;
+  margin-top: 0;
 }
 .aut-pagina[data-teclado] .aut-forma {
-  padding-top: 10px;
+  margin-top: 0;
+  padding-top: 12px;
 }
 .aut-pagina[data-teclado] :is(.aut-secundario, .aut-titulo br) {
   display: none;
 }
-@media (max-height: 520px) {
-  html:not(.dark) .aut-pagina {
-    --c-clay: 90 36 11;
-  }
-}
 @media (max-width: 599.98px) and (max-height: 480px) {
   .aut-pagina {
     --aut-barra: 42px;
-    --aut-titulo: 23px;
-    --aut-oi: 26px;
+    --aut-titulo: 24px;
+    --aut-oi: 30px;
     --aut-oi-2: 20px;
-    --aut-etiqueta-min: 78px;
-    --vies: 14px;
+    --etq-h: 74px;
   }
   .aut-etiqueta {
-    flex-grow: 0;
-  }
-  .aut-vies::after {
-    inset-block: 6px auto;
+    margin-top: 0;
   }
   .aut-forma {
-    padding-top: 10px;
+    padding-top: 12px;
   }
   .aut-secundario,
   .aut-titulo br {
@@ -842,43 +598,37 @@ html:not(.dark) .aut-pagina[data-teclado] {
 /* ── Tablet em pé ─────────────────────────────────────────────────── */
 @media (min-width: 600px) {
   .aut-pagina {
-    --aut-etiqueta-min: clamp(130px, 100dvh - var(--aut-fixo) - 60px, 400px);
-    --aut-titulo: 40px;
-    --aut-oi: 76px;
+    --aut-titulo: 46px;
+    --aut-oi: 88px;
     --aut-oi-2: 34px;
-    --vies: 36px;
-    --dados: 82px;
-    --logo-w: 62;
+    --aut-fixo: 560px;
+    --etq-h: clamp(120px, 100dvh - var(--aut-fixo), 250px);
   }
-  .aut-etiqueta {
-    max-height: 640px;
+  .aut-barra {
+    width: 100%;
+    max-width: 588px;
+    align-self: center;
   }
-  .aut-dados,
-  .aut-dito {
-    bottom: calc(var(--vies) + 7%);
-    font-size: 19px;
+  .aut-forma {
+    max-width: 588px;
+    margin-block: auto;
   }
 }
 
 /* ── De lado: computador, celular deitado, zoom de 200% ───────────── */
 @media (min-width: 900px), (min-width: 600px) and (max-height: 520px) {
-  /* Uma peça só: a etiqueta ocupa a altura do lençol e o formulário fica
-     no eixo do espaço que sobra. */
+  /* O texto no pano alisado, à esquerda; a etiqueta atravessa as pregas. */
   .aut-pagina {
     --aut-largo: 1;
-    --aut-margem: clamp(36px, 6.4vw, 140px);
-    --aut-barra: 94px;
-    --aut-coluna: clamp(380px, 29vw, 480px);
-    --aut-etiqueta-w: min(46vw, 900px);
-    --aut-titulo: clamp(42px, 3.3vw, 58px);
-    --aut-oi: clamp(66px, 5.9vw, 104px);
-    --aut-oi-2: clamp(29px, 2.35vw, 42px);
-    --vies: 42px;
-    --dados: 0px;
-    --logo-w: 80;
-    --logo-desce: -3cqh;
-    --logo-com-nome: 0.44;
-    --logo-topo: 6cqh;
+    --aut-margem: clamp(40px, 9vw, 176px);
+    --aut-coluna: clamp(400px, 32vw, 576px);
+    --aut-barra: 104px;
+    --aut-titulo: clamp(46px, 3.9vw, 72px);
+    --aut-oi: clamp(76px, 7.2vw, 136px);
+    --aut-oi-2: clamp(31px, 2.6vw, 48px);
+    --etq-w: min(31vw, 62vh, 640px);
+    --etq-h: calc(var(--etq-w) * 0.86);
+    --etq-ponta: 36px;
     --aut-parado: url('/brand/entrar/parado-paisagem-manha.webp');
   }
   html[data-periodo='tarde']:not(.dark) .aut-pagina {
@@ -890,91 +640,110 @@ html:not(.dark) .aut-pagina[data-teclado] {
   html.dark .aut-pagina {
     --aut-parado: url('/brand/entrar/parado-paisagem-escuro.webp');
   }
-  .aut-barra {
-    padding-bottom: 26px;
-  }
-  .aut-tecido::after {
-    background-position: 0 calc(100% - 12px);
+  .aut-barra,
+  .aut-forma {
+    width: var(--aut-coluna);
+    max-width: none;
+    align-self: flex-start;
+    margin-left: var(--aut-margem);
+    padding: 0;
   }
   .aut-etiqueta {
     position: absolute;
-    top: calc(var(--aut-barra) - 26px);
-    bottom: clamp(24px, 10vh, 120px);
-    left: var(--aut-margem);
-    width: var(--aut-etiqueta-w);
-    max-height: none;
-    align-self: stretch;
+    top: 50%;
+    right: 10%;
     margin: 0;
-    rotate: -1deg;
-    transform-origin: 50% 26px;
+    translate: 0 -46%;
   }
-  .aut-vies[data-lado='cima']::after {
-    top: 24px;
+  .aut-corpo::before {
+    top: 25px;
   }
-  .aut-dados,
-  .aut-dito {
-    bottom: calc(var(--vies) + 8%);
-    font-size: clamp(18px, 1.7vw, 29px);
+  .aut-corpo::after {
+    bottom: 25px;
+  }
+  .aut-logo {
+    width: 76%;
+  }
+  .aut-dados {
+    display: block;
+    margin-top: 6%;
+    font:
+      400 calc(var(--etq-w) * 0.0545) / 1.55 var(--font-dm-serif),
+      Georgia,
+      serif;
+    text-align: center;
+    color: #8a4518;
+  }
+  .aut-dados span {
+    display: block;
+  }
+  .aut-dados small {
+    display: block;
+    font:
+      400 calc(var(--etq-w) * 0.0385) / 2 var(--font-inter),
+      sans-serif;
+    color: #6b4a34;
   }
   .aut-forma {
-    display: flex;
-    width: var(--aut-coluna);
-    max-width: none;
-    flex: 1;
-    flex-direction: column;
-    justify-content: safe center;
-    margin: 0 0 clamp(24px, 9vh, 110px)
-      calc(
-        var(--aut-margem) + var(--aut-etiqueta-w) +
-          (100% - var(--aut-margem) - var(--aut-etiqueta-w) - var(--aut-coluna)) / 2
-      );
-    padding: 0;
+    margin-block: auto;
+    padding-bottom: 72px;
+  }
+  .aut-titulo-oi {
+    white-space: nowrap;
+  }
+  .aut-titulo-oi em {
+    margin: 10px 0 34px 0.06em;
   }
   .aut-apoio {
     font-size: clamp(16.5px, 1.2vw, 19px);
   }
-  .aut-pagina[data-final] {
-    --aut-titulo: clamp(56px, 4.6vw, 84px);
+  .aut-pagina[data-passo='fim'] {
+    --aut-titulo: clamp(64px, 5.8vw, 108px);
   }
-  .aut-pagina[data-final] .aut-forma {
-    margin-block: 0 clamp(24px, 9vh, 110px);
-    padding: 0;
-    text-align: left;
+  .aut-pagina[data-passo='fim'] .aut-forma {
+    width: min(50vw, 900px);
+  }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  .aut-pagina {
+    --aut-barra: 76px;
+    --aut-titulo: 42px;
+    --aut-oi: 72px;
+    --aut-oi-2: 28px;
+  }
+  .aut-titulo-oi em {
+    margin-bottom: 20px;
+  }
+  .aut-forma {
+    padding-bottom: 32px;
   }
 }
 @media (min-width: 600px) and (max-height: 520px) {
   .aut-pagina {
     --aut-margem: 24px;
-    --aut-barra: 52px;
-    --aut-coluna: calc(100% - 3 * var(--aut-margem) - var(--aut-etiqueta-w));
-    --aut-etiqueta-w: min(42vw, 440px);
-    --aut-titulo: 26px;
-    --aut-oi: 34px;
+    --aut-barra: 48px;
+    --aut-coluna: min(54vw, 480px);
+    --aut-titulo: 27px;
+    --aut-oi: 38px;
     --aut-oi-2: 21px;
-    --vies: 24px;
-    --logo-w: 74;
-    --logo-topo: 3cqh;
-  }
-  .aut-barra {
-    padding-bottom: 12px;
+    --etq-w: min(32vw, 72vh, 320px);
+    --etq-ponta: 22px;
   }
   .aut-etiqueta {
-    top: calc(var(--aut-barra) - 18px);
-    /* Quem rola a página continua vendo a etiqueta do tamanho da tela. */
-    bottom: auto;
-    height: calc(100dvh - var(--aut-barra));
+    right: 5%;
   }
-  .aut-vies[data-lado='cima']::after {
-    top: 16px;
+  .aut-corpo::before {
+    top: 12px;
   }
-  .aut-dados,
-  .aut-dito {
-    bottom: calc(var(--vies) + 5%);
-    font-size: 15px;
+  .aut-corpo::after {
+    bottom: 12px;
+  }
+  .aut-titulo-oi em {
+    margin: 4px 0 8px 0.06em;
   }
   .aut-forma {
-    justify-content: flex-start;
-    margin-bottom: 24px;
+    margin-block: 0;
+    padding-bottom: 20px;
   }
   .aut-secundario {
     display: none;
@@ -1022,13 +791,16 @@ html.aut-retoma .aut-forma::before {
 }
 
 @media (forced-colors: active) {
-  .aut-logo-impresso::before,
-  .aut-logo-impresso::after {
+  .aut-logo::before,
+  .aut-logo::after {
     forced-color-adjust: none;
     background: CanvasText;
   }
-  .aut-malha,
-  .aut-linha {
+  .aut-pagina[data-cena] .aut-corpo {
+    opacity: 1;
+  }
+  .aut-tecido,
+  .aut-pagina .aut-pano {
     display: none;
   }
 }

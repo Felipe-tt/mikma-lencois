@@ -60,9 +60,9 @@ export function RecadoDeErro({ id, campo, children }: { id?: string; campo?: boo
   );
 }
 
-/** Espera sem prazo: um alinhavo que anda, ao lado do texto. */
-export function Alinhavo() {
-  return <span aria-hidden="true" className="aut-alinhavo" />;
+/** Espera sem prazo, ao lado do texto. */
+export function Aguarda() {
+  return <span aria-hidden="true" className="aut-espera aut-aguarda" />;
 }
 
 /** O e-mail já digitado, com "Trocar" para voltar a ele. */

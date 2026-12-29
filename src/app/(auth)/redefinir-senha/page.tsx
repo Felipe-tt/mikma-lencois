@@ -3,14 +3,13 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
-import { useAuth } from '@/components/providers/AuthContext';
 import { focusField, focusOnMount } from '@/lib/auth/formFocus';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { userMessage } from '@/lib/platform/userMessage';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/validation/password';
 
 import { entrarComSenha } from '../_conta/acoes';
-import { Alinhavo, BotaoPrincipal, CampoSenha, EmailDito, ErroDoCampo, RecadoDeErro } from '../_conta/Campos';
+import { Aguarda, BotaoPrincipal, CampoSenha, EmailDito, ErroDoCampo, RecadoDeErro } from '../_conta/Campos';
 import { Carregando } from '../_conta/Carregando';
 import { ForcaSenha } from '../_conta/ForcaSenha';
 import { Moldura } from '../_conta/Moldura';
@@ -28,7 +27,6 @@ function Redefinir() {
   const email = params.get('email') ?? '';
   const token = params.get('token') ?? '';
 
-  const { user } = useAuth();
   const [estado, setEstado] = useState<Estado>('conferindo');
   const [motivo, setMotivo] = useState('');
   const [senha, setSenha] = useState('');
@@ -120,7 +118,7 @@ function Redefinir() {
     return (
       <Moldura passo={estado}>
         <div role="status" className="flex items-center gap-4 text-[15px] text-mid">
-          <Alinhavo />
+          <Aguarda />
           Conferindo o link…
         </div>
       </Moldura>
@@ -152,7 +150,7 @@ function Redefinir() {
 
   if (estado === 'salva') {
     return (
-      <Moldura passo={estado} nome={user?.displayName ?? ''}>
+      <Moldura passo={estado}>
         <div role="status">
           <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
             Senha nova <em>salva.</em>
@@ -164,7 +162,7 @@ function Redefinir() {
   }
 
   return (
-    <Moldura passo={estado} comErro={noCampo}>
+    <Moldura passo={estado}>
       <EmailDito email={email} rotulo="Conta:" />
       <h1 className="aut-titulo">
         Crie uma senha <em>nova.</em>

@@ -5,7 +5,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { focusField, retypePassword } from '@/lib/auth/formFocus';
-import { linhaDaEtiqueta } from '@/lib/auth/linhaDaEtiqueta';
 import { loginError } from '@/lib/auth/loginError';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
@@ -14,11 +13,9 @@ import { userMessage } from '@/lib/platform/userMessage';
 import { checkPassword } from '@/lib/validation/password';
 import { normalizeEmail, validateEmail, validateName } from '@/lib/validation/signup';
 
-import { contaCriadaEm, entrarComSenha, preCarregar, usePreCarregar } from './acoes';
-import type { Final } from './Etiqueta';
+import { entrarComSenha, preCarregar, usePreCarregar } from './acoes';
 import { FluxoProvider, useEstadoDoFluxo, type Passo } from './fluxo';
 import { Moldura } from './Moldura';
-import { nomeConfirmado } from './nomeConfirmado';
 import { usePasskeyNoCampo } from './OutrasFormas';
 import { PassoCriarSenha, PassoEnviado, PassoNome, type ErrosDeCampo } from './PassosCadastro';
 import { PassoEmail, PassoSenha } from './PassosEntrar';
@@ -26,9 +23,6 @@ import { PassoEsqueci, PassoEsqueciEnviado } from './PassosEsqueci';
 import { destinoEmPalavras, esperaDoFim, Pronto } from './Pronto';
 
 const Esperando = dynamic(() => import('./Esperando'), { ssr: false });
-
-/** Passos em que a etiqueta mostra o nome de quem está criando a conta. */
-const NOME_NA_ETIQUETA: Passo[] = ['nome', 'enviado', 'criar-senha'];
 
 const semInscricao = () => () => {};
 const post = (url: string, body: unknown) =>
@@ -41,7 +35,7 @@ function lerUrl(): string {
 
 /**
  * Volta para onde a pessoa estava, uma vez só (o "Continuar agora" e o tempo
- * do bordado chamam o mesmo).
+ * do fim chamam o mesmo).
  */
 function useSeguir() {
   const router = useRouter();
@@ -73,7 +67,6 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
   const [aviso, setAviso] = useState('');
   const [falhas, setFalhas] = useState(0);
   const [token, setToken] = useState('');
-  const [desde, setDesde] = useState<Date | null>(null);
   // Uma ação de cada vez: o toque repetido (ou o Enter) para aqui.
   const enviando = useRef(false);
 
@@ -89,7 +82,6 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
     if (inicio === 'nome' && q.get('step') === 'password' && q.get('email')) {
       setEmail(q.get('email') ?? '');
       setToken(q.get('token') ?? '');
-      setNome(nomeConfirmado());
       definir('criar-senha');
     }
   }
@@ -119,7 +111,7 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
 
   const seguir = useSeguir();
 
-  // A conta abriu nesta tela (e não já estava aberta): o fim com a etiqueta.
+  // A conta abriu nesta tela (e não já estava aberta): o fim com o nome.
   const [viuSemConta, setViuSemConta] = useState(false);
   if (!authLoading && !user && !viuSemConta) setViuSemConta(true);
   const pronto = Boolean(user) && viuSemConta;
@@ -131,14 +123,11 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
     if (jaEstava) router.push(consumeReturnTo() ?? '/');
   }, [jaEstava, router]);
 
-  // useLayoutEffect: o relógio começa junto com o bordado.
+  // useLayoutEffect: o relógio começa junto com a folha.
   useLayoutEffect(() => {
     if (!pronto) return;
-    contaCriadaEm()
-      .then(setDesde)
-      .catch(() => {});
     navigator.vibrate?.(12);
-    // A página de destino já carrega enquanto a etiqueta borda.
+    // A página de destino já carrega enquanto o fim aparece.
     router.prefetch(peekReturnTo() ?? '/');
     const t = setTimeout(seguir, esperaDoFim(contaNova));
     return () => clearTimeout(t);
@@ -352,9 +341,6 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
     else ir(email ? 'senha' : 'email');
   };
 
-  const final: Final | null = pronto
-    ? { nome: user?.displayName || nome, linha: linhaDaEtiqueta(contaNova, desde) }
-    : null;
   const semConta = volta && /^\/(carrinho|checkout)/.test(volta) ? '/carrinho' : null;
 
   function conteudo(p: Passo) {
@@ -432,18 +418,17 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
 
   return (
     <FluxoProvider value={fluxo}>
-      <Moldura
-        passo={passo}
-        nome={NOME_NA_ETIQUETA.includes(passo) ? nome : ''}
-        comErro={fluxo.erro.campo !== '' || Object.values(erros).some(Boolean)}
-        final={final}
-        breve={!contaNova}
-      >
+      <Moldura passo={pronto ? 'fim' : passo} breve={!contaNova}>
         <p aria-live="polite" className="sr-only">
           {aviso}
         </p>
-        {final ? (
-          <Pronto final={final} contaNova={contaNova} destino={destinoEmPalavras(volta)} onPular={seguir} />
+        {pronto ? (
+          <Pronto
+            nome={user?.displayName || nome}
+            contaNova={contaNova}
+            destino={destinoEmPalavras(volta)}
+            onPular={seguir}
+          />
         ) : (
           conteudo(passo)
         )}

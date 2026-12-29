@@ -85,7 +85,7 @@ export function BotaoPasskey({ onError }: { onError: (msg: string) => void }) {
       )}
       <span>
         <span className="sr-only">Entrar com </span>
-        <span className="inline-block first-letter:uppercase">passkey</span>
+        <span className="inline-block capitalize">passkey</span>
       </span>
     </button>
   );

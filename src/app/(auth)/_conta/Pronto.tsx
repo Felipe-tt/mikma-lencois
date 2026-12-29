@@ -1,12 +1,11 @@
 'use client';
 import { focusOnMount } from '@/lib/auth/formFocus';
 
-import type { Final } from './Etiqueta';
 import { primeiroNome } from './primeiroNome';
 
 /**
- * Quanto o fim fica na tela antes de voltar para a loja: o tempo do bordado
- * (cena.fechar). Inteiro para a conta nova; curto para quem só entrou de novo,
+ * Quanto o fim fica na tela antes de voltar para a loja: o tempo da folha
+ * virar e da luz chegar ao nome (_conta/cena). Inteiro para a conta nova; curto para quem só entrou de novo,
  * que quer é chegar na loja. Com menos movimento não há o que esperar.
  */
 export function esperaDoFim(contaNova: boolean) {
@@ -26,37 +25,36 @@ export function destinoEmPalavras(path: string | null) {
 }
 
 /**
- * O fim: a etiqueta recebe o nome bordado e a linha a costura no lençol
- * (_conta/cena); aqui, o recado, lido pelo leitor de tela, e a volta para
- * onde a pessoa estava.
+ * O fim: o nome da pessoa no lençol, com a luz da janela indo até ele, e a
+ * volta para onde ela estava. O recado é lido pelo leitor de tela.
  */
 export function Pronto({
-  final,
+  nome,
   contaNova,
   destino,
   onPular,
 }: {
-  final: Final;
+  nome: string;
   contaNova: boolean;
   destino: string;
-  /** Pula a animação e segue já. */
+  /** Não espera a animação: segue já. */
   onPular: () => void;
 }) {
-  const nome = primeiroNome(final.nome);
+  const quem = primeiroNome(nome);
   return (
     <>
       <div role="status">
         <h1 ref={focusOnMount} tabIndex={-1} className="aut-titulo">
-          Pronto
-          {nome ? (
+          {contaNova ? 'Boas-vindas à Mikma' : 'Pronto'}
+          {quem ? (
             <>
-              , <em>{nome}.</em>
+              , <em>{quem}.</em>
             </>
           ) : (
             '.'
           )}
         </h1>
-        <p className="aut-apoio mt-2.5">
+        <p className="aut-apoio mt-3">
           {contaNova ? 'Sua conta está criada. ' : ''}
           {destino}
         </p>

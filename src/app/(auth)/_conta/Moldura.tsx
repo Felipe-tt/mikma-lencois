@@ -2,14 +2,14 @@
 import Link from 'next/link';
 import { createContext, useContext, useRef, useState } from 'react';
 
-import { Etiqueta, type Final } from './Etiqueta';
-import { useCena } from './ligarCena';
+import { Etiqueta } from './Etiqueta';
+import { Troca, useCena } from './ligarCena';
 import { useTeclado } from './teclado';
 
 /**
  * A composição de todas as telas de conta (entrar, criar conta, senha nova,
- * confirmações): um lençol de malha com a etiqueta da marca costurada na
- * barra e o formulário direto no pano. Celular: etiqueta em cima; de lado no
+ * confirmações): um lençol de malha com a etiqueta da marca costurada
+ * nele e o formulário direto no pano. Celular: etiqueta em cima; ao lado no
  * computador. É a mesma do primeiro ao último passo; só o conteúdo troca.
  */
 
@@ -33,19 +33,11 @@ function LinkDeAjuda() {
 export function Moldura({
   children,
   passo,
-  nome = '',
-  comErro = false,
-  final = null,
   breve = false,
   parada = false,
 }: {
   children: React.ReactNode;
   passo: string;
-  /** Nome para bordar na etiqueta (digitado agora ou vindo da conta). Nunca o e-mail. */
-  nome?: string;
-  /** Erro num campo: a linha afrouxa. */
-  comErro?: boolean;
-  final?: Final | null;
   /** No fim, a versão curta (quem só entrou de novo). */
   breve?: boolean;
   /** Só o quadro parado, sem a cena (enquanto a rota carrega). */
@@ -55,18 +47,16 @@ export function Moldura({
   const [primeiro] = useState(passo);
   const [andou, setAndou] = useState(false);
   if (passo !== primeiro && !andou) setAndou(true);
-  const ouvir = useCena(pagina, { passo: final ? 'fim' : passo, nome: final?.nome ?? nome, comErro, breve }, parada);
+  const direto = passo === 'fim' && breve;
+  const { antes, depois } = useCena(pagina, parada);
   useTeclado(pagina);
   return (
     <div
       ref={pagina}
       className="aut-pagina"
-      data-passo={final ? 'fim' : passo}
-      data-com-nome={final || nome || passo === 'nome' ? '' : undefined}
-      data-final={final ? '' : undefined}
-      data-breve={final && breve ? '' : undefined}
-      data-andou={andou || final ? '' : undefined}
-      {...ouvir}
+      data-passo={passo}
+      data-breve={direto ? '' : undefined}
+      data-andou={andou ? '' : undefined}
     >
       <div aria-hidden="true" className="aut-tecido" />
       <div className="aut-barra">
@@ -75,11 +65,13 @@ export function Moldura({
         </Link>
         <LinkDeAjuda />
       </div>
-      <Etiqueta final={final} />
+      <Etiqueta />
       <div className="aut-forma">
-        <div key={final ? 'fim' : passo} className="aut-passo">
-          {children}
-        </div>
+        <Troca passo={passo} direto={direto} antes={antes} depois={depois}>
+          <div key={passo} className="aut-passo">
+            {children}
+          </div>
+        </Troca>
       </div>
     </div>
   );

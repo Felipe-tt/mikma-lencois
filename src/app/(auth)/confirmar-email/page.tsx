@@ -6,10 +6,9 @@ import { Suspense, useEffect, useState } from 'react';
 import { focusOnMount } from '@/lib/auth/formFocus';
 import { userMessage } from '@/lib/platform/userMessage';
 
-import { Alinhavo, EmailDito } from '../_conta/Campos';
+import { Aguarda, EmailDito } from '../_conta/Campos';
 import { Carregando } from '../_conta/Carregando';
 import { Moldura } from '../_conta/Moldura';
-import { guardarNomeConfirmado, nomeConfirmado } from '../_conta/nomeConfirmado';
 
 /**
  * Volta do link "Confirmar meu e-mail": confere sozinha, sem a pessoa
@@ -40,8 +39,6 @@ function Confirmar() {
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error);
         if (!vivo) return;
-        // O nome que ela deu no cadastro: a etiqueta já o recebe aqui.
-        guardarNomeConfirmado(d.name);
         setResultado('ok');
         // Uma pausa curta para ver a confirmação; depois, a senha.
         t = setTimeout(() => {
@@ -76,7 +73,7 @@ function Confirmar() {
   }
 
   return (
-    <Moldura passo={estado} nome={estado === 'ok' ? nomeConfirmado() : ''}>
+    <Moldura passo={estado}>
       <div role="status">
         {email && <EmailDito email={email} rotulo="E-mail:" />}
         {estado === 'ok' ? (
@@ -92,7 +89,7 @@ function Confirmar() {
               Confirmando seu <em>e-mail…</em>
             </h1>
             <div className="mt-6 flex items-center gap-4 text-[15px] text-mid">
-              <Alinhavo />
+              <Aguarda />
               Só um instante.
             </div>
           </>

@@ -1,396 +1,414 @@
 import type { Periodo } from '@/lib/auth/saudacao';
 
-import { comum, entre, total, tracar, type Campo, type Trecho } from './caminho';
-import { criarDesenho } from './desenho';
-import { criarFonte } from './letras';
-import { criarLogo } from './logo';
+import { carregarLogo, desenharEtiqueta } from './etiqueta';
+import { fotografar } from './foto';
 import { luzDe, ondeCai, type Janela } from './luz';
-import { criarLuzDaEtiqueta } from './luzDaEtiqueta';
-import { criarMalha, type Malha, type Quadro } from './malha';
-import { ouvirMao } from './mao';
-import { achar, medirPagina } from './medidas';
-import { criarMolas } from './molas';
-import { criarNome } from './nome';
+import { medirPagina, type Medidas } from './medidas';
+import { criarPlaca } from './placa';
+import { ARRANJOS, CHEGADA, criarRelevo } from './relevo';
+import { criarFolha } from './virada';
 
 /**
- * A cena das telas de conta: um lençol de malha e uma linha só, que entra
- * pela barra, borda o logo na etiqueta, passa embaixo do campo e, no fim,
- * costura a etiqueta com o nome da cliente. Só decora: o formulário funciona
- * sem ela. Chega depois da primeira pintura (Moldura.tsx) e só gasta quadro
- * quando algo se mexe.
+ * A cena das telas de conta: a página é um lençol de malha na luz da janela.
+ * Trocar de passo vira a folha de cima, com o passo antigo impresso nela, e
+ * o novo já está no lençol de baixo; voltar traz a folha de volta. Só
+ * decora: o formulário funciona sem ela. Chega depois da primeira pintura
+ * (ligarCena.ts) e só gasta quadro quando algo se mexe.
  */
-const suave = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-const sai = (t: number) => 1 - (1 - t) ** 3;
-
-/** Quanto o lençol fica amarrotado em cada passo: a linha estica um pouco mais a cada um. */
-const AMARROTADO: Record<string, number> = { email: 1, enviado: 0.74, 'criar-senha': 0.66, fim: 0.2 };
-
-interface Animacao {
-  t0: number;
-  ms: number;
-  f: (v: number) => void;
-  ok: () => void;
-}
+/** Quanto a folha leva para virar e quanto o amassado miúdo leva para sumir. */
+const VIRADA = { celular: 820, mesa: 900 };
+const ASSENTAR = 620;
+const LUZ_ANDA = 760;
 
 export interface Opcoes {
   pagina: HTMLElement;
-  escuro: boolean;
   periodo: Periodo;
   /** Menos movimento: tudo aparece pronto. */
   calma: boolean;
-  /** A primeira tela da visita: a linha entra e borda o logo. Depois, já está lá. */
+  /** A primeira tela da visita: o lençol chega com o ar por baixo. */
   chegada: boolean;
 }
+/** 1 vai para a frente, -1 volta, 0 troca sem virar a folha. */
+export type Sentido = 1 | -1 | 0;
+export type Cena = NonNullable<Awaited<ReturnType<typeof montar>>>;
 
-export type Cena = Awaited<ReturnType<typeof montar>>;
+const suave = (t: number) => t * t * (3 - 2 * t);
+const entre = (a: number, b: number, t: number) => a + (b - a) * t;
 
-function tela(classe: string, pai: Element) {
+function tela(classe: string, pagina: Element) {
   const c = document.createElement('canvas');
   c.className = classe;
   c.setAttribute('aria-hidden', 'true');
-  pai.append(c);
+  pagina.append(c);
   return c;
 }
 
-export async function montar({ pagina, escuro, periodo, calma, chegada }: Opcoes) {
-  const etiqueta = achar(pagina, '.aut-etiqueta');
-  const corpo = achar(pagina, '.aut-corpo');
-  const forma = achar(pagina, '.aut-forma');
-  const cMalha = tela('aut-malha', achar(pagina, '.aut-tecido'));
-  const cLogo = tela('aut-logo aut-logo-bordado', corpo);
-  const cNome = tela('aut-nome', corpo);
-  const cLuz = tela('aut-luz', corpo);
-  const cLinha = tela('aut-linha', pagina);
-  const cAgulha = tela('aut-linha', pagina);
-  const x = cLinha.getContext('2d')!;
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  const fonte = criarFonte(pagina);
-  const M = criarMolas(calma);
+export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
+  const pano = tela('aut-pano', pagina);
+  /** Durante a virada: o lençol de baixo, parado, e a folha passa por cima da página. */
+  const debaixo = tela('aut-pano aut-debaixo', pagina);
+  const placa = criarPlaca(pano);
+  if (!placa) {
+    pano.remove();
+    debaixo.remove();
+    return null;
+  }
+  const serifada = getComputedStyle(pagina.querySelector('.aut-titulo') ?? pagina).fontFamily;
+  const [logo] = await Promise.all([carregarLogo(), document.fonts.load(`20px ${serifada}`, 'Mã').catch(() => [])]);
 
-  const luz = luzDe(periodo, escuro);
-  const iluminar = criarLuzDaEtiqueta(cLuz, luz);
-  let janela: Janela = { x: 0, y: 0, w: 0, h: 0 };
-  /** Quanto falta para a luz assentar: na chegada ela atravessa o lençol. */
-  let correndo = 0;
-  let lentos = 0;
+  let E = medirPagina(pagina);
+  let escuro = false;
+  let luz = luzDe(periodo, false, E.largo);
+  let relevo = criarRelevo(E, luz.dir);
+  let arranjo = 0;
+  /** Os arranjos já calculados nesta grade: o de agora e o próximo. */
+  const prontos = new Map<number, Float32Array>();
+  const dobras = (v: number) => {
+    const d = prontos.get(v) ?? relevo.dobrar(v);
+    prontos.set(v, d);
+    return d;
+  };
+  let assentado = relevo.assentar(dobras(arranjo), E);
+  let miudo: Float32Array | null = null;
+  let janela: Janela = [0, 0, 0, 0];
+  let inclina = [0, 0];
+  let qualidade = 1;
 
-  let malha: Malha | null = null;
   let viva = true;
+  /** Aparelho que não dá conta: o pano fica parado e os passos trocam num fade. */
+  let parado = false;
   let quadro = 0;
   let antes = 0;
-  let ultimo = 0;
-  let panoVivo = true;
-  let nomeSujo = true;
-  let passoAtual = '';
-  let campo: (Campo & { doNome: boolean }) | null = null;
-  let caminho: Trecho[] = [];
-  let ponta = 0;
-  let viagem: object | null = null;
-  let bordandoLogo = false;
-  let toque = { t: -9, c: 0.5, f: 0 };
-  let animacoes: Animacao[] = [];
-  const onda = { p: -999, f: 0 };
+  let lentos = 0;
+  let dedoVivo = false;
+  let chega = chegada && !calma ? 0 : 1;
+  let resto = 0;
+  let anda: { t: number; de: Janela; ate: Janela } | null = null;
+  let virando: {
+    t: number;
+    ida: boolean;
+    ms: number;
+    folha: ReturnType<typeof criarFolha>;
+    depois: typeof assentado;
+  } | null = null;
+  let foto: { imagem: HTMLCanvasElement; onde: Medidas } | null = null;
 
+  const densidade = () => {
+    const teto = Math.min(devicePixelRatio || 1, E.largo ? 2 : 1.75) * qualidade;
+    return Math.min(teto, Math.sqrt((E.largo ? 2.6e6 : 1.1e6) / (E.W * E.H)));
+  };
+  function vestir() {
+    escuro = document.documentElement.classList.contains('dark');
+    luz = luzDe(periodo, escuro, E.largo);
+    if (!anda) janela = ondeCai(E, escuro, noFim());
+    placa!.vestir(E, relevo, luz, densidade());
+    placa!.imagem('TE', desenharEtiqueta(E, logo, densidade(), serifada));
+  }
+  const noFim = () => (pagina.dataset.passo === 'fim' ? E.forma : undefined);
+  /** As próximas dobras ficam prontas numa hora vaga: o toque não espera a conta. */
+  function adiantar() {
+    const conta = () => {
+      if (!viva || virando) return;
+      dobras((arranjo + 1) % ARRANJOS);
+      miudo ??= relevo.amassado();
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(conta, { timeout: 2000 });
+    else setTimeout(conta, 300);
+  }
+  /** O tamanho mudou: grade nova, com as mesmas dobras. */
+  function refazer(novas = medirPagina(pagina)) {
+    const igual = novas.W === E.W && novas.H === E.H && novas.V === E.V;
+    E = novas;
+    if (!igual) {
+      relevo = criarRelevo(E, luzDe(periodo, document.documentElement.classList.contains('dark'), E.largo).dir);
+      prontos.clear();
+      miudo = null;
+      dedoVivo = false;
+    }
+    vestir();
+  }
+
+  function mostrar(comRelevo = true) {
+    if (comRelevo) {
+      relevo.compor(assentado, miudo, resto * resto, chega);
+      placa!.relevo(relevo);
+    }
+    const falta = (1 - chega) ** 3;
+    const [x, y, w, h] = janela;
+    const [gx, gy] = inclina;
+    const d = luz.dir;
+    placa!.lencol(
+      [x + (gx - falta * 0.55) * E.V, y + (gy - falta * 0.42) * E.V, w, h],
+      [d[0] + gx * 1.6, d[1] + gy * 1.6, d[2]],
+    );
+  }
+
+  // ── Quadros: só quando há o que mexer ──
   function acorda() {
     if (viva && !quadro && !document.hidden) quadro = requestAnimationFrame(passar);
   }
-  const animar = (ms: number, f: (v: number) => void) =>
-    new Promise<void>(ok => {
-      if (calma || !viva) {
-        f(1);
-        ok();
-      } else animacoes.push({ t0: performance.now(), ms, f, ok });
-      acorda();
-    });
-
-  const nome = criarNome(cNome.getContext('2d')!, dpr, fonte, () => {
-    nomeSujo = true;
-    acorda();
-  });
-  const logo = criarLogo(cLogo, dpr);
-  const desenharLinha = criarDesenho(x, cAgulha.getContext('2d')!, dpr, escuro, M, nome, logo);
-
-  // ── Medidas ──
-  let E = medirPagina(pagina);
-  function medir(deUmaVez = false) {
-    const { W, V } = E;
-    E = medirPagina(pagina);
-    // A janela da casa não anda quando a etiqueta muda de tamanho.
-    if (!janela.w || W !== E.W || V !== E.V) janela = ondeCai(E, escuro);
-    for (const [c, cw, ch] of [
-      [cLinha, E.W, E.H],
-      [cNome, E.etiqueta.w, E.etiqueta.h],
-    ] as const) {
-      const [pw, ph] = [Math.round(cw * dpr), Math.round(ch * dpr)];
-      if (c.width !== pw) c.width = pw;
-      if (c.height !== ph) c.height = ph;
-      c.style.width = `${cw}px`;
-      c.style.height = `${ch}px`;
-    }
-    nome.caber(E.nome, deUmaVez);
-    malha?.lugares(E);
-    void malha?.estender(E).then(() => {
-      panoVivo = true;
-      acorda();
-    });
-    panoVivo = true;
-    nomeSujo = true;
-  }
-
-  // ── O caminho da linha ──
-  function acharCampo() {
-    const focado = document.activeElement;
-    const el = focado?.matches('.aut-campo') && forma.contains(focado) ? focado : forma.querySelector('.aut-campo');
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    const p = pagina.getBoundingClientRect();
-    return { x0: r.left - p.left, x1: r.right - p.left, y: r.bottom - p.top - 0.5, doNome: el.id === 'cad-nome' };
-  }
-  function tracarAgora() {
-    campo = passoAtual === 'fim' ? null : acharCampo();
-    const p = nome.inicio();
-    let tipo: 'fim' | 'nome' | 'campo' = campo?.doNome ? 'nome' : 'campo';
-    if (passoAtual === 'fim') tipo = 'fim';
-    return tracar(E, { tipo, campo, inicio: E.naEtiqueta(p.x, p.y) });
-  }
-  async function viajar(novo: Trecho[], volta: number, ida: number) {
-    const id = {};
-    viagem = id;
-    const c = Math.min(comum(caminho, novo), ponta);
-    if (ponta > c + 1) {
-      const de = ponta;
-      await animar(volta, f => {
-        if (id === viagem) ponta = entre(de, c, sai(f));
-      });
-      if (id !== viagem) return;
-    }
-    caminho = novo;
-    const T = total(novo);
-    const de = Math.min(c, T);
-    M.agOp.alvo = 1;
-    await animar(ida, f => {
-      if (id === viagem) ponta = entre(de, T, suave(f));
-    });
-    if (id === viagem) viagem = null;
-    acorda();
-  }
-  /** O campo mudou de lugar (recado de erro, outro campo em foco): a linha já aparece nele. */
-  function acompanhar() {
-    if (!viva || !passoAtual) return;
-    if (viagem) {
-      setTimeout(acompanhar, 200);
-      return;
-    }
-    caminho = tracarAgora();
-    ponta = total(caminho);
-    acorda();
-  }
-  /** O foco foi para outro campo do mesmo passo. */
-  function seguirFoco() {
-    if (!viva || !passoAtual || passoAtual === 'fim') return;
-    if (viagem) {
-      setTimeout(seguirFoco, 200);
-      return;
-    }
-    const novo = tracarAgora();
-    if (comum(caminho, novo) < total(novo) - 1) void viajar(novo, 160, 420);
-  }
-  /** O lençol cede quando a linha puxa: uma onda de ar corre por baixo, uma vez. */
-  const soprar = (forca: number, ms: number) =>
-    animar(ms, f => {
-      onda.p = entre(-260, E.H + 300, f);
-      onda.f = f >= 1 ? 0 : forca * Math.sin(Math.PI * Math.min(1, f * 1.15)) ** 0.6 || 0;
-      panoVivo = true;
-    });
-
-  // ── Quadro ──
-  function comoEsta(): Quadro {
-    const [dx, dy] = [correndo * E.V * 0.55, correndo * E.V * 0.42];
-    return {
-      amp: M.amp.v,
-      tensao: M.tensao.v,
-      dedo: { x: M.dedoX.v, y: M.dedoY.v, f: M.dedoF.v },
-      campo: campo ? { ...campo, f: 0.5 + 0.7 * M.tensao.v - 0.4 * M.folga.v } : { x0: 0, x1: 0, y: -99, f: 0 },
-      onda,
-      janela: { ...janela, x: janela.x - dx, y: janela.y - dy },
-    };
-  }
-  function desenharPano() {
-    if (!panoVivo) return;
-    const q = comoEsta();
-    iluminar(E, q.janela);
-    malha?.desenhar(q);
-    panoVivo = false;
-  }
-  /** Quadros atrasados seguidos: desenha menos pixels e, no limite, deixa o pano parado. */
-  function vigiar(ms: number) {
-    lentos = ms > 34 ? lentos + 1 : Math.max(0, lentos - 1);
-    if (!malha || lentos < 12) return;
-    lentos = 0;
-    if (malha.aliviar()) return;
-    correndo = onda.f = 0;
-    M.dedoF.v = M.dedoF.alvo = 0;
-    malha.desenhar({ ...comoEsta(), amp: M.amp.alvo });
-    malha.parar();
-  }
   function passar(agora: number) {
     quadro = 0;
-    const dt = Math.min(0.034, antes ? (agora - antes) / 1000 : 0.016);
-    const s = agora / 1000;
+    const real = antes ? agora - antes : 16;
+    const ms = Math.min(50, real);
     antes = agora;
-    for (const a of animacoes) {
-      const f = Math.max(0, Math.min(1, (agora - a.t0) / a.ms));
-      a.f(f);
-      if (f >= 1) a.ok();
+    if (real < 400) vigiar(real);
+    if (virando) {
+      virando.t += ms / virando.ms;
+      if (virando.t < 1) placa!.folha(virando.folha.mover(virando.ida ? virando.t : 1 - virando.t), janela, olho());
+      else pousar();
+      acorda();
+      return;
     }
-    animacoes = animacoes.filter(a => agora - a.t0 < a.ms);
-    let vivo = animacoes.length > 0 || s - toque.t < 0.7;
-    const molas = M.andar(dt);
-    if (molas.pano) panoVivo = true;
-    if (logo.andar(performance.now() + 6)) vivo = true;
-    const mexeu = nome.andar(dt);
-    if (mexeu || nomeSujo) nome.desenhar(E.etiqueta.w, E.etiqueta.h, campo?.doNome ?? false, mexeu);
-    nomeSujo = mexeu;
-    const agulhando = desenharLinha({ E, caminho, ponta, viajando: viagem !== null, bordandoLogo, toque, s });
-    if (antes && malha && panoVivo) vigiar(agora - ultimo);
-    ultimo = agora;
-    desenharPano();
-    if (vivo || molas.vivo || mexeu || agulhando || M.agulhaLonge()) acorda();
+    let pele = false;
+    if (dedoVivo) {
+      dedoVivo = relevo.relaxar(ms / 1000);
+      pele = true;
+    }
+    if (chega < 1) {
+      chega = Math.min(1, chega + ms / CHEGADA);
+      pele = true;
+    }
+    if (resto > 0) {
+      resto = Math.max(0, resto - ms / ASSENTAR);
+      pele = true;
+    }
+    if (anda) {
+      anda.t = Math.min(1, anda.t + ms / LUZ_ANDA);
+      const { de, ate, t } = anda;
+      janela = de.map((v, i) => entre(v, ate[i], suave(t))) as Janela;
+    }
+    if (pele || anda) mostrar(pele);
+    if (anda?.t === 1) anda = null;
+    if (dedoVivo || chega < 1 || resto > 0 || anda) acorda();
     else antes = 0;
+  }
+  /** Quadros atrasados seguidos: menos pontos e, no limite, o pano parado. */
+  function vigiar(ms: number) {
+    lentos = ms > 32 ? lentos + 1 : Math.max(0, lentos - 1);
+    if (virando ? lentos < 7 : lentos < 14) return;
+    lentos = 0;
+    if (virando) {
+      virando.t = 1;
+      parado = true;
+      return;
+    }
+    if (qualidade > 0.5) qualidade *= 0.72;
+    else {
+      parado = true;
+      chega = 1;
+      resto = 0;
+      dedoVivo = false;
+      relevo.esquecerDedo();
+    }
+    vestir();
+    mostrar();
+  }
+
+  // ── A folha ──
+  const olho = (): [number, number] => {
+    const topo = Math.max(0, -pagina.getBoundingClientRect().top);
+    return [E.W / 2, topo + E.V / 2];
+  };
+  function pousar() {
+    if (!virando) return;
+    assentado = virando.depois;
+    virando = null;
+    delete pagina.dataset.virando;
+    debaixo.width = debaixo.height = 0;
+    foto = null;
+    resto = parado ? 0 : 1;
+    refazer();
+    mostrar();
+    adiantar();
+  }
+  /** Quem já digita não espera a folha deitar. */
+  const digitou = () => {
+    if (virando && !virando.ida) pousar();
+  };
+
+  function virar(ida: boolean, velha: NonNullable<typeof foto>) {
+    miudo ??= relevo.amassado();
+    const topo = olho()[1] - E.V / 2;
+    const pe = Math.min(E.H, topo + innerHeight);
+    const agora = relevo.assentar(dobras(arranjo), velha.onde);
+    prontos.delete(arranjo);
+    arranjo = (arranjo + 1) % ARRANJOS;
+    const depois = relevo.assentar(dobras(arranjo), E);
+    const folha = criarFolha({ W: E.W, topo, pe, largo: E.largo });
+    // O que fica embaixo é uma imagem parada; o passo antigo só vai nela na volta.
+    relevo.compor(ida ? depois : agora, ida ? miudo : null, 1, 1);
+    placa!.relevo(relevo);
+    placa!.lencol(janela);
+    debaixo.width = pano.width;
+    debaixo.height = pano.height;
+    const x = debaixo.getContext('2d')!;
+    x.drawImage(pano, 0, 0);
+    if (!ida) x.drawImage(velha.imagem, 0, 0, velha.onde.W * densidade(), velha.onde.H * densidade());
+    placa!.imagem('TX', ida ? naMedida(velha.imagem) : fotografar(pagina, nitidez()));
+    relevo.compor(ida ? agora : depois, ida ? null : miudo, 1, 1);
+    placa!.relevo(relevo);
+    virando = { t: 0, ida, ms: E.largo ? VIRADA.mesa : VIRADA.celular, folha, depois };
+    placa!.folha(folha.mover(ida ? 0 : 1), janela, olho());
+    antes = 0;
+    acorda();
+  }
+  const nitidez = () => Math.min(devicePixelRatio || 1, 2);
+  /** A folha tem o tamanho da página de agora, que pode ter mudado com o passo. */
+  function naMedida(imagem: HTMLCanvasElement) {
+    const [w, h] = [Math.round(E.W * nitidez()), Math.round(E.H * nitidez())];
+    if (Math.abs(imagem.width - w) < 2 && Math.abs(imagem.height - h) < 2) return imagem;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    c.getContext('2d')!.drawImage(imagem, 0, 0);
+    return c;
   }
 
   // ── Início ──
-  const fontes = document.fonts.load(fonte(100), 'Mã').catch(() => []);
-  const pano = criarMalha(cMalha, luz).catch(() => null);
-  await fontes;
-  medir();
-  await logo.preparar(E.logo.w).catch(() => {});
-  malha = await pano;
-  await malha?.estender(E);
-  medir();
-  if (malha) {
-    malha.cronometrar(comoEsta());
-    while (malha && malha.cronometrar(comoEsta()) > 24) if (!malha.aliviar()) malha = null; // fica o quadro parado
-  }
-  if (!malha) cMalha.remove();
+  refazer();
+  mostrar();
   pagina.dataset.cena = '';
+  adiantar();
+  if (chega < 1) acorda();
 
-  function refazer() {
-    if (!viva) return;
-    if (viagem) {
-      espera = setTimeout(refazer, 700);
-      return;
-    }
-    medir(true);
-    void logo.preparar(E.logo.w).then(acorda);
-    acompanhar();
-  }
   let espera: ReturnType<typeof setTimeout> | undefined;
-  const mudou = new ResizeObserver(() => {
-    const perto = (a: number, b: number) => Math.abs(a - b) < 1;
-    const igual = perto(pagina.offsetWidth, E.W) && perto(pagina.offsetHeight, E.H);
-    if (igual && perto(etiqueta.offsetHeight, E.etiqueta.h)) return;
+  const mudou = () => {
     clearTimeout(espera);
-    espera = setTimeout(refazer, 60);
+    espera = setTimeout(() => {
+      if (!viva || virando) return;
+      refazer();
+      assentado = relevo.assentar(dobras(arranjo), E);
+      mostrar();
+      adiantar();
+    }, 60);
+  };
+  const tamanho = new ResizeObserver(([{ target }]) => {
+    const e = target as HTMLElement;
+    const [w, h] = e === pagina ? [E.W, E.H] : [E.etiqueta.w, E.etiqueta.h];
+    if (Math.abs(e.offsetWidth - w) > 1 || Math.abs(e.offsetHeight - h) > 1) mudou();
   });
-  mudou.observe(pagina);
-  mudou.observe(etiqueta);
+  tamanho.observe(pagina);
+  const tema = new MutationObserver(() => {
+    if (document.documentElement.classList.contains('dark') !== escuro) mudou();
+  });
+  tema.observe(document.documentElement, { attributeFilter: ['class'] });
 
   const parar = new AbortController();
   const { signal } = parar;
   document.addEventListener('visibilitychange', acorda, { signal });
-  if (!calma && malha) ouvirMao(pagina, M, acorda, signal);
+  pagina.addEventListener('input', digitou, { signal });
+  pano.addEventListener(
+    'webglcontextlost',
+    e => {
+      e.preventDefault();
+      desmontar();
+    },
+    { signal },
+  );
+  if (!calma) ouvir();
 
-  /** A linha entra pela barra, borda o logo na etiqueta e desce até o campo. */
-  async function chegar() {
-    const id = {};
-    viagem = id;
-    const novo = (caminho = tracarAgora());
-    correndo = 1;
-    void animar(1700, f => {
-      correndo = 1 - sai(f);
-      panoVivo = true;
-    });
-    void soprar(1, 1700);
-    await animar(460, f => {
-      if (id === viagem) ponta = entre(0, novo[0].L, suave(f));
-    });
-    if (logo.pronto() && E.logo.k) {
-      bordandoLogo = id === viagem;
-      if (bordandoLogo) pagina.dataset.bordando = '';
-      await animar(1600, f => {
-        logo.bordar(f < 1 ? f * 0.6 + suave(f) * 0.4 : 1);
-        if (id !== viagem) bordandoLogo = false;
-      });
-      bordandoLogo = false;
-      delete pagina.dataset.bordando;
-    }
-    if (id === viagem) await viajar(tracarAgora(), 0, 640);
+  /** O dedo e o mouse afundam o pano; inclinar o celular move a luz. */
+  function ouvir() {
+    let u: [number, number] | null = null;
+    const aperta = (e: { clientX: number; clientY: number }, forca: number) => {
+      if (parado || virando) return;
+      const r = pagina.getBoundingClientRect();
+      const [x, y] = [e.clientX - r.left, e.clientY - r.top];
+      const [vx, vy] = u ? [x - u[0], y - u[1]] : [0, 0];
+      u = [x, y];
+      const f = (E.largo ? 52 : 44) * forca * (0.45 + 0.55 * relevo.folga(assentado.calma, x, y));
+      relevo.apertar(x, y, f, vx, vy);
+      dedoVivo = true;
+      acorda();
+    };
+    const op: AddEventListenerOptions = { signal, passive: true };
+    window.addEventListener(
+      'pointerdown',
+      e => {
+        u = null;
+        aperta(e, 1);
+        aperta(e, 1);
+      },
+      op,
+    );
+    window.addEventListener(
+      'pointermove',
+      e => void (e.pointerType === 'mouse' && aperta(e, e.buttons ? 1 : 0.62)),
+      op,
+    );
+    window.addEventListener('touchmove', e => void (e.touches[0] && aperta(e.touches[0], 1)), op);
+    document.documentElement.addEventListener('pointerleave', () => (u = null), op);
+
+    let base: [number, number] | null = null;
+    window.addEventListener(
+      'deviceorientation',
+      ({ gamma, beta }) => {
+        if (gamma === null || beta === null || parado || virando || chega < 1 || anda) return;
+        base ??= [gamma, beta];
+        const g = [gamma - base[0], beta - base[1]];
+        const alvo = [Math.max(-0.07, Math.min(0.07, g[0] * 0.0035)), Math.max(-0.05, Math.min(0.05, g[1] * 0.003))];
+        base = [base[0] + g[0] * 0.004, base[1] + g[1] * 0.004];
+        if (Math.abs(alvo[0] - inclina[0]) + Math.abs(alvo[1] - inclina[1]) < 0.0022) return;
+        inclina = inclina.map((v, i) => v + (alvo[i] - v) * 0.3);
+        mostrar(false);
+      },
+      op,
+    );
   }
 
-  async function passo(novo: string, volta = 210, ida = 620) {
-    const abrindo = !passoAtual;
-    const alturaAntes = E.etiqueta.h;
-    passoAtual = novo;
-    medir();
-    M.amp.alvo = AMARROTADO[novo] ?? 0.86;
-    M.folga.alvo = 0;
-    const cresceu = E.etiqueta.h - alturaAntes;
-    if (Math.abs(cresceu) > 2 && !calma && !abrindo) {
-      // A etiqueta desenrola até o tamanho novo; as medidas de baixo já são as finais.
-      const jeito = { duration: 420, easing: 'cubic-bezier(.3,.7,.2,1)' };
-      corpo.animate({ height: [`${alturaAntes}px`, `${E.etiqueta.h}px`] }, jeito);
-      etiqueta.animate({ bottom: [`${cresceu + 4}px`, '4px'] }, { ...jeito, pseudoElement: '::before' });
-    }
-    if (abrindo && chegada && !calma) return chegar();
-    if (abrindo) {
-      logo.bordar(1);
-      caminho = tracarAgora();
-      ponta = total(caminho);
-      acorda();
-      return;
-    }
-    void soprar(novo === 'fim' ? 0.8 : 0.42, 1100);
-    return viajar(tracarAgora(), volta, ida);
+  function desmontar() {
+    if (!viva) return;
+    viva = false;
+    cancelAnimationFrame(quadro);
+    clearTimeout(espera);
+    parar.abort();
+    tamanho.disconnect();
+    tema.disconnect();
+    placa!.soltar();
+    pano.remove();
+    debaixo.remove();
+    for (const d of ['cena', 'virando', 'troca']) delete pagina.dataset[d];
   }
 
   return {
-    passo,
-    escrever: (n: string, imediato = false) => nome.escrever(n, imediato || calma),
-    seguirFoco,
-    /** Erro no campo: a linha afrouxa. Corrigiu, estica de novo. */
-    frouxa(sim: boolean) {
-      M.folga.alvo = sim ? 1 : 0;
-      acompanhar();
+    /** Antes de a página trocar: guarda o que está escrito nela. */
+    fotografar() {
+      if (!viva || parado || calma) return;
+      pousar();
+      foto = { imagem: fotografar(pagina, nitidez()), onde: medirPagina(pagina) };
     },
-    /** A linha sente a tecla. */
-    tecla(onde: number) {
-      if (calma) return;
-      toque = { t: performance.now() / 1000, c: Math.max(0.06, Math.min(0.94, onde)), f: 2.3 };
-      acorda();
+    /** Depois de a página trocar, antes de ela aparecer. */
+    trocar(sentido: Sentido) {
+      if (!viva) return;
+      chega = 1;
+      const velha = foto;
+      foto = null;
+      inclina = [0, 0];
+      const janelaDeAntes = janela;
+      const vira = velha && sentido !== 0 && !parado;
+      // Marcada já aqui: a foto do passo novo não pega campo no meio de uma transição.
+      if (vira) pagina.dataset.virando = sentido > 0 ? 'ida' : 'volta';
+      refazer();
+      if (vira) {
+        pagina.dataset.troca = 'folha';
+        janela = janelaDeAntes;
+        virar(sentido > 0, velha);
+      } else {
+        delete pagina.dataset.troca;
+        assentado = relevo.assentar(dobras(arranjo), E);
+        janela = janelaDeAntes;
+        mostrar();
+      }
+      const ate = ondeCai(E, escuro, noFim());
+      if (calma || parado) {
+        janela = ate;
+        mostrar(false);
+      } else if (ate.some((v, i) => Math.abs(v - janela[i]) > 1)) {
+        anda = { t: 0, de: janela, ate };
+        acorda();
+      }
     },
-    /** O fim: a linha estica, o lençol alisa e o último ponto fecha a etiqueta. */
-    async fechar(quem: string, contaNova: boolean) {
-      M.folga.alvo = 0;
-      M.tensao.alvo = 1;
-      if (!contaNova) nome.apressar();
-      const costurar = contaNova ? passo('fim', 260, 1500) : passo('fim', 130, 400);
-      nome.escrever(quem, calma);
-      await costurar;
-      pagina.dataset.costurada = '';
-      M.agOp.alvo = 0;
-      acorda();
-    },
-    desmontar() {
-      viva = false;
-      cancelAnimationFrame(quadro);
-      clearTimeout(espera);
-      parar.abort();
-      mudou.disconnect();
-      malha?.soltar();
-      for (const c of [cMalha, cLogo, cNome, cLuz, cLinha, cAgulha]) c.remove();
-      for (const d of ['cena', 'bordando', 'costurada']) delete pagina.dataset[d];
-      for (const a of animacoes) a.ok();
-    },
+    desmontar,
   };
 }

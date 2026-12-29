@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { focusOnMount } from '@/lib/auth/formFocus';
 import { useLoginChallengePoll } from '@/lib/hooks/useLoginChallengePoll';
 
-import { Alinhavo, EmailDito } from './Campos';
+import { Aguarda, EmailDito } from './Campos';
 import { useFluxo } from './fluxo';
 
 /**
@@ -40,7 +40,7 @@ export default function Esperando({
         mensagem: esta tela continua sozinha assim que você confirmar.
       </p>
       <div role="status" className="mt-8 flex items-center gap-4 text-[14.5px] text-mid">
-        <Alinhavo />
+        <Aguarda />
         Esperando a confirmação…
       </div>
       <p className="aut-dica mt-6">Não chegou? Olhe em Promoções (Gmail) ou em Lixo eletrônico (Hotmail e Outlook).</p>
