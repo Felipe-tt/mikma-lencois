@@ -69,8 +69,7 @@ export function PassoEmail({
     <>
       {motivo && <p className="mb-2 text-[15px] font-medium text-clay">{motivo}</p>}
       <h1 className="aut-titulo">
-        <Saudacao />
-        <br />
+        <Saudacao /> <br />
         Entre ou crie <em>sua conta.</em>
       </h1>
       <p id="login-email-dica" className="aut-apoio aut-secundario mt-2.5 mb-4">

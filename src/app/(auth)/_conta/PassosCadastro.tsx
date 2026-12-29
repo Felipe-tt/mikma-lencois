@@ -217,7 +217,7 @@ export function PassoCriarSenha({
   const { email, erro, ocupado } = useFluxo();
   return (
     <>
-      <p className="mb-2 flex items-center gap-2 text-[15px] font-medium text-ink">
+      <p className="aut-secundario mb-2 flex items-center gap-2 text-[15px] font-medium text-ink">
         <svg viewBox="0 0 20 20" className="h-5 w-5 text-clay" aria-hidden="true">
           <circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="3 2.4" />
           <path
@@ -233,7 +233,7 @@ export function PassoCriarSenha({
       <h1 className="aut-titulo">
         Agora, sua <em>senha.</em>
       </h1>
-      <p className="aut-apoio mt-2.5">É a última etapa. A conta é deste e‑mail:</p>
+      <p className="aut-apoio aut-secundario mt-2.5">É a última etapa. A conta é deste e‑mail:</p>
       <EmailDito email={email} rotulo="Conta:" />
 
       <form onSubmit={onCriar} noValidate className="flex flex-col gap-6">

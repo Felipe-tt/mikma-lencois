@@ -67,10 +67,10 @@ html:has(.aut-pagina) {
   --aut-fixo: 372px;
 }
 .aut-pagina[data-passo='nome'] {
-  --aut-fixo: 470px;
+  --aut-fixo: 480px;
 }
 .aut-pagina[data-passo='criar-senha'] {
-  --aut-fixo: 560px;
+  --aut-fixo: 570px;
 }
 
 /* ── O lençol ─────────────────────────────────────────────────────── */
@@ -379,6 +379,21 @@ html.dark .aut-corpo {
 }
 .aut-pagina[data-cena] .aut-nome-impresso {
   display: none;
+}
+
+/* Etiqueta baixa (tela curta, teclado aberto): ou o logo, ou o nome. */
+@container (max-height: 159px) {
+  .aut-logo {
+    --dados: 0px;
+    --logo-w: 44;
+    --logo-com-nome: 0;
+    --logo-desce: 0px;
+  }
+  .aut-pagina .aut-dados,
+  .aut-pagina:not([data-final]) .aut-dito {
+    --some: 1;
+    opacity: 0;
+  }
 }
 
 /* ── O formulário, direto no pano ─────────────────────────────────── */
@@ -745,16 +760,9 @@ html.dark .aut-forca[data-nivel='4'] span {
   --aut-titulo: 23px;
   --aut-etiqueta-min: 78px;
   --vies: 14px;
-  --dados: 0px;
-  --logo-w: 44;
-  --logo-com-nome: 0;
 }
 .aut-pagina[data-teclado] .aut-etiqueta {
   flex-grow: 0;
-}
-.aut-pagina[data-teclado] :is(.aut-dados, .aut-dito) {
-  --some: 1;
-  opacity: 0;
 }
 .aut-pagina[data-teclado] .aut-vies::after {
   inset-block: 6px auto;
@@ -771,17 +779,9 @@ html.dark .aut-forca[data-nivel='4'] span {
     --aut-titulo: 23px;
     --aut-etiqueta-min: 78px;
     --vies: 14px;
-    --dados: 0px;
-    --logo-w: 44;
-    --logo-com-nome: 0;
   }
   .aut-etiqueta {
     flex-grow: 0;
-  }
-  .aut-dados,
-  .aut-dito {
-    --some: 1;
-    opacity: 0;
   }
   .aut-vies::after {
     inset-block: 6px auto;
