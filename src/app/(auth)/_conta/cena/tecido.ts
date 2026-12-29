@@ -40,12 +40,13 @@ vec3 pano(vec2 q,vec3 P,vec3 X,vec3 Y,float lado,float ar,float som,vec2 vinco,v
  if(lado<0.)mi=1.18-mi;
  vec3 cor=vec3(.905,.862,.785);
  /* a etiqueta, costurada no pano: dobra com ele */
- vec3 LL=normalize(L);vec2 lf=normalize(L.xy);float sombra=som;
+ vec3 LL=normalize(L);vec2 lf=normalize(L.xy);float sombra=som,et=0.;
  if(lado>0.&&ar<1.){
   vec2 e=q+g*4./(1.+1.6*length(g))-RE.xy-RE.zw*.5;e=vec2(e.x*.99755-e.y*.07,e.y*.99755+e.x*.07);
   float na=smoothstep(.7,-.7,sdr(e,RE.zw*.5,2.5))*(1.-ar);
   float ds=(1.-na)*(.42*smoothstep(7.,-5.,sdr(e+lf*5.,RE.zw*.5,4.))+.18*smoothstep(3.,-1.,sdr(e,RE.zw*.5,2.5)));
   sombra=max(sombra,ds*(1.-ar));
+  et=na;
   if(na>0.){vec4 te=texture2D(TE,(e+RE.zw*.5)/RE.zw);vec2 bd=e/(RE.zw*.5);
    g=g*.72+vec2(sign(bd.x)*smoothstep(-3.,0.,sdr(e,RE.zw*.5,2.5))*step(abs(e.y)-RE.w*.5,abs(e.x)-RE.z*.5),0.)*.5;
    float tr=.5+.25*sin(e.x*2.513)+.25*sin(e.y*3.299);
@@ -60,7 +61,8 @@ vec3 pano(vec2 q,vec3 P,vec3 X,vec3 Y,float lado,float ar,float som,vec2 vinco,v
  vec3 key=LC*dif*so*(1.-sombra)*jan*lam;
  vec3 amb=AC*pow(vec3(ao),vec3(.74,1.,1.30))*(1.-sombra*.55)*(.93+.07*N.z)*(1.+pelo)*max(.25,1.+(.10+1.6*NT+.62*ar*(1.-NT))*dot(N.xy,mix(vec2(.35,-.6),vec2(-.5,-.6),ar*(1.-NT))))*mix(1.,.55+.45*lam,AB)*mix(1.,.42+.58*clamp(N.z,0.,1.),ar);
  float tex=1.+lon*(mi-.62)*(.34+.14*NT)+fino*.045+barra*.022+nuvem*.022;
- cor*=(amb+key)*tex;
+ /* no escuro a etiqueta guarda um pouco de luz: a marca se lê fora do luar */
+ cor*=(amb+key+AC*vec3(4.2,4.6,5.)*NT*et*(1.-sombra*.55))*tex;
  cor=cor/(1.+max(cor-.92,0.)*.55);return pow(max(cor,0.),vec3(.4545))+(h2(fc)-.5)/255.;}
 `;
 
