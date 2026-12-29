@@ -1,11 +1,13 @@
 import type { Periodo } from '@/lib/auth/saudacao';
 
-import { carregarLogo, desenharEtiqueta } from './etiqueta';
+import { carregarLogo, desenharNoPano } from './etiqueta';
+import { desenharFolhas } from './folhas';
 import { fotografar } from './foto';
 import { luzDe, ondeCai, type Janela } from './luz';
 import { medirPagina, type Medidas } from './medidas';
 import { criarPlaca } from './placa';
 import { ARRANJOS, CHEGADA, criarRelevo } from './relevo';
+import { criarVento, QUADRO_DO_VENTO } from './vento';
 import { criarFolha } from './virada';
 
 /**
@@ -27,6 +29,8 @@ export interface Opcoes {
   calma: boolean;
   /** A primeira tela da visita: o lençol chega com o ar por baixo. */
   chegada: boolean;
+  /** Aparelho fraco: menos pontos, sem vento e, ao primeiro atraso, pano parado. */
+  fraco: boolean;
 }
 /** 1 vai para a frente, -1 volta, 0 troca sem virar a folha. */
 export type Sentido = 1 | -1 | 0;
@@ -43,7 +47,7 @@ function tela(classe: string, pagina: Element) {
   return c;
 }
 
-export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
+export async function montar({ pagina, periodo, calma, chegada, fraco }: Opcoes) {
   const pano = tela('aut-pano', pagina);
   /** Durante a virada: o lençol de baixo, parado, e a folha passa por cima da página. */
   const debaixo = tela('aut-pano aut-debaixo', pagina);
@@ -53,9 +57,9 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
     debaixo.remove();
     return null;
   }
-  const serifada = getComputedStyle(pagina.querySelector('.aut-titulo') ?? pagina).fontFamily;
-  const [logo] = await Promise.all([carregarLogo(), document.fonts.load(`20px ${serifada}`, 'Mã').catch(() => [])]);
+  const logo = await carregarLogo();
 
+  placa.imagem('TF', desenharFolhas());
   let E = medirPagina(pagina);
   let escuro = false;
   let luz = luzDe(periodo, false, E.largo);
@@ -72,13 +76,12 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
   let miudo: Float32Array | null = null;
   let janela: Janela = [0, 0, 0, 0];
   let inclina = [0, 0];
-  let qualidade = 1;
+  let qualidade = fraco ? 0.72 : 1;
 
   let viva = true;
   /** Aparelho que não dá conta: o pano fica parado e os passos trocam num fade. */
   let parado = false;
-  let quadro = 0;
-  let antes = 0;
+  let [quadro, antes] = [0, 0];
   let lentos = 0;
   let dedoVivo = false;
   let aquecida = false;
@@ -103,7 +106,8 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
     luz = luzDe(periodo, escuro, E.largo);
     if (!anda) janela = ondeCai(E, escuro, noFim());
     placa!.vestir(E, relevo, luz, densidade());
-    placa!.imagem('TE', desenharEtiqueta(E, logo, densidade(), serifada));
+    placa!.marca(!E.largo);
+    placa!.imagem('TE', desenharNoPano(E, logo, densidade(), escuro));
   }
   const noFim = () => (pagina.dataset.passo === 'fim' ? E.forma : undefined);
   /** As próximas dobras ficam prontas numa hora vaga: o toque não espera a conta. */
@@ -156,10 +160,15 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
   }
   function passar(agora: number) {
     quadro = 0;
+    const venta = !calma && !parado && !fraco && !('teclado' in pagina.dataset) && vento.sopra(agora);
+    const soVento = !virando && !dedoVivo && chega === 1 && resto === 0 && !anda;
+    if (soVento && venta && antes && agora - antes < QUADRO_DO_VENTO) return acorda();
     const real = antes ? agora - antes : 16;
     const ms = Math.min(50, real);
     antes = agora;
-    vigiar(real);
+    // No passo do vento, 33 ms por quadro é o combinado, não atraso.
+    vigiar(soVento ? real - 17 : real);
+    if (venta) placa!.vento(vento.anda(ms));
     if (virando) {
       virando.t += ms / virando.ms;
       if (virando.t < 1) placa!.folha(virando.folha.mover(virando.ida ? virando.t : 1 - virando.t), janela, olho());
@@ -185,9 +194,9 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
       const { de, ate, t } = anda;
       janela = de.map((v, i) => entre(v, ate[i], suave(t))) as Janela;
     }
-    if (pele || anda) mostrar(pele);
+    if (pele || anda || venta) mostrar(pele);
     if (anda?.t === 1) anda = null;
-    if (dedoVivo || chega < 1 || resto > 0 || anda) acorda();
+    if (venta || dedoVivo || chega < 1 || resto > 0 || anda) acorda();
     else antes = 0;
   }
   /** Quadros atrasados seguidos: menos pontos e, no limite, o pano parado. */
@@ -204,7 +213,7 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
       delete pagina.dataset.troca;
       return;
     }
-    if (qualidade > 0.6) qualidade *= 0.72;
+    if (qualidade > 0.6 && !fraco) qualidade *= 0.72;
     else {
       parado = true;
       chega = 1;
@@ -281,7 +290,7 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
   mostrar();
   pagina.dataset.cena = '';
   adiantar();
-  if (chega < 1) acorda();
+  acorda();
 
   let espera: ReturnType<typeof setTimeout> | undefined;
   const mudou = () => {
@@ -307,10 +316,12 @@ export async function montar({ pagina, periodo, calma, chegada }: Opcoes) {
 
   const parar = new AbortController();
   const { signal } = parar;
+  const vento = criarVento(acorda, signal);
   document.addEventListener(
     'visibilitychange',
     () => {
       antes = 0;
+      vento.mexeu();
       acorda();
     },
     { signal },

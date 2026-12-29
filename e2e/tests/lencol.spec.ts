@@ -69,7 +69,7 @@ test('a folha que vira leva o texto do passo, e nunca a senha nem o recado de er
   await expect(page.locator('#login-erro')).toContainText(ERRO);
   await page.getByRole('button', { name: /Mostrar/ }).click();
   await expect(page.locator('#login-senha')).toHaveAttribute('type', 'text');
-  await page.getByRole('button', { name: 'Trocar o e-mail' }).click();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(page.locator('.aut-pagina[data-virando="volta"]')).toHaveCount(1);
   await andar(page, 1600);
 
@@ -117,6 +117,16 @@ test('sem WebGL a página fica com o quadro parado e os passos trocam num fade',
   expect(await fades(page)).toEqual([{ nome: 'motion-fade', ms: 240 }]);
 });
 
+test('celular bem antigo nem baixa a cena: fica o quadro parado', async ({ page }) => {
+  await comPlaca(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { value: 1 }));
+  await page.goto('/entrar');
+  await page.fill('#login-email', EMAIL);
+  await page.waitForTimeout(2500); // o tempo de a cena tentar montar
+  await expect(page.locator('.aut-pagina canvas')).toHaveCount(0);
+  await expect(page.locator('.aut-logo')).toBeVisible();
+});
+
 test('aparelho lento: o lençol para de se mexer e os passos trocam num fade', async ({ page }) => {
   await comPlaca(page);
   // Um quadro a cada 90 ms, como num celular que não dá conta.
@@ -132,6 +142,6 @@ test('aparelho lento: o lençol para de se mexer e os passos trocam num fade', a
   await expect(page.locator('#login-senha')).toBeFocused();
   await expect(page.locator('.aut-pagina[data-virando]')).toHaveCount(0);
   expect(await fades(page)).toEqual([{ nome: 'motion-fade', ms: 240 }]);
-  await page.getByRole('button', { name: 'Trocar o e-mail' }).click();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(page.locator('#login-email')).toHaveValue(EMAIL);
 });

@@ -38,7 +38,7 @@ export function PassoNome({
   onEnviar: (e: React.FormEvent) => void;
   onEntrar: () => void;
 }) {
-  const { email, setEmail, erro, ocupado, ir } = useFluxo();
+  const { email, setEmail, erro, ocupado } = useFluxo();
   const limpar = (campo: string) => erros[campo] && setErros(e => ({ ...e, [campo]: '' }));
   const aoSair = (campo: string, r: { ok: boolean; error?: string }) => {
     setErros(e => ({ ...e, [campo]: r.ok ? '' : (r.error ?? '') }));
@@ -46,7 +46,7 @@ export function PassoNome({
   };
   return (
     <>
-      {!pedirEmail && <EmailDito email={email} rotulo="Conta para" onTrocar={() => ir('email')} />}
+      {!pedirEmail && <EmailDito email={email} rotulo="Conta para" />}
       <h1 className="aut-titulo">
         {pedirEmail ? (
           <>

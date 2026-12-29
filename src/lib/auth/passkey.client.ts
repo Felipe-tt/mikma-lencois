@@ -68,10 +68,16 @@ export function passkeyCancelled(err: unknown): boolean {
  * preenchimento automático do campo de e-mail (sem abrir janela).
  */
 export async function signInWithPasskey({ autofill = false } = {}): Promise<void> {
-  const { options, challengeId } = await post<{
+  const inicio = await post<{
     options: Parameters<typeof startAuthentication>[0]['optionsJSON'];
     challengeId: string;
-  }>('/api/auth/passkey/login', { step: 'options' });
+  }>('/api/auth/passkey/login', { step: 'options' }).catch((err: unknown) => {
+    // No preenchimento automático ninguém tocou em nada ainda: sem aviso de erro.
+    if (autofill) return null;
+    throw err;
+  });
+  if (!inicio) return;
+  const { options, challengeId } = inicio;
   const response = await device(() => startAuthentication({ optionsJSON: options, useBrowserAutofill: autofill }));
   const { token } = await post<{ token: string }>('/api/auth/passkey/login', { step: 'verify', challengeId, response });
   await signInWithCustomToken(auth, token);

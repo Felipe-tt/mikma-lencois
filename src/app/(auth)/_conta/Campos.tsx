@@ -65,20 +65,13 @@ export function Aguarda() {
   return <span aria-hidden="true" className="aut-espera aut-aguarda" />;
 }
 
-/** O e-mail já digitado, com "Trocar" para voltar a ele. */
-export function EmailDito({ email, rotulo, onTrocar }: { email: string; rotulo: string; onTrocar?: () => void }) {
+/** O e-mail já digitado. Para trocar, a seta do canto volta a ele. */
+export function EmailDito({ email, rotulo }: { email: string; rotulo: string }) {
   return (
-    <div className="aut-email">
-      <p className="min-w-0">
-        <span className="sr-only">{rotulo} </span>
-        <span className={`break-all ${onTrocar ? '' : 'font-medium'}`}>{email}</span>
-      </p>
-      {onTrocar && (
-        <button type="button" onClick={onTrocar} className="aut-link shrink-0">
-          Trocar<span className="sr-only"> o e-mail</span>
-        </button>
-      )}
-    </div>
+    <p className="aut-email">
+      <span className="sr-only">{rotulo} </span>
+      <span className="break-all">{email}</span>
+    </p>
   );
 }
 

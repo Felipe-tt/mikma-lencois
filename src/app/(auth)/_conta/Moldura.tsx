@@ -2,6 +2,9 @@
 import Link from 'next/link';
 import { createContext, useContext, useRef, useState } from 'react';
 
+import { WhatsAppIcon } from '@/components/contact/WhatsApp';
+import { IconArrowLeft } from '@/components/ui/Icon';
+
 import { Etiqueta } from './Etiqueta';
 import { Troca, useCena } from './ligarCena';
 import { useSemPulo, useTeclado } from './teclado';
@@ -24,8 +27,15 @@ function LinkDeAjuda() {
   const whatsapp = useContext(Ajuda);
   if (!whatsapp) return null;
   return (
-    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="aut-link aut-ajuda">
-      Ajuda no WhatsApp
+    <a
+      href={whatsapp}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Ajuda no WhatsApp"
+      title="Ajuda no WhatsApp"
+      className="aut-canto aut-ajuda"
+    >
+      <WhatsAppIcon size={26} />
     </a>
   );
 }
@@ -34,11 +44,14 @@ export function Moldura({
   children,
   passo,
   parada = false,
+  onVoltar,
 }: {
   children: React.ReactNode;
   passo: string;
   /** Só o quadro parado, sem a cena (enquanto a rota carrega). */
   parada?: boolean;
+  /** Passo anterior; sem ele a seta leva para a loja. */
+  onVoltar?: () => void;
 }) {
   const pagina = useRef<HTMLDivElement>(null);
   const [primeiro] = useState(passo);
@@ -51,9 +64,15 @@ export function Moldura({
     <div ref={pagina} className="aut-pagina" data-passo={passo} data-andou={andou ? '' : undefined}>
       <div aria-hidden="true" className="aut-tecido" />
       <div className="aut-barra">
-        <Link href="/" className="aut-link">
-          Voltar para a loja
-        </Link>
+        {onVoltar ? (
+          <button type="button" onClick={onVoltar} aria-label="Voltar" title="Voltar" className="aut-canto">
+            <IconArrowLeft size={24} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        ) : (
+          <Link href="/" aria-label="Voltar para a loja" title="Voltar para a loja" className="aut-canto">
+            <IconArrowLeft size={24} strokeWidth={1.8} aria-hidden="true" />
+          </Link>
+        )}
         <LinkDeAjuda />
       </div>
       <Etiqueta />

@@ -1,13 +1,14 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { focusField, retypePassword } from '@/lib/auth/formFocus';
 import { loginError } from '@/lib/auth/loginError';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
+import { useSeguir } from '@/lib/hooks/useSeguir';
 import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
 import { userMessage } from '@/lib/platform/userMessage';
 import { checkPassword } from '@/lib/validation/password';
@@ -31,17 +32,6 @@ const post = (url: string, body: unknown) =>
 /** O que veio na URL: ?esqueci=1 (e-mail de aparelho novo) e ?step=password&email&token (link do cadastro). */
 function lerUrl(): string {
   return window.location.search;
-}
-
-/** Volta para onde a pessoa estava, uma vez só. */
-function useSeguir() {
-  const router = useRouter();
-  const seguiu = useRef(false);
-  return useCallback(() => {
-    if (seguiu.current) return;
-    seguiu.current = true;
-    router.push(consumeReturnTo() ?? '/');
-  }, [router]);
 }
 
 /**
@@ -342,6 +332,16 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
 
   const semConta = volta && /^\/(carrinho|checkout)/.test(volta) ? '/carrinho' : null;
 
+  // A seta do canto volta um passo; no primeiro, leva para a loja.
+  const anterior: Partial<Record<Passo, () => void>> = {
+    senha: () => ir('email'),
+    esperando: () => ir('senha'),
+    nome: inicio === 'email' ? () => ir('senha') : undefined,
+    enviado: () => ir('nome'),
+    esqueci: sairDoEsqueci,
+    'esqueci-enviado': () => ir('esqueci'),
+  };
+
   function conteudo(p: Passo) {
     switch (p) {
       case 'email':
@@ -417,7 +417,7 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
 
   return (
     <FluxoProvider value={fluxo}>
-      <Moldura passo={pronto ? 'fim' : passo}>
+      <Moldura passo={pronto ? 'fim' : passo} onVoltar={pronto ? undefined : anterior[passo]}>
         <p aria-live="polite" className="sr-only">
           {aviso}
         </p>
