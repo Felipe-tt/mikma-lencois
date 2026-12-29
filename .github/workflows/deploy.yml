@@ -157,7 +157,8 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 1
+          # O PR chega como merge: o primeiro pai é a main, para ver o que mudou.
+          fetch-depth: 2
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -176,6 +177,17 @@ jobs:
 
       - name: Instalar o Chromium do Playwright
         run: npx playwright install --with-deps chromium
+
+      # PR que só mexe nas telas de conta roda só os testes delas; o resto roda
+      # inteiro. Na main roda sempre tudo.
+      - name: Escolher os testes
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/mudados.txt"
+          args="$(node e2e/escolher-testes.mjs < "$RUNNER_TEMP/mudados.txt")"
+          echo "Testes: ${args:-todos}"
+          echo "E2E_ARGS=$args" >> "$GITHUB_ENV"
 
       - name: Rodar testes ponta a ponta
         run: npm run e2e
