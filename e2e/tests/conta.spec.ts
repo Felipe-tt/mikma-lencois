@@ -49,7 +49,7 @@ test('conta criada: as boas-vindas ficam até a pessoa tocar no botão', async (
   await page.route('**/api/auth/register', route => route.fulfill({ json: { ok: true, ticket: 't' } }));
   await page.goto(`/cadastro?step=password&email=${encodeURIComponent(EMAIL)}&token=t`);
   await page.fill('#cad-senha', PASSWORD);
-  await page.locator('#cad-lgpd').check();
+  await page.locator('label:has(#cad-lgpd) .aut-caixa').click();
   await page.getByRole('button', { name: 'Criar minha conta' }).click();
   await expect(page.getByRole('heading', { name: 'Boas-vindas à Mikma, Rita.' })).toBeFocused();
   await page.waitForTimeout(5000);
