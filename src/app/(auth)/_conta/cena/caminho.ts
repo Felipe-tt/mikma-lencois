@@ -93,24 +93,28 @@ function tracarDeLado(m: Medidas, { tipo, campo: c, inicio }: Destino) {
     ];
   }
   if (tipo === 'nome' && c) {
-    const s1 = pt(c.x1 + 34, y);
+    // Pouco espaço dos lados (zoom, celular deitado): as curvas encolhem com ele.
+    const fora = Math.min(1, (W - c.x1) / 80);
+    const vao = Math.min(1, (c.x0 - dir) / 130);
+    const s1 = pt(c.x1 + 34 * fora, y);
     const a = pt(c.x1, c.y);
     const b = pt(c.x0, c.y);
     const f = naEtiqueta(e.w - 5, e.h * 0.66);
     return [
       trecho('ponto', s0, s1),
-      trecho('solta', s1, a, pt(c.x1 + 66, y + 70), pt(c.x1 + 40, a.y + 6)),
+      trecho('solta', s1, a, pt(c.x1 + 66 * fora, y + 70), pt(c.x1 + 40 * fora, a.y + 6)),
       trecho('campo', a, b),
-      trecho('solta', b, f, pt(b.x - 60, b.y + 4), pt(f.x + 50, f.y + 70)),
+      trecho('solta', b, f, pt(b.x - 60 * vao, b.y + 4), pt(f.x + 50 * vao, f.y + 70 * vao)),
       trecho('dentro', f, inicio),
     ];
   }
   const x = c ? c.x0 : Math.min(W - 40, dir + 120);
-  const s1 = pt(x - 44, y);
+  const vao = Math.min(1, (x - dir) / 110);
+  const s1 = pt(x - 44 * vao, y);
   const S = [trecho('ponto', s0, s1)];
   if (c) {
     const a = pt(c.x0, c.y);
-    S.push(trecho('solta', s1, a, pt(x - 78, y + 110), pt(x - 52, c.y + 2)));
+    S.push(trecho('solta', s1, a, pt(x - 78 * vao, y + 110 * vao), pt(x - 52 * vao, c.y + 2)));
     S.push(trecho('campo', a, pt(c.x1 - 52, c.y)));
   }
   return S;

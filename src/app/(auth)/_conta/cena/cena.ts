@@ -254,7 +254,7 @@ export async function montar({ pagina, escuro, periodo, calma, chegada }: Opcoes
     if (antes && malha && panoVivo) vigiar(agora - ultimo);
     ultimo = agora;
     desenharPano();
-    if (vivo || molas.vivo || mexeu || agulhando) acorda();
+    if (vivo || molas.vivo || mexeu || agulhando || M.agulhaLonge()) acorda();
     else antes = 0;
   }
 

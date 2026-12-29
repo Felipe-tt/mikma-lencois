@@ -46,6 +46,8 @@ export function criarMolas(calma: boolean) {
       const mao = (vivas[3] || vivas[4] || vivas[5]) && (M.dedoF.v > 0.004 || M.dedoF.vel !== 0);
       return { vivo: vivas.some(Boolean), pano: mao || antes[0] !== M.amp.v || antes[1] !== M.tensao.v };
     },
+    /** A agulha ainda não chegou onde foi mandada neste quadro. */
+    agulhaLonge: () => Math.abs(M.agX.alvo - M.agX.v) + Math.abs(M.agY.alvo - M.agY.v) > 0.5,
     /** A mão foi para (x, y), com força `f`. */
     dedo(x: number, y: number, f: number) {
       if (M.dedoF.v < 0.03) {

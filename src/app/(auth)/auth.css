@@ -418,6 +418,14 @@ html.dark .aut-corpo {
   }
 }
 
+/* Etiqueta média: com nome, o texto de baixo dá o lugar para ele. */
+@container (max-height: 239px) {
+  .aut-pagina[data-com-nome] .aut-dados {
+    --some: 1;
+    opacity: 0;
+  }
+}
+
 /* ── O formulário, direto no pano ─────────────────────────────────── */
 .aut-forma {
   position: relative;
