@@ -1,4 +1,4 @@
-import { dist, em, entre, pt, type Pt, type Trecho } from './caminho';
+import { dist, em, entre, pt, total, type Pt, type Trecho } from './caminho';
 import { agulha, costura, fio, furo } from './fio';
 import type { criarLogo } from './logo';
 import type { MedidasDaCena } from './medidas';
@@ -20,15 +20,47 @@ interface Momento {
 
 const grossura = (E: MedidasDaCena) => (E.largo ? 1.22 : 1);
 
-/** A linha e a agulha por cima de tudo: no caminho, no logo ou no nome. */
+/** A tela da agulha cresce de tanto em tanto, para não trocar de tamanho a cada quadro. */
+const DEGRAU = 96;
+
+/**
+ * A linha e a agulha por cima de tudo. São duas telas: a do caminho tem a
+ * página inteira e só é refeita quando a linha anda; a da agulha é pequena,
+ * acompanha a mão e é a única que muda a cada quadro do bordado.
+ */
 export function criarDesenho(
-  x: CanvasRenderingContext2D,
+  xCaminho: CanvasRenderingContext2D,
+  xAgulha: CanvasRenderingContext2D,
   dpr: number,
   escuro: boolean,
   M: Molas,
   nome: ReturnType<typeof criarNome>,
   logo: ReturnType<typeof criarLogo>,
 ) {
+  const c = xAgulha.canvas;
+  let [cw, ch] = [0, 0];
+  /** Limpa a tela da agulha e a põe em volta destes pontos (nenhum: some). */
+  function emVolta(...ps: Pt[]) {
+    c.hidden = !ps.length;
+    if (!ps.length) return;
+    const [xs, ys] = [ps.map(p => p.x), ps.map(p => p.y)];
+    const [l, t] = [Math.floor(Math.min(...xs)) - 12, Math.floor(Math.min(...ys)) - 12];
+    const w = Math.ceil((Math.max(...xs) + 12 - l) / DEGRAU) * DEGRAU;
+    const h = Math.ceil((Math.max(...ys) + 12 - t) / DEGRAU) * DEGRAU;
+    if (w !== cw || h !== ch) {
+      [cw, ch] = [w, h];
+      c.width = w * dpr;
+      c.height = h * dpr;
+      c.style.width = `${w}px`;
+      c.style.height = `${h}px`;
+    } else {
+      xAgulha.setTransform(1, 0, 0, 1, 0, 0);
+      xAgulha.clearRect(0, 0, c.width, c.height);
+    }
+    c.style.transform = `translate(${l}px, ${t}px)`;
+    xAgulha.setTransform(dpr, 0, 0, dpr, -l * dpr, -t * dpr);
+  }
+  const pontaDaAgulha = (a: Pt, L: number) => pt(a.x + Math.cos(M.agA.v) * L, a.y + Math.sin(M.agA.v) * L);
   function linhaDoNome(E: MedidasDaCena, s: number) {
     // A agulha borda: acompanha o último ponto e, sem letra a fazer, descansa embaixo do nome.
     const p0 = nome.ponta();
@@ -49,13 +81,10 @@ export function criarDesenho(
     const c2 = pt(a.x - barriga, a.y + barriga * 0.5);
     const curva: Trecho = { tipo: 'solta', a: p, b: a, c1, c2, L: 1 };
     const jeito = { folga: 0, tensao: 1.25, toque: { ha: 9, c: 0.5, f: 0 } };
-    fio(
-      x,
-      Array.from({ length: 33 }, (_, i) => em(curva, i / 32, jeito)),
-      1.9 * grossura(E),
-      escuro,
-    );
-    agulha(x, a, M.agA.v, M.agOp.v, 42 * grossura(E));
+    const ps = Array.from({ length: 33 }, (_, i) => em(curva, i / 32, jeito));
+    emVolta(...ps, pontaDaAgulha(a, 42 * grossura(E)));
+    fio(xAgulha, ps, 1.9 * grossura(E), escuro);
+    agulha(xAgulha, a, M.agA.v, M.agOp.v, 42 * grossura(E));
     return ativa;
   }
   function linhaDoLogo(E: MedidasDaCena, s: number) {
@@ -66,12 +95,16 @@ export function criarDesenho(
     M.agY.alvo = p.y + 5 + z * 4;
     M.agA.alvo = 0.62;
     const a = pt(M.agX.v, M.agY.v);
-    fio(x, [p, pt(entre(p.x, a.x, 0.4), entre(p.y, a.y, 0.4) + 3), a], 1.8 * grossura(E), escuro);
-    agulha(x, a, M.agA.v, M.agOp.v, 42 * grossura(E));
+    emVolta(p, a, pontaDaAgulha(a, 42 * grossura(E)));
+    fio(xAgulha, [p, pt(entre(p.x, a.x, 0.4), entre(p.y, a.y, 0.4) + 3), a], 1.8 * grossura(E), escuro);
+    agulha(xAgulha, a, M.agA.v, M.agOp.v, 42 * grossura(E));
     return true;
   }
-  /** Desenha a linha até onde ela chegou. Devolve se a agulha ainda trabalha. */
-  return function desenharLinha({ E, caminho, ponta, viajando, bordandoLogo, toque, s }: Momento) {
+  let feito = '';
+  let doCaminho: Trecho[] | null = null;
+  /** O caminho até onde a linha chegou, com a agulha na ponta se ela estiver ali. */
+  function desenharCaminho({ E, caminho, ponta, toque, s }: Momento, noCaminho: boolean) {
+    const x = xCaminho;
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.clearRect(0, 0, E.W, E.H);
     const jeito = {
@@ -82,7 +115,6 @@ export function criarDesenho(
     let resta = ponta;
     let fim: Pt | null = null;
     let ang = 0;
-    let tipo = '';
     for (const t of caminho) {
       if (resta <= 0) break;
       const f = Math.min(1, resta / t.L);
@@ -99,17 +131,30 @@ export function criarDesenho(
         ang = Math.atan2(ps[n].y - q.y, ps[n].x - q.x);
       }
       fim = em(t, f, jeito);
-      tipo = t.tipo;
       resta -= t.L;
     }
-    if (bordandoLogo) return linhaDoLogo(E, s);
-    if (tipo === 'dentro' && !viajando) return linhaDoNome(E, s);
-    if (fim) {
-      M.agX.v = M.agX.alvo = fim.x;
-      M.agY.v = M.agY.alvo = fim.y;
-      M.agA.v = M.agA.alvo = ang;
-      agulha(x, fim, ang, M.agOp.v, 42 * grossura(E));
+    if (!fim || !noCaminho) return;
+    M.agX.v = M.agX.alvo = fim.x;
+    M.agY.v = M.agY.alvo = fim.y;
+    M.agA.v = M.agA.alvo = ang;
+    agulha(x, fim, ang, M.agOp.v, 42 * grossura(E));
+  }
+  /** Desenha a linha até onde ela chegou. Devolve se a agulha ainda trabalha. */
+  function desenharLinha(m: Momento) {
+    const { E, caminho, ponta, viajando, bordandoLogo, toque, s } = m;
+    const dentro = caminho.at(-1)?.tipo === 'dentro' && ponta >= total(caminho) - 0.5;
+    const noNome = dentro && !viajando;
+    const noCaminho = !bordandoLogo && !noNome;
+    // O que muda o desenho do caminho; igual ao do último quadro, ele fica como está.
+    const agora = [ponta, M.folga.v, M.tensao.v, noCaminho ? M.agOp.v : noCaminho].join();
+    if (agora !== feito || caminho !== doCaminho || viajando || s - toque.t < 0.75) desenharCaminho(m, noCaminho);
+    feito = agora;
+    doCaminho = caminho;
+    if (noCaminho) {
+      emVolta();
+      return false;
     }
-    return false;
-  };
+    return bordandoLogo ? linhaDoLogo(E, s) : linhaDoNome(E, s);
+  }
+  return desenharLinha;
 }

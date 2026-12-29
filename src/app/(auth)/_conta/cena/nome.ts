@@ -223,7 +223,7 @@ export function criarNome(x: CanvasRenderingContext2D, dpr: number, fonte: Fonte
   const inicio = () =>
     pt(area.x - Math.min(area.w / 2, atual ? largura(atual, tamAlvo || area.max) / 2 : area.w * 0.28), y);
 
-  function desenhar(w: number, h: number, risco: boolean) {
+  function desenhar(w: number, h: number, risco: boolean, mexendo: boolean) {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.clearRect(0, 0, w, h);
     if (risco && !celulas.length) {
@@ -238,10 +238,13 @@ export function criarNome(x: CanvasRenderingContext2D, dpr: number, fonte: Fonte
       x.stroke();
       x.setLineDash([]);
     }
-    x.shadowColor = 'rgba(50,28,12,.34)';
-    x.shadowBlur = 3 * dpr;
-    x.shadowOffsetX = 0.8 * dpr;
-    x.shadowOffsetY = 1.7 * dpr;
+    // Cada ponto já tem a sombra dele; a da letra inteira, desfocada, pesa e só entra quando ela para.
+    if (!mexendo) {
+      x.shadowColor = 'rgba(50,28,12,.34)';
+      x.shadowBlur = 3 * dpr;
+      x.shadowOffsetX = 0.8 * dpr;
+      x.shadowOffsetY = 1.7 * dpr;
+    }
     for (const c of celulas) {
       if (!c.tela) continue;
       const k = tam / c.tela.tam;

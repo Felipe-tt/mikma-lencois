@@ -354,9 +354,6 @@ html.dark .aut-corpo {
 .aut-pagina[data-bordando] .aut-logo-impresso {
   opacity: 0.2;
 }
-.aut-logo-bordado {
-  filter: drop-shadow(0.5px 1.2px 1px rgb(50 28 12 / 0.34));
-}
 .aut-nome {
   position: absolute;
   inset: 0 auto auto 0;

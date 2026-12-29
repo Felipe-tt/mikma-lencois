@@ -61,6 +61,7 @@ export async function montar({ pagina, escuro, periodo, calma, chegada }: Opcoes
   const cNome = tela('aut-nome', corpo);
   const cLuz = tela('aut-luz', corpo);
   const cLinha = tela('aut-linha', pagina);
+  const cAgulha = tela('aut-linha', pagina);
   const x = cLinha.getContext('2d')!;
   const dpr = Math.min(2, devicePixelRatio || 1);
   const fonte = criarFonte(pagina);
@@ -107,7 +108,7 @@ export async function montar({ pagina, escuro, periodo, calma, chegada }: Opcoes
     acorda();
   });
   const logo = criarLogo(cLogo, dpr);
-  const desenharLinha = criarDesenho(x, dpr, escuro, M, nome, logo);
+  const desenharLinha = criarDesenho(x, cAgulha.getContext('2d')!, dpr, escuro, M, nome, logo);
 
   // ── Medidas ──
   let E = medirPagina(pagina);
@@ -248,7 +249,7 @@ export async function montar({ pagina, escuro, periodo, calma, chegada }: Opcoes
     if (molas.pano) panoVivo = true;
     if (logo.andar(performance.now() + 6)) vivo = true;
     const mexeu = nome.andar(dt);
-    if (mexeu || nomeSujo) nome.desenhar(E.etiqueta.w, E.etiqueta.h, campo?.doNome ?? false);
+    if (mexeu || nomeSujo) nome.desenhar(E.etiqueta.w, E.etiqueta.h, campo?.doNome ?? false, mexeu);
     nomeSujo = mexeu;
     const agulhando = desenharLinha({ E, caminho, ponta, viajando: viagem !== null, bordandoLogo, toque, s });
     if (antes && malha && panoVivo) vigiar(agora - ultimo);
@@ -387,7 +388,7 @@ export async function montar({ pagina, escuro, periodo, calma, chegada }: Opcoes
       parar.abort();
       mudou.disconnect();
       malha?.soltar();
-      for (const c of [cMalha, cLogo, cNome, cLuz, cLinha]) c.remove();
+      for (const c of [cMalha, cLogo, cNome, cLuz, cLinha, cAgulha]) c.remove();
       for (const d of ['cena', 'bordando', 'costurada']) delete pagina.dataset[d];
       for (const a of animacoes) a.ok();
     },
