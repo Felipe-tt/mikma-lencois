@@ -1,5 +1,6 @@
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 
+import { economiza, fraco } from '@/lib/auth/aparelho.client';
 import { ceuEm, nomeDoCeu } from '@/lib/auth/ceu';
 import { descobrirLugar, lugarDeAgora } from '@/lib/auth/lugar.client';
 import { registrarVento } from '@/lib/auth/saida.client';
@@ -27,28 +28,11 @@ export function sentido(de: string, para: string): Sentido {
   return (ORDEM[para] ?? 1) >= (ORDEM[de] ?? 0) ? 1 : -1;
 }
 
-type Aparelho = Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-
 const ceu = () => ceuEm(Date.now(), lugarDeAgora());
 /** Marca o céu de agora no <html>: o CSS escolhe as cores das letras e o quadro parado. */
 const marcarCeu = () => {
   const nome = nomeDoCeu(ceu());
   if (document.documentElement.dataset.ceu !== nome) document.documentElement.dataset.ceu = nome;
-};
-
-/** Economia de dados ou celular bem antigo (até 1 GB): fica o quadro parado, sem baixar a cena. */
-const economiza = () => {
-  const { connection, deviceMemory = 8 } = navigator as Aparelho;
-  return connection?.saveData === true || deviceMemory <= 1;
-};
-/**
- * Celular fraco de verdade (até 2 GB): a cena vem mais leve e sem vento, e ao
- * primeiro atraso para de vez. O navegador arredonda a memória para baixo, por
- * isso o corte não sobe: pegaria aparelho bom. Os outros a cena mede rodando.
- */
-const fraco = () => {
-  const { deviceMemory = 8, hardwareConcurrency = 8 } = navigator as Aparelho;
-  return deviceMemory <= 2 || hardwareConcurrency < 4;
 };
 
 /**
@@ -78,7 +62,8 @@ export function useCena(pagina: RefObject<HTMLElement | null>, parada: boolean) 
         pagina: el,
         ceu,
         calma: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-        chegada: !jaChegou,
+        // Vindo da loja, o vento já trouxe o lençol (entrada.client.ts).
+        chegada: !jaChegou && !document.querySelector('[data-lencol]'),
         fraco: fraco(),
       });
       if (!nova) return;

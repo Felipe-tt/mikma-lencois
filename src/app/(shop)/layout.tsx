@@ -1,5 +1,6 @@
 import { WhatsAppProvider, WhatsAppFloat } from '@/components/contact/WhatsApp';
 import { CookieBanner } from '@/components/layout/CookieBanner';
+import { EntradaNoLogin } from '@/components/layout/EntradaNoLogin';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { LoginCheckBanner } from '@/components/layout/LoginCheckBanner';
@@ -63,6 +64,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <div className="flex min-h-screen flex-col" data-natal={s.christmasMode ? '' : undefined}>
         <JsonLd data={storeJsonLd} />
         <MaintenanceGate />
+        <EntradaNoLogin />
         {/* Atalho de teclado: primeiro Tab da página pula o menu */}
         <a
           href="#conteudo"

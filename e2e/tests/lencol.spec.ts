@@ -176,3 +176,35 @@ test('sair para a loja: o lençol é puxado, some da tela, e o login volta intei
   await page.goBack().catch(() => null);
   await expect(page.locator('[data-lencol]')).toHaveCount(0);
 });
+
+test('entrar pela loja: o vento traz o lençol e o formulário fica pronto para usar', async ({ page }) => {
+  await comPlaca(page);
+  await page.goto('/');
+  const entrar = page.locator('a[href="/entrar"]:visible').first();
+  await entrar.hover();
+  await entrar.click();
+  await expect(page.locator('[data-lencol]')).toHaveCount(1);
+  await expect(page).toHaveURL('/entrar');
+  await expect(page.locator('[data-lencol]')).toHaveCount(0);
+  await expect(cena(page)).toHaveCount(1);
+  await expect(page.locator('.aut-passo:visible')).toHaveCSS('opacity', '1');
+  await page.locator('#login-email').fill('fluxo@e2e.mikma');
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(page.locator('#login-senha')).toBeVisible();
+});
+
+test('com menos movimento, a loja leva direto ao login, sem o lençol por cima', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.evaluate(() => {
+    const w = window as unknown as { lencois: number };
+    w.lencois = 0;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-lencol]')) w.lencois++;
+    }).observe(document.body, { childList: true });
+  });
+  await page.locator('a[href="/entrar"]:visible').first().click();
+  await expect(page).toHaveURL('/entrar');
+  await expect(page.locator('#login-email')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { lencois: number }).lencois)).toBe(0);
+});

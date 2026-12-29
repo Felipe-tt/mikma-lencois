@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { useAuth } from '@/components/providers/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
 
+import { irComLencol } from './EntradaNoLogin';
+
 /**
  * Login com senha que não passou pela checagem do site (ver
  * lib/auth/loginTicket.ts): endereço, pedidos, CPF e a conta ficam
@@ -21,7 +23,7 @@ export function LoginCheckBanner() {
     setBusy(true);
     setReturnTo(window.location.pathname + window.location.search);
     await logout().catch(() => {});
-    router.push('/entrar');
+    irComLencol(() => router.push('/entrar'));
   }
 
   return (
