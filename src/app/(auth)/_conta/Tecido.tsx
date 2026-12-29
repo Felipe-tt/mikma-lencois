@@ -25,7 +25,13 @@ export function Lua({ className }: { className: string }) {
           <circle cx="66" cy="36" r="39" fill="#000" />
         </mask>
       </defs>
-      <circle cx="50" cy="50" r="47" fill="currentColor" mask={`url(#${id})`} />
+      <g mask={`url(#${id})`}>
+        <circle cx="50" cy="50" r="47" fill="currentColor" />
+        <circle cx="22" cy="58" r="7" className="aut-lua-mancha" />
+        <circle cx="34" cy="80" r="5" className="aut-lua-mancha" />
+        <circle cx="16" cy="40" r="3.5" className="aut-lua-mancha" />
+        <circle cx="48" cy="88" r="3" className="aut-lua-mancha" />
+      </g>
     </svg>
   );
 }

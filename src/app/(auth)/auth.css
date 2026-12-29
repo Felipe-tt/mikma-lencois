@@ -1,8 +1,8 @@
 /* ── Telas de entrar e criar conta ─────────────────────────────────────
-   A página é a barra de um lençol vista de perto: a malha (ponto de meia)
+   A página é a barra de um lençol vista de perto: a malha de jérsei
    com a dobra costurada, e a etiqueta de tecido costurada nela. No fim, a
    etiqueta recebe o nome da cliente, bordado. Tudo aqui é desenhado em
-   CSS e SVG (a malha é public/brand/malha.svg, ponto a ponto), sem foto.
+   CSS e SVG (public/brand/malha.svg e dobras.svg), sem foto.
    Escuro: o quarto à noite, com a lua da marca.
    Classes com o prefixo aut- (eslint.config.mjs as conhece). */
 
@@ -56,27 +56,31 @@ html.dark .aut-pagina {
   position: relative;
   height: calc(5.5rem + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
-  background-color: #d8cbb6;
+  background-color: #f3ede2;
+  /* A barra dobrada do lençol: luz na quina da dobra e sombra embaixo,
+     uma prega mole de lado e a malha fina por baixo de tudo. */
   background-image:
-    /* a dobra da barra: luz na quina e sombra embaixo */
     linear-gradient(
       180deg,
-      transparent 58%,
-      rgb(255 250 240 / 0.35) 70%,
-      rgb(var(--aut-sombra) / 0.06) 84%,
-      rgb(var(--aut-sombra) / 0.2)
+      transparent 56%,
+      rgb(255 255 255 / 0.6) 68%,
+      rgb(var(--aut-sombra) / 0.05) 82%,
+      rgb(var(--aut-sombra) / 0.16)
     ),
-    linear-gradient(100deg, rgb(255 252 245 / 0.4), transparent 55%, rgb(60 40 20 / 0.12)), url('/brand/malha.svg');
+    radial-gradient(60% 140% at 72% 10%, rgb(90 64 38 / 0.1), transparent 70%),
+    radial-gradient(70% 120% at 12% 0%, rgb(255 255 255 / 0.7), transparent 70%), url('/brand/malha.svg');
   background-size:
     100% 100%,
     100% 100%,
-    277px 160.7px;
+    100% 100%,
+    50px 50px;
 }
 html.dark .aut-bainha {
-  background-color: #0b0907;
+  background-color: #16120e;
   background-image:
-    linear-gradient(180deg, transparent 58%, rgb(255 220 180 / 0.05) 70%, rgb(0 0 0 / 0.3) 86%, rgb(0 0 0 / 0.6)),
-    radial-gradient(90% 160% at 92% -20%, rgb(240 218 180 / 0.22), transparent 70%), url('/brand/malha-noite.svg');
+    linear-gradient(180deg, transparent 56%, rgb(242 226 196 / 0.07) 68%, rgb(0 0 0 / 0.3) 84%, rgb(0 0 0 / 0.55)),
+    radial-gradient(60% 140% at 30% 10%, rgb(0 0 0 / 0.35), transparent 70%),
+    radial-gradient(80% 160% at 92% -20%, rgb(242 226 196 / 0.16), transparent 70%), url('/brand/malha-noite.svg');
 }
 /* Sombra da dobra caindo sobre o papel. */
 .aut-bainha::after {
@@ -408,32 +412,26 @@ html:has(.aut-pagina) {
     place-items: center;
     overflow: hidden;
     isolation: isolate;
-    background-color: #d8cbb6;
-    /* De cima para baixo: a dobra mole na diagonal (sombra e luz), a luz
-       rasante da janela e a malha, ponto a ponto, em tamanho de perto. */
+    background-color: #f3ede2;
+    /* Um lençol de malha um pouco amarrotado sob a luz da manhã: a luz
+       rasante da janela, à esquerda; as dobras moles (public/brand/
+       dobras.svg, sombra e crista) e a malha fina, que só se vê de perto. */
     background-image:
-      linear-gradient(
-        118deg,
-        transparent 30%,
-        rgb(60 40 20 / 0.09) 40%,
-        rgb(60 40 20 / 0.17) 45.5%,
-        rgb(255 250 240 / 0.34) 49.5%,
-        rgb(255 250 240 / 0.08) 55%,
-        transparent 63%
-      ),
-      linear-gradient(102deg, rgb(255 252 245 / 0.44), transparent 44%, rgb(60 40 20 / 0.24)), url('/brand/malha.svg');
+      radial-gradient(90% 70% at 6% 0%, rgb(255 253 247 / 0.6), transparent 65%),
+      linear-gradient(100deg, transparent 48%, rgb(80 55 30 / 0.1)), url('/brand/dobras.svg'), url('/brand/malha.svg');
     background-size:
       100% 100%,
       100% 100%,
-      475.2px 275.5px;
+      100% 100%,
+      70px 70px;
   }
-  /* Noite: a malha escura e o luar entrando pelo alto, à direita (de onde
-     vem a lua), apagando devagar sobre os pontos. */
+  /* Noite: o luar entra pelo alto, à direita (de onde vem a lua), pega as
+     cristas das dobras e apaga devagar sobre a malha. */
   html.dark .aut-tecido {
-    background-color: #0b0907;
+    background-color: #16120e;
     background-image:
-      radial-gradient(75% 60% at 84% 8%, rgb(245 226 192 / 0.26), rgb(245 226 192 / 0.08) 45%, transparent 75%),
-      linear-gradient(118deg, transparent 30%, rgb(0 0 0 / 0.3) 44%, rgb(255 230 200 / 0.06) 50%, transparent 60%),
+      radial-gradient(70% 55% at 82% 12%, rgb(240 222 190 / 0.18), rgb(240 222 190 / 0.05) 50%, transparent 78%),
+      linear-gradient(100deg, transparent 40%, rgb(0 0 0 / 0.25)), url('/brand/dobras-noite.svg'),
       url('/brand/malha-noite.svg');
   }
   /* A dobra da barra na borda esquerda do tecido, costurada. */
@@ -472,7 +470,7 @@ html:has(.aut-pagina) {
   height: 64vmax;
   margin: -32vmax 0 0 -32vmax;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 250 238 / 0.3), rgb(255 250 238 / 0.1) 55%, transparent);
+  background: radial-gradient(closest-side, rgb(255 252 244 / 0.22), rgb(255 252 244 / 0.07) 55%, transparent);
   opacity: 0;
   pointer-events: none;
   will-change: transform;
@@ -480,7 +478,7 @@ html:has(.aut-pagina) {
   z-index: 0;
 }
 html.dark .aut-luz {
-  background: radial-gradient(closest-side, rgb(245 226 192 / 0.12), rgb(245 226 192 / 0.04) 55%, transparent);
+  background: radial-gradient(closest-side, rgb(245 226 192 / 0.07), rgb(245 226 192 / 0.025) 55%, transparent);
 }
 .aut-luz[data-ligada] {
   opacity: 1;
@@ -491,18 +489,25 @@ html.dark .aut-luz {
   }
 }
 
-/* A lua da marca à noite: crescente nítido, cor de luar, no alto do tecido. */
+/* A lua da marca à noite: crescente com halo de luar sobre o tecido,
+   um pouco translúcida, com manchas leves na superfície. */
 .aut-lua {
   position: absolute;
-  top: 6%;
-  right: 9%;
-  width: min(9.5rem, 22%);
+  top: 7%;
+  right: 10%;
+  width: min(8.5rem, 20%);
   aspect-ratio: 1;
   display: none;
-  color: #e9dcc1;
-  opacity: 0.94;
+  color: #eadfc6;
+  opacity: 0.86;
   rotate: -18deg;
+  overflow: visible;
+  filter: drop-shadow(0 0 10px rgb(240 222 190 / 0.35)) drop-shadow(0 0 42px rgb(240 222 190 / 0.18));
   z-index: 0;
+}
+.aut-lua-mancha {
+  fill: #b8a888;
+  opacity: 0.22;
 }
 html.dark .aut-lua {
   display: block;
