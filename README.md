@@ -210,7 +210,7 @@ Preencha o `.env.local` com as chaves do projeto e das integrações que for usa
 | `npm run e2e` | Testes ponta a ponta (sobe emuladores, compila e roda o Playwright) |
 | `bash scripts/repo-checks.sh origin/main HEAD` | Mesma checagem de commits que o CI faz |
 
-`npm run e2e` aceita `E2E_SKIP_BUILD=1` para reaproveitar o build, `E2E_ARGS=<arquivo>` para rodar um teste só e `E2E_KEEP=1` para manter a loja de teste no ar.
+`npm run e2e` aceita `E2E_SKIP_BUILD=1` para reaproveitar o build, `E2E_ARGS=<arquivo>` para rodar um teste só e `E2E_KEEP=1` para manter a loja de teste no ar. No GitHub os testes rodam divididos em 10 máquinas ao mesmo tempo (`E2E_PARTE=3/10`, ver `e2e/partes.mjs`); teste novo entra na divisão sozinho, e `e2e/tempos.json` só serve para equilibrar as partes.
 
 ## Deploy
 

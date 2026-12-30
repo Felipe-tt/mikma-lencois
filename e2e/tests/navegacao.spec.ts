@@ -137,7 +137,9 @@ test('compartilhar sem folha do aparelho copia o link e avisa', async ({ page })
 
 test('busca sem resultado oferece produtos em vez de filtros que não filtram nada', async ({ page }) => {
   await page.goto('/produtos?q=xyzabc');
-  await expect(page.getByText('Nada encontrado para “xyzabc”')).toBeVisible();
+  // No conteúdo: enquanto a página chega, o texto existe também numa cópia
+  // escondida do React, por uns 50 ms.
+  await expect(page.getByRole('main').getByText('Nada encontrado para “xyzabc”')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Categoria' })).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Tamanho' })).toHaveCount(0);
   const picks = page.getByRole('region', { name: 'Escolhas da semana' });
