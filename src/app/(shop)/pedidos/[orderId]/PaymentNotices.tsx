@@ -87,17 +87,19 @@ export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
         order.payment.method === 'pix' &&
         order.payment.pixCopyPaste &&
         !pixExpired && (
-          <div className="border border-mist bg-paper mb-8 max-w-md rounded-3xl p-5 sm:p-7">
-            <div className="mb-5 flex items-baseline justify-between gap-3">
-              <p className="font-display text-[1.3rem] leading-tight text-ink">Pague com PIX</p>
-              <p className="font-display tabular-nums text-[1.2rem] text-ink">{formatCurrency(order.totalCents)}</p>
+          <div className="border border-mist bg-paper mb-8 rounded-3xl p-5 sm:p-7">
+            <div className="mx-auto max-w-md">
+              <div className="mb-5 flex items-baseline justify-between gap-3">
+                <p className="font-display text-[1.3rem] leading-tight text-ink">Pague com PIX</p>
+                <p className="font-display tabular-nums text-[1.2rem] text-ink">{formatCurrency(order.totalCents)}</p>
+              </div>
+              <PixPayBlock
+                qrCode={order.payment.pixQrCode ?? ''}
+                copyPaste={order.payment.pixCopyPaste}
+                expiresAt={pixExpiresIso}
+                orderId={order.id}
+              />
             </div>
-            <PixPayBlock
-              qrCode={order.payment.pixQrCode ?? ''}
-              copyPaste={order.payment.pixCopyPaste}
-              expiresAt={pixExpiresIso}
-              orderId={order.id}
-            />
           </div>
         )}
       {/* Cartão ainda sem resposta: antes a página só dizia "Aguardando

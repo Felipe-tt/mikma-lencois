@@ -226,9 +226,24 @@ test('modal do PIX no celular fecha pelo voltar e tocando fora, e leva ao pedido
 
   // Voltar do celular: fecha o modal e abre o pedido, sem sair do site.
   await addToCart(page, 'p3');
-  await (await goToPayment(page)).click();
+  const payButton = await goToPayment(page);
+  // No instante em que o modal entra na página, o voltar já precisa ser dele:
+  // a entrada no histórico vinha um pouco depois, e um voltar rápido saía do site.
+  const entriesAdded = page.evaluate(
+    () =>
+      new Promise<number>(resolve => {
+        const before = history.length;
+        new MutationObserver((_, observer) => {
+          if (!document.getElementById('pix-modal-title')) return;
+          observer.disconnect();
+          resolve(history.length - before);
+        }).observe(document.body, { childList: true, subtree: true });
+      }),
+  );
+  await payButton.click();
   const modal = page.getByRole('dialog', { name: /Pague com PIX/ });
   await expect(modal).toBeVisible();
+  expect(await entriesAdded).toBe(1);
   await page.goBack();
   await expect(page).toHaveURL(/\/pedidos\/ord_/);
   await expect(modal).toBeHidden();

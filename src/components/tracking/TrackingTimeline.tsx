@@ -23,6 +23,10 @@ interface Props {
   trackingCode?: string;
   orderId?: string;
   carrierName?: string;
+  /** Já entregue: sem resposta da transportadora não é erro, não há o que esperar. */
+  entregue?: boolean;
+  /** Nossa previsão ("quinta-feira, 07/01"), para quando a transportadora não traz a dela. */
+  previsao?: string;
 }
 
 // SVG inline, sem emojis
@@ -93,7 +97,16 @@ function statusColor(status: string, isFirst: boolean): string {
   return 'bg-clay';
 }
 
-export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) {
+function Previsao({ texto }: { texto?: string }) {
+  if (!texto) return null;
+  return (
+    <p className="text-[15px] text-ink">
+      <span className="font-semibold">Previsão de entrega:</span> até {texto}
+    </p>
+  );
+}
+
+export function TrackingTimeline({ trackingCode, orderId, carrierName, entregue, previsao }: Props) {
   const [result, setResult] = useState<TrackingResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -140,9 +153,18 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
     );
   }
 
+  if (entregue && (error || !result?.events.length) && !result?.trackingUrl) {
+    return (
+      <p className="text-[13.5px] leading-relaxed text-mid">
+        O pedido já foi entregue. O caminho dele na transportadora não está disponível.
+      </p>
+    );
+  }
+
   if (error) {
     return (
       <div className="flex flex-col gap-2 py-3">
+        <Previsao texto={previsao} />
         <p className="text-[15px] leading-relaxed text-mid">{error}</p>
         <button
           type="button"
@@ -176,14 +198,22 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
       );
     }
     return (
-      <p className="py-3 text-[15px] leading-relaxed text-faint">
-        Ainda sem movimentações registradas. Pode levar até 24h após a postagem.
-      </p>
+      <div className="flex flex-col gap-2 py-3">
+        <Previsao texto={previsao} />
+        <p className="text-[15px] leading-relaxed text-faint">
+          Ainda sem movimentações registradas. Pode levar até 24h após a postagem.
+        </p>
+      </div>
     );
   }
 
   return (
     <div>
+      {!result.expectedDate && !entregue && previsao && (
+        <div className="mb-3">
+          <Previsao texto={previsao} />
+        </div>
+      )}
       {result.expectedDate && (
         <p className="mb-3 text-[15px] text-ink">
           <span className="font-semibold">Previsão de entrega:</span>{' '}
@@ -225,7 +255,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
           {result.events.map((ev, i) => (
             <div key={i} className="flex items-start gap-4">
               <div
-                className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center ${statusColor(ev.status, i === 0)}`}
+                className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${statusColor(ev.status, i === 0)}`}
               >
                 <StatusIcon status={ev.status} active={i === 0} />
               </div>
@@ -255,8 +285,8 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
       </div>
 
       {result.source === 'cache' && (
-        <p className="mt-4 text-right text-[10px] text-faint">
-          Cache ·{' '}
+        <p className="mt-4 text-right text-[12px] text-faint">
+          Atualizado às{' '}
           {new Date(result.updatedAt).toLocaleTimeString('pt-BR', {
             hour: '2-digit',
             minute: '2-digit',

@@ -1,3 +1,8 @@
+// Cinco atalhos sem deixar buraco: o último ocupa a linha no tablet; no
+// computador, três em cima e dois embaixo.
+export const GRADE_ATALHOS =
+  'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 sm:[&>:last-child]:col-span-2 lg:grid-cols-6 lg:[&>*]:col-span-2 lg:[&>:nth-child(n+4)]:col-span-3';
+
 /**
  * Esqueleto da Área do cliente com as mesmas medidas da página pronta
  * (cabeçalho, cartão do pedido, atalhos). O genérico da conta tinha um
@@ -23,7 +28,7 @@ export function AccountSkeleton() {
           <span className="skeleton mb-3 block h-[23px] w-48" />
           <span className="skeleton block h-[148px] !rounded-3xl" />
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        <div className={GRADE_ATALHOS}>
           {[1, 2, 3, 4, 5].map(i => (
             <span key={i} className="skeleton block h-[74px] !rounded-2xl sm:h-[86px]" />
           ))}

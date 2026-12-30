@@ -38,32 +38,33 @@ export default function OrderDetailPage() {
     <div>
       <OrderHeader f={f} />
 
-      <div className="container-shop py-6 sm:py-8 [&>*]:max-w-4xl">
-        <OrderProgress f={f} />
+      {/* Entrega e ajuda ao lado desde o topo: embaixo de tudo, e com a página
+          presa em 56rem, sobrava um terço da tela vazio no computador. */}
+      <div className="container-shop grid grid-cols-1 items-start gap-6 py-6 sm:py-8 md:grid-cols-[minmax(0,1fr)_300px] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_360px] imenso:grid-cols-[minmax(0,1fr)_460px]">
+        <div className="min-w-0">
+          <OrderProgress f={f} />
 
-        {/* ── Rastreio em destaque, pedido já a caminho/entregue ──── */}
-        {trackingIsPriority && (
-          <div className="mb-8 flex flex-col gap-6">
-            <TrackingSection f={f} />
-          </div>
-        )}
+          {/* ── Rastreio em destaque, pedido já a caminho/entregue ──── */}
+          {trackingIsPriority && (
+            <div className="mb-8 flex flex-col gap-6">
+              <TrackingSection f={f} />
+            </div>
+          )}
 
-        <PaymentNotices f={f} />
+          <PaymentNotices f={f} />
 
-        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[1fr_300px] lg:gap-8 imenso:grid-cols-[1fr_460px]">
-          {/* ── Coluna principal ──────────────────────────────────── */}
-          <div className="flex flex-col gap-6">
+          {/* Monitor largo: itens e histórico lado a lado. */}
+          <div className="flex flex-col gap-6 amplo:grid amplo:grid-cols-2 amplo:items-start amplo:gap-8">
             <OrderMain f={f} />
 
             {/* Rastreio, some daqui quando é prioridade (já foi promovido lá em cima) */}
             {!trackingIsPriority && <TrackingSection f={f} />}
           </div>
-
-          {/* ── Sidebar ───────────────────────────────────────────── */}
-          <aside aria-label="Resumo do pedido" className="flex flex-col gap-4">
-            <OrderSidebar f={f} />
-          </aside>
         </div>
+
+        <aside aria-label="Resumo do pedido" className="flex flex-col gap-4">
+          <OrderSidebar f={f} />
+        </aside>
       </div>
 
       {newPix && (
