@@ -212,9 +212,11 @@ export default async function ProductPage({ params }: Props) {
       </div>
 
       <div className="container-shop py-8 pb-28 sm:pb-16">
-        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_420px] imenso:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_440px]">
+        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:grid-rows-[auto_1fr] md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_420px] imenso:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_440px]">
           {/* Ultrawide: três colunas (foto, detalhes, compra). A foto não
               passa da altura da tela e os detalhes ficam à vista. */}
+          {/* A sobra de altura da compra vai toda para a linha dos detalhes:
+              dividida, abria um buraco embaixo da foto no tablet. */}
           {/* Ordem: no celular foto → nome/compra → detalhes; no desktop foto
               e detalhes à esquerda, nome + compra fixos à direita. Antes o
               nome ficava embaixo da foto e a coluna de compra começava direto
