@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
+import { db } from './db';
 import { login, prepare, staffLogin } from './helpers';
 
 /**
@@ -69,8 +70,147 @@ test('conta do cliente sem erro', async ({ page, baseURL }) => {
   expect(problems, problems.join('\n')).toEqual([]);
 });
 
+/**
+ * Um pedido de cada situação para o painel abrir. Antes a varredura pegava os
+ * que os outros testes tinham deixado: dependia da ordem, e nem toda situação
+ * aparecia.
+ */
+const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+const ITEM = {
+  productId: 'p3',
+  productName: 'Jogo de Cama King Malha Cinza',
+  sku: 'p3_v1',
+  variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+  quantity: 1,
+  unitPrice: 39990,
+};
+const PIX = { method: 'pix', txId: 'pix_char_varredura', paidAt: at(5) };
+const CARD = { method: 'card', installments: 3, txId: 'card_varredura', cardBrand: 'visa', cardLastFour: '4242' };
+const REVERSAL = { codigoObjeto: 'AB987654321BR', validade: at(-8), createdAt: at(1) };
+const SITUATIONS: Array<{
+  status: string;
+  carrier: string;
+  payment?: object;
+  delivery?: object;
+  extra?: object;
+  ret?: object;
+}> = [
+  { status: 'pending_payment', carrier: 'correios_pac', payment: { method: 'pix', txId: 'pix_char_v1' } },
+  { status: 'pending_payment', carrier: 'correios_sedex', payment: CARD },
+  { status: 'payment_expired', carrier: 'correios_pac', payment: { method: 'pix', txId: 'pix_char_v2' } },
+  { status: 'paid', carrier: 'correios_pac' },
+  { status: 'paid', carrier: 'correios_sedex', payment: { ...CARD, paidAt: at(5) } },
+  { status: 'paid', carrier: 'pickup' },
+  { status: 'paid', carrier: 'uber_direct' },
+  { status: 'paid', carrier: 'jadlog_package', extra: { couponCode: 'VARREDURA', couponDiscountCents: 1000 } },
+  { status: 'preparing', carrier: 'correios_pac', delivery: { trackingCode: 'AA123456789BR' } },
+  { status: 'preparing', carrier: 'pickup' },
+  { status: 'preparing', carrier: 'uber_direct' },
+  { status: 'shipped', carrier: 'correios_pac', delivery: { trackingCode: 'AA123456789BR', dispatchedAt: at(1) } },
+  { status: 'shipped', carrier: 'uber_direct', delivery: { dispatchedAt: at(1) } },
+  { status: 'shipped', carrier: 'manual', delivery: { dispatchedAt: at(1) } },
+  { status: 'delivered', carrier: 'correios_sedex' },
+  { status: 'delivered', carrier: 'pickup' },
+  { status: 'cancelled', carrier: 'correios_pac', payment: { method: 'pix', txId: 'pix_char_v3' } },
+  { status: 'cancelled', carrier: 'correios_pac', payment: { ...PIX, refundStatus: 'pending' } },
+  { status: 'cancelled', carrier: 'correios_pac', payment: { ...PIX, refundStatus: 'done', refundedAt: at(1) } },
+  {
+    status: 'paid',
+    carrier: 'correios_pac',
+    payment: { ...CARD, paidAt: at(5), dispute: { state: 'open', at: at(1) } },
+  },
+  { status: 'delivered', carrier: 'correios_pac', ret: { type: 'troca', status: 'solicitada' } },
+  { status: 'delivered', carrier: 'correios_pac', ret: { type: 'troca', status: 'aprovada', reversa: REVERSAL } },
+  {
+    status: 'delivered',
+    carrier: 'correios_pac',
+    ret: { type: 'devolucao', status: 'aprovada', reversa: { ...REVERSAL, postadoEm: at(1), entregueEm: at(0) } },
+  },
+  { status: 'delivered', carrier: 'uber_direct', ret: { type: 'troca', status: 'aprovada', devolverPor: 'uber' } },
+  { status: 'delivered', carrier: 'pickup', ret: { type: 'troca', status: 'aprovada', devolverPor: 'loja' } },
+  {
+    status: 'delivered',
+    carrier: 'correios_pac',
+    ret: {
+      type: 'devolucao',
+      status: 'concluida',
+      restocked: true,
+      estorno: { status: 'feito', cents: 39990, at: at(0) },
+    },
+  },
+  {
+    status: 'delivered',
+    carrier: 'correios_pac',
+    ret: { type: 'devolucao', status: 'recusada', motivoRecusa: 'Peças lavadas ou com sinais de uso.' },
+  },
+  {
+    status: 'delivered',
+    carrier: 'correios_pac',
+    ret: { type: 'troca', status: 'concluida', restocked: true, defeito: true },
+  },
+];
+const orderId = (i: number) => `varredura-${String(i).padStart(2, '0')}`;
+
+async function saveSituations() {
+  const user = (await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get()).docs[0];
+  const batch = db().batch();
+  SITUATIONS.forEach(({ status, carrier, payment, delivery, extra, ret }, i) => {
+    // Os mais novos da lista: aparecem na primeira página do painel.
+    const createdAt = new Date(Date.now() + i).toISOString();
+    const delivered = {
+      dispatchedAt: at(3),
+      deliveredAt: at(1),
+      ...(carrier.startsWith('correios') ? { trackingCode: 'AA123456789BR' } : {}),
+    };
+    batch.set(db().collection('orders').doc(orderId(i)), {
+      userId: user.id,
+      customerName: 'Maria Souza',
+      customerEmail: 'cliente@e2e.mikma',
+      status,
+      items: [ITEM],
+      totalCents: 42180,
+      shippingCents: 2190,
+      address: user.get('address'),
+      payment: payment ?? PIX,
+      delivery: { carrier, priceCents: 2190, ...(status === 'delivered' ? delivered : {}), ...delivery },
+      selectedShipping: { carrier, priceCents: 2190 },
+      timeline: [{ status: 'pending_payment', at: createdAt }],
+      createdAt,
+      ...extra,
+    });
+    if (!ret) return;
+    batch.set(db().collection('returns').doc(orderId(i)), {
+      orderId: orderId(i),
+      userId: user.id,
+      customerName: 'Maria Souza',
+      reason: 'Ficou folgado',
+      items: [ITEM],
+      devolverPor: 'correios',
+      restocked: false,
+      createdAt: at(1),
+      createdBy: 'cliente',
+      ...ret,
+    });
+  });
+  await batch.commit();
+}
+
+test.afterAll(async () => {
+  const batch = db().batch();
+  SITUATIONS.forEach((_, i) => {
+    batch.delete(db().collection('orders').doc(orderId(i)));
+    batch.delete(db().collection('returns').doc(orderId(i)));
+  });
+  await batch.commit();
+});
+
 test('todas as telas do painel sem erro', async ({ page, baseURL }) => {
   test.setTimeout(300_000);
+  await saveSituations();
+  // O mapa do entregador vem de sites de terceiros: um estilo vazio no lugar.
+  await page.route(/^https:\/\/(tiles\.openfreemap|tile\.openstreetmap)\.org\//, route =>
+    route.fulfill({ json: { version: 8, sources: {}, layers: [] }, headers: { 'access-control-allow-origin': '*' } }),
+  );
   // As contas da equipe são revezadas pelos outros testes: a passkey que um
   // deles criou não está neste navegador (o login cria outra).
   await staffLogin(page, 'equipe6@e2e.mikma', 'senha-e2e-123');
@@ -87,8 +227,10 @@ test('todas as telas do painel sem erro', async ({ page, baseURL }) => {
     '/painel/configuracoes',
     '/painel/manutencao',
     '/painel/seguranca',
+    // Direto na fila: pedido de outro teste na lista não tira a vez destes.
+    ...SITUATIONS.map((_, i) => `/painel/pedidos/${orderId(i)}`),
   ];
-  const { seen, problems } = await visit(page, baseURL!, start, p => p.startsWith('/painel'), 40);
-  expect(seen.size).toBeGreaterThanOrEqual(start.length);
+  const { seen, problems } = await visit(page, baseURL!, start, p => p.startsWith('/painel'), start.length);
+  expect([...seen].sort()).toEqual([...start].sort());
   expect(problems, problems.join('\n')).toEqual([]);
 });

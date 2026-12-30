@@ -217,11 +217,13 @@ export function useCheckoutLoad({
     setTermsOk,
   ]);
 
+  // Carrinho vazio volta para o carrinho: pedir o frete antes só dava erro no servidor.
+  const hasItems = !!cart?.items.length;
   useEffect(() => {
     // CEP válido (digitado ou do endereço salvo) dispara a cotação no servidor.
 
-    if (isValidCep(addr.cep) && !quotedCep) quoteShipping(addr.cep);
-  }, [addr.cep, quotedCep, quoteShipping]);
+    if (hasItems && isValidCep(addr.cep) && !quotedCep) quoteShipping(addr.cep);
+  }, [hasItems, addr.cep, quotedCep, quoteShipping]);
 
   // Produto pode ter sido desativado ou excluído do catálogo depois de já
   // estar no carrinho — sem essa checagem aqui, a pessoa preenchia o
