@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { BrandMark, brandName } from '@/components/checkout/CardBrands';
+import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconLock } from '@/components/ui/Icon';
@@ -24,7 +25,7 @@ export function CardsPanel() {
   useEffect(() => {
     if (!loading && (!user || isGuest)) {
       setReturnTo('/conta/cartoes');
-      router.replace('/entrar');
+      pedirLogin(router);
     }
   }, [user, isGuest, loading, router]);
 

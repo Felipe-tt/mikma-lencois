@@ -133,7 +133,7 @@ export default async function AboutPage() {
             <p className="text-[14px] text-paper/75">Sobre nós</p>
             <h1 className="font-display leading-[1.02] font-normal tracking-[-0.02em]">
               <span className="block text-[2.8rem] text-paper sm:text-6xl lg:text-[5.5rem]">{heroLine1}</span>
-              <em className="mt-1 block text-[1.9rem] text-clay-l sm:text-4xl lg:text-[3.4rem]">{heroLine2}</em>
+              <em className="mt-1 block text-[1.9rem] text-[#EBC9A6] sm:text-4xl lg:text-[3.4rem]">{heroLine2}</em>
             </h1>
           </div>
         </div>

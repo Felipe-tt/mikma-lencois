@@ -138,8 +138,8 @@ export function Footer({
       {christmas && <SnowDrift />}
 
       {/* ── Corpo ── */}
-      <div className="container-shop py-14">
-        <div className="grid grid-cols-2 gap-10 border-b border-paper/[0.07] pb-12 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8 lg:gap-12">
+      <div className="container-shop pt-11 pb-10 sm:py-14">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-9 border-b border-paper/[0.07] pb-9 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8 md:pb-12 lg:gap-12">
           {/* Col 1, Marca */}
           <div className="col-span-2 flex flex-col gap-5 md:col-span-1">
             <Image
@@ -191,79 +191,58 @@ export function Footer({
               )}
             </ul>
 
-            {(instagramUrl || wa) && (
-              <div className="mt-1 flex items-center gap-2">
-                {instagramUrl && (
-                  <a
-                    href={instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Instagram"
-                    className="border flex h-11 w-11 items-center justify-center rounded-full border-paper/15 text-paper/70 transition-colors duration-150 hover:border-paper/40 hover:bg-paper/[0.06] hover:text-paper"
+            {/* Só o Instagram: o WhatsApp já está logo acima, com o número. */}
+            {instagramUrl && (
+              <div className="flex">
+                <a
+                  href={instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="border flex h-11 w-11 items-center justify-center rounded-full border-paper/15 text-paper/70 transition-colors duration-150 hover:border-paper/40 hover:bg-paper/[0.06] hover:text-paper"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
                   >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="3" y="3" width="18" height="18" rx="5" />
-                      <circle cx="12" cy="12" r="4" />
-                      <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
-                    </svg>
-                  </a>
-                )}
-                {wa && (
-                  <a
-                    href={wa}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="WhatsApp"
-                    className="border flex h-11 w-11 items-center justify-center rounded-full border-paper/15 text-paper/70 transition-colors duration-150 hover:border-paper/40 hover:bg-paper/[0.06] hover:text-paper"
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z" />
-                      <path d="M9 9.5c.3 1.7 1.8 3.8 4 4.8l1.2-1.1 1.8.8-.4 1.7c-3.6.2-7.3-3.4-7.3-7.1l1.7-.4.8 1.8z" />
-                    </svg>
-                  </a>
-                )}
+                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+                  </svg>
+                </a>
               </div>
             )}
           </div>
 
-          {/* Col 2, Loja */}
-          <FooterColumn
-            title="Loja"
-            links={[
-              { href: '/produtos', label: 'Produtos' },
-              { href: '/guia-de-tamanhos', label: 'Guia de tamanhos' },
-              { href: '/sobre', label: 'Sobre nós' },
-            ]}
-          />
+          {/* No celular Loja e Conta dividem a coluna ao lado de Ajuda: um atrás do
+              outro, o rodapé passava de uma tela inteira. */}
+          <div className="flex flex-col gap-9 md:contents">
+            {/* Col 2, Loja */}
+            <FooterColumn
+              title="Loja"
+              links={[
+                { href: '/produtos', label: 'Produtos' },
+                { href: '/guia-de-tamanhos', label: 'Guia de tamanhos' },
+                { href: '/sobre', label: 'Sobre nós' },
+              ]}
+            />
 
-          {/* Col 3, Conta */}
-          <FooterColumn
-            title="Conta"
-            links={[
-              { href: '/conta/pedidos', label: 'Meus pedidos' },
-              { href: '/conta', label: 'Minha conta' },
-            ]}
-          />
+            {/* Col 3, Conta */}
+            <FooterColumn
+              title="Conta"
+              links={[
+                { href: '/conta/pedidos', label: 'Meus pedidos' },
+                { href: '/conta', label: 'Minha conta' },
+              ]}
+            />
+          </div>
 
           {/* Col 4, Ajuda (legal) */}
           <FooterColumn
@@ -307,9 +286,10 @@ export function Footer({
             <p>{TRADEMARK_NOTICE}</p>
             {address && <p>{address}</p>}
           </div>
-          <div className="flex items-center gap-4">
-            {storeCity && <span className="text-[12px] text-paper/60">{storeCity.replace(', ', '\u00a0·\u00a0')}</span>}
-          </div>
+          {/* A cidade já vem no endereço. */}
+          {storeCity && !address && (
+            <span className="text-[12px] text-paper/60">{storeCity.replace(', ', '\u00a0·\u00a0')}</span>
+          )}
         </div>
       </div>
     </footer>

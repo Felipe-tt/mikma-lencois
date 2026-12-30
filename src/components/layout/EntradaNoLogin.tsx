@@ -5,8 +5,20 @@ import { useEffect } from 'react';
 const carregar = () => import('@/lib/auth/entrada.client');
 
 /** Vai para o login com a transição; se ela não carregar, vai direto. */
-export function irComLencol(navegar: () => void) {
+export function irComLencol(navegar: () => void | false) {
   void carregar().then(m => m.entrarCom(navegar), navegar);
+}
+
+/**
+ * Página que pede conta, aberta por quem não entrou. Se nesse meio tempo a
+ * pessoa foi para outro lugar (excluiu a conta e voltou à capa), fica lá.
+ */
+export function pedirLogin(router: ReturnType<typeof useRouter>) {
+  const daqui = location.pathname;
+  irComLencol(() => {
+    if (location.pathname !== daqui) return false;
+    router.replace('/entrar');
+  });
 }
 
 const DAS_CONTAS = /^\/(entrar|cadastro)\/?$/;

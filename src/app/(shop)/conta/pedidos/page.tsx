@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useState } from 'react';
 
 import { PIXModal } from '@/components/checkout/PIXModal';
+import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { useAuth } from '@/components/providers/AuthContext';
 import { BackLink } from '@/components/ui/BackLink';
 import { BusyLabel } from '@/components/ui/BusyLabel';
@@ -62,7 +63,7 @@ export default function OrdersPage() {
     if (loading) return;
     if (!user) {
       setReturnTo('/conta/pedidos');
-      router.replace('/entrar');
+      pedirLogin(router);
       return;
     }
     return onSnapshot(
