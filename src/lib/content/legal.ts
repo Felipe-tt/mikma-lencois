@@ -1,6 +1,6 @@
 import { storeWhatsapp } from '@/lib/content/whatsapp';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
-import { onlyDigits } from '@/lib/shared/masks';
+import { maskCep, onlyDigits } from '@/lib/shared/masks';
 
 /**
  * Data da última atualização material dos documentos legais (AAAA-MM-DD).
@@ -92,7 +92,7 @@ export function storeIdentity(s: StoreSettings): StoreIdentity {
         [street, s.storeComplement?.trim()].filter(Boolean).join(', '),
         s.storeNeighborhood?.trim(),
         cityState,
-        s.storeCep?.trim() ? `CEP ${s.storeCep.trim()}` : '',
+        s.storeCep?.trim() ? `CEP ${maskCep(s.storeCep)}` : '',
       ]
         .filter(Boolean)
         .join(', ')

@@ -102,7 +102,7 @@ export function PasskeyManager() {
   return (
     <div className="border-mist mt-6 border-t pt-5">
       <p className="text-[15px] font-semibold text-ink">Entrar com a digital ou o rosto</p>
-      <p className="mt-1 mb-4 text-[15px] leading-relaxed text-mid sm:text-[13px]">
+      <p className="mt-1 mb-4 text-[13px] leading-relaxed text-mid">
         Use a digital, o rosto ou o PIN do aparelho no lugar da senha. É mais rápido e não cai em site falso. Na tela de
         entrar, esse jeito se chama passkey.
       </p>

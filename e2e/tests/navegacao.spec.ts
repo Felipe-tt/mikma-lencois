@@ -134,3 +134,17 @@ test('compartilhar sem folha do aparelho copia o link e avisa', async ({ page })
     `${new URL(page.url()).origin}/produtos/p1`,
   ]);
 });
+
+test('busca sem resultado oferece produtos em vez de filtros que não filtram nada', async ({ page }) => {
+  await page.goto('/produtos?q=xyzabc');
+  await expect(page.getByText('Nada encontrado para “xyzabc”')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Categoria' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Tamanho' })).toHaveCount(0);
+  const picks = page.getByRole('region', { name: 'Escolhas da semana' });
+  await expect(picks.locator('a[href^="/produtos/p"]').first()).toBeVisible();
+
+  // Com filtro ligado eles continuam: é um deles que está escondendo o produto.
+  await page.goto('/produtos?q=xyzabc&tamanho=casal');
+  await expect(page.getByRole('navigation', { name: 'Tamanho' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Buscar em todo o catálogo' })).toBeVisible();
+});

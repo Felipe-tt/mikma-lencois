@@ -5,6 +5,7 @@ import { ActiveFilters, ColorFilter, PriceFilter } from '@/components/product/Ca
 import { CatalogResults, CategoryTabs, LoadMoreLabel, SizeFilter } from '@/components/product/CatalogResults';
 import { ProductCard } from '@/components/product/ProductCard';
 import { SortSelect } from '@/components/product/SortSelect';
+import { WeekPicks } from '@/components/product/WeekPicks';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconCube } from '@/components/ui/Icon';
 import { getCatalog } from '@/lib/catalog/catalog';
@@ -17,8 +18,10 @@ import {
   priceRanges,
   type CatalogFilter,
 } from '@/lib/catalog/catalogFilters';
+import { pickFeatured } from '@/lib/catalog/featuredPicks';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { searchCatalog } from '@/lib/catalog/productSearch';
+import { sizeDims } from '@/lib/catalog/sizeDims';
 import { catalogIndexing, shareMeta } from '@/lib/content/seo';
 import { getStoreSettings } from '@/lib/settings/settings';
 import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/shipping/packageContents';
@@ -191,6 +194,8 @@ export default async function ProductsPage({ searchParams }: Props) {
   const allCount = categories.reduce((n, c) => n + c.count, 0);
   const priceLabel = price ? `${price.label} no PIX` : undefined;
   const hasFilter = !!(categoria || size || price || picked.length);
+  // Busca que não achou nada: ordem, abas e filtros não teriam o que mudar.
+  const nothing = !!search && !hasFilter && products.length === 0;
   // Filtros da busca sem resultado, em palavras: "Lençóis, Queen, Areia ou Branco".
   const colorLabel = picked.map(g => g.name).join(' ou ') || undefined;
   const filterLabel = [categoria, sizeLabel, colorLabel, priceLabel].filter(Boolean).join(', ');
@@ -255,14 +260,12 @@ export default async function ProductsPage({ searchParams }: Props) {
               {search ? (shownTotal === 1 ? 'resultado' : 'resultados') : shownTotal === 1 ? 'produto' : 'produtos'}
             </p>
           </div>
-          <div className="shrink-0 pb-0.5">
-            <SortSelect current={ordem} search={!!search} />
-          </div>
+          <div className="shrink-0 pb-0.5">{!nothing && <SortSelect current={ordem} search={!!search} />}</div>
         </div>
       </div>
 
       {/* ── Categorias: abas fixas logo abaixo do cabeçalho do site ── */}
-      {orderedCats.length > 1 && (
+      {!nothing && orderedCats.length > 1 && (
         <div className="border-mist sticky top-[60px] z-30 border-y bg-paper/92 backdrop-blur-md">
           <nav aria-label="Categoria" className="container-shop scrollbar-none overflow-x-auto overflow-y-hidden">
             <CategoryTabs
@@ -285,7 +288,7 @@ export default async function ProductsPage({ searchParams }: Props) {
       <div id="catalogo-lista" className="container-shop scroll-mt-[108px] pt-5 pb-20 sm:pt-7">
         <div>
           {/* ── Tamanho: a cama desenhada na proporção de cada um ── */}
-          {sizes.length > 1 && (
+          {!nothing && sizes.length > 1 && (
             <nav
               aria-label="Tamanho"
               className="-mx-4 mb-6 scrollbar-none overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:mb-8 sm:px-0"
@@ -314,7 +317,7 @@ export default async function ProductsPage({ searchParams }: Props) {
           )}
 
           {/* ── Preço e cor: uma linha cada, rolando de lado no celular ── */}
-          {(showPrice || showColor) && (
+          {!nothing && (showPrice || showColor) && (
             <div className="mb-6 flex flex-col gap-1.5 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-10 sm:gap-y-2">
               {showPrice && (
                 <nav
@@ -349,59 +352,62 @@ export default async function ProductsPage({ searchParams }: Props) {
                 </p>
               )}
               {products.length === 0 ? (
-                <EmptyState
-                  icon={
-                    search ? (
-                      <svg
-                        aria-hidden="true"
-                        width="40"
-                        height="40"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                      >
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="m20 20-3.5-3.5" />
-                      </svg>
-                    ) : (
-                      <IconCube size={40} strokeWidth={1.5} strokeLinejoin="miter" />
-                    )
-                  }
-                  title={
-                    search
-                      ? `Nada encontrado para “${search}”`
-                      : hasFilter
-                        ? 'Nenhum produto com esses filtros'
-                        : 'Nenhum produto encontrado'
-                  }
-                  description={
-                    search && hasFilter
-                      ? `Nenhum em ${filterLabel}. Pode haver em outro tamanho ou categoria.`
-                      : search
-                        ? 'Confira a grafia ou tente uma palavra mais geral, como “lençol”, “casal” ou “fronha”.'
+                <>
+                  <EmptyState
+                    icon={
+                      search ? (
+                        <svg
+                          aria-hidden="true"
+                          width="40"
+                          height="40"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                        >
+                          <circle cx="11" cy="11" r="7" />
+                          <path d="m20 20-3.5-3.5" />
+                        </svg>
+                      ) : (
+                        <IconCube size={40} strokeWidth={1.5} strokeLinejoin="miter" />
+                      )
+                    }
+                    title={
+                      search
+                        ? `Nada encontrado para “${search}”`
                         : hasFilter
-                          ? `Nada em ${filterLabel}. Tire um dos filtros acima.`
-                          : 'Ainda não há produtos cadastrados.'
-                  }
-                  actions={
-                    search && hasFilter
-                      ? [
-                          // Mantém o que foi digitado e tira só os filtros.
-                          { label: 'Buscar em todo o catálogo', href: clearHref },
-                          { label: 'Ver todos os produtos', href: '/produtos', variant: 'outline' as const },
-                        ]
-                      : hasFilter
-                        ? [{ label: 'Limpar filtros', href: clearHref }]
+                          ? 'Nenhum produto com esses filtros'
+                          : 'Nenhum produto encontrado'
+                    }
+                    description={
+                      search && hasFilter
+                        ? `Nenhum em ${filterLabel}. Pode haver em outro tamanho ou categoria.`
                         : search
-                          ? [
-                              { label: 'Ver todos os produtos', href: '/produtos' },
-                              { label: 'Guia de tamanhos', href: '/guia-de-tamanhos', variant: 'outline' as const },
-                            ]
-                          : []
-                  }
-                />
+                          ? 'Confira a grafia ou tente uma palavra mais geral, como “lençol”, “casal” ou “fronha”.'
+                          : hasFilter
+                            ? `Nada em ${filterLabel}. Tire um dos filtros acima.`
+                            : 'Ainda não há produtos cadastrados.'
+                    }
+                    actions={
+                      search && hasFilter
+                        ? [
+                            // Mantém o que foi digitado e tira só os filtros.
+                            { label: 'Buscar em todo o catálogo', href: clearHref },
+                            { label: 'Ver todos os produtos', href: '/produtos', variant: 'outline' as const },
+                          ]
+                        : hasFilter
+                          ? [{ label: 'Limpar filtros', href: clearHref }]
+                          : search
+                            ? [
+                                { label: 'Ver todos os produtos', href: '/produtos' },
+                                { label: 'Guia de tamanhos', href: '/guia-de-tamanhos', variant: 'outline' as const },
+                              ]
+                            : []
+                    }
+                  />
+                  {search && <WeekPicks products={pickFeatured(all, 4)} />}
+                </>
               ) : (
                 <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 xl:grid-cols-4 imenso:grid-cols-5">
                   {/* Prioridade alta só nas 2 primeiras (primeira linha no mobile);
@@ -427,21 +433,4 @@ export default async function ProductsPage({ searchParams }: Props) {
       </div>
     </div>
   );
-}
-
-// Medida do lençol (largura x comprimento) de cada tamanho, da tabela da
-// embalagem nas Configurações; sem ela, a medida padrão do cartão.
-const DEFAULT_DIMS: Record<string, [number, number]> = {
-  berco: [70, 130],
-  solteiro: [88, 188],
-  casal: [138, 188],
-  queen: [158, 198],
-  king: [193, 198],
-};
-function sizeDims(key: string, lines: PackageLine[]): [number, number] {
-  const label = (SIZE_LABEL[key] ?? key).toLowerCase();
-  const line = lines.find(l => l.size.toLowerCase() === label);
-  const sheet = line?.pieces.find(p => p.kind === 'lencol');
-  if (sheet?.dims.l && sheet.dims.c) return [sheet.dims.l, sheet.dims.c];
-  return DEFAULT_DIMS[key] ?? [138, 188];
 }
