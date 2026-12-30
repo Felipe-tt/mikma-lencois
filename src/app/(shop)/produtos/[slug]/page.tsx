@@ -13,6 +13,7 @@ import { TrackViewItem } from '@/components/product/TrackViewItem';
 import { PackageIcon, PixSealIcon, TruckIcon } from '@/components/product/TrustIcons';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { getCatalog } from '@/lib/catalog/catalog';
+import { measuresNote } from '@/lib/catalog/measures';
 import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/content/seo';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
@@ -78,7 +79,7 @@ export default async function ProductPage({ params }: Props) {
     sizes: [...new Set(product.variants.map(v => SIZE_LABEL[v.size] ?? v.size))],
     fronhaCount: product.fronhaCount,
   });
-  const sizeGuideNote = s.sizeGuideNote || '';
+  const sizeGuideNote = measuresNote(s.sizeGuideNote);
   // Especificações: o tecido é sempre malha; o resto, quando cadastrado.
   const specRows: Array<{ k: string; v: string; clay?: boolean }> = [
     { k: 'Tecido', v: FABRIC_LABEL },

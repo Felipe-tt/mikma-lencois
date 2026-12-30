@@ -2,6 +2,7 @@
 
 import { SizeMeasures } from '@/components/product/SizeMeasures';
 import { PackageIcon, PixSealIcon, TruckIcon } from '@/components/product/TrustIcons';
+import { measuresNote } from '@/lib/catalog/measures';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { packageContents, parseTable } from '@/lib/shipping/packageContents';
 
@@ -53,7 +54,7 @@ export function SizeGuidePreview({ s }: { s: StoreSettings }) {
               <SizeMeasures line={line} />
             </div>
           ))}
-          {s.sizeGuideNote && <p className="text-[11px] text-faint">{s.sizeGuideNote}</p>}
+          {s.sizeGuideNote && <p className="text-[11px] text-faint">{measuresNote(s.sizeGuideNote)}</p>}
         </div>
       ) : (
         <EmptyTableHint label="Preencha as medidas do lençol e da fronha para aparecer aqui." />
