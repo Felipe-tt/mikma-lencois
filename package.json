@@ -74,8 +74,8 @@
     "eslint-plugin-better-tailwindcss": "^4.12.0",
     "eslint-plugin-check-file": "^3.3.2",
     "eslint-plugin-import": "^2.32.0",
-    "fast-check": "^4.11.1",
-    "firebase-tools": "^15.40.0",
+    "fast-check": "^5.0.1",
+    "firebase-tools": "^16.0.1",
     "knip": "^6.58.0",
     "postcss": "^8.5.35",
     "prettier": "3.10.3",
@@ -99,7 +99,7 @@
     "@nfewizard/shared": "$@nfewizard/shared",
     "glob": "^14.0.3",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.4"
+      "minimatch": "^11.0.25"
     },
     "fast-xml-parser": "$fast-xml-parser",
     "node-gyp": "$node-gyp",
