@@ -212,7 +212,9 @@ export default async function ProductPage({ params }: Props) {
       </div>
 
       <div className="container-shop py-8 pb-28 sm:pb-16">
-        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_420px] imenso:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_440px]">
+          {/* Ultrawide: três colunas (foto, detalhes, compra). A foto não
+              passa da altura da tela e os detalhes ficam à vista. */}
           {/* Ordem: no celular foto → nome/compra → detalhes; no desktop foto
               e detalhes à esquerda, nome + compra fixos à direita. Antes o
               nome ficava embaixo da foto e a coluna de compra começava direto
@@ -227,7 +229,7 @@ export default async function ProductPage({ params }: Props) {
             />
           </div>
 
-          <div className="flex flex-col gap-5 md:sticky md:top-24 md:col-start-2 md:row-span-2 md:row-start-1">
+          <div className="flex flex-col gap-5 md:sticky md:top-24 md:col-start-2 md:row-span-2 md:row-start-1 imenso:col-start-3">
             <div>
               {product.category && (
                 <Link
@@ -293,11 +295,11 @@ export default async function ProductPage({ params }: Props) {
             )}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-8 md:col-start-1 md:row-start-2">
+          <div className="flex min-w-0 flex-col gap-8 md:col-start-1 md:row-start-2 imenso:col-start-2 imenso:row-start-1">
             {/* Detalhes: antes eram blocos soltos com larguras diferentes
                 (texto 60ch, tabela e selos 520px, sanfona na coluna toda).
                 Agora tudo segue a largura da coluna, com título de seção. */}
-            <div className="flex flex-col gap-9 lg:pt-4">
+            <div className="flex flex-col gap-9 lg:pt-4 imenso:pt-0">
               <div>
                 <span className="eyebrow mb-3 block">Sobre o produto</span>
                 {product.description && (
@@ -342,7 +344,9 @@ export default async function ProductPage({ params }: Props) {
                   <span className="eyebrow mb-3 block">Especificações do tecido</span>
                   {/* Duas colunas só com mais de uma linha: com uma, ela ocupava
                       meia largura e a divisória ficava desencontrada. */}
-                  <dl className={`border-mist grid gap-x-10 border-t ${specRows.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+                  <dl
+                    className={`border-mist grid gap-x-10 border-t ${specRows.length > 1 ? 'sm:grid-cols-2 imenso:grid-cols-1' : ''}`}
+                  >
                     {specRows.map((row, i) => (
                       <div key={i} className="border-mist flex items-baseline justify-between gap-4 border-b py-3">
                         <dt className="text-[12px] text-mid">{row.k}</dt>

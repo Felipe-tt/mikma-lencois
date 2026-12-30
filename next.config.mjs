@@ -91,8 +91,10 @@ const nextConfig = {
     // Só WebP: AVIF custa 5-10x mais CPU pra codificar no Cloud Run (1 vCPU)
     // e o ganho de tamanho sobre WebP é pequeno nas fotos de produto.
     formats: ['image/webp'],
-    // Tamanhos usados no app, evita gerar versões desnecessárias
-    deviceSizes: [375, 640, 828, 1080, 1280],
+    // Tamanhos usados no app, evita gerar versões desnecessárias. 1344 é o
+    // celular grande (448 px, tela 3x), para ele não baixar a de computador;
+    // 1920 entrega a foto original inteira (até 1832 px), sem esticar a menor.
+    deviceSizes: [375, 640, 828, 1080, 1280, 1344, 1920],
     imageSizes: [64, 128, 256, 384],
     // 40: fundo apagado do banner de Natal (opacity 20%), onde a qualidade
     // não aparece e cada KB pesa no LCP da home.

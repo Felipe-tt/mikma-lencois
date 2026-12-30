@@ -109,7 +109,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
                   // priority só pré-carrega: sem fetchPriority a primeira foto da
                   // lista (o LCP do Lighthouse) baixava junto com as outras.
                   fetchPriority={priority ? 'high' : undefined}
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1535px) 25vw, (max-width: 2199px) 330px, 440px"
                   ref={el => {
                     if (el && !priority && !el.complete) setWaiting(true);
                   }}
@@ -127,7 +127,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
                     src={img1}
                     alt=""
                     fill
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1535px) 25vw, (max-width: 2199px) 330px, 440px"
                     className={`object-cover [transition:opacity_350ms_ease-out,transform_600ms_cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:scale-100 ${
                       hovered ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0'
                     }`}

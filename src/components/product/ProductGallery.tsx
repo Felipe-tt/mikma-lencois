@@ -274,7 +274,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
                           onLoad={() => onLayerLoad(i)}
                           // Foto que falhou não pode prender a anterior na tela.
                           onError={() => onLayerLoad(i)}
-                          sizes="(max-width: 1024px) 100vw, 45vw"
+                          sizes="(max-width: 1024px) 100vw, (max-width: 1999px) 45vw, 900px"
                           className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] group-hover:scale-[1.03]"
                         />
                       </div>

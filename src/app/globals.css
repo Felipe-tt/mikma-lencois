@@ -8,6 +8,13 @@
    dark: do site ficava trocado). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Monitor largo (2200 px) e ultrawide (2800 px). Em rem, como os outros
+   tamanhos: em px o Tailwind não sabe a ordem e o xl: ganhava deles. */
+@theme {
+  --breakpoint-amplo: 137.5rem;
+  --breakpoint-imenso: 175rem;
+}
+
 /* ── Paleta de cores (light / dark) ──────────────────────────────────
    Cada token de cor do tailwind.config aponta pra uma dessas variáveis
    (formato "R G B" sem vírgula, pra funcionar com rgb(var(--x) / alpha)).
@@ -304,6 +311,12 @@ button[aria-busy='true'] {
   @media (min-width: 1536px) {
     :root {
       --shop-max: 90rem;
+    }
+  }
+  /* Monitor largo: a loja cresce com a tela em vez de virar uma faixa no meio. */
+  @media (min-width: 137.5rem) {
+    :root {
+      --shop-max: clamp(90rem, 58vw, 118rem);
     }
   }
 }
