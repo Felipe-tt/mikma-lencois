@@ -104,9 +104,13 @@ export function CategoryTabs({
       el.style.opacity = '1';
       el.style.transform = `translateX(${link.offsetLeft}px) scaleX(${link.offsetWidth})`;
     };
-    place();
-    setReady(true);
-    const ro = new ResizeObserver(place);
+    // Só pelo observador: a primeira chamada vem no mesmo quadro, depois do
+    // cálculo normal da página e antes de pintar. Medir direto aqui obrigava o
+    // celular a calcular a página toda no meio da abertura (47 ms num fraco).
+    const ro = new ResizeObserver(() => {
+      place();
+      setReady(true);
+    });
     ro.observe(ul);
     return () => ro.disconnect();
   }, [active]);
