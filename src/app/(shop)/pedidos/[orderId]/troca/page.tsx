@@ -10,7 +10,7 @@ import { returnMoneyText } from '@/components/order/returnMoney';
 import { useAuth } from '@/components/providers/AuthContext';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { IconCheck, IconChevronLeft } from '@/components/ui/Icon';
+import { IconCheck } from '@/components/ui/Icon';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
@@ -27,7 +27,9 @@ import {
   HowToSend,
   NewPieceSection,
   PostCode,
+  RETURN_GRID,
   ReturnedPieces,
+  ReturnFrame,
   ReturnSkeleton,
   StoreCard,
   longDate,
@@ -164,25 +166,9 @@ export default function ReturnPage() {
   }, [orderId]);
 
   const short = orderId.slice(-8).toUpperCase();
-  const goBack = (
-    <Link
-      href={`/pedidos/${orderId}`}
-      className="group -my-3 inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] text-mid transition-colors hover:text-ink"
-    >
-      <IconChevronLeft
-        size={14}
-        strokeWidth={2}
-        strokeLinejoin="miter"
-        className="transition-transform duration-150 group-hover:-translate-x-0.5"
-      />
-      Pedido #{short}
-    </Link>
-  );
-
   if (error && returns === null) {
     return (
-      <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
-        {goBack}
+      <ReturnFrame orderId={orderId} title="Troca ou devolução">
         <EmptyState
           title="Não conseguimos carregar a troca"
           description="Verifique a conexão e tente de novo."
@@ -191,7 +177,7 @@ export default function ReturnPage() {
             { label: 'Ir para o pedido', href: `/pedidos/${orderId}`, variant: 'outline' },
           ]}
         />
-      </div>
+      </ReturnFrame>
     );
   }
   if (loading || returns === null) return <ReturnSkeleton />;
@@ -199,14 +185,13 @@ export default function ReturnPage() {
 
   if (!t) {
     return (
-      <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
-        {goBack}
+      <ReturnFrame orderId={orderId} title="Troca ou devolução">
         <EmptyState
           title="Nenhuma troca neste pedido"
           description="Para pedir troca ou devolução, use o botão na página do pedido."
           actions={[{ label: 'Ir para o pedido', href: `/pedidos/${orderId}`, variant: 'primary' }]}
         />
-      </div>
+      </ReturnFrame>
     );
   }
 
@@ -271,105 +256,121 @@ export default function ReturnPage() {
   const showCourier = method === 'uber' && !!u?.trackingUrl && !u.entregueEm && t.status === 'aprovada';
   const showStore = method === 'loja' && t.status === 'aprovada' && !t.recebidaEm && !!store;
 
-  return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
-      {goBack}
-
-      <header className="flex flex-col gap-2">
-        <p className="text-[13px] text-mid">
-          {kindLabel} · pedido #{short}
-        </p>
-        <h1 className="font-display text-[2rem] leading-tight text-balance text-ink sm:text-[2.4rem]">{h1}</h1>
-        <p className="max-w-[56ch] text-[15px] leading-relaxed text-mid">{sub}</p>
-        {money && <p className="max-w-[56ch] text-[15px] leading-relaxed text-ink">{money}</p>}
-        {canRequestAgain && (
-          <Link href={`/pedidos/${orderId}`} className="btn-outline mt-2 self-start">
-            Fazer uma nova solicitação
-          </Link>
-        )}
-      </header>
-
-      {atual !== 'recusada' && (
-        <ol
-          aria-label="Etapas da troca"
-          className={`grid gap-1 ${etapas.length === 4 ? 'grid-cols-4' : 'grid-cols-5'}`}
-        >
-          {etapas.map((e, i) => {
-            const isCurrent = e.id === atual;
-            return (
-              <li key={e.id} className="relative flex flex-col items-center gap-2 text-center">
-                {i > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className={`absolute top-[13px] right-1/2 -z-0 h-0.5 w-full ${e.feita ? 'bg-clay' : 'bg-mist'}`}
-                  />
-                )}
-                <span
-                  className={`relative z-10 grid h-7 w-7 place-items-center rounded-full border-2 ${
-                    e.feita && !isCurrent
-                      ? 'border-clay bg-clay text-paper'
-                      : isCurrent
-                        ? 'bg-paper border-clay text-clay'
-                        : 'bg-paper border-mist text-faint'
-                  }`}
-                >
-                  {e.feita && !isCurrent ? (
-                    <IconCheck size={12} strokeWidth={3} strokeLinejoin="miter" />
-                  ) : (
-                    <span className={`h-2 w-2 rounded-full ${isCurrent ? 'bg-clay' : 'bg-mist-d'}`} />
-                  )}
-                </span>
-                <span className={`text-[11px] leading-tight ${e.feita ? 'font-medium text-ink' : 'text-faint'}`}>
-                  {e.label}
-                  {e.feita && e.quando && (
-                    <span className="tabular-nums block font-normal text-faint">{shortDate(e.quando)}</span>
-                  )}
-                </span>
-                <span className="sr-only">{isCurrent ? '(etapa atual)' : e.feita ? '(concluída)' : '(pendente)'}</span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-
-      {showCourier && u && <CourierCard u={u} />}
-
-      {showStore && store && <StoreCard store={store} short={short} />}
-
-      {showCode && r && <PostCode r={r} />}
-
-      {showCode && <HowToSend r={r} />}
-
-      {method === 'correios' && r && (r.postadoEm || r.entregueEm || atual === 'concluida') && (
-        <section aria-labelledby="rastreio-volta" className="flex flex-col gap-3">
-          <h2 id="rastreio-volta" className="font-display text-[1.15rem] leading-tight font-normal text-ink">
-            Rastreio da devolução
-          </h2>
-          <div className="border border-mist rounded-2xl p-5">
-            <p className="text-xs text-faint">Correios · {r.codigoObjeto}</p>
-            <div className="mt-3">
-              <TrackingTimeline trackingCode={r.codigoObjeto} carrierName="Correios" />
-            </div>
-          </div>
-        </section>
-      )}
-
+  const showTracking = method === 'correios' && !!r && (!!r.postadoEm || !!r.entregueEm || atual === 'concluida');
+  // Nada a fazer nem a rastrear (pedida, recusada): as peças vão para a coluna
+  // principal, que ficava vazia no computador.
+  const hasTask = showCode || showCourier || showStore || showTracking;
+  const pieces = (
+    <>
       {t.novos?.length ? <NewPieceSection t={{ ...t, novos: t.novos }} /> : null}
-
       <ReturnedPieces t={t} photos={photos} />
+    </>
+  );
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-warm/60 px-5 py-4 sm:flex-row sm:items-center">
-        <p className="flex-1 text-[13.5px] text-ink">Alguma dúvida sobre a troca?</p>
-        {whats ? (
-          <a href={whats} target="_blank" rel="noopener noreferrer" className="btn-outline self-start">
-            Falar no WhatsApp
-          </a>
-        ) : (
-          <Link href="/trocas-e-devolucoes" className="btn-outline self-start">
-            Ver a política de trocas
-          </Link>
-        )}
-      </section>
-    </div>
+  return (
+    <ReturnFrame
+      orderId={orderId}
+      title={h1}
+      intro={
+        <div className="mt-2 flex flex-col gap-1.5">
+          <p className="text-[13px] text-mid">{kindLabel}</p>
+          <p className="max-w-[56ch] text-[15px] leading-relaxed text-mid">{sub}</p>
+          {money && <p className="max-w-[56ch] text-[15px] leading-relaxed text-ink">{money}</p>}
+          {canRequestAgain && (
+            <Link href={`/pedidos/${orderId}`} className="btn-outline mt-2 self-start">
+              Fazer uma nova solicitação
+            </Link>
+          )}
+        </div>
+      }
+    >
+      <div className={RETURN_GRID}>
+        <div className="flex min-w-0 flex-col gap-8">
+          {atual !== 'recusada' && (
+            <ol
+              aria-label="Etapas da troca"
+              className={`grid gap-1 ${etapas.length === 4 ? 'grid-cols-4' : 'grid-cols-5'}`}
+            >
+              {etapas.map((e, i) => {
+                const isCurrent = e.id === atual;
+                return (
+                  <li key={e.id} className="relative flex flex-col items-center gap-2 text-center">
+                    {i > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute top-[13px] right-1/2 -z-0 h-0.5 w-full ${e.feita ? 'bg-clay' : 'bg-mist'}`}
+                      />
+                    )}
+                    <span
+                      className={`relative z-10 grid h-7 w-7 place-items-center rounded-full border-2 ${
+                        e.feita && !isCurrent
+                          ? 'border-clay bg-clay text-paper'
+                          : isCurrent
+                            ? 'bg-paper border-clay text-clay'
+                            : 'bg-paper border-mist text-faint'
+                      }`}
+                    >
+                      {e.feita && !isCurrent ? (
+                        <IconCheck size={12} strokeWidth={3} strokeLinejoin="miter" />
+                      ) : (
+                        <span className={`h-2 w-2 rounded-full ${isCurrent ? 'bg-clay' : 'bg-mist-d'}`} />
+                      )}
+                    </span>
+                    <span className={`text-[11px] leading-tight ${e.feita ? 'font-medium text-ink' : 'text-faint'}`}>
+                      {e.label}
+                      {e.feita && e.quando && (
+                        <span className="tabular-nums block font-normal text-faint">{shortDate(e.quando)}</span>
+                      )}
+                    </span>
+                    <span className="sr-only">
+                      {isCurrent ? '(etapa atual)' : e.feita ? '(concluída)' : '(pendente)'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+
+          {showCourier && u && <CourierCard u={u} />}
+
+          {showStore && store && <StoreCard store={store} short={short} />}
+
+          {showCode && r && <PostCode r={r} />}
+
+          {showCode && <HowToSend r={r} />}
+
+          {showTracking && (
+            <section aria-labelledby="rastreio-volta" className="flex flex-col gap-3">
+              <h2 id="rastreio-volta" className="font-display text-[1.15rem] leading-tight font-normal text-ink">
+                Rastreio da devolução
+              </h2>
+              <div className="border border-mist rounded-2xl p-5">
+                <p className="text-xs text-faint">Correios · {r.codigoObjeto}</p>
+                <div className="mt-3">
+                  <TrackingTimeline trackingCode={r.codigoObjeto} carrierName="Correios" />
+                </div>
+              </div>
+            </section>
+          )}
+          {!hasTask && pieces}
+        </div>
+        <aside aria-label="Peças e ajuda" className="flex min-w-0 flex-col gap-8">
+          {hasTask && pieces}
+
+          <section className="flex flex-col gap-3 rounded-2xl bg-warm/60 px-5 py-4 sm:flex-row sm:items-center lg:flex-col lg:items-start">
+            <p className="flex-1 text-[13.5px] text-ink">Alguma dúvida sobre a troca?</p>
+            {whats ? (
+              <a href={whats} target="_blank" rel="noopener noreferrer" className="btn-outline self-start">
+                Falar no WhatsApp
+              </a>
+            ) : (
+              <Link href="/trocas-e-devolucoes" className="btn-outline self-start">
+                Ver a política de trocas
+              </Link>
+            )}
+          </section>
+        </aside>
+      </div>
+    </ReturnFrame>
   );
 }

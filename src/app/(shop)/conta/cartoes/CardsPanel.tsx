@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -8,6 +7,7 @@ import { BrandMark, brandName } from '@/components/checkout/CardBrands';
 import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { IconLock } from '@/components/ui/Icon';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { deleteSavedCard, fetchSavedCards, updateSavedCard, type SavedCard } from '@/lib/payments/savedCards.client';
@@ -81,7 +81,8 @@ export function CardsPanel() {
   }
 
   return (
-    <div className="container-shop flex max-w-2xl flex-col gap-4 py-6 pb-20 sm:py-8">
+    // Mesma margem do título: com max-w no próprio container, a lista ia para o meio da tela.
+    <div className="container-shop flex flex-col gap-4 py-6 pb-20 sm:py-8">
       <p
         role="status"
         aria-live="polite"
@@ -99,26 +100,19 @@ export function CardsPanel() {
       )}
 
       {cards === null ? (
-        <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
           {[0, 1].map(i => (
             <div key={i} className="skeleton h-[88px] !rounded-2xl" />
           ))}
         </div>
       ) : cards.length === 0 ? (
-        <div className="border flex flex-col gap-4 rounded-3xl border-dashed border-mist-d px-6 py-8">
-          <div>
-            <p className="font-display text-[1.35rem] leading-tight text-ink">Nenhum cartão salvo</p>
-            <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-mid">
-              Na próxima compra com cartão, marque &quot;Salvar este cartão para as próximas compras&quot; e ele aparece
-              aqui.
-            </p>
-          </div>
-          <Link href="/produtos" className="btn-primary self-start">
-            Ver produtos
-          </Link>
-        </div>
+        <EmptyState
+          title="Nenhum cartão salvo"
+          description='Na próxima compra com cartão, marque "Salvar este cartão para as próximas compras" e ele aparece aqui.'
+          actions={[{ label: 'Ver produtos', href: '/produtos', variant: 'primary' }]}
+        />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4">
           {cards.map(card => (
             <CardRow
               key={card.id}
@@ -134,7 +128,7 @@ export function CardsPanel() {
       )}
 
       {cards && cards.length > 0 && (
-        <p className="flex items-start gap-2 text-[12px] leading-relaxed text-faint">
+        <p className="flex max-w-[80ch] items-start gap-2 text-[12px] leading-relaxed text-faint">
           <IconLock size={13} strokeWidth={2} strokeLinejoin="miter" className="mt-0.5 shrink-0" />
           Para trocar um cartão, salve o novo numa compra e remova o antigo aqui. Cartão vencido ou bloqueado é recusado
           no pagamento, e você escolhe outro na hora. Por segurança, entregar num endereço novo pede o cartão digitado
