@@ -22,7 +22,7 @@ export function marcarConta(tem: boolean) {
 }
 
 /** Na dúvida, false: aí o login carrega na hora, como sempre. */
-async function ninguemEntrou(): Promise<boolean> {
+export async function ninguemEntrou(): Promise<boolean> {
   try {
     if (localStorage.getItem(MARCA)) return true;
     // Sem a marca: primeira visita, ou quem já tinha entrado antes dela existir.

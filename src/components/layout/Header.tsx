@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 
+import { loadCart } from '@/app/(shop)/carrinho/loadCart';
 import { BrandLogo } from '@/components/BrandLogo';
 import { LightString } from '@/components/christmas/ChristmasDecor';
 import { useWhatsApp } from '@/components/contact/WhatsApp';
@@ -47,6 +48,11 @@ function HeaderView({
   const { href: waHref } = useWhatsApp();
   const { user, isGuest, logout, loading: authLoading } = useAuth();
   const count = useCartCount();
+  // Item na sacola: o carrinho completo baixa antes do toque.
+  const hasItems = count > 0;
+  useEffect(() => {
+    if (hasItems) void loadCart().catch(() => {});
+  }, [hasItems]);
   const { total: cartTotal, hasCoupon } = useCartTotal();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -190,6 +196,8 @@ function HeaderView({
               <NavLink
                 key={href}
                 href={href}
+                // Escondido no celular: ali não pré-carrega.
+                prefetch={href === '/produtos' ? true : null}
                 className={`relative pb-0.5 text-[13px] font-medium tracking-[0.01em] whitespace-nowrap transition-colors duration-150
                   after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:bg-clay after:transition-transform after:duration-200 after:ease-out
                   ${
@@ -364,17 +372,10 @@ function HeaderView({
               </NavLink>
             )}
 
-            {/* Cart. A página do carrinho leva o SDK do Firestore (~170 KB
-                comprimidos): pré-carregada em toda página pelo link, entrava
-                no carregamento de quem nem abre o carrinho. Com item no
-                carrinho, pré-carrega como antes; sem, só quando a pessoa
-                aponta, foca ou toca no ícone. */}
+            {/* A página do carrinho é leve; o SDK do Firestore (~170 KB) só
+                baixa para quem tem item ou conta (ver carrinho/page.tsx). */}
             <NavLink
               href="/carrinho"
-              prefetch={count > 0 ? null : false}
-              onMouseEnter={() => router.prefetch('/carrinho')}
-              onFocus={() => router.prefetch('/carrinho')}
-              onTouchStart={() => router.prefetch('/carrinho')}
               className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
               aria-label={cartLabel(count)}
             >

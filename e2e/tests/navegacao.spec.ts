@@ -177,3 +177,27 @@ test('início: "Ver produtos" abre a lista já baixada, sem esperar o servidor',
       .first(),
   ).toBeVisible();
 });
+
+test('visitante abre a sacola vazia sem baixar o SDK do banco', async ({ page }) => {
+  const withFirestore: string[] = [];
+  const bodies: Array<Promise<void>> = [];
+  page.on('response', r => {
+    if (!/\/_next\/static\/.*\.js/.test(r.url())) return;
+    bodies.push(
+      r.text().then(
+        t => void (t.includes('firestore.googleapis.com') && withFirestore.push(r.url())),
+        () => {},
+      ),
+    );
+  });
+  await page.goto('/');
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: /carrinho/i })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Seu carrinho está vazio' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Entre para ver o carrinho salvo' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await Promise.all(bodies);
+  expect(withFirestore).toEqual([]);
+});

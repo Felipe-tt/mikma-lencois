@@ -143,9 +143,7 @@ export function CartSummary({ f }: { f: CartModel }) {
           Continuar comprando
         </Link>
         {/* Convidado com itens: entrar aqui volta para o carrinho com eles. */}
-        <LoginFromCart f={f} className="mt-2">
-          Entre e seus itens vão junto
-        </LoginFromCart>
+        {(!user || user.isAnonymous) && <LoginFromCart className="mt-2">Entre e seus itens vão junto</LoginFromCart>}
       </div>
       {user && <BuildTogether cart={cart} user={user} />}
     </div>
