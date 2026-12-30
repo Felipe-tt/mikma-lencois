@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-import { prepare } from './helpers';
+import { login, prepare } from './helpers';
 
 /**
  * Orçamento de desempenho no celular: cada página da vitrine abre num
@@ -125,4 +125,44 @@ test('home pré-carrega só a foto do hero, e no celular o cartão baixa uma fot
   const card = page.locator('a[href^="/produtos/p"]').first();
   await expect(card.locator('img').first()).toBeVisible();
   await expect(card.locator('img')).toHaveCount(1);
+});
+
+/** Avisa quando o SDK do Auth do Firebase baixa (o endereço da API só existe nele). */
+function vigiarAuth(page: Page) {
+  const visto = { auth: false };
+  page.on('response', r => {
+    if (!/\.js$/.test(new URL(r.url()).pathname)) return;
+    void r.text().then(
+      t => (visto.auth ||= t.includes('identitytoolkit.googleapis.com')),
+      () => {},
+    );
+  });
+  return visto;
+}
+
+test('vitrine de quem nunca entrou abre sem o SDK do login, que vem no primeiro toque', async ({ page }) => {
+  const visto = vigiarAuth(page);
+  for (const path of ['/', '/produtos', '/produtos/p1']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    expect(visto.auth, `${path} sem toque`).toBe(false);
+  }
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => visto.auth).toBe(true);
+  // Firebase respondeu que não há conta: a próxima visita também abre leve.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mikma-sem-conta'))).toBe('1');
+  visto.auth = false;
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  expect(visto.auth, 'segunda visita').toBe(false);
+});
+
+test('quem já entrou vê a conta na vitrine sem precisar tocar em nada', async ({ page }) => {
+  await page.goto('/entrar');
+  await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+  await expect(page).not.toHaveURL(/entrar/);
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /minha conta|área do cliente|maria/i }).first()).toBeVisible();
+  // Conta de antes desta marca existir: sem ela, o banco do Firebase diz que há conta.
+  expect(await page.evaluate(() => localStorage.getItem('mikma-sem-conta'))).toBeNull();
 });

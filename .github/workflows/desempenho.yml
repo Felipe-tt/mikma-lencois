@@ -85,6 +85,9 @@ jobs:
               | "  LCP: \(.[0:160])"' "$meio" || true
             jq -r '.audits["lcp-breakdown-insight"].details.items[]?.items[]?
               | select(.label? and .duration?) | "    \(.label): \(.duration | round) ms"' "$meio" || true
+            # As maiores travadas (TBT) e o arquivo de cada uma.
+            jq -r '.audits["long-tasks"].details.items[]? | select(.duration >= 100)
+              | "  Travada: \(.duration | round) ms em \(.url | .[0:120])"' "$meio" || true
             # O relatório completo vai no artefato do job.
             nome=$(sed -E 's|https?://||; s|[^A-Za-z0-9]+|-|g; s|-$||' <<<"$url")
             mkdir -p relatorios && cp "$meio" "relatorios/$nome.json"

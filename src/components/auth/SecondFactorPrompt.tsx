@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { registerSecondFactorPrompt } from '@/lib/auth/secondFactor';
+import { registerSecondFactorPrompt } from '@/lib/auth/secondFactorPrompt';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { onlyDigits } from '@/lib/shared/masks';
 
