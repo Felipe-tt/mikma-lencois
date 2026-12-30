@@ -42,15 +42,30 @@ async function measure(page: Page, path: string) {
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
 
   await page.addInitScript(() => {
-    const w = window as unknown as { __lcp: number; __cls: number };
+    const w = window as unknown as { __lcp: number; __cls: number; __pulos: string[] };
     w.__lcp = 0;
     w.__cls = 0;
+    w.__pulos = [];
     new PerformanceObserver(l => {
       for (const e of l.getEntries()) w.__lcp = e.startTime;
     }).observe({ type: 'largest-contentful-paint', buffered: true });
     new PerformanceObserver(l => {
-      for (const e of l.getEntries() as Array<PerformanceEntry & { value: number; hadRecentInput: boolean }>) {
-        if (!e.hadRecentInput) w.__cls += e.value;
+      type Pulo = PerformanceEntry & {
+        value: number;
+        hadRecentInput: boolean;
+        sources?: Array<{ node?: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }>;
+      };
+      for (const e of l.getEntries() as Pulo[]) {
+        if (e.hadRecentInput) continue;
+        w.__cls += e.value;
+        // Quem pulou e de onde para onde: o número sozinho não diz o que corrigir.
+        if (e.value < 0.01) continue;
+        for (const { node, previousRect: a, currentRect: b } of e.sources ?? []) {
+          const el = node instanceof Element ? node : node?.parentElement;
+          const quem = `${el?.tagName}.${el?.getAttribute('class') ?? ''}`.slice(0, 80);
+          const caixa = (q: DOMRectReadOnly) => [q.x, q.y, q.width, q.height].map(Math.round).join(',');
+          w.__pulos.push(`${Math.round(e.startTime)}ms ${quem} [${caixa(a)}] para [${caixa(b)}]`);
+        }
       }
     }).observe({ type: 'layout-shift', buffered: true });
   });
@@ -72,7 +87,7 @@ async function measure(page: Page, path: string) {
   ].map(m => m[1] ?? m[2] ?? m[3]);
 
   return page.evaluate(criticalPaths => {
-    const w = window as unknown as { __lcp: number; __cls: number };
+    const w = window as unknown as { __lcp: number; __cls: number; __pulos: string[] };
     const wanted = new Set(criticalPaths.map(p => new URL(p, location.href).pathname));
     const js = performance
       .getEntriesByType('resource')
@@ -81,18 +96,23 @@ async function measure(page: Page, path: string) {
     return {
       lcpMs: Math.round(w.__lcp),
       cls: Number(w.__cls.toFixed(3)),
+      pulos: w.__pulos,
       jsKb: Math.round(js / 1024),
       scripts: wanted.size,
     };
   }, critical);
 }
 
-function check(label: string, m: { lcpMs: number; cls: number; jsKb: number; scripts: number }, jsKb: number) {
+function check(
+  label: string,
+  m: { lcpMs: number; cls: number; pulos: string[]; jsKb: number; scripts: number },
+  jsKb: number,
+) {
   expect(m.scripts, `${label}: achou os scripts do HTML`).toBeGreaterThan(0);
   console.log(`desempenho ${label}: ${JSON.stringify(m)}`);
   expect(m.jsKb, `${label}: JavaScript em KB`).toBeLessThanOrEqual(jsKb);
   expect(m.lcpMs, `${label}: LCP em ms`).toBeLessThanOrEqual(BUDGET.lcpMs);
-  expect(m.cls, `${label}: CLS`).toBeLessThanOrEqual(BUDGET.cls);
+  expect(m.cls, `${label}: CLS ${m.pulos.join(' | ')}`).toBeLessThanOrEqual(BUDGET.cls);
 }
 
 for (const path of ['/', '/produtos']) {
@@ -165,4 +185,16 @@ test('quem já entrou vê a conta na vitrine sem precisar tocar em nada', async 
   await expect(page.getByRole('link', { name: /minha conta|área do cliente|maria/i }).first()).toBeVisible();
   // Conta de antes desta marca existir: sem ela, o banco do Firebase diz que há conta.
   expect(await page.evaluate(() => localStorage.getItem('mikma-sem-conta'))).toBeNull();
+});
+
+test('login só desenha com o formulário inteiro, mesmo com o HTML chegando partido', async ({ page }) => {
+  for (const path of ['/entrar', '/cadastro']) {
+    const html = await (await page.request.get(path)).text();
+    const head = html.slice(0, html.indexOf('</head>'));
+    const espera = head.match(/<link[^>]+rel="expect"[^>]*>/)?.[0] ?? '';
+    expect(espera, path).toContain('blocking="render"');
+    // O alvo existe e vem depois do formulário: sem ele, nada seria esperado.
+    const id = espera.match(/href="#([^"]+)"/)?.[1];
+    expect(html.indexOf(`id="${id}"`), path).toBeGreaterThan(html.indexOf('</form>'));
+  }
 });
