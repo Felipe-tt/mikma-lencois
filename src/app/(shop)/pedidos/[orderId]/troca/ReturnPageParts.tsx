@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 import type { ReturnMoney } from '@/components/order/returnMoney';
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
 import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
+import { BackLink } from '@/components/ui/BackLink';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { IconCheck } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
@@ -219,7 +221,11 @@ export function ReturnedPieces({ t, photos }: { t: ReturnWithDetails; photos: Ma
   return (
     <section aria-labelledby="pecas" className="flex flex-col gap-3">
       <h2 id="pecas" className="font-display text-[1.15rem] leading-tight font-normal text-ink">
-        {t.type === 'troca' ? 'Peças que voltam' : 'Peças devolvidas'}
+        {t.status === 'recusada'
+          ? 'Peças da solicitação'
+          : t.type === 'troca'
+            ? 'Peças que voltam'
+            : 'Peças devolvidas'}
       </h2>
       <ul className="border border-mist divide-y divide-mist rounded-2xl">
         {t.items.map(i => {
@@ -274,26 +280,64 @@ function CopyCode({ code }: { code: string }) {
   );
 }
 
-/** Esqueleto na mesma coluna estreita da página da troca (o do pedido era largo e com outra forma). */
+/** Moldura da página: o mesmo cabeçalho e a mesma largura da página do pedido. */
+export function ReturnFrame({
+  orderId,
+  title,
+  intro,
+  children,
+}: {
+  orderId: string;
+  title: string;
+  intro?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <div className="border-mist border-b bg-warm/60">
+        <div className="container-shop py-6 sm:py-8">
+          <BackLink href={`/pedidos/${orderId}`}>Pedido #{orderId.slice(-8).toUpperCase()}</BackLink>
+          <h1 className="font-display text-[1.9rem] leading-[1.05] font-normal tracking-[-0.015em] text-balance text-ink sm:text-4xl">
+            {title}
+          </h1>
+          {intro}
+        </div>
+      </div>
+      <div className="container-shop py-6 sm:py-8">{children}</div>
+    </div>
+  );
+}
+
+/** Andamento e envio à esquerda, peças e ajuda ao lado (embaixo, no celular). */
+export const RETURN_GRID =
+  'grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10 imenso:grid-cols-[minmax(0,1fr)_460px]';
+
+/** Esqueleto com as medidas da página pronta. */
 export function ReturnSkeleton() {
   return (
-    <div aria-busy="true" className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
+    <div aria-busy="true">
       <span className="sr-only">Carregando a troca</span>
-      <span className="skeleton h-4 w-28" />
-      <div className="flex flex-col gap-2">
-        <span className="skeleton h-3 w-40" />
-        <span className="skeleton h-9 w-3/4 sm:h-11" />
-        <span className="skeleton h-4 w-full max-w-[56ch]" />
+      <div className="border-mist border-b bg-warm/60">
+        <div className="container-shop py-6 sm:py-8">
+          <span className="skeleton mb-5 block h-4 w-28" />
+          <span className="skeleton block h-[2rem] w-64 sm:h-10 sm:w-80" />
+          <span className="skeleton mt-3 block h-4 w-full max-w-[56ch]" />
+        </div>
       </div>
-      <div className="grid grid-cols-4 gap-1">
-        {[1, 2, 3, 4].map(i => (
-          <div key={i} className="flex flex-col items-center gap-2">
-            <span className="skeleton h-7 w-7 !rounded-full" />
-            <span className="skeleton h-2.5 w-12" />
+      <div className={`container-shop py-6 sm:py-8 ${RETURN_GRID}`}>
+        <div className="flex flex-col gap-8">
+          <div className="grid grid-cols-4 gap-1">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="flex flex-col items-center gap-2">
+                <span className="skeleton h-7 w-7 !rounded-full" />
+                <span className="skeleton h-2.5 w-12" />
+              </div>
+            ))}
           </div>
-        ))}
+          <span className="skeleton h-40 !rounded-3xl" />
+        </div>
+        <span className="skeleton h-40 !rounded-2xl" />
       </div>
-      <span className="skeleton h-40 !rounded-3xl" />
     </div>
   );
 }
