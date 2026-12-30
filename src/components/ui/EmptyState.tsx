@@ -19,7 +19,7 @@ interface Props {
 export function EmptyState({ icon, title, description, actions, className = '' }: Props) {
   return (
     <div
-      className={`border flex flex-col items-center justify-center rounded-3xl border-dashed border-mist-d px-6 py-20 text-center sm:py-28 ${className}`}
+      className={`border flex flex-col items-center justify-center rounded-3xl border-dashed border-mist-d px-6 py-12 text-center sm:py-20 ${className}`}
     >
       {icon && (
         <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-warm text-mid [&_svg]:h-7 [&_svg]:w-7">

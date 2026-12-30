@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useState } from 'react';
 
+import { EmptySuggestions } from '@/components/cart/EmptySuggestions';
 import { PIXModal } from '@/components/checkout/PIXModal';
 import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { useAuth } from '@/components/providers/AuthContext';
@@ -212,12 +213,15 @@ export default function OrdersPage() {
           ) : loading || ordersLoading ? (
             <OrdersListSkeleton />
           ) : orders.length === 0 ? (
-            <EmptyState
-              icon={<IconFile size={40} strokeWidth={1.2} strokeLinejoin="miter" />}
-              title="Nenhum pedido ainda"
-              description="Quando você fizer uma compra, ela vai aparecer aqui."
-              actions={[{ label: 'Ver produtos', href: '/produtos' }]}
-            />
+            <>
+              <EmptyState
+                icon={<IconFile size={40} strokeWidth={1.2} strokeLinejoin="miter" />}
+                title="Nenhum pedido ainda"
+                description="Quando você fizer uma compra, ela vai aparecer aqui."
+                actions={[{ label: 'Ver produtos', href: '/produtos' }]}
+              />
+              <EmptySuggestions />
+            </>
           ) : (
             <div className="flex flex-col gap-4">
               {orders.map(order => (

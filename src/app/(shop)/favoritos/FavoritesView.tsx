@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { startTransition, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 
+import { EmptySuggestions } from '@/components/cart/EmptySuggestions';
 import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { ProductCard } from '@/components/product/ProductCard';
 import { useAuth } from '@/components/providers/AuthContext';
@@ -111,12 +112,15 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
           // Quatro colunas a partir do lg, como a grade (o padrão era o xl).
           <ProductGridSkeleton count={4} fourColsFrom="lg" />
         ) : products.length === 0 ? (
-          <EmptyState
-            icon={<IconHeart size={40} strokeWidth={1.2} />}
-            title="Nenhum favorito ainda"
-            description="Toque no coração de um produto para guardar aqui e decidir com calma."
-            actions={[{ label: 'Ver produtos', href: '/produtos' }]}
-          />
+          <>
+            <EmptyState
+              icon={<IconHeart size={40} strokeWidth={1.2} />}
+              title="Nenhum favorito ainda"
+              description="Toque no coração de um produto para guardar aqui e decidir com calma."
+              actions={[{ label: 'Ver produtos', href: '/produtos' }]}
+            />
+            <EmptySuggestions />
+          </>
         ) : (
           <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4">
             {products.map(p => (

@@ -8,6 +8,7 @@ import { parseBusinessHours, WEEKDAYS } from '@/lib/content/businessHours';
 import { shareMeta, STORE_SUMMARY } from '@/lib/content/seo';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { getStoreSettings } from '@/lib/settings/settings';
+import { maskCep } from '@/lib/shared/masks';
 
 // Sem isso a página herdava o título e a descrição da home.
 export async function generateMetadata(): Promise<Metadata> {
@@ -218,7 +219,7 @@ export default async function AboutPage() {
                   {s.storeNeighborhood && <>{s.storeNeighborhood} · </>}
                   {s.storeCity}
                   <br />
-                  {s.storeCep && <>CEP {s.storeCep}</>}
+                  {s.storeCep && <>CEP {maskCep(s.storeCep)}</>}
                 </address>
                 <span className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink">
                   Como chegar

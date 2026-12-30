@@ -284,7 +284,13 @@ export function Footer({
               {legal} · Todos os direitos reservados
             </p>
             <p>{TRADEMARK_NOTICE}</p>
-            {address && <p>{address}</p>}
+            {address && (
+              <p>
+                {/* O CEP não parte no hífen no fim da linha. */}
+                {address.replace(/CEP [\d-]+$/, '')}
+                <span className="whitespace-nowrap">{address.match(/CEP [\d-]+$/)?.[0]}</span>
+              </p>
+            )}
           </div>
           {/* A cidade já vem no endereço. */}
           {storeCity && !address && (
