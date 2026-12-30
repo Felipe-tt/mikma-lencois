@@ -147,7 +147,10 @@ export default async function AboutPage() {
             {[s.aboutPara1, s.aboutPara2, s.aboutPara3].filter(Boolean).length > 0 && (
               <div className="flex flex-col gap-5">
                 {[s.aboutPara1, s.aboutPara2, s.aboutPara3].filter(Boolean).map((paragraph, i) => (
-                  <p key={i} className={`leading-relaxed text-mid ${i === 0 ? 'text-[1.15rem]' : 'text-[15px]'}`}>
+                  <p
+                    key={i}
+                    className={`max-w-[72ch] leading-relaxed text-mid ${i === 0 ? 'text-[1.15rem]' : 'text-[15px]'}`}
+                  >
                     {paragraph}
                   </p>
                 ))}

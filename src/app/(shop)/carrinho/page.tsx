@@ -64,7 +64,7 @@ export default function CartPage() {
       <div className="container-shop py-8 pb-24">
         {/* Duas colunas a partir do tablet (antes a lista encolhia e o resumo
             ocupava a largura toda entre 768 e 1023px). */}
-        <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
+        <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16 imenso:grid-cols-[minmax(0,1fr)_560px]">
           {/* ── Itens ── */}
           <div>
             <CartItemList f={f} />

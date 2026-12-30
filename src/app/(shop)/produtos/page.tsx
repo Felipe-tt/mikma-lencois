@@ -403,7 +403,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                   }
                 />
               ) : (
-                <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 xl:grid-cols-4 imenso:grid-cols-5">
                   {/* Prioridade alta só nas 2 primeiras (primeira linha no mobile);
                     mais que isso dilui o ganho e disputa banda com o LCP. */}
                   {products.map((p, i) => (

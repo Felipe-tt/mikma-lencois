@@ -64,7 +64,7 @@ export default function CheckoutPage() {
           Finalizar compra
         </h1>
         <OpenOrderNotices f={f} />
-        <div className="flex flex-col items-start gap-6 lg:grid lg:grid-cols-[1fr_400px] lg:gap-12">
+        <div className="flex flex-col items-start gap-6 lg:grid lg:grid-cols-[1fr_400px] lg:gap-12 imenso:grid-cols-[1fr_560px]">
           {/* ── Formulário accordion ── */}
           <form
             onSubmit={submit}

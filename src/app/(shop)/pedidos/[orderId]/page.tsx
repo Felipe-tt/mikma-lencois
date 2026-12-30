@@ -50,7 +50,7 @@ export default function OrderDetailPage() {
 
         <PaymentNotices f={f} />
 
-        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[1fr_300px] lg:gap-8">
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[1fr_300px] lg:gap-8 imenso:grid-cols-[1fr_460px]">
           {/* ── Coluna principal ──────────────────────────────────── */}
           <div className="flex flex-col gap-6">
             <OrderMain f={f} />

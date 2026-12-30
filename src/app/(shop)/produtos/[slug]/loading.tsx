@@ -12,7 +12,7 @@ export default function ProductLoading() {
         </div>
       </div>
       <div className="container-shop py-8 pb-28 sm:pb-16">
-        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_420px] imenso:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_440px]">
           <div className="flex min-w-0 gap-3 sm:gap-4">
             <div className="hidden w-[72px] shrink-0 flex-col gap-2.5 lg:flex">
               {[1, 2, 3].map(i => (
@@ -22,7 +22,7 @@ export default function ProductLoading() {
             <Skeleton className="aspect-[4/5] flex-1 !rounded-3xl" />
           </div>
 
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-5 imenso:col-start-3">
             <div className="flex flex-col gap-2.5">
               <Skeleton className="h-2.5 w-20" />
               <Skeleton className="h-8 w-11/12" />
