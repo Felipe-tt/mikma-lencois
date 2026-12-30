@@ -21,10 +21,19 @@ export function marcarConta(tem: boolean) {
   }
 }
 
+/** Já se sabe que ninguém entrou neste navegador. Na dúvida, false. */
+export function visitanteConhecido(): boolean {
+  try {
+    return !!localStorage.getItem(MARCA);
+  } catch {
+    return false;
+  }
+}
+
 /** Na dúvida, false: aí o login carrega na hora, como sempre. */
 async function ninguemEntrou(): Promise<boolean> {
   try {
-    if (localStorage.getItem(MARCA)) return true;
+    if (visitanteConhecido()) return true;
     // Sem a marca: primeira visita, ou quem já tinha entrado antes dela existir.
     if (Object.keys(localStorage).some(k => k.startsWith('firebase:'))) return false;
     return !(await indexedDB.databases()).some(b => b.name === BANCO);

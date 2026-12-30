@@ -1,24 +1,15 @@
+import { useRouter } from 'next/navigation';
+
 import { irComLencol } from '@/components/layout/EntradaNoLogin';
 import { setReturnTo } from '@/lib/auth/returnTo';
-
-import type { CartModel } from './cartModel';
 
 /**
  * "Já tem conta? Entre": visitante e convidado (quem pôs no carrinho sem
  * login). Depois de entrar volta para o carrinho, não para a página
  * inicial, e os itens do convidado passam para a conta.
  */
-export function LoginFromCart({
-  f,
-  className = '',
-  children,
-}: {
-  f: CartModel;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const { user, router } = f;
-  if (user && !user.isAnonymous) return null;
+export function LoginFromCart({ className = '', children }: { className?: string; children: React.ReactNode }) {
+  const router = useRouter();
   return (
     <p className={`text-[13px] leading-relaxed text-mid ${className}`}>
       Já tem conta?{' '}

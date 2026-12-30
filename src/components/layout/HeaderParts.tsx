@@ -266,6 +266,8 @@ export function HeaderDrawer({
                 >
                   <NavLink
                     href={href}
+                    // O menu só monta aberto: a lista chega enquanto a pessoa lê.
+                    prefetch={href === '/produtos' ? true : null}
                     aria-current={active ? 'page' : undefined}
                     className={`font-display group flex items-center justify-between py-4 text-[1.6rem] leading-none tracking-[-0.01em] transition-colors ${active ? 'text-clay' : 'text-ink hover:text-clay'}`}
                   >
@@ -296,6 +298,7 @@ export function HeaderDrawer({
                   <NavLink
                     key={c}
                     href={`/produtos?categoria=${encodeURIComponent(c)}`}
+                    prefetch
                     aria-current={here ? 'page' : undefined}
                     className={`border inline-flex h-11 items-center rounded-full px-4 text-[13px] font-medium transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.97] ${here ? 'border-ink bg-ink text-paper' : 'border-mist text-ink hover:border-ink'}`}
                   >

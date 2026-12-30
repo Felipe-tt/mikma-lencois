@@ -180,6 +180,7 @@ export default async function ProductPage({ params }: Props) {
               <li className="shrink-0">
                 <Link
                   href="/produtos"
+                  prefetch
                   className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay"
                 >
                   Produtos
@@ -193,6 +194,7 @@ export default async function ProductPage({ params }: Props) {
                   <li className="shrink-0">
                     <Link
                       href={`/produtos?categoria=${encodeURIComponent(product.category)}`}
+                      prefetch
                       className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay"
                     >
                       {/* Só a primeira letra: "capitalize" virava "Jogos De Cama". */}
