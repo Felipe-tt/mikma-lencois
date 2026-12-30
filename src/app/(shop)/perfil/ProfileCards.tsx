@@ -282,3 +282,15 @@ export function ProfileHeader({ initial, email }: { initial: string; email: stri
     </div>
   );
 }
+
+export function SavedMark() {
+  return (
+    <span
+      role="status"
+      className="flex animate-fade-in items-center gap-1.5 text-[12.5px] font-medium text-emerald-700"
+    >
+      <IconCheck size={13} strokeWidth={2.5} strokeLinejoin="miter" />
+      Salvo
+    </span>
+  );
+}

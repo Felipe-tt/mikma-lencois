@@ -8,7 +8,7 @@ import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { useAuth } from '@/components/providers/AuthContext';
 import { Card } from '@/components/ui/Card';
-import { IconCheck, IconLock, IconLogOut } from '@/components/ui/Icon';
+import { IconLock, IconLogOut } from '@/components/ui/Icon';
 import { ProfileSkeleton } from '@/components/ui/Skeleton';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { auth } from '@/lib/firebase/client';
@@ -25,7 +25,7 @@ import type { Address } from '@/types';
 
 import { AddressForm } from './AddressForm';
 import { downloadMyData } from './downloadMyData';
-import { AccessCard, NoAddress, PrivacyCard, ProfileHeader, SavedAddress } from './ProfileCards';
+import { AccessCard, NoAddress, PrivacyCard, ProfileHeader, SavedAddress, SavedMark } from './ProfileCards';
 
 export default function ProfilePage() {
   const { user, userData, loading, logout } = useAuth();
@@ -232,182 +232,179 @@ export default function ProfilePage() {
           </p>
         )}
 
-        <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-2">
-          {/* ── Dados pessoais ── */}
-          <Card variant="loja" title="Dados pessoais" desc="Como a gente te chama nos pedidos e e-mails.">
-            <div className="flex flex-col gap-4">
-              <div>
-                <label htmlFor="perfil-nome" className="label">
-                  Nome completo
-                </label>
-                <input
-                  id="perfil-nome"
-                  maxLength={100}
-                  value={name}
-                  onChange={e => {
-                    setNameTouched(true);
-                    setName(e.target.value);
-                    clearSaved();
-                  }}
-                  autoComplete="name"
-                  className="input"
-                />
-              </div>
-              <div>
-                <label htmlFor="perfil-email" className="label">
-                  E-mail
-                </label>
-                <div className="relative">
-                  <input
-                    id="perfil-email"
-                    value={user.email ?? ''}
-                    readOnly
-                    aria-describedby="perfil-email-dica"
-                    className="input cursor-default !bg-warm/60 pr-10 text-mid"
-                  />
-                  <IconLock
-                    size={14}
-                    strokeLinejoin="miter"
-                    className="absolute top-1/2 right-4 -translate-y-1/2 text-faint"
-                  />
-                </div>
-                <p id="perfil-email-dica" className="mt-1.5 text-[11.5px] text-faint">
-                  É o e-mail de login, não dá pra trocar por aqui.
-                </p>
-              </div>
-              <div>
-                <label htmlFor="perfil-phone" className="label">
-                  Celular / WhatsApp
-                </label>
-                <input
-                  id="perfil-phone"
-                  value={phone}
-                  onChange={e => {
-                    phoneTouched.current = true;
-                    setPhone(maskInput(e, phone, maskPhone));
-                    clearSaved();
-                    setPhoneErr('');
-                  }}
-                  type="tel"
-                  maxLength={15}
-                  placeholder="(47) 99999-0000"
-                  autoComplete="tel"
-                  aria-invalid={!!phoneErr}
-                  aria-describedby={phoneErr ? 'perfil-phone-err' : 'perfil-phone-dica'}
-                  className={`input ${phoneErr ? '!border-red-400' : ''}`}
-                />
-                {phoneErr ? (
-                  <p id="perfil-phone-err" role="alert" className="mt-1.5 text-[11.5px] text-red-600">
-                    {phoneErr}
-                  </p>
-                ) : (
-                  <p id="perfil-phone-dica" className="mt-1.5 text-[11.5px] text-faint">
-                    Para avisos da entrega. Já vem preenchido no checkout.
-                  </p>
-                )}
-              </div>
-              {cpf && (
+        {/* Duas colunas soltas no computador: em linhas, o cartão curto ao lado
+            do comprido deixava um vão no meio da página. */}
+        <div className="flex flex-col items-stretch gap-4 sm:gap-5 lg:flex-row lg:items-start">
+          <div className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5">
+            {/* ── Dados pessoais ── */}
+            <Card variant="loja" title="Dados pessoais" desc="Como a gente te chama nos pedidos e e-mails.">
+              <div className="flex flex-col gap-4">
                 <div>
-                  <span className="label">CPF</span>
-                  <p className="input tabular-nums flex cursor-default items-center justify-between !bg-warm/60 text-mid">
-                    {/* Só os dígitos do meio, como em nota fiscal. */}
-                    {`***.${cpf.slice(4, 7)}.${cpf.slice(8, 11)}-**`}
-                    <IconLock size={14} strokeLinejoin="miter" className="shrink-0 text-faint" />
+                  <label htmlFor="perfil-nome" className="label">
+                    Nome completo
+                  </label>
+                  <input
+                    id="perfil-nome"
+                    maxLength={100}
+                    value={name}
+                    onChange={e => {
+                      setNameTouched(true);
+                      setName(e.target.value);
+                      clearSaved();
+                    }}
+                    autoComplete="name"
+                    className="input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="perfil-email" className="label">
+                    E-mail
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="perfil-email"
+                      value={user.email ?? ''}
+                      readOnly
+                      aria-describedby="perfil-email-dica"
+                      className="input cursor-default !bg-warm/60 pr-10 text-mid"
+                    />
+                    <IconLock
+                      size={14}
+                      strokeLinejoin="miter"
+                      className="absolute top-1/2 right-4 -translate-y-1/2 text-faint"
+                    />
+                  </div>
+                  <p id="perfil-email-dica" className="mt-1.5 text-[11.5px] text-faint">
+                    É o e-mail de login, não dá pra trocar por aqui.
                   </p>
-                  {cpfLocked ? (
-                    <CpfLockedHint />
+                </div>
+                <div>
+                  <label htmlFor="perfil-phone" className="label">
+                    Celular / WhatsApp
+                  </label>
+                  <input
+                    id="perfil-phone"
+                    value={phone}
+                    onChange={e => {
+                      phoneTouched.current = true;
+                      setPhone(maskInput(e, phone, maskPhone));
+                      clearSaved();
+                      setPhoneErr('');
+                    }}
+                    type="tel"
+                    maxLength={15}
+                    placeholder="(47) 99999-0000"
+                    autoComplete="tel"
+                    aria-invalid={!!phoneErr}
+                    aria-describedby={phoneErr ? 'perfil-phone-err' : 'perfil-phone-dica'}
+                    className={`input ${phoneErr ? '!border-red-400' : ''}`}
+                  />
+                  {phoneErr ? (
+                    <p id="perfil-phone-err" role="alert" className="mt-1.5 text-[11.5px] text-red-600">
+                      {phoneErr}
+                    </p>
                   ) : (
-                    <p className="mt-1.5 text-[11.5px] text-faint">Para corrigir o CPF, fale com a gente.</p>
+                    <p id="perfil-phone-dica" className="mt-1.5 text-[11.5px] text-faint">
+                      Para avisos da entrega. Já vem preenchido no checkout.
+                    </p>
                   )}
                 </div>
-              )}
-              <div className="flex min-h-[44px] items-center gap-3 pt-1">
-                <button onClick={handleSave} disabled={saving || !dirty} className="btn-primary">
-                  {saving ? (
-                    <>
-                      <span className="spinner h-3.5 w-3.5" /> Salvando…
-                    </>
-                  ) : (
-                    'Salvar alterações'
-                  )}
-                </button>
-                {saved && (
-                  <span
-                    role="status"
-                    className="flex animate-fade-in items-center gap-1.5 text-[12.5px] font-medium text-emerald-700"
-                  >
-                    <IconCheck size={13} strokeWidth={2.5} strokeLinejoin="miter" />
-                    Salvo
-                  </span>
+                {cpf && (
+                  <div>
+                    <span className="label">CPF</span>
+                    <p className="input tabular-nums flex cursor-default items-center justify-between !bg-warm/60 text-mid">
+                      {/* Só os dígitos do meio, como em nota fiscal. */}
+                      {`***.${cpf.slice(4, 7)}.${cpf.slice(8, 11)}-**`}
+                      <IconLock size={14} strokeLinejoin="miter" className="shrink-0 text-faint" />
+                    </p>
+                    {cpfLocked ? (
+                      <CpfLockedHint />
+                    ) : (
+                      <p className="mt-1.5 text-[11.5px] text-faint">Para corrigir o CPF, fale com a gente.</p>
+                    )}
+                  </div>
                 )}
+                <div className="flex min-h-[44px] items-center gap-3 pt-1">
+                  <button onClick={handleSave} disabled={saving || !dirty} className="btn-primary">
+                    {saving ? (
+                      <>
+                        <span className="spinner h-3.5 w-3.5" /> Salvando…
+                      </>
+                    ) : (
+                      'Salvar alterações'
+                    )}
+                  </button>
+                  {saved && <SavedMark />}
+                </div>
               </div>
-            </div>
-          </Card>
+            </Card>
 
-          {/* ── Endereço salvo ── */}
-          <Card
-            variant="loja"
-            title="Endereço de entrega"
-            desc="Sugerido no próximo checkout. Pode trocar quando quiser."
-          >
-            {address === undefined ? (
-              <div className="flex flex-col gap-2">
-                <span className="skeleton h-4 w-3/4" />
-                <span className="skeleton h-4 w-1/2" />
-                <span className="skeleton h-4 w-1/3" />
-              </div>
-            ) : editingAddress ? (
-              <AddressForm
-                initial={address ?? EMPTY_ADDRESS}
-                onCancel={() => {
-                  setEditingAddress(false);
-                  requestAnimationFrame(() => editAddrBtn.current?.focus());
-                }}
-                onSave={async next => {
-                  await setDoc(doc(db, 'users', user.uid), { address: next }, { merge: true });
-                  setAddress(next);
-                  setEditingAddress(false);
-                  setAddrStatus('Endereço salvo');
-                  setTimeout(() => setAddrStatus(''), 2500);
-                  // O formulário some: o foco volta para o botão de editar.
-                  requestAnimationFrame(() => editAddrBtn.current?.focus());
-                }}
-              />
-            ) : address ? (
-              <SavedAddress
-                address={address}
-                editAddrBtn={editAddrBtn}
-                onEdit={() => setEditingAddress(true)}
-                onRemove={handleRemoveAddress}
-                removing={removingAddress}
-                status={addrStatus}
-              />
-            ) : (
-              <NoAddress editAddrBtn={editAddrBtn} onEdit={() => setEditingAddress(true)} />
-            )}
-          </Card>
+            {/* ── Endereço salvo ── */}
+            <Card
+              variant="loja"
+              title="Endereço de entrega"
+              desc="Sugerido no próximo checkout. Pode trocar quando quiser."
+            >
+              {address === undefined ? (
+                <div className="flex flex-col gap-2">
+                  <span className="skeleton h-4 w-3/4" />
+                  <span className="skeleton h-4 w-1/2" />
+                  <span className="skeleton h-4 w-1/3" />
+                </div>
+              ) : editingAddress ? (
+                <AddressForm
+                  initial={address ?? EMPTY_ADDRESS}
+                  onCancel={() => {
+                    setEditingAddress(false);
+                    requestAnimationFrame(() => editAddrBtn.current?.focus());
+                  }}
+                  onSave={async next => {
+                    await setDoc(doc(db, 'users', user.uid), { address: next }, { merge: true });
+                    setAddress(next);
+                    setEditingAddress(false);
+                    setAddrStatus('Endereço salvo');
+                    setTimeout(() => setAddrStatus(''), 2500);
+                    // O formulário some: o foco volta para o botão de editar.
+                    requestAnimationFrame(() => editAddrBtn.current?.focus());
+                  }}
+                />
+              ) : address ? (
+                <SavedAddress
+                  address={address}
+                  editAddrBtn={editAddrBtn}
+                  onEdit={() => setEditingAddress(true)}
+                  onRemove={handleRemoveAddress}
+                  removing={removingAddress}
+                  status={addrStatus}
+                />
+              ) : (
+                <NoAddress editAddrBtn={editAddrBtn} onEdit={() => setEditingAddress(true)} />
+              )}
+            </Card>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5">
+            {/* ── Acesso e segurança ── */}
+            <AccessCard
+              usesPassword={usesPassword}
+              usesGoogle={usesGoogle}
+              resetSent={resetSent}
+              email={user.email}
+              sendingReset={sendingReset}
+              onSendReset={handleSendReset}
+            />
 
-          {/* ── Acesso e segurança ── */}
-          <AccessCard
-            usesPassword={usesPassword}
-            usesGoogle={usesGoogle}
-            resetSent={resetSent}
-            email={user.email}
-            sendingReset={sendingReset}
-            onSendReset={handleSendReset}
-          />
-
-          {/* ── Privacidade ── */}
-          <PrivacyCard
-            exporting={exporting}
-            onExport={handleExport}
-            confirmDelete={confirmDelete}
-            setConfirmDelete={setConfirmDelete}
-            deleteError={deleteError}
-            setDeleteError={setDeleteError}
-            deleting={deleting}
-            onDelete={handleDelete}
-          />
+            {/* ── Privacidade ── */}
+            <PrivacyCard
+              exporting={exporting}
+              onExport={handleExport}
+              confirmDelete={confirmDelete}
+              setConfirmDelete={setConfirmDelete}
+              deleteError={deleteError}
+              setDeleteError={setDeleteError}
+              deleting={deleting}
+              onDelete={handleDelete}
+            />
+          </div>
         </div>
 
         <button

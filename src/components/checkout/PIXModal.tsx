@@ -1,7 +1,7 @@
 'use client';
 import { doc, onSnapshot } from 'firebase/firestore';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
@@ -111,7 +111,9 @@ export function PIXModal({
   useEffect(() => {
     finishRef.current = finishClose;
   });
-  useEffect(() => {
+  // Junto com a montagem: num efeito comum, um voltar rápido chegava antes da
+  // entrada no histórico e saía do site com o PIX na tela.
+  useLayoutEffect(() => {
     // StrictMode roda o efeito duas vezes em dev: uma entrada só.
     if (!pushedRef.current) {
       window.history.pushState(window.history.state, '', window.location.href);

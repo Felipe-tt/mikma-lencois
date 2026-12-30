@@ -437,7 +437,7 @@ button[aria-busy='true'] {
     @apply badge bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30;
   }
   .badge-cancelled {
-    @apply badge text-faint;
+    @apply badge border border-mist bg-warm text-mid;
   }
 
   /* ─── Layout ──────────────────────────────────────────────────── */

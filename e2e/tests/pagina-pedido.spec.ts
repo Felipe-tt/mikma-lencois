@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+
+import { db } from './db';
+import { login, prepare } from './helpers';
+
+// Página do pedido em cada situação, com pedidos gravados direto no emulador.
+const HOUR = 3_600_000;
+const ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
+
+async function saveOrder(id: string, status: string, delivery: Record<string, unknown> = {}) {
+  const user = await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get();
+  await db()
+    .collection('orders')
+    .doc(id)
+    .set({
+      userId: user.docs[0].id,
+      customerName: 'Maria Souza',
+      customerEmail: 'cliente@e2e.mikma',
+      status,
+      totalCents: 22190,
+      shippingCents: 3200,
+      items: [
+        {
+          productId: 'p1',
+          productName: 'Lençol Casal Malha Branco',
+          sku: 'p1_v1',
+          unitPrice: 18990,
+          image: '/hero-mikma.jpg',
+          quantity: 1,
+          variant: { id: 'v1', size: 'casal', fabric: 'Malha', color: '#F5F1EA', colorName: 'Branco' },
+        },
+      ],
+      createdAt: ago(72),
+      updatedAt: ago(1),
+      payment: { method: 'pix', txId: `tx-${id}`, ...(status === 'cancelled' ? {} : { paidAt: ago(71) }) },
+      delivery: { carrier: 'correios_pac', priceCents: 3200, estimatedDays: 5, ...delivery },
+      address: {
+        cep: '89010000',
+        street: 'Rua XV de Novembro',
+        number: '100',
+        neighborhood: 'Centro',
+        city: 'Blumenau',
+        state: 'SC',
+      },
+      timeline: [{ status: 'created', at: ago(72) }],
+    });
+}
+
+const IDS = ['e2e-pagina-enviado', 'e2e-pagina-entregue', 'e2e-pagina-cancelado'];
+test.afterAll(async () => {
+  await Promise.all(IDS.map(id => db().collection('orders').doc(id).delete()));
+});
+
+test('rastreio sem resposta: a caminho mostra a previsão, entregue e cancelado não mostram erro', async ({
+  page,
+  context,
+}) => {
+  await prepare(context);
+  // Transportadora fora do ar.
+  await page.route('**/api/tracking/**', r => r.fulfill({ status: 404, json: { error: 'Código não encontrado.' } }));
+  await saveOrder(IDS[0], 'shipped', { trackingCode: 'AA123456789BR', dispatchedAt: ago(20) });
+  await saveOrder(IDS[1], 'delivered', { trackingCode: 'AA123456789BR', dispatchedAt: ago(60), deliveredAt: ago(5) });
+  await saveOrder(IDS[2], 'cancelled');
+  await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+
+  await page.goto(`/pedidos/${IDS[0]}`);
+  await expect(page.getByText('Previsão de entrega:')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
+
+  await page.goto(`/pedidos/${IDS[1]}`);
+  await expect(page.getByText('O pedido já foi entregue.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tentar novamente' })).toHaveCount(0);
+
+  await page.goto(`/pedidos/${IDS[2]}`);
+  await expect(page.getByText('Este pedido foi cancelado')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rastreamento' })).toHaveCount(0);
+
+  // Computador: entrega e ajuda ao lado, até a borda do conteúdo.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/pedidos/${IDS[0]}`);
+  const side = page.getByRole('complementary', { name: 'Resumo do pedido' });
+  await expect(side).toBeVisible();
+  const right = await side.evaluate(el => {
+    const box = el.parentElement!;
+    return (
+      box.getBoundingClientRect().right -
+      parseFloat(getComputedStyle(box).paddingRight) -
+      el.getBoundingClientRect().right
+    );
+  });
+  expect(Math.abs(right)).toBeLessThan(2);
+});

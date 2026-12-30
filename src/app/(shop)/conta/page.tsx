@@ -18,7 +18,7 @@ import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
 import { formatCurrency, formatTsDateTime, TIME_ZONE } from '@/lib/utils/format';
 import type { Address, Order, OrderStatus } from '@/types';
 
-import { AccountSkeleton } from './AccountSkeleton';
+import { AccountSkeleton, GRADE_ATALHOS } from './AccountSkeleton';
 
 const ICON = {
   width: 20,
@@ -249,7 +249,7 @@ export default function AccountPage() {
         </section>
 
         {/* ── Atalhos ── */}
-        <section aria-label="Atalhos" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        <section aria-label="Atalhos" className={GRADE_ATALHOS}>
           {/* As contagens e o endereço vão na própria linha do atalho (antes
               eram cartões à parte que repetiam os mesmos links). */}
           {LINKS.map(({ href, label, desc: baseDesc, icon }) => {
