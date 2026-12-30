@@ -150,3 +150,30 @@ test('busca sem resultado oferece produtos em vez de filtros que não filtram na
   await expect(page.getByRole('navigation', { name: 'Tamanho' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Buscar em todo o catálogo' })).toBeVisible();
 });
+
+test('início: "Ver produtos" abre a lista já baixada, sem esperar o servidor', async ({ page }) => {
+  const list = (url: string) => new URL(url).pathname === '/produtos';
+  let prefetched = 0;
+  page.on('response', r => {
+    if (list(r.url()) && r.request().headers()['next-router-prefetch']) prefetched++;
+  });
+  await page.goto('/');
+  const button = page.getByRole('main').getByRole('link', { name: 'Ver produtos' }).first();
+  await expect(button).toBeVisible();
+  await expect.poll(() => prefetched).toBeGreaterThan(1);
+  await page.waitForLoadState('networkidle');
+
+  // Daqui em diante o servidor não responde mais nada da lista.
+  await page.route(
+    url => list(url.href),
+    () => {},
+  );
+  await button.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Todos os produtos' })).toBeVisible({ timeout: 4000 });
+  await expect(
+    page
+      .getByRole('main')
+      .getByRole('link', { name: /Lençol Queen Malha Areia/ })
+      .first(),
+  ).toBeVisible();
+});

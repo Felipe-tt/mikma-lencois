@@ -122,6 +122,7 @@ export default async function HomePage() {
                 <div className="flex shrink-0 items-center gap-6">
                   <Link
                     href="/produtos"
+                    prefetch
                     className="bg-paper inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[14px] font-semibold text-ink transition-[background-color,scale] duration-200 hover:bg-warm active:scale-[0.98]"
                   >
                     Ver produtos
@@ -208,6 +209,7 @@ export default async function HomePage() {
           </h2>
           <Link
             href="/produtos"
+            prefetch
             className="relative mb-1 shrink-0 text-[13px] font-medium whitespace-nowrap text-mid underline decoration-mist-d underline-offset-4 transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink hover:decoration-ink"
           >
             {/* Link comum, em letra normal: o rótulo cinza em caixa alta
@@ -254,6 +256,7 @@ export default async function HomePage() {
           <div className="mt-10 text-center sm:hidden">
             <Link
               href="/produtos"
+              prefetch
               className="border inline-flex h-12 items-center justify-center rounded-full border-ink px-7 text-[13px] font-medium text-ink transition-[background-color,color,scale] duration-200 hover:bg-ink hover:text-paper active:scale-[0.98]"
             >
               Ver todos os produtos
@@ -291,6 +294,7 @@ export default async function HomePage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
             <Link
               href="/produtos"
+              prefetch
               className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-7 text-[14px] font-semibold text-paper transition-[background-color,scale] duration-200 hover:bg-clay active:scale-[0.98]"
             >
               {xmas ? 'Escolher presentes' : ctaBtn1}

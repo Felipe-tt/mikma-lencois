@@ -26,7 +26,7 @@ export function EmptyCart({ f }: { f: CartModel }) {
       <p className="mb-8 max-w-[30ch] text-sm leading-relaxed text-mid">
         Escolha um lençol, uma fronha ou um jogo de cama e ele aparece aqui.
       </p>
-      <Link href="/produtos" className="btn-primary px-8 py-3.5 text-sm font-semibold tracking-wide">
+      <Link href="/produtos" prefetch className="btn-primary px-8 py-3.5 text-sm font-semibold tracking-wide">
         Ver produtos
       </Link>
       <LoginFromCart f={f} className="mt-6">
