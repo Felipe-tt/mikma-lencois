@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useEffect } from 'react';
 
 import { BuildTogether } from '@/components/cart/BuildTogether';
 import { CartShipping } from '@/components/cart/CartShipping';
@@ -21,6 +22,7 @@ export function CartSummary({ f }: { f: CartModel }) {
     cardFees,
     cardMin,
     setShipCents,
+    router,
     goingToCheckout,
     setGoingToCheckout,
     hasUnavailableItem,
@@ -32,6 +34,10 @@ export function CartSummary({ f }: { f: CartModel }) {
     shipSignature,
     totalWithShipping,
   } = f;
+
+  // Os arquivos do checkout chegam enquanto a pessoa confere a sacola: o
+  // toque abre a página inteira, que já os acha no cache do navegador.
+  useEffect(() => router.prefetch('/checkout'), [router]);
   return (
     <div className="w-full lg:sticky lg:top-6">
       <div className="border border-mist overflow-hidden rounded-2xl bg-warm/30">

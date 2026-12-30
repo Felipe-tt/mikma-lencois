@@ -3,6 +3,7 @@ import type { IdTokenResult, User } from 'firebase/auth';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
 
+import { accountToken } from '@/lib/auth/accountToken';
 import { forgetLoginTicket, readLoginTicket } from '@/lib/auth/loginTicket.client';
 import { marcarConta, quandoPrecisarDaConta } from '@/lib/auth/semConta.client';
 
@@ -117,9 +118,7 @@ async function trustPasswordLogin(firebaseUser: User, tokenResult: IdTokenResult
 }
 
 async function mapUser(firebaseUser: User): Promise<AuthUser> {
-  // Sem internet, a renovação forçada falha (auth/network-request-failed):
-  // o token guardado ainda serve para mostrar a conta.
-  const tokenResult = await firebaseUser.getIdTokenResult(true).catch(() => firebaseUser.getIdTokenResult());
+  const tokenResult = await accountToken(firebaseUser, window.location.pathname);
   const role = (tokenResult.claims.role as AuthUser['role']) ?? 'buyer';
   const trusted = await trustPasswordLogin(firebaseUser, tokenResult);
 
