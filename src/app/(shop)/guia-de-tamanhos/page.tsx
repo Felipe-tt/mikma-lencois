@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { SizeGuideCalculator } from '@/components/product/SizeGuideCalculator';
 import { getCatalog } from '@/lib/catalog/catalog';
 import { parseMattressWidthsFromSizeGuide } from '@/lib/catalog/mattressSizeMatch';
+import { measuresNote } from '@/lib/catalog/measures';
 import { shareMeta } from '@/lib/content/seo';
 import { getStoreSettings } from '@/lib/settings/settings';
 import { packageContents, parseTable } from '@/lib/shipping/packageContents';
@@ -34,7 +35,7 @@ export default async function SizeGuidePage() {
   // A mesma tabela do cartão de medidas da página do produto (Configurações).
   const table = parseTable(settings.sizeGuideColumns, settings.sizeGuideRows);
   const lines = packageContents(table.columns, table.rows);
-  const note = settings.sizeGuideNote || '';
+  const note = measuresNote(settings.sizeGuideNote);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14 xl:max-w-6xl amplo:max-w-7xl">

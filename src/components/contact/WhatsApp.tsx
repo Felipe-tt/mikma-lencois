@@ -112,9 +112,13 @@ export function WhatsAppFloat() {
   useEffect(() => {
     if (!allowed) return;
     const onScroll = () => setShown(window.scrollY > 360);
-    onScroll();
+    // No quadro seguinte: ler a rolagem durante a abertura força o cálculo da página.
+    const first = requestAnimationFrame(onScroll);
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      cancelAnimationFrame(first);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, [allowed]);
 
   if (!href || !allowed) return null;

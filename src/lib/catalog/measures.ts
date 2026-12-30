@@ -38,3 +38,14 @@ export function normalizeMeasureText(text: string | undefined | null): string {
   const m = parseMeasure(raw);
   return formatMeasure(m) || raw;
 }
+
+/**
+ * Nota das medidas (Configurações) com o aviso da troca. A nota aconselha lavar
+ * antes de usar, e peça lavada não pode ser trocada: quem seguia o conselho sem
+ * conferir o tamanho perdia a troca.
+ */
+export function measuresNote(note: string | null | undefined): string {
+  const text = note?.trim() ?? '';
+  if (!text || /troca/i.test(text)) return text;
+  return `${text}${/[.!?]$/.test(text) ? '' : '.'} Confira o tamanho antes: peça lavada não pode ser trocada.`;
+}

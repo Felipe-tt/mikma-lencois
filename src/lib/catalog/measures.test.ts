@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { formatMeasure, normalizeMeasureText, parseMeasure } from './measures';
+import { formatMeasure, normalizeMeasureText, parseMeasure, measuresNote } from './measures';
 
 describe('medidas', () => {
   it('lê o formato misturado e converte metro em centímetro', () => {
@@ -17,5 +17,18 @@ describe('medidas', () => {
   it('texto que não é medida fica como veio', () => {
     expect(normalizeMeasureText('Sob consulta')).toBe('Sob consulta');
     expect(normalizeMeasureText('')).toBe('');
+  });
+});
+
+describe('nota das medidas', () => {
+  it('avisa que peça lavada não troca, sem repetir nem inventar nota', () => {
+    const aviso = 'Confira o tamanho antes: peça lavada não pode ser trocada.';
+    expect(measuresNote('Recomendamos lavar antes do primeiro uso.')).toBe(
+      `Recomendamos lavar antes do primeiro uso. ${aviso}`,
+    );
+    expect(measuresNote('Pode variar 2 cm')).toBe(`Pode variar 2 cm. ${aviso}`);
+    expect(measuresNote('Lavou, não tem troca.')).toBe('Lavou, não tem troca.');
+    expect(measuresNote('')).toBe('');
+    expect(measuresNote(undefined)).toBe('');
   });
 });
