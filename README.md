@@ -148,7 +148,7 @@ Tudo roda no CI a cada pull request, e o merge só acontece com tudo verde.
 
 ## Rodando localmente
 
-Pré-requisitos: Node 24 e Java 21 (para os emuladores do Firebase).
+Pré-requisitos: Node 24 e Java 25 (para os emuladores do Firebase).
 
 ```bash
 git clone https://github.com/Felipe-tt/mikma-lencois.git

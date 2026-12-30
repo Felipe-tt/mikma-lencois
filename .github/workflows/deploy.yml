@@ -81,7 +81,7 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Rodar testes das Firestore Rules
         run: npm run test:rules
@@ -172,7 +172,7 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Instalar o Chromium do Playwright
         run: npx playwright install --with-deps chromium
