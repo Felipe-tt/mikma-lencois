@@ -5,18 +5,20 @@
  *
  *   npm run e2e             (sobe os emuladores, compila e testa)
  *   E2E_SKIP_BUILD=1 ...    reaproveita o .next já compilado para os testes
+ *   E2E_PARTE=3/8 ...       só a parte 3 de 8 (ver partes.mjs)
  *
  * Nenhum segredo real: tudo aqui é gerado na hora ou é valor de teste.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { startAbacatePayMock } from './mocks/abacatepay-server.mjs';
 import { CORREIOS_E2E } from './mocks/correios.mjs';
 import { MELHOR_ENVIO_E2E } from './mocks/melhorenvio.mjs';
+import { testesDaParte } from './partes.mjs';
 import { seed } from './seed.mjs';
 
 const PORT = process.env.E2E_PORT || '3200';
@@ -144,6 +146,11 @@ if (!up) {
 } else {
   // E2E_ARGS: argumentos extras para o Playwright (ex.: "compra" roda só esse arquivo).
   const extraArgs = (process.env.E2E_ARGS ?? '').split(' ').filter(Boolean);
+  if (process.env.E2E_PARTE) {
+    const list = join(tmpdir(), `mikma-e2e-parte-${process.pid}.txt`);
+    writeFileSync(list, testesDaParte(process.env.E2E_PARTE, env).join('\n'));
+    extraArgs.push('--test-list', list);
+  }
   // Assíncrono: o simulador da AbacatePay roda neste processo e precisa responder.
   const pw = spawn('npx', ['playwright', 'test', '-c', 'e2e/playwright.config.ts', ...extraArgs], {
     stdio: 'inherit',
