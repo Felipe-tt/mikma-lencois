@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { startTransition, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 
+import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { ProductCard } from '@/components/product/ProductCard';
 import { useAuth } from '@/components/providers/AuthContext';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -32,7 +33,7 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
     if (loading) return;
     if (!user) {
       setReturnTo('/favoritos');
-      router.replace('/entrar');
+      pedirLogin(router);
       return;
     }
   }, [user, loading, router]);

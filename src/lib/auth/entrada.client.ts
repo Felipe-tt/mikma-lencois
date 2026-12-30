@@ -66,19 +66,19 @@ function esticado(img: HTMLImageElement) {
 
 let entrando = false;
 
-/** Vai para uma tela de conta com o lençol. */
-export async function entrarCom(navegar: () => void) {
+/** Vai para uma tela de conta com o lençol. navegar devolve false se desistiu de ir. */
+export async function entrarCom(navegar: () => void | false) {
   if (entrando) return;
-  if (!pode() || naTela() || document.querySelector('[data-lencol]')) return navegar();
+  if (!pode() || naTela() || document.querySelector('[data-lencol]')) return void navegar();
   entrando = true;
   try {
     adiantar();
     const img = await Promise.race([preparar(), espera(DESENHO).then(() => null)]);
-    if (!img) return navegar();
+    if (!img) return void navegar();
     const lencol = cobrir(esticado(img), false);
     const cena = proximoVento();
     await lencol.trazer();
-    navegar();
+    if (navegar() === false) return await lencol.puxar();
     const ate = Date.now() + DESISTE;
     while (!naTela() && Date.now() < ate) await espera(24);
     if (!naTela()) return await lencol.puxar();

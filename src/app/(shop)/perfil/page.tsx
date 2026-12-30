@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
+import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { useAuth } from '@/components/providers/AuthContext';
 import { Card } from '@/components/ui/Card';
 import { IconCheck, IconLock, IconLogOut } from '@/components/ui/Icon';
@@ -63,7 +64,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!loading && !user) {
       setReturnTo('/perfil');
-      router.replace('/entrar');
+      pedirLogin(router);
     }
   }, [loading, user, router]);
 

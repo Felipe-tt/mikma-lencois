@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { returnMoneyText } from '@/components/order/returnMoney';
 import { useAuth } from '@/components/providers/AuthContext';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
@@ -99,7 +100,7 @@ export default function ReturnPage() {
   useEffect(() => {
     if (!loading && !user && !opening) {
       setReturnTo(window.location.pathname);
-      router.replace('/entrar');
+      pedirLogin(router);
     }
   }, [user, loading, opening, router]);
 

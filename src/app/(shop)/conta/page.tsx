@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconLogOut, IconUser, IconArrowRightShort } from '@/components/ui/Icon';
@@ -47,7 +48,7 @@ const LINKS = [
   {
     href: '/favoritos',
     label: 'Favoritos',
-    desc: 'Os produtos que você salvou pra ver depois',
+    desc: 'Salve produtos pra ver com calma depois',
     icon: (
       <svg {...ICON}>
         <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
@@ -143,7 +144,7 @@ export default function AccountPage() {
   useEffect(() => {
     if (!loading && !user) {
       setReturnTo('/conta');
-      router.replace('/entrar');
+      pedirLogin(router);
     }
   }, [user, loading, router]);
 
@@ -252,6 +253,7 @@ export default function AccountPage() {
           {/* As contagens e o endereço vão na própria linha do atalho (antes
               eram cartões à parte que repetiam os mesmos links). */}
           {LINKS.map(({ href, label, desc: baseDesc, icon }) => {
+            // Zero também: "0 pedidos" só lembrava a pessoa do que não tem.
             // Sem a contagem (falhou), fica o texto padrão, sem número errado.
             // Enquanto a contagem ou o endereço vêm, uma linha de espera no
             // lugar: antes aparecia o texto padrão e ele trocava pelo número
@@ -261,9 +263,9 @@ export default function AccountPage() {
               (href === '/favoritos' && wishLoading) ||
               (href === '/perfil' && address === undefined);
             const desc =
-              href === '/conta/pedidos' && typeof placed === 'number'
+              href === '/conta/pedidos' && placed
                 ? `${placed} ${placed === 1 ? 'pedido' : 'pedidos'} · status e rastreio`
-                : href === '/favoritos'
+                : href === '/favoritos' && productIds.length > 0
                   ? `${productIds.length} ${productIds.length === 1 ? 'produto salvo' : 'produtos salvos'}`
                   : href === '/perfil' && address !== undefined
                     ? address

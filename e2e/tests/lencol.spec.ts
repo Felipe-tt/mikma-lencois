@@ -193,6 +193,16 @@ test('entrar pela loja: o vento traz o lençol e o formulário fica pronto para 
   await expect(page.locator('#login-senha')).toBeVisible();
 });
 
+test('página que pede conta leva ao login com a mesma transição', async ({ page }) => {
+  await comPlaca(page);
+  await page.goto('/favoritos');
+  await expect(page.locator('[data-lencol]')).toHaveCount(1);
+  await expect(page).toHaveURL('/entrar');
+  await expect(page.locator('[data-lencol]')).toHaveCount(0);
+  await expect(page.locator('.aut-passo:visible')).toHaveCSS('opacity', '1');
+  await page.locator('#login-email').fill('fluxo@e2e.mikma');
+});
+
 test('com menos movimento, a loja leva direto ao login, sem o lençol por cima', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
