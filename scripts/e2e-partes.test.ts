@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { dividir, nomeDe } from '../e2e/partes.mjs';
 
-const TOTAL = 8;
+const TOTAL = 10;
 const linhas = [
   ...Array.from({ length: 6 }, (_, i) => `acessibilidade.spec.ts:${i}:5 › tela ${i}`),
   'compra.spec.ts:10:1 › paga com PIX',

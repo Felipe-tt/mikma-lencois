@@ -145,7 +145,7 @@ jobs:
   # aparece pago no painel. A venda pelos Correios (PAC e SEDEX) vai do frete
   # do contrato ao despacho com rastreio e à entrega (e2e/tests/correios.spec.ts).
   e2e-partes:
-    name: e2e ${{ matrix.parte }}/8
+    name: e2e ${{ matrix.parte }}/10
     # Fixo no 24.04: o ubuntu-latest passou para o 26.04, onde o Playwright
     # ainda não instala o Chromium ("does not support chromium on ubuntu26.04").
     runs-on: ubuntu-24.04
@@ -154,7 +154,7 @@ jobs:
       # Uma parte com falha não cancela as outras: mostra tudo de uma vez.
       fail-fast: false
       matrix:
-        parte: [1, 2, 3, 4, 5, 6, 7, 8]
+        parte: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
@@ -187,12 +187,18 @@ jobs:
           distribution: temurin
           java-version: '25'
 
+      - name: Cache dos emuladores do Firebase
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: emuladores-firebase-${{ hashFiles('package-lock.json') }}
+
       - name: Instalar o Chromium do Playwright
         run: npx playwright install --with-deps chromium
 
       - name: Rodar testes ponta a ponta
         env:
-          E2E_PARTE: ${{ matrix.parte }}/8
+          E2E_PARTE: ${{ matrix.parte }}/10
         run: npm run e2e
 
       - name: Guardar rastros das falhas

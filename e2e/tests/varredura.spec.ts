@@ -227,10 +227,10 @@ test('todas as telas do painel sem erro', async ({ page, baseURL }) => {
     '/painel/configuracoes',
     '/painel/manutencao',
     '/painel/seguranca',
+    // Direto na fila: pedido de outro teste na lista não tira a vez destes.
+    ...SITUATIONS.map((_, i) => `/painel/pedidos/${orderId(i)}`),
   ];
-  const total = start.length + SITUATIONS.length;
-  const { seen, problems } = await visit(page, baseURL!, start, p => p.startsWith('/painel'), total);
-  // Todas as situações abertas, e não só as que couberam no limite.
-  expect(SITUATIONS.map((_, i) => orderId(i)).filter(id => !seen.has(`/painel/pedidos/${id}`))).toEqual([]);
+  const { seen, problems } = await visit(page, baseURL!, start, p => p.startsWith('/painel'), start.length);
+  expect([...seen].sort()).toEqual([...start].sort());
   expect(problems, problems.join('\n')).toEqual([]);
 });
