@@ -243,8 +243,9 @@ export default async function HomePage() {
                bege, espremia os cartões e encavalava as cores no preço). */
             /* Sem priority: a grade fica abaixo da dobra (o hero ocupa a
                primeira tela) e quatro fotos pré-carregadas com prioridade
-               alta disputavam a banda com a foto do hero, que é o LCP. */
-            <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4">
+               alta disputavam a banda com a foto do hero, que é o LCP.
+               São 4 ou 8: com 3 por linha sobrava um sozinho no tablet. */
+            <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-9 md:grid-cols-4">
               {products.map(p => (
                 <ProductCard key={p.id} product={p} />
               ))}

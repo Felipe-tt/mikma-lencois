@@ -139,7 +139,7 @@ export function Footer({
 
       {/* ── Corpo ── */}
       <div className="container-shop pt-11 pb-10 sm:py-14">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-9 border-b border-paper/[0.07] pb-9 md:grid-cols-[1.6fr_1fr_1fr_1fr] md:gap-8 md:pb-12 lg:gap-12">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-9 border-b border-paper/[0.07] pb-9 md:grid-cols-[1.9fr_1fr_1fr_1fr] md:gap-6 md:pb-12 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-12">
           {/* Col 1, Marca */}
           <div className="col-span-2 flex flex-col gap-5 md:col-span-1">
             <Image
