@@ -193,8 +193,17 @@ jobs:
           path: ~/.cache/firebase/emulators
           key: emuladores-firebase-${{ hashFiles('package-lock.json') }}
 
+      - name: Cache do navegador dos testes
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # Sem --with-deps: a máquina do GitHub já traz o que o Chrome precisa. Ele
+      # baixava fontes que os testes não usam e, com o servidor do Ubuntu lento,
+      # uma parte ficou 3 min 39 s parada aqui.
       - name: Instalar o Chromium do Playwright
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Rodar testes ponta a ponta
         env:
