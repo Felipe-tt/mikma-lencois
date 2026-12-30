@@ -5,6 +5,7 @@ import { WhatsAppIcon } from '@/components/contact/WhatsApp';
 import { IconArrowLeft } from '@/components/ui/Icon';
 
 import { Etiqueta } from './Etiqueta';
+import { FIM_DA_MOLDURA } from './fimDaMoldura';
 import { Troca, useCena } from './ligarCena';
 import { LinkParaLoja } from './LinkParaLoja';
 import { useSemPulo, useTeclado } from './teclado';
@@ -83,6 +84,7 @@ export function Moldura({
           </div>
         </Troca>
       </div>
+      <span id={FIM_DA_MOLDURA} hidden />
     </div>
   );
 }
