@@ -25,9 +25,10 @@ const nextConfig = {
   // cache continua em memória, só as tags limpas passam pelo Firestore
   // (ver src/lib/platform/cacheTagSync.mjs).
   cacheHandlers: { default: fileURLToPath(new URL('./src/lib/platform/cacheTagSync.mjs', import.meta.url)) },
-  // Mesmo comportamento de antes (sem valor, o Next já usava false), só sem
-  // o aviso no build. Ligar exige testar a navegação e a retomada do PPR.
-  partialPrefetching: false,
+  // Cada link baixa antes só a parte pronta da página. Um <Link prefetch>
+  // baixa também a lista que depende da URL: é o que o botão "Ver produtos"
+  // usa para a lista abrir no toque, sem esperar o servidor.
+  partialPrefetching: true,
 
   // A checagem de tipos roda antes, no "npm run build", com o TypeScript 7
   // (compilador nativo, ~1s). A do Next usaria a API do TypeScript 6
