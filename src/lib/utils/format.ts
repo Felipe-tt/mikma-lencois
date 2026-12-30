@@ -1,8 +1,9 @@
+// Criar o formatador é a parte cara: um por preço pesava na abertura da loja
+// em celular fraco.
+const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
 export function formatCurrency(cents: number): string {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(cents / 100);
+  return REAIS.format(cents / 100);
 }
 
 /**

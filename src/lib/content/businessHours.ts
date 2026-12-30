@@ -105,18 +105,28 @@ interface OpenStatus {
 
 const DOW_TO_KEY: WeekdayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
+// Um formatador por fuso: criar é caro, e o horário é lido em vários lugares da página.
+const relogios = new Map<string, Intl.DateTimeFormat>();
+function relogio(timeZone: string) {
+  let fmt = relogios.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      weekday: 'short',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    relogios.set(timeZone, fmt);
+  }
+  return fmt;
+}
+
 function nowInTimeZone(timeZone: string, at: Date = new Date()): { dow: number; minutes: number; date: string } {
-  const fmt = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    weekday: 'short',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-  const parts = fmt.formatToParts(at);
+  const parts = relogio(timeZone).formatToParts(at);
   const part = (t: string) => parts.find(p => p.type === t)?.value ?? '';
   const date = `${part('year')}-${part('month')}-${part('day')}`;
   const weekdayStr = parts.find(p => p.type === 'weekday')?.value ?? 'Sun';

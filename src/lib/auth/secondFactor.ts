@@ -5,6 +5,7 @@ import {
   type UserCredential,
 } from 'firebase/auth';
 
+import { pedirCodigo } from '@/lib/auth/secondFactorPrompt';
 import { auth } from '@/lib/firebase/client';
 
 /**
@@ -14,14 +15,6 @@ import { auth } from '@/lib/firebase/client';
  * senha. Aqui pedimos o código de 6 dígitos (janela do
  * SecondFactorPromptHost) e terminamos o login.
  */
-
-type AskCode = (factorName: string, retry: boolean) => Promise<string | null>;
-let askCode: AskCode | null = null;
-
-/** O SecondFactorPromptHost se registra aqui ao montar. */
-export function registerSecondFactorPrompt(fn: AskCode | null) {
-  askCode = fn;
-}
 
 const code = (e: unknown) => (e as { code?: string } | null)?.code;
 
@@ -33,6 +26,7 @@ export async function withSecondFactor(signIn: () => Promise<UserCredential>): P
     if (code(err) !== 'auth/multi-factor-auth-required') throw err;
     const resolver = getMultiFactorResolver(auth, err as MultiFactorError);
     const hint = resolver.hints.find(h => h.factorId === TotpMultiFactorGenerator.FACTOR_ID);
+    const askCode = pedirCodigo();
     if (!hint || !askCode) throw new Error('Esta conta usa verificação em duas etapas. Entre com a sua passkey.');
     for (let attempt = 0; attempt < 5; attempt++) {
       const typed = await askCode(hint.displayName || 'App autenticador', attempt > 0);

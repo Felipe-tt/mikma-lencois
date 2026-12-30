@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
 
 import { forgetLoginTicket, readLoginTicket } from '@/lib/auth/loginTicket.client';
+import { marcarConta, quandoPrecisarDaConta } from '@/lib/auth/semConta.client';
 
 // O SDK do Auth baixa depois da página montar, não junto com ela: o
 // cabeçalho só precisa dele para mostrar a conta, e ninguém espera por isso.
@@ -166,64 +167,68 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let alive = true;
     let unsub = () => {};
     let unsubToken = () => {};
-    loadAuth()
-      .then(({ auth, onAuthStateChanged, onIdTokenChanged }) => {
-        if (!alive) return;
-        const signIn = async (firebaseUser: User) => {
-          const mapped = await mapUser(firebaseUser);
-          // Convidado que entrou na conta: o carrinho dele passa para a conta
-          // antes de a conta aparecer. O checkout lê o carrinho da conta na
-          // hora e, vazio, mandava a pessoa de volta para /carrinho.
-          if (!mapped.isAnonymous) await mergeGuestInto(firebaseUser);
-          if (alive && auth.currentUser?.uid === firebaseUser.uid) setUser(mapped);
-        };
-        unsub = onAuthStateChanged(auth, async firebaseUser => {
-          if (firebaseUser) {
-            // Visitante sem internet (ou com o token vencido e offline): o
-            // Firebase não espera esta função, então um erro aqui virava
-            // rejeição solta. Tenta de novo quando a conexão volta.
-            await signIn(firebaseUser).catch(() => {
-              window.addEventListener(
-                'online',
-                () => {
-                  if (alive) signIn(firebaseUser).catch(() => {});
-                },
-                { once: true },
-              );
-            });
-          } else {
-            // Sessão encerrada por fora (expirou, outra aba saiu): cookie de staff junto.
-            clearStaffCookie();
-            setUser(null);
-          }
-          setLoading(false);
+    const ouvir = () =>
+      void loadAuth()
+        .then(({ auth, onAuthStateChanged, onIdTokenChanged }) => {
+          if (!alive) return;
+          const signIn = async (firebaseUser: User) => {
+            const mapped = await mapUser(firebaseUser);
+            // Convidado que entrou na conta: o carrinho dele passa para a conta
+            // antes de a conta aparecer. O checkout lê o carrinho da conta na
+            // hora e, vazio, mandava a pessoa de volta para /carrinho.
+            if (!mapped.isAnonymous) await mergeGuestInto(firebaseUser);
+            if (alive && auth.currentUser?.uid === firebaseUser.uid) setUser(mapped);
+          };
+          unsub = onAuthStateChanged(auth, async firebaseUser => {
+            marcarConta(!!firebaseUser);
+            if (firebaseUser) {
+              // Visitante sem internet (ou com o token vencido e offline): o
+              // Firebase não espera esta função, então um erro aqui virava
+              // rejeição solta. Tenta de novo quando a conexão volta.
+              await signIn(firebaseUser).catch(() => {
+                window.addEventListener(
+                  'online',
+                  () => {
+                    if (alive) signIn(firebaseUser).catch(() => {});
+                  },
+                  { once: true },
+                );
+              });
+            } else {
+              // Sessão encerrada por fora (expirou, outra aba saiu): cookie de staff junto.
+              clearStaffCookie();
+              setUser(null);
+            }
+            setLoading(false);
+          });
+          // Mantém o token do convidado em dia (o Firebase renova de hora em hora):
+          // um token vencido não serviria para provar a posse no merge.
+          let shown: User | null = null;
+          unsubToken = onIdTokenChanged(auth, async firebaseUser => {
+            // Entrou de novo na mesma conta (sessão expirada, modal de login):
+            // o onAuthStateChanged não avisa, porque a conta é a mesma, mas o
+            // login é outro. Confirma pelo site de novo e troca a conta da tela,
+            // senão o banco recusava o login novo e a página dava "não encontrado".
+            const relogin = !!firebaseUser && !!shown && firebaseUser !== shown && firebaseUser.uid === shown.uid;
+            shown = firebaseUser;
+            if (relogin) void signIn(firebaseUser).catch(() => {});
+            if (!firebaseUser) return;
+            const result = await firebaseUser.getIdTokenResult().catch(() => null);
+            if (!result || (!firebaseUser.isAnonymous && result.claims.guest !== true)) return;
+            try {
+              localStorage.setItem(GUEST_TOKEN_KEY, result.token);
+            } catch {
+              /* sem storage */
+            }
+          });
+        })
+        .catch(() => {
+          if (alive) setLoading(false);
         });
-        // Mantém o token do convidado em dia (o Firebase renova de hora em hora):
-        // um token vencido não serviria para provar a posse no merge.
-        let shown: User | null = null;
-        unsubToken = onIdTokenChanged(auth, async firebaseUser => {
-          // Entrou de novo na mesma conta (sessão expirada, modal de login):
-          // o onAuthStateChanged não avisa, porque a conta é a mesma, mas o
-          // login é outro. Confirma pelo site de novo e troca a conta da tela,
-          // senão o banco recusava o login novo e a página dava "não encontrado".
-          const relogin = !!firebaseUser && !!shown && firebaseUser !== shown && firebaseUser.uid === shown.uid;
-          shown = firebaseUser;
-          if (relogin) void signIn(firebaseUser).catch(() => {});
-          if (!firebaseUser) return;
-          const result = await firebaseUser.getIdTokenResult().catch(() => null);
-          if (!result || (!firebaseUser.isAnonymous && result.claims.guest !== true)) return;
-          try {
-            localStorage.setItem(GUEST_TOKEN_KEY, result.token);
-          } catch {
-            /* sem storage */
-          }
-        });
-      })
-      .catch(() => {
-        if (alive) setLoading(false);
-      });
+    const cancelar = quandoPrecisarDaConta(ouvir, () => setLoading(false));
     return () => {
       alive = false;
+      cancelar();
       unsub();
       unsubToken();
     };
