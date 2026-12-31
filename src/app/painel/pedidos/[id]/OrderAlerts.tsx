@@ -4,9 +4,18 @@ import { RefundedMoney } from '@/components/panel/RefundedMoney';
 import { ReturnInvoices } from '@/components/panel/ReturnInvoices';
 import { RiskCard } from '@/components/panel/RiskCard';
 import { paidOutside } from '@/lib/orders/internalCosts';
+import { replacementState, type ReplacementState } from '@/lib/returns/replacementState';
 
 import { formatDateTime } from './orderLabels';
 import type { OrderPageModel } from './orderModel';
+
+/** O que fazer com o pedido da peça nova de uma troca. */
+function exchangeAdvice(state: ReplacementState, waitingPieces: boolean): string {
+  if (state === 'venceu') return 'O cliente não pagou a tempo. Se ele ainda quiser, crie o pedido de novo em Trocas.';
+  if (waitingPieces) return 'Não envie ainda: espere as peças antigas chegarem e conclua a troca em Trocas.';
+  if (state === 'aguardando') return 'Peças antigas conferidas. Envie só depois que o cliente pagar.';
+  return state === 'pago' ? 'Peças antigas conferidas: pode enviar.' : 'Peças antigas conferidas.';
+}
 
 // Avisos do pedido: dinheiro devolvido, troca, desistência, risco, contestação e pagamento em dobro.
 export function OrderAlerts({ f }: { f: OrderPageModel }) {
@@ -46,10 +55,7 @@ export function OrderAlerts({ f }: { f: OrderPageModel }) {
               >
                 pedido #{exchange.origemOrderId.slice(-8).toUpperCase()}
               </Link>
-              .{' '}
-              {exchange.aguardandoPecas
-                ? 'Não envie ainda: espere as peças antigas chegarem e conclua a troca em Trocas.'
-                : 'Peças antigas conferidas: pode enviar.'}
+              . {exchangeAdvice(replacementState(order), !!exchange.aguardandoPecas)}
             </p>
           </div>
         );

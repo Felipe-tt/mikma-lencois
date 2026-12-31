@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayBr, formatDate, formatDateTime, formatWhen, formatTs, dayStartBr, monthStartBr, TIME_ZONE } from './format';
+import {
+  dayBr,
+  formatDate,
+  formatDateTime,
+  formatWhen,
+  formatTs,
+  dayStartBr,
+  monthStartBr,
+  TIME_ZONE,
+  formatDayMonth,
+} from './format';
 
 describe('datas no horário de Brasília', () => {
   // 01:30 UTC do dia 5 = 22:30 do dia 4 em Brasília.
@@ -56,5 +66,17 @@ describe('início do dia e do mês em Brasília', () => {
   it('virada do mês pelo relógio de Brasília', () => {
     expect(monthStartBr(new Date('2027-01-01T02:00:00Z'))).toBe('2026-12-01T03:00:00.000Z');
     expect(monthStartBr(new Date('2027-01-01T03:00:00Z'))).toBe('2027-01-01T03:00:00.000Z');
+  });
+});
+
+describe('formatDayMonth', () => {
+  it('só a data: aquele dia; com hora: o dia em Brasília; Timestamp do Firestore também', () => {
+    expect(formatDayMonth('2026-12-08')).toBe('08/12');
+    expect(formatDayMonth('2026-12-09T01:30:00Z')).toBe('08/12');
+    expect(formatDayMonth({ seconds: Date.parse('2026-12-08T12:00:00Z') / 1000, nanoseconds: 0 })).toBe('08/12');
+  });
+  it('sem data (gravação ainda no caminho): vazio', () => {
+    expect(formatDayMonth(null)).toBe('');
+    expect(formatDayMonth(undefined)).toBe('');
   });
 });

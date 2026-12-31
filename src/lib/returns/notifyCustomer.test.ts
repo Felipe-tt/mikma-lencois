@@ -23,7 +23,7 @@ beforeAll(() => {
   process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 });
 
-const { notifyCustomer, statusNotice, returnsWithoutConfirmation } = await import('./notifyCustomer');
+const { missedNotice, notifyCustomer, statusNotice, returnsWithoutConfirmation } = await import('./notifyCustomer');
 const { sendEmail } = await import('@/lib/email/send');
 const { readGuestAccessToken } = await import('@/lib/auth/guestAccess');
 
@@ -59,6 +59,23 @@ describe('returnsWithoutConfirmation', () => {
   });
 });
 
+describe('missedNotice', () => {
+  const now = Date.parse('2026-12-05T12:00:00Z');
+  const ago = (min: number) => ({ toMillis: () => now - min * 60_000 });
+
+  it('resposta da loja sem e-mail: tenta de novo entre 10 min e 3 dias', () => {
+    expect(missedNotice({ status: 'recusada', updatedAt: ago(30) }, now)).toBe('recusada');
+    expect(missedNotice({ status: 'recusada', updatedAt: ago(5) }, now)).toBeNull();
+    expect(missedNotice({ status: 'recusada', updatedAt: ago(4 * 24 * 60) }, now)).toBeNull();
+    expect(missedNotice({ status: 'recusada' }, now)).toBeNull();
+    expect(missedNotice({ status: 'recusada', updatedAt: ago(30), avisos: { recusada: 'x' } }, now)).toBeNull();
+  });
+
+  it('aprovada com o código já enviado: não volta atrás', () => {
+    expect(missedNotice({ status: 'aprovada', updatedAt: ago(30), avisos: { codigo: 'x' } }, now)).toBeNull();
+  });
+});
+
 describe('avisarCliente: link do e-mail', () => {
   const ORDER = 'ord_0123456789abcdef';
   const UID = 'aB3dE5gH7jK9mN1pQ3sT5vX7zA1c';
@@ -76,6 +93,20 @@ describe('avisarCliente: link do e-mail', () => {
     expect(link).toMatch(new RegExp(`/pedidos/${ORDER}/troca\\?acesso=`));
     expect(readGuestAccessToken(new URL(link).searchParams.get('acesso')!)).toEqual({ orderId: ORDER, uid: UID });
     expect(sentEmail().html).toContain('?acesso=');
+  });
+
+  it('troca com diferença: a aprovação leva o valor, o prazo e o link para pagar', async () => {
+    docs[`users/${UID}`] = { email: 'cliente@example.com', name: 'Ana' };
+    Object.assign(docs['returns/r1']!, { saldoCents: 2190, reenvioOrderId: 'nova' });
+    docs['orders/nova'] = { status: 'pending_payment', createdAt: '2026-12-01T12:00:00Z' };
+    expect(await notifyCustomer('r1', 'aprovada')).toBe('enviado');
+    expect(sentEmail().text).toMatch(/pague R\$\s21,90 .* até 08\/12/);
+    expect(sentEmail().text).toContain('/pedidos/nova');
+
+    docs['orders/nova'] = { status: 'paid', createdAt: '2026-12-01T12:00:00Z' };
+    vi.mocked(sendEmail).mockClear();
+    await notifyCustomer('r1', 'concluida');
+    expect(sentEmail().text).not.toContain('pague');
   });
 
   it('cliente com conta: link normal da troca, sem acesso', async () => {

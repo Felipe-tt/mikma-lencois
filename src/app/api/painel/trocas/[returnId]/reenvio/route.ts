@@ -7,12 +7,13 @@ import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
+import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import {
   createReplacementOrder,
-  getReturnSnap,
   releaseReplacementShipping,
   type ReturnWithReplacement as Troca,
-} from '@/lib/returns/repository.server';
+} from '@/lib/returns/replacement.server';
+import { getReturnSnap } from '@/lib/returns/repository.server';
 
 /**
  * Pedido da peça nova de uma troca (equipe).
@@ -20,7 +21,8 @@ import {
  *   Saldo a pagar: o pedido fica aguardando o PIX do cliente (diferença de
  *   preço e frete). Sem nada a pagar: já entra como pago. Em qualquer caso
  *   o envio fica travado até as peças antigas chegarem.
- * PATCH (ao concluir): libera o envio da peça nova.
+ *   Cancelado por falta de pagamento: cria outro e avisa o cliente.
+ * PATCH (ao concluir): libera o envio da peça nova e diz como ela está.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
@@ -50,6 +52,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       note: 'Troca sem valor a pagar',
     });
   }
+  // Na aprovação quem avisa é o e-mail dela, que já leva o valor.
+  if ('criado' in r && r.saldo > 0 && r.avisado) await notifyCustomer(returnId, 'pagar');
   return NextResponse.json({ orderId: id, aPagarCents: Math.max(0, r.saldo) });
 }
 
@@ -66,6 +70,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ re
       { status: 409 },
     );
   }
-  await releaseReplacementShipping(t.reenvioOrderId);
-  return NextResponse.json({ ok: true, orderId: t.reenvioOrderId });
+  const situacao = await releaseReplacementShipping(t.reenvioOrderId);
+  return NextResponse.json({ ok: true, orderId: t.reenvioOrderId, situacao });
 }

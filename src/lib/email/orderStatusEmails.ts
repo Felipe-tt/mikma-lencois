@@ -1,3 +1,4 @@
+import { paymentWindowLabel } from '@/lib/orders/paymentWindow';
 import { escapeHtml } from '@/lib/shared/html';
 import { carrierName, trackingUrl as getTrackingUrl } from '@/lib/shipping/carriers';
 import { addBusinessDays } from '@/lib/shipping/deliveryDate';
@@ -360,7 +361,11 @@ export function buildPixPending(
 }
 
 /** PIX venceu sem pagamento: oferece gerar outro. */
-export function buildPixExpired(order: Pick<Order, 'id' | 'totalCents'>, name: string, link?: string): EmailPayload {
+export function buildPixExpired(
+  order: Pick<Order, 'id' | 'totalCents'> & { troca?: unknown },
+  name: string,
+  link?: string,
+): EmailPayload {
   const id = shortOrderId(order.id);
   const url = link ?? orderUrl(order);
   const total = formatCurrency(order.totalCents);
@@ -371,7 +376,7 @@ export function buildPixExpired(order: Pick<Order, 'id' | 'totalCents'>, name: s
       title: 'O PIX expirou',
       html: `
         ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>. O código PIX do seu pedido (${total}) venceu, mas você ainda pode pagar: gere um novo código na página do pedido.`)}
-        ${emailParagraph('O pedido é cancelado automaticamente se não for pago em até 48h após a criação.', { muted: true })}
+        ${emailParagraph(`O pedido é cancelado automaticamente se não for pago em até ${paymentWindowLabel(order)} após a criação.`, { muted: true })}
         ${emailCta('Gerar novo PIX', url)}`,
     })}
     ${emailSignature()}`,
@@ -387,7 +392,7 @@ export function buildPixExpired(order: Pick<Order, 'id' | 'totalCents'>, name: s
       '',
       `Acessar pedido: ${url}`,
       '',
-      'O pedido será cancelado automaticamente se não for pago em 48h após a criação.',
+      `O pedido será cancelado automaticamente se não for pago em ${paymentWindowLabel(order)} após a criação.`,
     ].join('\n'),
   };
 }

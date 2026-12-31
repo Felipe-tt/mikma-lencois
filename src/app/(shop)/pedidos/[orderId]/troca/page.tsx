@@ -20,6 +20,7 @@ import { returnWindow } from '@/lib/returns/returnRequest';
 import type { StepId } from '@/lib/returns/returnSteps';
 import { daysToPost, returnSteps } from '@/lib/returns/returnSteps';
 import { fetchPublicSettings } from '@/lib/settings/publicSettings';
+import { formatDayMonth } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 import {
@@ -33,7 +34,6 @@ import {
   ReturnSkeleton,
   StoreCard,
   longDate,
-  shortDate,
   type ReturnWithDetails,
   type StoreInfo,
 } from './ReturnPageParts';
@@ -319,7 +319,7 @@ export default function ReturnPage() {
                     <span className={`text-[11px] leading-tight ${e.feita ? 'font-medium text-ink' : 'text-faint'}`}>
                       {e.label}
                       {e.feita && e.quando && (
-                        <span className="tabular-nums block font-normal text-faint">{shortDate(e.quando)}</span>
+                        <span className="tabular-nums block font-normal text-faint">{formatDayMonth(e.quando)}</span>
                       )}
                     </span>
                     <span className="sr-only">

@@ -87,6 +87,32 @@ describe('cron expire-orders: lembrete de pagamento', () => {
     expect(sent).toEqual(['lembrete']);
   });
 
+  it('peça nova de troca espera 7 dias: não cancela em 48h, lembra na véspera e só então cancela', async () => {
+    const exchange = {
+      status: 'pending_payment',
+      userId: 'u1',
+      items: [],
+      totalCents: 1000,
+      troca: { returnId: 'r1' },
+    };
+    orders.o1 = { ...exchange, createdAt: hoursAgo(5 * 24) };
+    await GET(req());
+    expect(orders.o1.status).toBe('pending_payment');
+    expect(sent).toEqual([]);
+    orders.o1.createdAt = hoursAgo(6 * 24 + 1);
+    await GET(req());
+    expect(sent).toEqual(['lembrete']);
+    orders.o1.createdAt = hoursAgo(7 * 24 + 1);
+    await GET(req());
+    expect(orders.o1.status).toBe('cancelled');
+  });
+
+  it('compra comum continua cancelada em 48h', async () => {
+    orders.o1 = { status: 'pending_payment', userId: 'u1', createdAt: hoursAgo(49), items: [], totalCents: 1000 };
+    await GET(req());
+    expect(orders.o1.status).toBe('cancelled');
+  });
+
   it('pedido pago no meio da rodada não recebe o "vai cancelar"', async () => {
     orders.o1 = { status: 'pending_payment', userId: 'u1', createdAt: hoursAgo(30), items: [], totalCents: 1000 };
     payDuringRun = 'o1';

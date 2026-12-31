@@ -53,6 +53,17 @@ export function formatTsDateTime(val: unknown): string {
   return formatDateTime(tsToDate(val).toISOString());
 }
 
+/**
+ * Dia e mês ("08/12") no horário de Brasília. Aceita só a data (2026-12-08,
+ * que é aquele dia mesmo), data com hora e o Timestamp do Firestore; sem data
+ * (ainda gravando no servidor), devolve vazio.
+ */
+export function formatDayMonth(val: unknown): string {
+  if (!val) return '';
+  const date = typeof val === 'string' && val.length === 10 ? new Date(`${val}T12:00:00-03:00`) : tsToDate(val);
+  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: TIME_ZONE });
+}
+
 /** Dia (AAAA-MM-DD) no horário de Brasília. */
 export function dayBr(d: Date): string {
   return new Intl.DateTimeFormat('en-CA', {

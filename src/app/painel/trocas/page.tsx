@@ -28,6 +28,7 @@ import { db } from '@/lib/firebase/db';
 import { notifyStock } from '@/lib/inventory/notifyStock';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { callApi } from '@/lib/platform/callApi';
+import type { ReplacementState } from '@/lib/returns/replacementState';
 import { returnStatusBlock } from '@/lib/returns/returnStatus';
 import { plural } from '@/lib/shared/plural';
 import { staffActor } from '@/lib/staff/staffActor';
@@ -42,6 +43,14 @@ const FILTERS: Array<{ key: ReturnStatus | 'todas'; label: string }> = [
   { key: 'concluida', label: 'Concluídas' },
   { key: 'recusada', label: 'Recusadas' },
 ];
+
+/** Aviso ao concluir a troca, pela situação do pedido da peça nova. */
+const RELEASED: Record<ReplacementState, string> = {
+  aguardando: 'Concluída. Envie a peça nova só depois que o cliente pagar.',
+  venceu: 'Concluída, mas o cliente não pagou a peça nova a tempo.',
+  pago: 'Concluída. A peça nova já pode ser enviada.',
+  outro: 'Concluída.',
+};
 
 const PAGE = 30;
 const OPEN_STATUSES: ReturnStatus[] = ['solicitada', 'aprovada'];
@@ -161,7 +170,7 @@ export default function ReturnsPage() {
       );
       // Troca com peça nova: cria o pedido dela (com o PIX da diferença, se houver).
       if (status === 'aprovada' && extras(r).novos?.length) {
-        const err = await reship(r.id, 'POST');
+        const { err } = await reship(r.id, 'POST');
         if (err) showToast(`Aprovada, mas o pedido da peça nova não foi criado: ${err}`);
       }
       void notify(r);
@@ -173,15 +182,26 @@ export default function ReturnsPage() {
     }
   }
 
-  async function reship(id: string, method: 'POST' | 'PATCH'): Promise<string | null> {
+  /** Pedido da peça nova: cria (POST) ou libera o envio (PATCH). */
+  async function reship(id: string, method: 'POST' | 'PATCH'): Promise<{ err?: string; state?: ReplacementState }> {
     try {
-      if (!auth.currentUser) return 'Sua sessão expirou.';
+      if (!auth.currentUser) return { err: 'Sua sessão expirou.' };
       const { res, data } = await callApi(`/api/painel/trocas/${id}/reenvio`, { method });
-      if (res.ok) return null;
-      return data.error ?? 'Tente de novo.';
+      return res.ok
+        ? { state: data.situacao as ReplacementState | undefined }
+        : { err: data.error ?? 'Tente de novo.' };
     } catch {
-      return 'Sem conexão.';
+      return { err: 'Sem conexão.' };
     }
+  }
+
+  /** Pedido da peça nova que não foi criado ao aprovar, ou que venceu sem pagamento. */
+  async function createReplacement(r: ReturnRequest) {
+    setBusyId(r.id);
+    const { err } = await reship(r.id, 'POST');
+    const pays = (extras(r).saldoCents ?? 0) > 0;
+    showToast(err ?? (pays ? 'Pedido criado. O cliente recebe um e-mail para pagar.' : 'Pedido da peça nova criado.'));
+    setBusyId(null);
   }
 
   async function receiveInStore(r: ReturnRequest) {
@@ -260,7 +280,7 @@ export default function ReturnsPage() {
       void notify(r);
       // Troca conferida: libera o envio da peça nova.
       if (extras(r).reenvioOrderId) {
-        const err = await reship(r.id, 'PATCH');
+        const { err, state } = await reship(r.id, 'PATCH');
         // Peça nova mais barata: a sobra volta por PIX na hora.
         const leftover = (extras(r).saldoCents ?? 0) < 0 ? await requestRefund(r.id, 'abacatepay') : null;
         showToast(
@@ -268,7 +288,7 @@ export default function ReturnsPage() {
             ? `Concluída, mas o envio da peça nova não foi liberado: ${err}`
             : leftover
               ? `Peça nova liberada, mas a diferença não voltou: ${leftover}`
-              : 'Concluída. A peça nova já pode ser enviada.',
+              : RELEASED[state ?? 'outro'],
         );
         return;
       }
@@ -383,6 +403,7 @@ export default function ReturnsPage() {
               }
               onReceive={() => receiveInStore(r)}
               onConclude={restock => concludeAndRestock(r, restock)}
+              onCreateReplacement={() => void createReplacement(r)}
             />
           ))}
         </div>

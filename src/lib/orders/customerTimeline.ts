@@ -51,6 +51,7 @@ const NOTE_TEXT: Record<string, string | null> = {
   'Cancelado a pedido do cliente': 'Cancelado a seu pedido',
   'Conta excluída pelo cliente': 'Cancelado porque a conta foi excluída',
   'Cancelado automaticamente por falta de pagamento após 48h': 'Cancelado por falta de pagamento em 48h',
+  'Cancelado automaticamente por falta de pagamento após 7 dias': 'Cancelado por falta de pagamento em 7 dias',
 };
 
 // Etapas da corrida da Uber viram o título do evento ("Entregador a caminho").

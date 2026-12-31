@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 
+import { REPLACEMENT_EXPIRED, useReplacementOrder } from '@/lib/hooks/useReplacementOrder';
 import type { ReturnMethod } from '@/lib/returns/returnRequest';
-import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
+import { formatCurrency, formatDayMonth } from '@/lib/utils/format';
 import type { ReturnRequest } from '@/types';
 
 import { returnMoneyText, type ReturnMoney } from './returnMoney';
@@ -22,13 +23,6 @@ export type ReturnWithDetails = ReturnRequest & {
   motivoRecusa?: string;
   estorno?: ReturnMoney['estorno'];
 };
-
-const formatDay = (iso: string) =>
-  new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    timeZone: TIME_ZONE,
-  });
 
 /** Frase da situação atual, do pedido recebido até a conclusão ou recusa. */
 function statusText(
@@ -50,7 +44,7 @@ function statusText(
     }
     if (currentMethod === 'loja') return 'Aprovado! Leve as peças na loja quando puder, no horário de funcionamento.';
     return r
-      ? `Leve o pacote a qualquer agência dos Correios até ${formatDay(r.validade)} e informe o código abaixo. O envio é por nossa conta.`
+      ? `Leve o pacote a qualquer agência dos Correios até ${formatDayMonth(r.validade)} e informe o código abaixo. O envio é por nossa conta.`
       : 'Aprovado! A loja vai gerar o código para você enviar pelos Correios sem custo.';
   }
   if (current.status === 'concluida') return 'Concluído. Obrigado pela paciência.';
@@ -87,6 +81,8 @@ export function ReturnStatus({
   useEffect(() => {
     if (justSent) ref.current?.focus();
   }, [justSent]);
+  const replacement = useReplacementOrder(current.reenvioOrderId);
+  const balance = current.saldoCents ?? 0;
   const r = current.reversa;
   const currentMethod = current.devolverPor ?? 'correios';
   const arrived = !!(r?.entregueEm || current.coletaUber?.entregueEm || current.recebidaEm);
@@ -108,12 +104,20 @@ export function ReturnStatus({
           <span className="font-mono text-[16px] font-bold tracking-wide text-ink">{r.codigoObjeto}</span>
         </p>
       )}
-      {current.status === 'aprovada' && current.reenvioOrderId && (current.saldoCents ?? 0) > 0 && (
+      {balance > 0 && replacement?.state === 'venceu' && (
+        <p className="mt-3 rounded-xl bg-warm px-3 py-2.5 text-[13px] leading-relaxed text-ink">
+          {REPLACEMENT_EXPIRED}
+        </p>
+      )}
+      {balance > 0 && replacement?.state === 'aguardando' && (
         <Link
-          href={`/pedidos/${current.reenvioOrderId}`}
+          href={`/pedidos/${replacement.orderId}`}
           className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-warm px-3 py-2.5 text-[13px] text-ink hover:bg-warm/70"
         >
-          <span>Pague {formatCurrency(current.saldoCents!)} (diferença e frete) para receber a peça nova</span>
+          <span>
+            Pague {formatCurrency(balance)} (diferença e frete)
+            {replacement.payBy ? ` até ${formatDayMonth(replacement.payBy)}` : ''} para receber a peça nova
+          </span>
           <span className="shrink-0 font-semibold text-clay">Pagar</span>
         </Link>
       )}
