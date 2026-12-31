@@ -66,6 +66,8 @@ export async function getAgentCatalog(): Promise<CatalogEntry[]> {
     getCatalog(),
     adminDb.collection('inventory').select('quantity', 'reserved').get(),
   ]);
+  // Vazio é falha de leitura: vale o prazo menor, para tentar de novo logo.
+  if (products.length === 0) cacheLife({ stale: 30, revalidate: 60, expire: 300 });
   const available = new Map(invSnap.docs.map(d => [d.id, availableFromDoc(d)]));
   return products.map(p => ({
     id: p.id,

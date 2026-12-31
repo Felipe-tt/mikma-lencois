@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse, connection } from 'next/server';
 
 import { getCatalog } from '@/lib/catalog/catalog';
+import { emptyCatalogResponse } from '@/lib/catalog/emptyCatalog';
 import { productCreateSchema } from '@/lib/catalog/productSchema';
 import { createProductWithInventory } from '@/lib/catalog/repository.server';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
@@ -12,6 +13,7 @@ import { requireStaff, safeJson, tooManyRequests } from '@/lib/platform/security
 export async function GET() {
   await connection(); // na hora, não no build (o build não lê o banco)
   const products = await getCatalog();
+  if (products.length === 0) return emptyCatalogResponse();
   return NextResponse.json(
     { products },
     {

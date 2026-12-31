@@ -181,3 +181,22 @@ test('compra devolvida em duas vezes: a segunda devolve o frete junto', async ({
   await page.goto('/painel/trocas');
   await expect(page.getByRole('button', { name: /Devolver R\$\s121,90/ })).toBeVisible();
 });
+
+test('devolução concluída com o estorno recusado: a tela diz que o dinheiro não voltou', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { orderRef, retRef } = await requestedReturn();
+  await retRef.update({ type: 'devolucao', status: 'aprovada' });
+  await staffLogin(page, STAFF, 'senha-e2e-123');
+  await page.route('**/estorno', route =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 409, json: { error: 'O cliente não tem CPF no cadastro.' } })
+      : route.fallback(),
+  );
+  await page.goto('/painel/trocas');
+  const card = page.locator('div.border', { hasText: `Pedido #${orderRef.id.slice(-8).toUpperCase()}` }).first();
+  await card.getByRole('button', { name: 'Concluir e repor estoque' }).click();
+  await page.getByRole('button', { name: 'Concluir e devolver o dinheiro' }).click();
+  // Antes: "Concluído e devolvido ao estoque.", como se tivesse pago.
+  await expect(page.getByText(/o dinheiro ainda não voltou: O cliente não tem CPF/)).toBeVisible();
+  await expect(card.getByText('Dinheiro a devolver')).toBeVisible();
+});

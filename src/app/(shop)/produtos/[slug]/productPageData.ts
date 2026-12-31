@@ -48,7 +48,9 @@ function getRelated(product: Product, catalog: Product[]): Product[] {
 
 const REVIEWS_LIMIT = 100;
 
-async function getReviews(productId: string): Promise<{ reviews: PublicReview[]; summary: ReviewSummary }> {
+async function getReviews(
+  productId: string,
+): Promise<{ reviews: PublicReview[]; summary: ReviewSummary; failed?: boolean }> {
   try {
     const base = adminDb.collection('reviews').where('productId', '==', productId);
     const snap = await base.orderBy('createdAt', 'desc').limit(REVIEWS_LIMIT).get();
@@ -79,7 +81,7 @@ async function getReviews(productId: string): Promise<{ reviews: PublicReview[];
     }
     return { reviews, summary };
   } catch {
-    return { reviews: [], summary: summarizeReviews([]) };
+    return { reviews: [], summary: summarizeReviews([]), failed: true };
   }
 }
 
@@ -94,12 +96,15 @@ function getPillowcaseOptions(product: Product, catalog: Product[]): Product[] {
     .slice(0, 30);
 }
 
+/** Prazo de uma leitura que falhou (vale o menor prazo pedido). */
+const RETRY_SOON = { stale: 30, revalidate: 60, expire: 300 };
+
 // Estoque de cada Fronha candidata à troca, pra não deixar escolher uma
 // que já está esgotada.
 // Em cache à parte: os Jogos de cama mostram as mesmas fronhas, então o
 // build e o servidor leem esse estoque uma vez para todos eles. A venda de
 // uma fronha limpa a tag dela (lib/inventory/revalidateStock.ts).
-async function getPillowcaseInventory(pillowcaseIds: string[]): Promise<InventoryItem[]> {
+async function getPillowcaseInventory(pillowcaseIds: string[]): Promise<InventoryItem[] | null> {
   'use cache';
   cacheLife({ stale: 60, revalidate: 300, expire: 86_400 });
   cacheTag('products', ...pillowcaseIds.map(id => `produto-${id}`));
@@ -112,7 +117,8 @@ async function getPillowcaseInventory(pillowcaseIds: string[]): Promise<Inventor
       .get();
     return snap.docs.map(d => serialize<InventoryItem>({ sku: d.id, ...d.data() }));
   } catch {
-    return [];
+    cacheLife(RETRY_SOON);
+    return null;
   }
 }
 
@@ -130,21 +136,25 @@ export async function getProductPage(id: string) {
   if (!isDocId(id)) return null;
   const [product, inventory, catalog] = await Promise.all([getProduct(id), getInventory(id), getCatalog()]);
   if (!product) return null;
-  const { reviews, summary: reviewSummary } = await getReviews(product.id);
+  const { reviews, summary: reviewSummary, failed: reviewsFailed } = await getReviews(product.id);
   const related = getRelated(product, catalog);
   const pillowcaseOptions = getPillowcaseOptions(product, catalog);
   // A página do Jogo de Cama mostra o estoque das fronhas para troca: a
   // venda de uma fronha também limpa esta entrada (lib/inventory/revalidateStock.ts).
   if (pillowcaseOptions.length) cacheTag(...pillowcaseOptions.map(f => `produto-${f.id}`));
   const pillowcaseInventory = await getPillowcaseInventory(pillowcaseOptions.map(f => f.id));
+  // Falha de segundos numa das partes: a página sai sem ela, mas por pouco
+  // tempo (antes ficava 5 min sem avaliações, fronhas ou relacionados).
+  if (reviewsFailed || !pillowcaseInventory || catalog.length === 0) cacheLife(RETRY_SOON);
   return {
     product,
     inventory,
     related,
     reviews,
     reviewSummary,
-    fronhaOptions: pillowcaseOptions,
-    fronhaInventory: pillowcaseInventory,
+    // Sem o estoque delas, a troca não aparece: oferecia fronha esgotada.
+    fronhaOptions: pillowcaseInventory ? pillowcaseOptions : [],
+    fronhaInventory: pillowcaseInventory ?? [],
     // Hora desta leitura, para o priceValidUntil do JSON-LD: new Date() no
     // render impedia a página de sair pronta do build (ISR).
     readAt: Date.now(),

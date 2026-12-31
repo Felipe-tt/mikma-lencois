@@ -945,6 +945,13 @@ test('fronha trocada: o painel e a nota de separação mostram qual fronha embal
   await panel.goto(`/painel/pedidos/${orderRef.id}/etiqueta`);
   await expect(panel.getByText('Trocar a fronha do jogo por').first()).toBeVisible();
   await expect(panel.getByText('SKU: p4_v1').first()).toBeVisible();
+  // CPF que não carrega: a folha avisa, em vez de sair calada sem ele.
+  const noCpf = panel.getByText(/O CPF do cliente não carregou/);
+  await expect(noCpf).toHaveCount(0);
+  await panel.route('**/api/painel/clientes/*/pii', route => route.abort());
+  await panel.reload();
+  await expect(noCpf).toBeVisible();
+  await expect(panel.getByText('Gabriela Torres').first()).toBeVisible();
   await staff.close();
 });
 

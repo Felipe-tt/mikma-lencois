@@ -6,7 +6,7 @@ import { use, useEffect, useState } from 'react';
 
 import ProductForm from '@/components/seller/ProductForm';
 import { withStorePrice } from '@/lib/catalog/productInternal';
-import { loadInternalStorePrices } from '@/lib/catalog/productInternal.client';
+import { loadInternalStorePrice } from '@/lib/catalog/productInternal.client';
 import { db } from '@/lib/firebase/db';
 import type { Product } from '@/types';
 
@@ -20,10 +20,10 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     // O preço da loja física fica no documento interno (lib/catalog/productInternal).
     // Sem internet a leitura falhava calada e a tela ficava carregando para sempre.
     let on = true;
-    Promise.all([getDoc(doc(db, 'products', id)), loadInternalStorePrices([id])])
+    Promise.all([getDoc(doc(db, 'products', id)), loadInternalStorePrice(id)])
       .then(([snap, internal]) => {
         if (on && snap.exists()) {
-          setProduct(withStorePrice({ id: snap.id, ...snap.data() } as Product, internal.get(id)));
+          setProduct(withStorePrice({ id: snap.id, ...snap.data() } as Product, internal));
         }
       })
       .catch(err => {

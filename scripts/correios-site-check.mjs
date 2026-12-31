@@ -96,6 +96,17 @@ async function round() {
       ];
     }
   }
+  // Retenção de dados: uma vez por dia, no mesmo Worker. Sem registro ainda
+  // (versão recém-publicada), segue.
+  if (c.retencaoAt) {
+    const hours = (Date.now() - Date.parse(c.retencaoAt)) / 3_600_000;
+    if (!(hours <= 49)) {
+      return [
+        'fail',
+        `a rotina diária que apaga dados vencidos não completa há ${Math.floor(hours)} h (Worker de rotinas da Cloudflare)`,
+      ];
+    }
+  }
   return [
     'ok',
     `PAC ${reais(c.pacCents)} e SEDEX ${reais(c.sedexCents)} pelo contrato (1,5 kg até São Paulo); dados da loja para a etiqueta completos${c.rastreioAt ? '; rotina do rastreio rodando' : ''}`,

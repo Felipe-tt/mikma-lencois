@@ -89,8 +89,12 @@ export async function GET(req: NextRequest) {
     }
   }
   let correios:
-    (Awaited<ReturnType<typeof checkCorreiosContract>> & { etiqueta?: string[]; rastreioAt?: string | null }) | null =
-    null;
+    | (Awaited<ReturnType<typeof checkCorreiosContract>> & {
+        etiqueta?: string[];
+        rastreioAt?: string | null;
+        retencaoAt?: string | null;
+      })
+    | null = null;
   if (req.nextUrl.searchParams.get('correios') === '1') {
     try {
       correios = await checkCorreiosContract(originCep, '01310100', packageFor(1.5));
@@ -99,6 +103,9 @@ export async function GET(req: NextRequest) {
       // Última rodada da rotina que acompanha o rastreio (a cada 30 min).
       const run = await getOpsSnap('correios-rastreio').catch(() => null);
       correios.rastreioAt = (run?.get('lastRunAt') as string | undefined) ?? null;
+      // Última rodada completa da retenção de dados (uma vez por dia).
+      const cleanup = await getOpsSnap('retention-run').catch(() => null);
+      correios.retencaoAt = (cleanup?.get('lastRunAt') as string | undefined) ?? null;
     } catch (err) {
       console.error('[health] cotação pelo contrato dos Correios falhou', err);
       correios = { configured: true, token: false, pacCents: 0, sedexCents: 0 };
