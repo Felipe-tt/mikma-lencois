@@ -4,6 +4,7 @@ import { PixPayBlock, PaidCheck } from '@/components/checkout/PixPayBlock';
 import { GoogleReviewsOptIn } from '@/components/order/GoogleReviewsOptIn';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { setReturnTo } from '@/lib/auth/returnTo';
+import { LATE_PAYMENT_TEXT, latePaymentWaiting } from '@/lib/orders/latePayment';
 import { findPendingPayments } from '@/lib/orders/pendingPayment';
 import { formatCurrency } from '@/lib/utils/format';
 
@@ -26,10 +27,20 @@ export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
     pixExpiresIso,
     pixExpired,
   } = f;
+  const late = latePaymentWaiting(order.payment);
   return (
     <>
       {/* ── PIX expirado: gerar outro sem refazer o pedido ───────── */}
-      {order.payment.method === 'pix' &&
+      {late && order.status !== 'cancelled' && (
+        <div
+          role="status"
+          className="border mb-8 rounded-2xl border-amber-200 bg-amber-50/50 p-6 text-center text-sm leading-relaxed text-ink"
+        >
+          {LATE_PAYMENT_TEXT}
+        </div>
+      )}
+      {!late &&
+        order.payment.method === 'pix' &&
         (order.status === 'payment_expired' ||
           (order.status === 'pending_payment' && (!order.payment.pixCopyPaste || pixExpired))) && (
           <div className="border mb-8 flex flex-col items-center gap-3 rounded-2xl border-amber-200 bg-amber-50/50 p-6 text-center">

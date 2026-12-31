@@ -8,6 +8,7 @@ import { orderStockLines } from '@/lib/inventory/orderStockLines';
 import { orderCode } from '@/lib/inventory/stockHistory';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
 import { costsRef } from '@/lib/orders/internalCosts';
+import { LATE_PAYMENT_TEXT, latePaymentWaiting } from '@/lib/orders/latePayment';
 import { orderCpfHash } from '@/lib/orders/pendingOrders';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { maxReservedUnits, reservedUnitsMessage } from '@/lib/orders/reservedUnits';
@@ -385,6 +386,8 @@ export async function saveRegeneratedPix(params: {
     if (freshStatus !== 'pending_payment' && freshStatus !== 'payment_expired') {
       throw new StockError('Este pedido mudou de status. Atualize a página.');
     }
+    // O pagamento do PIX vencido chegou enquanto este era gerado.
+    if (latePaymentWaiting(fresh.data()?.payment)) throw new StockError(LATE_PAYMENT_TEXT);
 
     if (freshStatus === 'payment_expired') {
       const invRefs = stockLines.map(l => inventoryDoc(l.sku));
@@ -473,6 +476,7 @@ export function cancelUnpaidOrder(orderId: string, nowIso: string, note: string)
       // inicial do cron e agora, não mexe em nada.
       return false;
     }
+    if (latePaymentWaiting(freshOrder.payment)) return false;
 
     // Reserva liberada na MESMA transação (antes era um update solto,
     // sem await, que podia se perder quando a instância encerrava).

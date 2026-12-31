@@ -9,6 +9,7 @@ import { sendEmail } from '@/lib/email/send';
 import { adminAuth } from '@/lib/firebase/admin';
 import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { latePaymentWaiting } from '@/lib/orders/latePayment';
 import { paymentWindowLabel, paymentWindowMs } from '@/lib/orders/paymentWindow';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
 import { claimCancellationWarning, cancelUnpaidOrder, listUnpaidOrders } from '@/lib/orders/repository.server';
@@ -43,6 +44,7 @@ export async function GET(req: NextRequest) {
     const createdAt: Date = order.createdAt?.toDate?.() ?? new Date(order.createdAt);
     let status = order.status as string;
     const windowMs = paymentWindowMs(order);
+    const lateRefunded = !!(order.payment as { lateCaptureTxId?: string } | undefined)?.lateCaptureTxId;
     const cancelCutoff = new Date(now - windowMs);
     const warnCutoff = new Date(now - windowMs + WARN_BEFORE_MS);
 
@@ -77,10 +79,14 @@ export async function GET(req: NextRequest) {
         }
       }
 
+      // Pagou depois do vencimento: a loja decide. Sem isto, quem pagou recebia
+      // o lembrete e, em 48h, "O pagamento não foi feito".
+      if (latePaymentWaiting(order.payment)) continue;
+
       // Menos de 24h: nada a fazer (o e-mail de PIX expirado já avisou).
       // Entre 24h e 48h, só o lembrete, uma vez.
       const dueCancel = createdAt < cancelCutoff;
-      const dueWarn = !dueCancel && createdAt < warnCutoff && !order.cancellationWarningSentAt;
+      const dueWarn = !dueCancel && !lateRefunded && createdAt < warnCutoff && !order.cancellationWarningSentAt;
       if (!dueCancel && !dueWarn) continue;
 
       // Cliente refez a compra e pagou o pedido novo: este sai sem e-mail.
@@ -123,13 +129,13 @@ export async function GET(req: NextRequest) {
         // (uma em confirmOrder no webhook, outra aqui).
         // Só pending_payment ainda tem reserva ativa; payment_expired já teve
         // a reserva liberada pelo webhook transparent.expired.
-        const cancelResult = await cancelUnpaidOrder(
-          orderId,
-          nowIso,
-          replacedBy
-            ? `Cancelado: o cliente refez a compra no pedido #${shortOrderId(replacedBy)}, já pago`
-            : `Cancelado automaticamente por falta de pagamento após ${order.troca ? '7 dias' : '48h'}`,
-        );
+        let cancelNote = `Cancelado automaticamente por falta de pagamento após ${order.troca ? '7 dias' : '48h'}`;
+        if (replacedBy) {
+          cancelNote = `Cancelado: o cliente refez a compra no pedido #${shortOrderId(replacedBy)}, já pago`;
+        } else if (lateRefunded) {
+          cancelNote = 'Cancelado: o pagamento chegou depois do vencimento e foi devolvido';
+        }
+        const cancelResult = await cancelUnpaidOrder(orderId, nowIso, cancelNote);
 
         if (!cancelResult) {
           // Pedido já tinha saído de pending_payment (provavelmente pago
@@ -148,7 +154,7 @@ export async function GET(req: NextRequest) {
         if (replacedBy) results.replaced++;
 
         // E-mail de cancelamento (não para quem já comprou de novo)
-        if (customerEmail && !replacedBy) {
+        if (customerEmail && !replacedBy && !lateRefunded) {
           const payload = buildCancelled(
             {
               id: orderId,

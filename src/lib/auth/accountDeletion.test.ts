@@ -67,6 +67,15 @@ describe('excluir conta', () => {
     }
   });
 
+  it('espera o dinheiro do pedido cancelado voltar', async () => {
+    for (const status of ['cancelled', 'payment_expired']) {
+      data.orders = { a: { userId: 'u1', status, payment: { refundStatus: 'pending' } } };
+      expect(await deletionBlocker('u1')).toMatch(/devolvermos o seu dinheiro/);
+    }
+    data.orders = { a: { userId: 'u1', status: 'cancelled', payment: { refundStatus: 'done' } } };
+    expect(await deletionBlocker('u1')).toBeNull();
+  });
+
   it('espera a troca ou devolução terminar', async () => {
     data.returns = { r: { userId: 'u1', status: 'aprovada', type: 'troca' } };
     expect(await deletionBlocker('u1')).toMatch(/troca ou devolução em andamento/);

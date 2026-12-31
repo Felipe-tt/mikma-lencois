@@ -244,7 +244,7 @@ export function buildConfirmed(
         })
       : null;
   const deliveryLine = order.delivery?.label
-    ? `${pickup ? 'Retirada na loja' : order.delivery.label}${eta ? `, previsão até ${eta}` : ''}.`
+    ? `${pickup ? 'Retirada na loja' : order.delivery.label.replace('Entrega hoje · ', '')}${eta ? `, previsão até ${eta}` : ''}.`
     : '';
   const withdrawLine =
     'Você pode desistir da compra em até 7 dias depois de receber, sem custo. Veja como em Trocas e Devoluções.';

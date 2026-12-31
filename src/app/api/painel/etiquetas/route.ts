@@ -4,7 +4,8 @@ import { NextResponse } from 'next/server';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { generateLabel, loadOrder } from '@/lib/shipping/correiosLabel';
 import { CorreiosError, labelPdf } from '@/lib/shipping/correiosPrePosting';
-import { MAX_LABELS as MAX, labelOrderIdSchema, labelBatchSchema } from '@/lib/shipping/schema';
+import { MAX_LABELS as MAX } from '@/lib/shipping/labelLimit';
+import { labelOrderIdSchema, labelBatchSchema } from '@/lib/shipping/schema';
 
 /**
  * Etiquetas dos Correios em lote, para a lista de pedidos (equipe).
@@ -16,7 +17,7 @@ import { MAX_LABELS as MAX, labelOrderIdSchema, labelBatchSchema } from '@/lib/s
 export async function POST(req: NextRequest) {
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
-  const limited = await limitPerMinute(req, 'etiquetas-lote', who.uid, 6);
+  const limited = await limitPerMinute(req, 'etiquetas-lote', who.uid, 20);
   if (limited) return limited;
   const parsed = await validateBody(req, labelBatchSchema);
   if (!parsed.ok) return parsed.response;

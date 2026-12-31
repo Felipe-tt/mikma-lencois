@@ -63,4 +63,13 @@ describe('cron low-stock', () => {
     expect(read('stockAlerts/igual')).toEqual({ level: 'zero' });
     expect(read('stockAlerts/ok')).toBeUndefined();
   });
+
+  it('produto escondido do site: o alerta antigo sai do Início', async () => {
+    seed('products/p1', { name: 'Jogo Percal', active: false });
+    inv('parou', 0);
+    seed('stockAlerts/parou', { level: 'zero' });
+    await GET(req());
+    expect(read('stockAlerts/parou')).toBeUndefined();
+    expect(notifySeller).not.toHaveBeenCalled();
+  });
 });

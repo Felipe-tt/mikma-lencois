@@ -6,6 +6,7 @@ import { StockError } from '@/lib/inventory/errors';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { revalidateStock } from '@/lib/inventory/revalidateStock';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
+import { LATE_PAYMENT_TEXT, latePaymentWaiting } from '@/lib/orders/latePayment';
 import { completePayer, payerFromProfile } from '@/lib/orders/payer';
 import { paymentWindowMs } from '@/lib/orders/paymentWindow';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
@@ -74,6 +75,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if ((order.payment as { method?: string } | undefined)?.method !== 'pix') {
     return NextResponse.json({ error: 'Este pedido não é de PIX.' }, { status: 400 });
   }
+
+  if (latePaymentWaiting(order.payment)) return NextResponse.json({ error: LATE_PAYMENT_TEXT }, { status: 409 });
 
   // PIX atual ainda vale: devolve o mesmo. Dois QR válidos ao mesmo tempo
   // deixavam o cliente pagar duas vezes o mesmo pedido.
