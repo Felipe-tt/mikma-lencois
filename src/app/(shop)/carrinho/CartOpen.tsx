@@ -14,6 +14,7 @@ import { cartTotals } from './cartTotals';
 import { CouponBox } from './CouponBox';
 import { EmptyCart } from './EmptyCart';
 import { FreeShippingBar } from './FreeShippingBar';
+import { PillowcaseOffer } from './PillowcaseOffer';
 import { UndoBar } from './UndoBar';
 
 /**
@@ -68,7 +69,7 @@ export function CartOpen() {
       <div className="container-shop py-8 pb-24">
         {/* Duas colunas a partir do tablet (antes a lista encolhia e o resumo
             ocupava a largura toda entre 768 e 1023px). */}
-        <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16 imenso:grid-cols-[minmax(0,1fr)_560px]">
+        <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-[minmax(0,1fr)_300px] md:grid-rows-[auto_1fr] md:gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16 imenso:grid-cols-[minmax(0,1fr)_560px]">
           {/* ── Itens ── */}
           <div>
             <CartItemList f={f} />
@@ -78,6 +79,8 @@ export function CartOpen() {
 
           {/* ── Resumo, sticky ── */}
           <CartSummary f={f} />
+
+          <PillowcaseOffer f={f} />
         </div>
       </div>
       <UndoBar f={f} />

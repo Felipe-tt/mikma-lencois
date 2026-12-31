@@ -39,7 +39,7 @@ export function CartSummary({ f }: { f: CartModel }) {
   // toque abre a página inteira, que já os acha no cache do navegador.
   useEffect(() => router.prefetch('/checkout'), [router]);
   return (
-    <div className="w-full lg:sticky lg:top-6">
+    <div className="w-full md:row-span-2 lg:sticky lg:top-6">
       <div className="border border-mist overflow-hidden rounded-2xl bg-warm/30">
         <div className="border-mist border-b px-5 py-4">
           <h2 className="font-sans text-[15px] font-semibold text-ink">Resumo do pedido</h2>
