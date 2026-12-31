@@ -1,13 +1,13 @@
 'use client';
 
-import { doc, getDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
-import { abacateCharge, refundAmount, type RefundOrder } from '@/lib/returns/refund';
+import { abacateCharge, refundAmount, type OtherReturn, type RefundOrder } from '@/lib/returns/refund';
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
 export interface RefundView {
@@ -64,16 +64,24 @@ export function RefundCard({
   diferencaCents?: number;
 }) {
   const [order, setOrder] = useState<RefundOrder | null>(null);
+  const [others, setOthers] = useState<OtherReturn[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [checked, setChecked] = useState<RefundView | null>(null);
 
   useEffect(() => {
     if (estorno?.status === 'feito') return;
-    getDoc(doc(db, 'orders', orderId))
-      .then(s => setOrder((s.data() as RefundOrder | undefined) ?? null))
+    // As outras devoluções do pedido entram na conta (a última leva o frete).
+    Promise.all([
+      getDoc(doc(db, 'orders', orderId)),
+      getDocs(query(collection(db, 'returns'), where('orderId', '==', orderId))),
+    ])
+      .then(([o, all]) => {
+        setOthers(all.docs.filter(d => d.id !== returnId).map(d => d.data() as OtherReturn));
+        setOrder((o.data() as RefundOrder | undefined) ?? null);
+      })
       .catch(() => {});
-  }, [orderId, estorno?.status]);
+  }, [orderId, returnId, estorno?.status]);
 
   // PIX enviado pode ser recusado depois pelo banco: confere uma vez.
   useEffect(() => {
@@ -121,7 +129,7 @@ export function RefundCard({
   }
   if (!order) return null;
 
-  const amount = diferencaCents ? { cents: diferencaCents, inteira: false } : refundAmount(order, items);
+  const amount = diferencaCents ? { cents: diferencaCents, inteira: false } : refundAmount(order, items, others);
   const fullRefund = !diferencaCents && amount.inteira && abacateCharge(order.payment).ok;
 
   async function refund(mode: 'abacatepay' | 'fora') {

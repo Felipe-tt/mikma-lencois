@@ -40,7 +40,7 @@ vi.mock('@/lib/firebase/admin', () => ({
       return u;
     },
     getUser: async (uid: string) => {
-      if (!state.users[uid]) throw new Error('not found');
+      if (!state.users[uid]) throw Object.assign(new Error('not found'), { code: 'auth/user-not-found' });
       return state.users[uid];
     },
     setCustomUserClaims: async (uid: string, claims: Record<string, unknown>) => {
@@ -120,6 +120,12 @@ describe('equipe: troca de papel', () => {
     expect(mark).toBeLessThan(state.calls.indexOf('revoke:s1'));
     expect(state.calls).toContain('delete:team/s1');
     expect(state.calls).toContain('forgetDevices');
+  });
+
+  it('quem excluiu a própria conta sai da lista', async () => {
+    const res = await DELETE(req('DELETE', { uid: 'sumiu' }));
+    expect(res.status).toBe(200);
+    expect(state.calls).toEqual(['delete:team/sumiu', 'forgetDevices']);
   });
 
   it('admin não remove a si mesmo', async () => {

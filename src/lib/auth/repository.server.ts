@@ -223,6 +223,7 @@ export function cancelOrderForAccountDeletion(orderRef: FirebaseFirestore.Docume
 export async function prepareAccountDocsDeletion(uid: string): Promise<{ commit(): Promise<unknown> }> {
   const batch = adminDb.batch();
   batch.delete(userDoc(uid));
+  batch.delete(adminDb.collection(COLLECTIONS.team).doc(uid));
   // Link do "Montar junto", se ligado: apontava para a conta apagada.
   const shareToken = (await adminDb.collection(COLLECTIONS.carts).doc(uid).get()).data()?.share?.token as
     string | undefined;

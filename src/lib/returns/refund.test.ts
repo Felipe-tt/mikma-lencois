@@ -27,6 +27,32 @@ describe('refundAmount', () => {
   });
 });
 
+describe('pedido devolvido em mais de uma vez', () => {
+  const a = { type: 'devolucao', items: [{ sku: 'a', quantity: 2 }], estorno: { status: 'feito', cents: 18000 } };
+  it('a última completa o total pago, com o frete', () => {
+    expect(refundAmount(order, [{ sku: 'b', quantity: 1 }], [a])).toEqual({ cents: 20190, inteira: false });
+  });
+  it('troca ou devolução ainda sem o dinheiro não contam', () => {
+    const only = { cents: 18000, inteira: false };
+    expect(refundAmount(order, [{ sku: 'b', quantity: 1 }], [{ ...a, type: 'troca' }])).toEqual(only);
+    expect(refundAmount(order, [{ sku: 'b', quantity: 1 }], [{ ...a, estorno: undefined }])).toEqual(only);
+  });
+});
+
+describe('peça que veio de uma troca', () => {
+  // 300,00 pagos no pedido anterior e 20,00 de frete neste.
+  const replacement = {
+    items: [{ sku: 'a', quantity: 2, unitPrice: 15000 }],
+    totalCents: 2000,
+    delivery: { priceCents: 2000 },
+    troca: { creditoPagoCents: 30000 },
+  };
+  it('devolve o que foi pago nos dois pedidos, por PIX', () => {
+    expect(refundAmount(replacement, [{ sku: 'a', quantity: 2 }])).toEqual({ cents: 32000, inteira: false });
+    expect(refundAmount(replacement, [{ sku: 'a', quantity: 1 }])).toEqual({ cents: 15000, inteira: false });
+  });
+});
+
 describe('abacateCharge', () => {
   it('PIX e cartão no site são transparentes; cartão na página da AbacatePay é checkout', () => {
     expect(abacateCharge({ method: 'pix', txId: 'pix_1', paidAt: 'x' })).toMatchObject({

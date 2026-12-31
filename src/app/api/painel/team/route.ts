@@ -135,7 +135,13 @@ export async function DELETE(req: NextRequest) {
   let targetUser;
   try {
     targetUser = await adminAuth.getUser(uid);
-  } catch {
+  } catch (err) {
+    // A pessoa excluiu a própria conta: já não entra, só falta sair da lista.
+    if ((err as { code?: string }).code === 'auth/user-not-found') {
+      await removeTeamMember(uid);
+      await forgetStaffDevices(uid).catch(e => console.error('[team] aparelhos', e));
+      return NextResponse.json({ ok: true });
+    }
     return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
   }
 

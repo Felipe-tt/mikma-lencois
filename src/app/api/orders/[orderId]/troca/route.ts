@@ -9,7 +9,7 @@ import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import { createReturnIfUnchanged, listReturnsOfOrder } from '@/lib/returns/repository.server';
-import { calculateExchange } from '@/lib/returns/reship';
+import { calculateExchange, saveExchangeCredit } from '@/lib/returns/reship';
 import { takePieces } from '@/lib/returns/returnPieces';
 import {
   RETURN_OUT_OF_WINDOW,
@@ -164,6 +164,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!returnId) {
     return NextResponse.json({ error: 'Já existe um pedido de troca em andamento para esta compra.' }, { status: 409 });
   }
+  await saveExchangeCredit(orderId, order as Parameters<typeof saveExchangeCredit>[1]).catch(err =>
+    console.error('[troca] crédito do pedido %s:', orderId, err),
+  );
   const short = orderId.slice(-8).toUpperCase();
   let label = body.type === 'troca' ? 'troca' : 'devolução';
   if (defective) label = 'troca por defeito';

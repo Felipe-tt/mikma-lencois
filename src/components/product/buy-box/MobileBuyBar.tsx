@@ -58,14 +58,15 @@ export function MobileBuyBar({ f }: { f: BuyBoxModel }) {
             aria-label="Adicionar ao carrinho"
             // Largura mínima do texto: trocar "Adicionar" pelo spinner não
             // encolhe o botão nem empurra o "Comprar agora".
-            className="border flex h-11 min-w-[7.25rem] shrink-0 items-center justify-center gap-1.5 rounded-full border-ink px-3 text-[13px] font-semibold text-ink transition-[background-color,scale] duration-150 hover:bg-warm active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 aria-disabled:cursor-wait min-[380px]:px-4"
+            className="border flex h-11 min-w-[5.25rem] shrink-0 items-center justify-center gap-1.5 rounded-full border-ink px-2.5 text-[13px] font-semibold text-ink transition-[background-color,scale] duration-150 hover:bg-warm active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 aria-disabled:cursor-wait min-[360px]:min-w-[7.25rem] min-[360px]:px-3 min-[380px]:px-4"
           >
             {/* Só o ícone parecia "ir para o carrinho" ao lado do Comprar agora. */}
             {adding ? (
               <span className="spinner-dark" />
             ) : (
               <>
-                <IconPlus size={15} strokeWidth={2.2} strokeLinejoin="miter" />
+                {/* Tela de 320 px: sem o ícone, senão o "Comprar" saía cortado. */}
+                <IconPlus size={15} strokeWidth={2.2} strokeLinejoin="miter" className="hidden min-[360px]:block" />
                 Adicionar
               </>
             )}

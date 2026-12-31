@@ -12,7 +12,11 @@ let runs = 0;
 function ref(col: string, id: string) {
   return {
     id,
-    get: async () => ({ exists: !!data[col]?.[id], data: () => data[col]?.[id] }),
+    // Produto sem documento no teste conta como à venda.
+    get: async () => ({
+      exists: !!data[col]?.[id],
+      data: () => data[col]?.[id] ?? (col === 'products' ? { active: true } : undefined),
+    }),
     update: async (v: Doc) => {
       const next = { ...data[col][id], ...v };
       for (const [k, x] of Object.entries(v)) if (x === DELETE) delete next[k];
@@ -107,6 +111,20 @@ beforeEach(() => {
 });
 
 describe('lembrete de avaliação', () => {
+  it('produto escondido do site fica de fora; sem nenhum, não manda', async () => {
+    data.products = { fronha: { active: false } };
+    data.orders = {
+      p1: order('ana', 6, [
+        ['lencol', 'Lençol Floral'],
+        ['fronha', 'Fronha Lisa'],
+      ]),
+      p2: order('ana', 6, [['fronha', 'Fronha Lisa']]),
+    };
+    expect((await sendReviewReminders(NOW)).sent).toBe(1);
+    expect(sent[0].text).not.toContain('fronha#');
+    expect(data.orders.p2.reviewReminderResult).toBe('fora do site');
+  });
+
   it('manda um lembrete só dos produtos sem avaliação, uma vez por pedido', async () => {
     data.orders = {
       p1: order('ana', 6, [

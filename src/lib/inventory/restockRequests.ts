@@ -17,6 +17,7 @@ import {
 import { sendEmail, emailEnabled } from '@/lib/email/send';
 import { optedOutAt, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { adminDb } from '@/lib/firebase/admin';
+import { getPauseNoticeNow } from '@/lib/settings/settings';
 import { escapeHtml } from '@/lib/shared/html';
 
 /**
@@ -127,6 +128,10 @@ export async function notifyRestockRequests(): Promise<{
     result.expired += snap.size;
     if (snap.size < 500) break;
   }
+
+  // Vendas pausadas: o aviso levava a uma compra que não dava para fazer, e
+  // o pedido de aviso era gasto. Espera a loja reabrir.
+  if (await getPauseNoticeNow()) return result;
 
   // SKUs com ao menos uma unidade livre. Meio par de fronha (sobra da troca
   // no solteiro) não dá para comprar: não avisa.

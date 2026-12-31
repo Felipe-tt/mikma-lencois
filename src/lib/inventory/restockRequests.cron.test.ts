@@ -102,6 +102,15 @@ beforeEach(() => {
 });
 
 describe('avise-me: cron', () => {
+  it('vendas pausadas: guarda o pedido e avisa quando a loja reabre', async () => {
+    order('a', 'p1', 'v1');
+    db.set('settings/store', { salesPaused: true });
+    expect((await notifyRestockRequests()).notified).toBe(0);
+    expect(db.has('restockRequests/a')).toBe(true);
+    db.set('settings/store', { salesPaused: false });
+    expect((await notifyRestockRequests()).notified).toBe(1);
+  });
+
   it('lê só os pedidos de produtos com estoque e avisa a variação que voltou', async () => {
     order('a', 'p1', 'v1');
     order('b', 'p1', 'v2');

@@ -24,6 +24,7 @@ interface CancelledByStaff {
   userId?: string;
   items?: unknown;
   totalCents?: number;
+  troca?: { creditoPagoCents?: number };
   wasPaid: boolean;
   emTransito?: boolean;
   byCustomer?: boolean;
@@ -101,6 +102,7 @@ export async function cancelOrderByStaff(orderId: string, reason: string, now: s
       userId: order.userId as string | undefined,
       items: order.items,
       totalCents: order.totalCents as number | undefined,
+      troca: order.troca as { creditoPagoCents?: number } | undefined,
       wasPaid: paid,
       emTransito: order.status === 'shipped',
       byCustomer,

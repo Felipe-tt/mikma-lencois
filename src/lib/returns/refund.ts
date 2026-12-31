@@ -5,6 +5,7 @@
  * A AbacatePay só estorna a cobrança inteira. Então:
  *  - devolveu o pedido todo: estorno do total pago (frete incluído, como diz
  *    a política) direto pela AbacatePay;
+ *  - devolveu tudo em mais de uma vez: a última leva o que falta do total;
  *  - devolveu só parte: o valor das peças (com o desconto do pedido
  *    distribuído) volta por fora, por PIX, e a equipe registra no painel.
  */
@@ -31,26 +32,59 @@ export interface RefundOrder {
   totalCents: number;
   delivery?: { priceCents?: number } | null;
   payment?: Payment;
+  /** Peça nova de uma troca: o que foi pago por ela no pedido anterior. */
+  troca?: { creditoPagoCents?: number } | null;
+}
+
+/** Pago no pedido anterior pela peça que saiu na troca (0 em compra comum). */
+export const exchangeCredit = (order: Pick<RefundOrder, 'troca'>): number =>
+  Math.max(0, order.troca?.creditoPagoCents ?? 0);
+
+export interface OtherReturn {
+  type?: string;
+  items?: Array<{ sku: string; quantity: number }>;
+  estorno?: { status?: string; cents?: number };
 }
 
 export function refundAmount(
   order: RefundOrder,
   returned: Array<{ sku: string; quantity: number }>,
+  /** As outras trocas e devoluções do mesmo pedido. */
+  others: OtherReturn[] = [],
 ): { cents: number; inteira: boolean } {
   const bought = new Map<string, number>();
   for (const i of order.items) bought.set(i.sku, (bought.get(i.sku) ?? 0) + i.quantity);
   const returnedQty = new Map<string, number>();
   for (const i of returned) returnedQty.set(i.sku, (returnedQty.get(i.sku) ?? 0) + i.quantity);
   const full = [...bought].every(([sku, q]) => (returnedQty.get(sku) ?? 0) >= q);
-  if (full) return { cents: order.totalCents, inteira: full };
+  // Peça que veio de uma troca: o pedido dela só cobrou a diferença. Sem o
+  // crédito do pedido anterior, a devolução saía de graça para a loja.
+  const credit = exchangeCredit(order);
+  const paidCents = order.totalCents + credit;
+  // Com crédito, a cobrança deste pedido não cobre o valor: volta por PIX.
+  if (full) return { cents: paidCents, inteira: credit === 0 };
+  // Devolveu tudo, em mais de uma vez: a última completa o total pago, com o
+  // frete. Só contam as devoluções com o dinheiro já devolvido.
+  const refunded = others.filter(o => o.type === 'devolucao' && o.estorno?.status === 'feito');
+  if (refunded.length) {
+    const all = new Map(returnedQty);
+    for (const i of refunded.flatMap(o => o.items ?? [])) all.set(i.sku, (all.get(i.sku) ?? 0) + i.quantity);
+    if ([...bought].every(([sku, q]) => (all.get(sku) ?? 0) >= q)) {
+      const before = others.reduce(
+        (s, o) => s + (o.estorno?.status === 'feito' ? Math.max(0, o.estorno.cents ?? 0) : 0),
+        0,
+      );
+      return { cents: Math.max(0, paidCents - before), inteira: false };
+    }
+  }
   const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
   const piecesCents = order.items.reduce(
     (s, i) => s + i.unitPrice * Math.min(returnedQty.get(i.sku) ?? 0, i.quantity),
     0,
   );
-  const withoutShipping = Math.max(0, order.totalCents - (order.delivery?.priceCents ?? 0));
+  const withoutShipping = Math.max(0, paidCents - (order.delivery?.priceCents ?? 0));
   const cents = subtotal > 0 ? Math.min(withoutShipping, Math.round((withoutShipping * piecesCents) / subtotal)) : 0;
-  return { cents, inteira: full };
+  return { cents, inteira: false };
 }
 
 /** Qual cobrança estornar na AbacatePay, ou por que não dá. */

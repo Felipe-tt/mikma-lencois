@@ -116,6 +116,11 @@ vi.mock('@/lib/platform/rateLimit', () => ({
   rateLimitRetryAfter: vi.fn(() => 0),
 }));
 
+const trackObjects = vi.fn(async (_codes: string[]) => new Map<string, unknown>());
+vi.mock('@/lib/shipping/correiosTracking', () => ({
+  trackObjects: (codes: string[]) => trackObjects(codes),
+  postedAt: (o: unknown) => (o ? 'ontem' : null),
+}));
 vi.mock('@/lib/shipping/shippingLedger', () => ({
   recordShippingSpent: vi.fn(async () => {}),
 }));
@@ -343,6 +348,28 @@ describe('DELETE /api/delivery (cancelamento)', () => {
     expect(costs['order-1'].timeline).toEqual(
       expect.objectContaining({ note: expect.stringContaining('endereço errado') }),
     );
+  });
+
+  it('etiqueta dos Correios: a já postada sai do pedido, a não postada fica', async () => {
+    const label = { id: 'pp1', codigoObjeto: 'AA123456789BR' };
+    const shipped = () => ({ status: 'shipped', delivery: { carrier: 'correios_pac', prePostagem: label } });
+    const labelNow = () => (orders['order-1'].delivery as Record<string, unknown>).prePostagem;
+
+    orders['order-1'] = shipped();
+    trackObjects.mockResolvedValueOnce(new Map());
+    await DELETE(req('DELETE', { orderId: 'order-1', reason: 'toque errado' }));
+    expect(labelNow()).toEqual(label);
+
+    orders['order-1'] = shipped();
+    trackObjects.mockResolvedValueOnce(new Map([[label.codigoObjeto, 'postado']]));
+    await DELETE(req('DELETE', { orderId: 'order-1', reason: 'pacote voltou' }));
+    expect(labelNow()).toBeUndefined();
+
+    // Correios sem resposta: descarta, é só gerar outra.
+    orders['order-1'] = shipped();
+    trackObjects.mockRejectedValueOnce(new Error('fora do ar'));
+    await DELETE(req('DELETE', { orderId: 'order-1', reason: 'pacote voltou' }));
+    expect(labelNow()).toBeUndefined();
   });
 
   it('Uber: limpa entregador, mapa e último status da corrida cancelada', async () => {

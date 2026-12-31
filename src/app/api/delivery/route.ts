@@ -23,6 +23,7 @@ import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/
 import { getStoreSettingsSnap } from '@/lib/settings/repository.server';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/settings/storeSettings';
 import { toE164Phone } from '@/lib/shared/masks';
+import { postedAt, trackObjects } from '@/lib/shipping/correiosTracking';
 import { productWeights } from '@/lib/shipping/productWeights';
 import {
   getOrderInternalCostsSnap,
@@ -426,6 +427,16 @@ export async function DELETE(req: NextRequest) {
     // Correios/Jadlog (despacho manual) e retirada não têm nada a cancelar
     // fora daqui: só volta o pedido pra fila de despacho.
 
+    // Etiqueta já postada não serve para reenviar. Ainda não postada (toque
+    // errado em "Enviado"): continua valendo. Sem resposta dos Correios:
+    // descarta, é só gerar outra.
+    const label = (order.delivery as { prePostagem?: { codigoObjeto: string } } | undefined)?.prePostagem?.codigoObjeto;
+    const dropLabel =
+      !!label &&
+      (await trackObjects([label])
+        .then(found => !!postedAt(found.get(label.trim().toUpperCase())))
+        .catch(() => true));
+
     const staff = await staffName(decoded);
     // Relê na transação: a Uber pode ter marcado "entregue" (ou o cliente
     // confirmado) enquanto a corrida era cancelada, e o pedido entregue
@@ -435,7 +446,8 @@ export async function DELETE(req: NextRequest) {
       uberDirectDeliveryId,
       selectedCarrier:
         (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier ?? null,
-      note: `Entrega cancelada por ${staff} · Motivo: ${reason}`,
+      dropLabel,
+      note: `Entrega cancelada por ${staff} · Motivo: ${reason}${dropLabel ? ` · Etiqueta ${label} descartada` : ''}`,
     });
     if (!requeued) {
       return NextResponse.json(

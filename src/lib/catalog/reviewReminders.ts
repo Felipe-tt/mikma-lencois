@@ -250,6 +250,17 @@ export async function sendReviewReminders(
         continue;
       }
 
+      // Produto escondido ou apagado: o link de avaliar caía em "não encontrado".
+      for (const id of [...products.keys()]) {
+        const product = await adminDb.collection('products').doc(id).get();
+        if (product.data()?.active !== true) products.delete(id);
+      }
+      if (!products.size) {
+        result.skipped++;
+        await mark('fora do site');
+        continue;
+      }
+
       const user = await adminAuth.getUser(order.userId).catch(() => null);
       const profile = (await adminDb.collection('users').doc(order.userId).get()).data() as
         { email?: string; name?: string; guest?: boolean } | undefined;

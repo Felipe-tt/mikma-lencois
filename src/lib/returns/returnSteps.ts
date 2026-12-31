@@ -71,8 +71,8 @@ export function returnSteps(t: ReturnForSteps): { etapas: Step[]; atual: StepId 
   return { etapas: steps, atual: current };
 }
 
-/** Dias inteiros até o fim do prazo de postagem (0 = hoje é o último dia). */
+/** Dias inteiros até o fim do prazo de postagem (0 = hoje é o último dia; negativo = venceu). */
 export function daysToPost(expiresAt: string, now = new Date()): number {
   const end = new Date(`${expiresAt.slice(0, 10)}T23:59:59-03:00`).getTime();
-  return Math.max(0, Math.floor((end - now.getTime()) / 86_400_000));
+  return Math.floor((end - now.getTime()) / 86_400_000);
 }

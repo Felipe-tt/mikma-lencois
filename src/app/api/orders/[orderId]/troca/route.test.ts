@@ -61,7 +61,7 @@ vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) })
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('@/lib/returns/notifyCustomer', () => ({ notifyCustomer: vi.fn(async () => {}) }));
 vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => ({}) }));
-vi.mock('@/lib/returns/reship', () => ({ calculateExchange: vi.fn() }));
+vi.mock('@/lib/returns/reship', () => ({ calculateExchange: vi.fn(), saveExchangeCredit: vi.fn(async () => {}) }));
 
 const submit = (quantity = 1) =>
   POST(

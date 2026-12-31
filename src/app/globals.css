@@ -807,6 +807,16 @@ html.dark * {
   .panel-tabbar-item.is-active .panel-tabbar-icon {
     @apply bg-clay/12;
   }
+  /* Celular estreito: cada aba ocupa a largura do próprio nome. Em partes
+   iguais, "Mensagens" encostava em "Produtos" e o "Menu" saía da tela. */
+  @media (max-width: 399px) {
+    .panel-tabbar-item {
+      flex: 1 1 auto;
+    }
+    .panel-tabbar-icon {
+      width: 2.5rem;
+    }
+  }
   /* Nome da aba sempre embaixo do ícone, em 12px legível. */
   .panel-tabbar-label {
     @apply text-[0.75rem] leading-none font-medium;

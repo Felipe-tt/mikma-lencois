@@ -6,7 +6,15 @@ import { adminDb } from '@/lib/firebase/admin';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { COLLECTIONS } from '@/lib/platform/collections';
-import { abacateCharge, previousFullRefund, orderCap, refundAmount, type RefundOrder } from '@/lib/returns/refund';
+import {
+  abacateCharge,
+  exchangeCredit,
+  previousFullRefund,
+  orderCap,
+  refundAmount,
+  type RefundOrder,
+} from '@/lib/returns/refund';
+import { withExchangeCredit } from '@/lib/returns/reship';
 import { pickupWithCosts, returnCostsRef } from '@/lib/returns/returnCosts';
 import type { UberPickup } from '@/lib/returns/returnSteps';
 import type { ReturnCosts } from '@/lib/returns/types';
@@ -84,9 +92,15 @@ export function claimReturnRefund(returnId: string, uid: string, mode: 'abacatep
       return { error: 'Já existe uma devolução de dinheiro em andamento.', status: 409 } as const;
     }
     const orderRef = orderDoc(d.orderId);
-    const order = (await tx.get(orderRef)).data() as ReturnOrder | undefined;
-    if (!order) return { error: 'Pedido não encontrado', status: 404 } as const;
-    const amount = exchangeWithCredit ? { cents: -(d.saldoCents ?? 0), inteira: false } : refundAmount(order, d.items);
+    const saved = (await tx.get(orderRef)).data() as ReturnOrder | undefined;
+    if (!saved) return { error: 'Pedido não encontrado', status: 404 } as const;
+    const order: ReturnOrder = await withExchangeCredit(saved);
+    const otherReturns = (await tx.get(adminDb.collection(COLLECTIONS.returns).where('orderId', '==', d.orderId))).docs
+      .filter(o => o.id !== returnId)
+      .map(o => o.data() as ReturnDoc);
+    const amount = exchangeWithCredit
+      ? { cents: -(d.saldoCents ?? 0), inteira: false }
+      : refundAmount(order, d.items, otherReturns);
     // Estorno do total já feito: o desta devolução (tentativa sem resposta
     // que o aviso da AbacatePay fechou depois) só é registrado; outro qualquer
     // impede mandar mais dinheiro pela AbacatePay (o cliente já recebeu tudo).
@@ -111,10 +125,7 @@ export function claimReturnRefund(returnId: string, uid: string, mode: 'abacatep
     }
     // Teto por pedido, lido na mesma transação: as outras trocas do pedido
     // com dinheiro devolvido ou a caminho mais esta não passam do total pago.
-    const otherReturns = (await tx.get(adminDb.collection(COLLECTIONS.returns).where('orderId', '==', d.orderId))).docs
-      .filter(o => o.id !== returnId)
-      .map(o => o.data() as ReturnDoc);
-    const cap = orderCap(order.totalCents, otherReturns, amount.cents);
+    const cap = orderCap(order.totalCents + exchangeCredit(order), otherReturns, amount.cents);
     if (!cap.ok) {
       return {
         error:
