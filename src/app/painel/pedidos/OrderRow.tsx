@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconChevronRight } from '@/components/ui/Icon';
+import { statusLabel } from '@/lib/orders/pickupSteps';
 import { dayBr, formatCurrency, formatWhen } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
@@ -157,7 +158,9 @@ export function OrderRow({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`${BADGE[order.status] ?? 'badge'}`}>{STATUS_LABEL[order.status] ?? order.status}</span>
+            <span className={`${BADGE[order.status] ?? 'badge'}`}>
+              {statusLabel(STATUS_LABEL, order) ?? order.status}
+            </span>
             {order.cancelRequest && order.status !== 'cancelled' && (
               <span className="badge-cancelled">Quer desistir</span>
             )}

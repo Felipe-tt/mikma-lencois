@@ -50,7 +50,7 @@ export function TrackingSection({ f }: { f: CustomerOrderModel }) {
                         <p className="text-xs text-faint">{carrierName(carrier)} · código de rastreio</p>
                         <p className="font-mono text-sm font-bold text-ink">{trackCode}</p>
                       </div>
-                      <div className="ml-auto flex items-center gap-2">
+                      <div className="flex items-center gap-2 sm:ml-auto">
                         <CopyCode code={trackCode} />
                         {rastreioUrl && (
                           <a

@@ -1,4 +1,5 @@
-import type { OrderStatus } from '@/types';
+import { stepsForOrder } from '@/lib/orders/pickupSteps';
+import type { Order, OrderStatus } from '@/types';
 
 // anteriores ficam neutros, evita efeito confete numa lista longa.
 export const TIMELINE_TONE: Record<string, string> = {
@@ -17,15 +18,21 @@ export const TIMELINE_TONE: Record<string, string> = {
 };
 export const TIMELINE_TONE_MUTED = 'bg-warm text-faint ring-1 ring-inset ring-mist';
 
-export const STATUS_STEPS: Array<{ status: OrderStatus; label: string }> = [
+const STATUS_STEPS: Array<{ status: OrderStatus; label: string }> = [
   { status: 'pending_payment', label: 'Aguardando pagamento' },
   { status: 'paid', label: 'Pagamento confirmado' },
-  { status: 'preparing', label: 'Em preparação' },
+  { status: 'preparing', label: 'Em preparo' },
   { status: 'shipped', label: 'A caminho' },
   { status: 'delivered', label: 'Entregue' },
 ];
 
-export function stepIndex(status: OrderStatus) {
-  const idx = STATUS_STEPS.findIndex(s => s.status === status);
-  return idx === -1 ? 0 : idx;
+/** Etapas deste pedido e em qual ele está. */
+export function orderSteps(order: Pick<Order, 'delivery' | 'status'>) {
+  const steps = stepsForOrder(STATUS_STEPS, order);
+  const current = Math.max(
+    0,
+    steps.findIndex(s => s.status === order.status),
+  );
+  // Já pago: "Aguardando pagamento" com o visto do lado dizia as duas coisas.
+  return { steps: current > 0 ? [{ ...steps[0], label: 'Pedido feito' }, ...steps.slice(1)] : steps, current };
 }

@@ -1,3 +1,4 @@
+import { isPickup } from '@/lib/orders/pickupSteps';
 import { onlyDigits } from '@/lib/shared/masks';
 import { carrierNameVendor } from '@/lib/shipping/carriers';
 import type { Order, User } from '@/types';
@@ -30,9 +31,7 @@ export function orderView({ order, customer }: { order: Order; customer: User | 
     order.delivery?.carrier ??
     (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
   const shortShipping = shortCarrierName(orderCarrier);
-  const isPickupOrder =
-    (order.delivery?.carrier ??
-      (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier) === 'pickup';
+  const isPickupOrder = isPickup(order);
   return {
     timeline,
     customerPhone,

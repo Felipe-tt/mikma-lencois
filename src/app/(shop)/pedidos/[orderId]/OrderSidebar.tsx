@@ -39,65 +39,76 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
       {['paid', 'preparing', 'shipped'].includes(order.status) && user && <CancelCard order={order} />}
 
       {/* Ajuda com o pedido: avaliar, trocar, falar com a loja */}
-      {['paid', 'preparing', 'shipped', 'delivered'].includes(order.status) &&
-        (() => {
-          const waHref = whatsLink(storeWa, order.id, id => `Olá! Preciso de ajuda com o pedido #${id}.`);
-          const row =
-            'group flex items-center justify-between rounded-xl px-3 py-3 -mx-3 text-[13.5px] text-ink hover:bg-warm transition-colors';
-          const arrow = (
-            <IconArrowRightShort
-              size={14}
-              strokeLinejoin="miter"
-              className="text-faint transition-transform duration-200 group-hover:translate-x-0.5"
-            />
-          );
-          return (
-            <section className="border border-mist rounded-2xl p-5">
-              <h2 className="font-display mb-3 text-[1.15rem] leading-tight font-normal text-ink">
-                Ajuda com este pedido
-              </h2>
-              <ul className="flex flex-col gap-0.5">
-                {/* Um link por produto (antes só o primeiro: com dois produtos,
+      {(() => {
+        // Sem compra em andamento (a pagar, vencido ou cancelado) só cabe
+        // falar com a loja. O cancelado à espera do dinheiro ficava sem nada.
+        const active = ['paid', 'preparing', 'shipped', 'delivered'].includes(order.status);
+        const awaitingRefund =
+          order.status === 'cancelled' && !!order.payment.paidAt && order.payment.refundStatus !== 'done';
+        const waHref = whatsLink(storeWa, order.id, id =>
+          awaitingRefund
+            ? `Olá! O pedido #${id} foi cancelado e quero saber do reembolso.`
+            : `Olá! Preciso de ajuda com o pedido #${id}.`,
+        );
+        if (!active && !waHref) return null;
+        const row =
+          'group flex items-center justify-between rounded-xl px-3 py-3 -mx-3 text-[13.5px] text-ink hover:bg-warm transition-colors';
+        const arrow = (
+          <IconArrowRightShort
+            size={14}
+            strokeLinejoin="miter"
+            className="text-faint transition-transform duration-200 group-hover:translate-x-0.5"
+          />
+        );
+        return (
+          <section className="border border-mist rounded-2xl p-5">
+            <h2 className="font-display mb-3 text-[1.15rem] leading-tight font-normal text-ink">
+              Ajuda com este pedido
+            </h2>
+            <ul className="flex flex-col gap-0.5">
+              {/* Um link por produto (antes só o primeiro: com dois produtos,
                     o segundo não tinha onde ser avaliado por aqui). */}
-                {order.status === 'delivered' &&
-                  (() => {
-                    const products = order.items.filter(
-                      (it, i, all) => all.findIndex(o => o.productId === it.productId) === i,
-                    );
-                    return products.map(it => (
-                      <li key={it.productId}>
-                        <Link href={`/produtos/${it.productId}#avaliar`} className={row}>
-                          <span className="min-w-0 truncate">
-                            {products.length === 1 ? 'Avaliar o produto' : `Avaliar ${it.productName}`}
-                          </span>
-                          {arrow}
-                        </Link>
-                      </li>
-                    ));
-                  })()}
-                {order.status === 'delivered' && googleReview && (
-                  <li>
-                    <a href={googleReview} target="_blank" rel="noopener noreferrer" className={row}>
-                      Avaliar a loja no Google{arrow}
-                    </a>
-                  </li>
-                )}
-                {waHref && (
-                  <li>
-                    <a href={waHref} target="_blank" rel="noopener noreferrer" className={row}>
-                      Falar com a loja no WhatsApp{arrow}
-                    </a>
-                  </li>
-                )}
+              {order.status === 'delivered' &&
+                (() => {
+                  const products = order.items.filter(
+                    (it, i, all) => all.findIndex(o => o.productId === it.productId) === i,
+                  );
+                  return products.map(it => (
+                    <li key={it.productId}>
+                      <Link href={`/produtos/${it.productId}#avaliar`} className={row}>
+                        <span className="min-w-0 truncate">
+                          {products.length === 1 ? 'Avaliar o produto' : `Avaliar ${it.productName}`}
+                        </span>
+                        {arrow}
+                      </Link>
+                    </li>
+                  ));
+                })()}
+              {order.status === 'delivered' && googleReview && (
+                <li>
+                  <a href={googleReview} target="_blank" rel="noopener noreferrer" className={row}>
+                    Avaliar a loja no Google{arrow}
+                  </a>
+                </li>
+              )}
+              {waHref && (
+                <li>
+                  <a href={waHref} target="_blank" rel="noopener noreferrer" className={row}>
+                    Falar com a loja no WhatsApp{arrow}
+                  </a>
+                </li>
+              )}
+              {active && (
                 <li>
                   <Link href="/trocas-e-devolucoes" className={row}>
                     Política de trocas{arrow}
                   </Link>
                 </li>
-              </ul>
-            </section>
-          );
-        })()}
+              )}
+            </ul>
+          </section>
+        );
+      })()}
 
       {/* Entrega, endereço e pagamento num cartão só, um bloco embaixo do
           outro (antes eram três cartões para uma ou duas linhas cada). */}

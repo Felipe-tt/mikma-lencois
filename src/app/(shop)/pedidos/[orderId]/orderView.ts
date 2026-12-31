@@ -2,12 +2,12 @@ import { customerTimeline } from '@/lib/orders/customerTimeline';
 import { trackingUrl, isCorreios } from '@/lib/shipping/carriers';
 import type { Order } from '@/types';
 
-import { stepIndex } from './orderSteps';
+import { orderSteps } from './orderSteps';
 
 // Contas da página com o pedido já carregado: etapa, rastreio e vencimento do PIX.
 export function orderView({ order, pixTimeUp, now }: { order: Order; pixTimeUp: boolean; now: number | null }) {
   const isCancelled = order.status === 'cancelled';
-  const currentStep = stepIndex(order.status);
+  const { steps, current: currentStep } = orderSteps(order);
   const carrier = order.delivery?.carrier ?? null;
   const trackCode = order.delivery?.trackingCode;
   // Pra Correios (PAC/SEDEX), rastreia direto pelo código (Link&Track).
@@ -40,6 +40,7 @@ export function orderView({ order, pixTimeUp, now }: { order: Order; pixTimeUp: 
   const trackingOnTop = trackingIsPriority && carrier !== 'pickup' && carrier !== 'manual' && carrier !== 'uber_direct';
   return {
     isCancelled,
+    steps,
     currentStep,
     carrier,
     trackCode,

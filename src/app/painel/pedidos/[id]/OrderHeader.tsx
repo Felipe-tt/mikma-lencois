@@ -1,4 +1,5 @@
 import { PanelBackLink } from '@/components/panel/PanelBackLink';
+import { statusLabel } from '@/lib/orders/pickupSteps';
 import { formatCurrency, formatWhen as quando } from '@/lib/utils/format';
 
 import { STATUS_LABELS, STATUS_BADGE, STEPS } from './orderLabels';
@@ -30,7 +31,7 @@ export function OrderHeader({ f }: { f: OrderPageModel }) {
             <h1 className="font-display text-[22px] leading-tight font-normal text-ink">
               {nomeCliente ? `Pedido de ${nomeCliente}` : `Pedido #${order.id.slice(-8).toUpperCase()}`}
             </h1>
-            <span className={`${STATUS_BADGE[order.status] ?? 'badge'}`}>{STATUS_LABELS[order.status]}</span>
+            <span className={`${STATUS_BADGE[order.status] ?? 'badge'}`}>{statusLabel(STATUS_LABELS, order)}</span>
           </div>
           <p className="mt-1 text-[15px] text-faint sm:text-[13px]">
             {nomeCliente && <span className="font-mono">#{order.id.slice(-8).toUpperCase()} · </span>}
@@ -56,7 +57,7 @@ export function OrderHeader({ f }: { f: OrderPageModel }) {
         </div>
         {STEPS.some(p => p.status === order.status) && (
           <div className="border-mist mt-4 border-t pt-4">
-            <Steps status={order.status} />
+            <Steps order={order} />
           </div>
         )}
       </div>

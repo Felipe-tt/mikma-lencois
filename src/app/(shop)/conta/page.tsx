@@ -13,6 +13,7 @@ import { setReturnTo } from '@/lib/auth/returnTo';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useWishlist } from '@/lib/hooks/useWishlist';
+import { stepsForOrder } from '@/lib/orders/pickupSteps';
 import { callApi } from '@/lib/platform/callApi';
 import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
 import { formatCurrency, formatTsDateTime, TIME_ZONE } from '@/lib/utils/format';
@@ -89,19 +90,12 @@ const LINKS = [
 ];
 
 // Etapas mostradas no cartão do pedido em andamento.
-const STEPS: Array<{ key: OrderStatus; label: string }> = [
-  { key: 'paid', label: 'Pago' },
-  { key: 'preparing', label: 'Em preparo' },
-  { key: 'shipped', label: 'A caminho' },
-  { key: 'delivered', label: 'Entregue' },
+const STEPS: Array<{ status: OrderStatus; label: string }> = [
+  { status: 'paid', label: 'Pago' },
+  { status: 'preparing', label: 'Em preparo' },
+  { status: 'shipped', label: 'A caminho' },
+  { status: 'delivered', label: 'Entregue' },
 ];
-const STEP_INDEX: Partial<Record<OrderStatus, number>> = {
-  pending_payment: -1,
-  paid: 0,
-  preparing: 1,
-  shipped: 2,
-  delivered: 3,
-};
 const ACTIVE: OrderStatus[] = ['pending_payment', 'paid', 'preparing', 'shipped'];
 // Pedido feito de verdade: tudo menos cancelado e PIX vencido.
 const PLACED: OrderStatus[] = ['pending_payment', 'paid', 'preparing', 'shipped', 'delivered'];
@@ -325,7 +319,8 @@ export default function AccountPage() {
 }
 
 function CurrentOrderCard({ order }: { order: Order }) {
-  const step = STEP_INDEX[order.status] ?? -1;
+  const steps = stepsForOrder(STEPS, order);
+  const step = steps.findIndex(s => s.status === order.status);
   const pending = order.status === 'pending_payment';
   const first = order.items[0];
   return (
@@ -367,9 +362,12 @@ function CurrentOrderCard({ order }: { order: Order }) {
               Aguardando pagamento
             </p>
           ) : (
-            <ol className="mt-5 grid grid-cols-4 gap-1.5" aria-label="Andamento do pedido">
-              {STEPS.map((s, i) => (
-                <li key={s.key} aria-current={i === step ? 'step' : undefined} className="min-w-0">
+            <ol
+              className={`mt-5 grid gap-1.5 ${steps.length === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}
+              aria-label="Andamento do pedido"
+            >
+              {steps.map((s, i) => (
+                <li key={s.status} aria-current={i === step ? 'step' : undefined} className="min-w-0">
                   <span
                     aria-hidden="true"
                     className={`block h-1.5 rounded-full transition-colors ${i <= step ? 'bg-clay' : 'bg-mist'}`}
