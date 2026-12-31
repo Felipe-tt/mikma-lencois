@@ -62,7 +62,14 @@ export async function mergeGuestCart(guestUid: string, accountUid: string) {
     }
     tx.set(
       accountCartRef,
-      { userId: accountUid, items: items.slice(0, MAX_CART_LINES), updatedAt: new Date().toISOString() },
+      {
+        userId: accountUid,
+        items: items.slice(0, MAX_CART_LINES),
+        updatedAt: new Date().toISOString(),
+        // Cupom posto antes de entrar vai junto (o carrinho confere se ainda
+        // vale para a conta). O que a conta já tinha fica.
+        ...(g.data()?.couponCode && !a.data()?.couponCode ? { couponCode: g.data()!.couponCode as string } : {}),
+      },
       { merge: true },
     );
     tx.delete(guestCartRef);

@@ -1,7 +1,7 @@
-import { couponExpired, couponExpiryDate } from '@/lib/payments/orderPricing';
+import { couponExpiryDate } from '@/lib/payments/orderPricing';
 
 import type { Coupon } from './CouponParts';
-import { couponOffer, longDate, perCustomerText } from './couponText';
+import { couponOffer, couponStopped, longDate, perCustomerText } from './couponText';
 
 /** Cartão de um cupom: situação, o que o cliente ganha, pausar, mudar e apagar. */
 export function CouponCard({
@@ -16,16 +16,16 @@ export function CouponCard({
   onRemove: () => void;
 }) {
   const used = c.usedCount ?? 0;
-  const soldOut = !!c.maxUses && used >= c.maxUses;
+  const stopped = couponStopped(c);
   const end = c.expiresAt ? couponExpiryDate(c.expiresAt) : null;
-  const expired = !!c.expiresAt && couponExpired(c.expiresAt);
+  const expired = stopped === 'expired';
   // Ligado, mas o cliente já não consegue usar: a situação diz isso em vez
   // de "Valendo na loja" (antes o aviso ficava perdido no rodapé).
   const status = !c.active
     ? { text: 'Pausado, não vale na loja', tone: 'text-mid', dot: 'bg-faint' }
     : expired
       ? { text: 'Venceu, não vale mais', tone: 'text-red-700 dark:text-red-400', dot: 'bg-red-600' }
-      : soldOut
+      : stopped
         ? { text: 'Esgotado, não vale mais', tone: 'text-red-700 dark:text-red-400', dot: 'bg-red-600' }
         : { text: 'Valendo na loja', tone: 'text-emerald-700 dark:text-emerald-400', dot: 'bg-emerald-600' };
   const usesText = c.maxUses

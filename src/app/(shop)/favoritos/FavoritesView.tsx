@@ -26,6 +26,9 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
   const { productIds, loading: wishlistLoading, toggle } = useWishlist();
   const [products, setProducts] = useState<Product[]>([]);
   const [fetching, setFetching] = useState(true);
+  // Sem internet não é o mesmo que sem favoritos.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // Último tirado da lista, para o "Desfazer" (some sozinho).
   const [lastRemoved, setLastRemoved] = useState<Product | null>(null);
   const stock = useFavoriteStock(products);
@@ -71,12 +74,15 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
     // produto. Favorito que não está nele saiu de linha ou foi desativado.
     fetch('/api/products')
       .then(async r => {
-        if (!r.ok) return; // falha: tenta de novo na próxima mudança
+        if (!r.ok) throw new Error(String(r.status));
         const { products: all } = (await r.json()) as { products: Product[] };
         const byId = new Map(all.map(p => [p.id, p]));
         for (const id of missing) cache.set(id, byId.get(id) ?? null);
+        if (!cancelled) setFailed(false);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      })
       .finally(() => {
         if (cancelled) return;
         show();
@@ -85,7 +91,7 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
     return () => {
       cancelled = true;
     };
-  }, [productIds, wishlistLoading]);
+  }, [productIds, wishlistLoading, attempt]);
 
   const isLoading = loading || wishlistLoading || fetching;
 
@@ -111,12 +117,31 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
           // estilo (brilho para piscar) e de altura no meio do caminho.
           // Quatro colunas a partir do lg, como a grade (o padrão era o xl).
           <ProductGridSkeleton count={4} fourColsFrom="lg" />
+        ) : products.length === 0 && failed && productIds.length > 0 ? (
+          <EmptyState
+            icon={<IconHeart size={40} strokeWidth={1.2} />}
+            title="Não deu para carregar"
+            description="Seus favoritos continuam guardados. Confira a internet e tente de novo."
+            actions={[
+              {
+                label: 'Tentar de novo',
+                onClick: () => {
+                  setFetching(true);
+                  setAttempt(n => n + 1);
+                },
+              },
+            ]}
+          />
         ) : products.length === 0 ? (
           <>
             <EmptyState
               icon={<IconHeart size={40} strokeWidth={1.2} />}
-              title="Nenhum favorito ainda"
-              description="Toque no coração de um produto para guardar aqui e decidir com calma."
+              title={productIds.length > 0 ? 'Seus favoritos saíram da loja' : 'Nenhum favorito ainda'}
+              description={
+                productIds.length > 0
+                  ? 'Se voltarem à venda, aparecem aqui de novo. Enquanto isso, veja os outros produtos.'
+                  : 'Toque no coração de um produto para guardar aqui e decidir com calma.'
+              }
               actions={[{ label: 'Ver produtos', href: '/produtos' }]}
             />
             <EmptySuggestions />

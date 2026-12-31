@@ -13,6 +13,7 @@ import { TIME_ZONE } from '@/lib/utils/format';
 
 import { CouponCard } from './CouponCard';
 import { CouponForm, couponToForm, type Coupon, type FormState } from './CouponParts';
+import { couponStopped, reactivatedText } from './couponText';
 
 /** perCustomer 0 = sem limite por cliente. Novo cupom: 1 uso por cliente. */
 const EMPTY: FormState = {
@@ -163,7 +164,7 @@ export default function CouponsPage() {
 
   // Cada toque responde com uma frase: antes a pílula só trocava de cor e
   // não dava para saber se o cupom tinha parado de valer.
-  const toggleActive = (id: string, active: boolean) => {
+  const toggleActive = ({ id, active, ...rule }: Coupon) => {
     setError('');
     setNotice('');
     updateDoc(doc(db, 'coupons', id), { active: !active })
@@ -171,7 +172,7 @@ export default function CouponsPage() {
         setNotice(
           active
             ? `Cupom ${id} pausado. Ninguém consegue usar até você reativar.`
-            : `Cupom ${id} reativado. Já vale na loja.`,
+            : reactivatedText(id, couponStopped(rule)),
         ),
       )
       .catch(() => setError('Não foi possível alterar o cupom. Tente de novo.'));
@@ -303,7 +304,7 @@ export default function CouponsPage() {
             <CouponCard
               key={c.id}
               c={c}
-              onToggle={() => toggleActive(c.id, c.active)}
+              onToggle={() => toggleActive(c)}
               onEdit={() => startEdit(c)}
               onRemove={() => remove(c.id)}
             />
