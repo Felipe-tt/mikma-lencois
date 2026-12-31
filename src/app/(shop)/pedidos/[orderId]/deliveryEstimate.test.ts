@@ -24,6 +24,19 @@ describe('deliveryEstimate', () => {
     });
   });
 
+  it('aceita o Timestamp do Firestore, como o pedido chega na tela', () => {
+    const ts = (iso: string) => ({ seconds: at(iso) / 1000, nanoseconds: 0 }) as unknown as string;
+    const paid = order({
+      payment: { method: 'pix', txId: 't', paidAt: ts('2026-01-05T13:00:00Z') } as Order['payment'],
+    });
+    expect(deliveryEstimate(paid, at('2026-01-06T12:00:00Z'))?.label).toContain('12/01');
+    const sent = order({ status: 'shipped', delivery: { transitDays: 2, dispatchedAt: ts('2026-01-08T15:00:00Z') } });
+    expect(deliveryEstimate(sent, at('2026-01-14T12:00:00Z'))).toEqual({
+      label: expect.stringContaining('12/01'),
+      late: true,
+    });
+  });
+
   it('despachado: só o transporte, desde o despacho', () => {
     const o = order({
       status: 'shipped',

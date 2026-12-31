@@ -4,11 +4,16 @@ import { useState } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
 import { notifyStock } from '@/lib/inventory/notifyStock';
+import { loadSoldOnShelf } from '@/lib/inventory/soldOnShelf';
 import { plural } from '@/lib/shared/plural';
 import { staffActor } from '@/lib/staff/staffActor';
 
+import { freeFromShelf } from './stockQty';
 import type { MovementLog, InventoryItem } from './stockShared';
 import type { StockState } from './stockState';
+
+/** O tipo vem sempre primeiro: só a anotação no lugar dele fazia a correção parecer venda. */
+const withNote = (kind: string, note: string) => (note.trim() ? `${kind}: ${note.trim()}` : kind);
 
 // Venda, entrada, correção e desfazer de um item, com o histórico.
 export function useStockMovements({ user, setActionFor, setSubmittingId, showToast, available }: StockState) {
@@ -16,7 +21,7 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
     return {
       type,
       quantity,
-      reason: reason.trim() || (type === 'out' ? 'Venda presencial (loja física)' : 'Reposição de estoque'),
+      reason,
       date: new Date().toISOString(),
       by: staffActor(user),
     };
@@ -60,7 +65,9 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
       }
     }
     setSubmittingId(item.id);
-    const log = baseLog(type, qty, loss ? `Estragou ou sumiu${reason.trim() ? `: ${reason.trim()}` : ''}` : reason);
+    let kind = type === 'out' ? 'Venda presencial (loja física)' : 'Reposição de estoque';
+    if (loss) kind = 'Estragou ou sumiu';
+    const log = baseLog(type, qty, withNote(kind, reason));
     try {
       await updateDoc(doc(db, 'inventory', item.id), {
         quantity: increment(type === 'out' ? -qty : qty),
@@ -84,15 +91,27 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
     }
   }
 
-  async function applyCorrection(item: InventoryItem, newQty: number, reason: string) {
-    if (!Number.isFinite(newQty) || newQty < 0) return;
-    const diff = newQty - item.quantity;
-    if (diff === 0) {
-      setActionFor(null);
+  /** `shelf`: quantas tem na loja, contando na mão (com as já vendidas que ainda não saíram). */
+  async function applyCorrection(item: InventoryItem, shelf: number, reason: string) {
+    if (!Number.isFinite(shelf) || shelf < 0) return;
+    setSubmittingId(item.id);
+    let newQty: number;
+    try {
+      newQty = freeFromShelf(shelf, (await loadSoldOnShelf())[item.id]);
+    } catch (err) {
+      console.error('[estoque] falha ao ler pedidos pagos', err);
+      setSubmittingId(null);
+      showToast('Não deu pra conferir os pedidos pagos agora, tenta de novo.');
       return;
     }
-    setSubmittingId(item.id);
-    const log = baseLog(diff > 0 ? 'in' : 'out', Math.abs(diff), reason || 'Correção manual de contagem');
+    const diff = newQty - item.quantity;
+    if (diff === 0) {
+      setSubmittingId(null);
+      setActionFor(null);
+      showToast('O número já estava certo.');
+      return;
+    }
+    const log = baseLog(diff > 0 ? 'in' : 'out', Math.abs(diff), withNote('Correção manual de contagem', reason));
     try {
       // Grava a diferença em relação ao que estava na tela, não o valor
       // absoluto: um pagamento confirmado entre abrir o formulário e salvar
@@ -104,7 +123,7 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
       });
       notifyStock([item.productId]);
       setActionFor(null);
-      showToast(`Número corrigido. Agora: ${plural(newQty, 'peça', 'peças')} na loja.`, () =>
+      showToast(`Número corrigido. Agora: ${plural(newQty, 'peça', 'peças')} para vender.`, () =>
         reverseMovement(item, log),
       );
     } catch (err) {

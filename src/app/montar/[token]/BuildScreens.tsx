@@ -66,6 +66,20 @@ export function LinkOff() {
   );
 }
 
+export function JoinFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="container-shop py-20 text-center">
+      <h1 className="font-display mb-3 text-3xl text-ink">Não deu para abrir agora</h1>
+      <p className="mx-auto mb-6 max-w-[36ch] text-sm text-mid">
+        O link pode continuar valendo. Confira a internet e tente de novo.
+      </p>
+      <button type="button" onClick={onRetry} className="btn-primary">
+        Tentar de novo
+      </button>
+    </div>
+  );
+}
+
 export function PaidScreen({ owner, share }: { owner: string | undefined; share: NonNullable<Cart['share']> }) {
   return (
     <div className="container-shop flex min-h-[calc(100dvh-4rem)] items-center justify-center py-12">

@@ -1,4 +1,7 @@
+import { doc, getDoc } from 'firebase/firestore';
+
 import { VIEWER_TTL_MS } from '@/lib/cart/constants';
+import { db } from '@/lib/firebase/db';
 import type { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { withStoreDefaults } from '@/lib/settings/storeSettings';
 import { foldText } from '@/lib/shared/text';
@@ -18,25 +21,44 @@ export function readStorage(key: string) {
   }
 }
 
+/** 'off': o link não vale mais. 'failed': não deu agora (internet, servidor), e tentar de novo resolve. */
+type JoinResult = 'ok' | 'off' | 'failed';
+
 /**
  * Entra pelo link: abre uma sessão (anônima, se a pessoa não tem) e a
  * registra no carrinho. Só quem entrou pelo link atual lê o carrinho
  * (regras do Firestore): link trocado pelo dono corta quem tinha o antigo.
  */
-export async function joinShared(token: string, startGuest: () => Promise<boolean>): Promise<boolean> {
-  if (!(await startGuest())) return false;
+async function joinShared(token: string, startGuest: () => Promise<boolean>): Promise<JoinResult> {
+  if (!(await startGuest())) return 'failed';
   try {
     const { auth } = await import('@/lib/firebase/client');
     const idToken = await auth.currentUser?.getIdToken();
-    if (!idToken) return false;
+    if (!idToken) return 'failed';
     const res = await fetch(`/api/cart/shared/${token}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
       body: JSON.stringify({ change: { op: 'join' } }),
     });
-    return res.ok;
+    if (res.ok) return 'ok';
+    // 404, 409 e 410: link desligado ou vencido. O resto (servidor, limite) passa.
+    return [404, 409, 410].includes(res.status) ? 'off' : 'failed';
   } catch {
-    return false;
+    return 'failed';
+  }
+}
+
+/** Acha o dono do link e entra. `uid` só vale com result 'ok'. */
+export async function openShared(
+  token: string,
+  startGuest: () => Promise<boolean>,
+): Promise<{ uid: string; result: JoinResult }> {
+  try {
+    const uid = (await getDoc(doc(db, 'sharedCarts', token))).data()?.uid;
+    if (!uid) return { uid: '', result: 'off' };
+    return { uid, result: await joinShared(token, startGuest) };
+  } catch {
+    return { uid: '', result: 'failed' };
   }
 }
 

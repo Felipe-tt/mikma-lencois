@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { isBigJump, qtyProblem } from './stockQty';
+import { freeFromShelf, isBigJump, qtyProblem } from './stockQty';
 
 describe('número do formulário do estoque', () => {
   it('campo vazio não vira zero', () => {
     expect(qtyProblem('', 'correcao')).toBe('Digite quantas peças tem agora.');
     expect(qtyProblem('  ', 'venda')).toBe('Digite quantas peças.');
+  });
+
+  it('peça vendida que ainda está na prateleira não volta para a venda', () => {
+    expect(freeFromShelf(5, 2)).toBe(3);
+    expect(freeFromShelf(5)).toBe(5);
+    expect(freeFromShelf(1, 2)).toBe(0);
   });
 
   it('zero só vale na correção', () => {

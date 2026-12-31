@@ -22,3 +22,8 @@ export function qtyProblem(raw: string, kind: StockActionKind): string | null {
 export function isBigJump(kind: StockActionKind, qty: number, current: number): boolean {
   return kind === 'correcao' ? Math.abs(qty - current) >= BIG_JUMP : qty >= BIG_JUMP;
 }
+
+/** Do número contado na prateleira, quantas o site pode vender (as já vendidas saem da conta). */
+export function freeFromShelf(shelf: number, sold = 0): number {
+  return Math.max(0, shelf - sold);
+}

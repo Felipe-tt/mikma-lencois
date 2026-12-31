@@ -35,6 +35,29 @@ describe('peças vendidas hoje', () => {
     expect(soldToday([h], now)).toBe(0);
   });
 
+  it('correção com anotação não vira venda', () => {
+    expect(soldToday([[log('out', 2, 'Correção manual de contagem: contei na terça')]], now)).toBe(0);
+  });
+
+  it('venda com anotação própria também sai da conta quando é desfeita', () => {
+    const h = [
+      log('out', 2, 'Venda presencial (loja física): cliente do bairro'),
+      log('in', 2, 'Desfeito: Venda presencial (loja física): cliente do bairro', at(11)),
+      log('out', 1, 'cliente do bairro'),
+      log('in', 1, 'Desfeito: cliente do bairro', at(11)),
+    ];
+    expect(soldToday([h], now)).toBe(0);
+  });
+
+  it('desfazer uma perda ou uma correção não tira venda da conta', () => {
+    const h = [
+      log('out', 3, 'Venda presencial (loja física)'),
+      log('out', 1, 'Estragou ou sumiu: manchou'),
+      log('in', 1, 'Desfeito: Estragou ou sumiu: manchou', at(11)),
+    ];
+    expect(soldToday([h], now)).toBe(3);
+  });
+
   it('ontem não conta', () => {
     expect(soldToday([[log('out', 5, 'Venda presencial (loja física)', '2026-12-25T10:00:00')]], now)).toBe(0);
   });

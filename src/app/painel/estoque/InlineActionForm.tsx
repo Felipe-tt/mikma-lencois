@@ -1,7 +1,8 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconCheck } from '@/components/ui/Icon';
+import { loadSoldOnShelf } from '@/lib/inventory/soldOnShelf';
 import { plural } from '@/lib/shared/plural';
 
 import { isBigJump, qtyProblem, type StockActionKind } from './stockQty';
@@ -25,6 +26,27 @@ export function InlineActionForm({
   // Texto, não número: o campo apagado virava 0 e a correção zerava o
   // estoque sem ninguém ter digitado zero.
   const [qty, setQty] = useState(String(kind === 'correcao' ? item.quantity : 1));
+  // Já vendidas pelo site e ainda na loja: entram na contagem da mão.
+  const [sold, setSold] = useState(0);
+  const touchedRef = useRef(false);
+  useEffect(() => {
+    if (kind !== 'correcao') return;
+    let alive = true;
+    loadSoldOnShelf()
+      .then(all => {
+        const n = all[item.id] ?? 0;
+        if (!alive || n === 0) return;
+        setSold(n);
+        if (!touchedRef.current) setQty(String(item.quantity + n));
+      })
+      .catch(() => {
+        /* o salvar confere de novo e avisa se não der */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [kind, item.id]); // eslint-disable-line react-hooks/exhaustive-deps -- só ao abrir
+  const inStore = item.quantity + sold;
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -62,13 +84,13 @@ export function InlineActionForm({
     // 100 no lugar de 10: um número grande pede uma conferência em
     // palavras. Venda ou perda acima do que tem já pergunta lá no salvar.
     const overStock = (kind === 'venda' || kind === 'perda') && n > available;
-    if (!overStock && isBigJump(kind, n, item.quantity)) {
+    if (!overStock && isBigJump(kind, n, inStore)) {
       setChecking(true);
       const { confirmed } = await confirmDialog({
-        message: kind === 'correcao' ? `Mudar de ${item.quantity} para ${n} peças?` : `São ${n} peças mesmo?`,
+        message: kind === 'correcao' ? `Mudar de ${inStore} para ${n} peças?` : `São ${n} peças mesmo?`,
         detail:
           kind === 'correcao'
-            ? `O estoque vai ficar com ${plural(n, 'peça', 'peças')}. Confira se não digitou um zero a mais.`
+            ? `Você vai dizer que tem ${plural(n, 'peça', 'peças')} na loja. Confira se não digitou um zero a mais.`
             : `Você digitou ${n}. Confira se não digitou um zero a mais.`,
         confirmLabel: `Sim, ${n}`,
         cancelLabel: 'Corrigir o número',
@@ -106,7 +128,14 @@ export function InlineActionForm({
       )}
       {kind === 'correcao' && (
         <p className="-mt-1 text-[15px] text-mid sm:text-[12.5px]">
-          O sistema tinha {plural(item.quantity, 'peça', 'peças')}. Digite o número certo e confirme.
+          {sold > 0 ? (
+            <>
+              Pelo sistema são {inStore}: {item.quantity} para vender e {sold} já{' '}
+              {sold === 1 ? 'vendida que ainda não saiu' : 'vendidas que ainda não saíram'}. Conte todas juntas.
+            </>
+          ) : (
+            <>O sistema tinha {plural(item.quantity, 'peça', 'peças')}. Digite o número certo e confirme.</>
+          )}
         </p>
       )}
       <div className="flex gap-2">
@@ -129,6 +158,7 @@ export function InlineActionForm({
             onFocus={e => e.currentTarget.select()}
             enterKeyHint="done"
             onChange={e => {
+              touchedRef.current = true;
               setQty(e.target.value);
               if (error) setError(null);
             }}

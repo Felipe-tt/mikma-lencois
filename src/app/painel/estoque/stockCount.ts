@@ -1,24 +1,14 @@
-import {
-  collection,
-  doc,
-  updateDoc,
-  getDocs,
-  query,
-  where,
-  increment,
-  arrayUnion,
-  serverTimestamp,
-  writeBatch,
-} from 'firebase/firestore';
+import { doc, updateDoc, increment, arrayUnion, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { useMemo, useRef } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { notifyStock } from '@/lib/inventory/notifyStock';
-import { expandStockLines } from '@/lib/inventory/orderStockLines';
+import { loadSoldOnShelf } from '@/lib/inventory/soldOnShelf';
 
 import type { StockMovements } from './stockMovements';
+import { freeFromShelf } from './stockQty';
 import type { InventoryItem } from './stockShared';
 import type { StockState } from './stockState';
 
@@ -91,20 +81,6 @@ export function useStockCount({
     setMode('contagem');
   }
 
-  // Peças de pedidos pagos/em separação ainda estão na prateleira, mas já
-  // saíram do estoque do site (são descontadas no pagamento). A contagem
-  // física inclui essas peças, então elas são descontadas aqui: antes iam
-  // direto pro estoque e o site vendia de novo o que já estava vendido.
-  async function loadCommitted(): Promise<Record<string, number>> {
-    const snap = await getDocs(query(collection(db, 'orders'), where('status', 'in', ['paid', 'preparing'])));
-    const out: Record<string, number> = {};
-    for (const d of snap.docs) {
-      const lines = expandStockLines((d.data().items ?? []) as Parameters<typeof expandStockLines>[0]);
-      for (const line of lines) out[line.sku] = (out[line.sku] ?? 0) + line.quantity;
-    }
-    return out;
-  }
-
   // Trava desde o primeiro toque: a leitura dos pedidos e o confirm vêm
   // antes do setSavingCount, e um toque duplo nesse meio tempo gravava a
   // contagem duas vezes (histórico com movimentações em dobro).
@@ -122,7 +98,7 @@ export function useStockCount({
   async function saveCountInner() {
     let committed: Record<string, number>;
     try {
-      committed = await loadCommitted();
+      committed = await loadSoldOnShelf();
     } catch (err) {
       console.error('[estoque] falha ao ler pedidos pagos', err);
       showToast('Não deu pra conferir os pedidos pagos agora, tenta de novo.');
@@ -131,7 +107,7 @@ export function useStockCount({
     const target = (item: { id: string }) => {
       const shelf = countDraft[item.id];
       if (shelf === undefined || !Number.isFinite(shelf)) return undefined;
-      return Math.max(0, shelf - (committed[item.id] ?? 0));
+      return freeFromShelf(shelf, committed[item.id]);
     };
     const bigJumps = items.filter(item => {
       const v = target(item);
@@ -190,7 +166,6 @@ export function useStockCount({
     changedCount,
     exitCountMode,
     enterCountMode,
-    loadCommitted,
     savingCountRef,
     saveCount,
     saveCountInner,

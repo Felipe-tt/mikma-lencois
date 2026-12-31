@@ -49,7 +49,12 @@ test('montar junto: quem abre o link vê o carrinho, e o link trocado corta quem
   const other = await browser.newContext();
   await prepare(other);
   const friend = await other.newPage();
+  // Sem sinal na hora de entrar: oferece tentar de novo, não "link desligado".
+  await friend.route('**/api/cart/shared/**', r => r.abort());
   await friend.goto(path);
+  await expect(friend.getByRole('heading', { name: 'Não deu para abrir agora' })).toBeVisible();
+  await friend.unroute('**/api/cart/shared/**');
+  await friend.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(friend.getByText('Júlia te chamou pra montar o pedido junto')).toBeVisible();
   await friend.getByPlaceholder('Seu nome').fill('Rita');
   await friend.getByRole('button', { name: 'Entrar no carrinho' }).click();

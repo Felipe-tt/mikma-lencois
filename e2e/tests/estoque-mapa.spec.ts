@@ -87,3 +87,52 @@ test('painel: a peça que acabou mostra quantos clientes pediram para avisar', a
     await Promise.all(Object.values(refs).map(ref => ref.delete()));
   }
 });
+
+test('painel: corrigir o número não devolve à venda a peça vendida que ainda está na loja', async ({ page }) => {
+  // Produto escondido e só deste teste: 5 na prateleira, 2 delas já vendidas.
+  const variant = { id: 'v1', size: 'queen', fabric: 'Malha', color: '#D8C7A8', colorName: 'Trigo' };
+  const product = db().collection('products').doc('conta1');
+  const stock = db().collection('inventory').doc('conta1_v1');
+  const order = db().collection('orders').doc('e2e-conta-paga');
+  await product.set({ name: 'Lençol da Conta', category: 'Lençóis', active: false, images: [], variants: [variant] });
+  await stock.set({
+    sku: 'conta1_v1',
+    productId: 'conta1',
+    variant,
+    quantity: 3,
+    reserved: 0,
+    lowStockThreshold: 1,
+    history: [],
+  });
+  const now = new Date().toISOString();
+  await order.set({
+    userId: 'e2e-conta',
+    customerName: 'Maria Souza',
+    status: 'paid',
+    totalCents: 20000,
+    items: [
+      { productId: 'conta1', productName: 'Lençol da Conta', sku: 'conta1_v1', unitPrice: 10000, quantity: 2, variant },
+    ],
+    createdAt: now,
+    updatedAt: now,
+    payment: { method: 'pix', txId: 'tx-conta', paidAt: now },
+    delivery: { carrier: 'pickup', priceCents: 0 },
+    timeline: [{ status: 'created', at: now }],
+  });
+  try {
+    await staffLogin(page, 'equipe5@e2e.mikma', 'senha-e2e-123');
+    await page.goto('/painel/estoque');
+    await page.getByRole('button', { name: /^Corrigir/ }).click();
+    await page.getByRole('button', { name: /Lençol da Conta/ }).click();
+    await page.getByRole('button', { name: /^Corrigir o número/ }).click();
+    await expect(page.getByText(/Pelo sistema são 5: 3 para vender e 2 já vendidas/)).toBeVisible();
+    await expect(page.getByLabel('Tenho agora')).toHaveValue('5');
+    if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/conta.png` });
+    await page.getByLabel('Tenho agora').fill('4');
+    await page.getByRole('button', { name: 'Confirmar' }).click();
+    await expect(page.getByText('Número corrigido. Agora: 2 peças para vender.')).toBeVisible();
+    expect((await stock.get()).get('quantity')).toBe(2);
+  } finally {
+    await Promise.all([product.delete(), stock.delete(), order.delete()]);
+  }
+});

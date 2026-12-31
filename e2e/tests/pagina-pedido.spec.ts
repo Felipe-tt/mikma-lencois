@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { Timestamp } from 'firebase-admin/firestore';
 
 import { db } from './db';
 import { login, prepare } from './helpers';
@@ -46,7 +47,13 @@ async function saveOrder(id: string, status: string, delivery: Record<string, un
     });
 }
 
-const IDS = ['e2e-pagina-enviado', 'e2e-pagina-entregue', 'e2e-pagina-cancelado'];
+const IDS = [
+  'e2e-pagina-enviado',
+  'e2e-pagina-entregue',
+  'e2e-pagina-cancelado',
+  'e2e-pagina-pago',
+  'e2e-pagina-atrasado',
+];
 test.afterAll(async () => {
   await Promise.all(IDS.map(id => db().collection('orders').doc(id).delete()));
 });
@@ -89,4 +96,22 @@ test('rastreio sem resposta: a caminho mostra a previsão, entregue e cancelado 
     );
   });
   expect(Math.abs(right)).toBeLessThan(2);
+});
+
+test('previsão de entrega aparece com as datas como o servidor grava, e avisa o atraso', async ({ page, context }) => {
+  await prepare(context);
+  await saveOrder('e2e-pagina-pago', 'paid');
+  await saveOrder('e2e-pagina-atrasado', 'paid');
+  const paid = (id: string, hours: number) =>
+    db()
+      .collection('orders')
+      .doc(id)
+      .update({ 'payment.paidAt': Timestamp.fromMillis(Date.now() - hours * HOUR) });
+  await paid('e2e-pagina-pago', 1);
+  await paid('e2e-pagina-atrasado', 60 * 24);
+  await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+  await page.goto('/pedidos/e2e-pagina-pago');
+  await expect(page.getByText(/Previsão de entrega/).first()).toBeVisible();
+  await page.goto('/pedidos/e2e-pagina-atrasado');
+  await expect(page.getByText(/A previsão era até/).first()).toBeVisible();
 });
