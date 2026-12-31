@@ -17,12 +17,17 @@ export function OtherActions({ f }: { f: OrderPageModel }) {
     handleDelete,
     handleCancelOrder,
   } = f;
+  const canReturn =
+    order.status !== 'pending_payment' && order.status !== 'payment_expired' && order.status !== 'cancelled';
+  const canCancel = order.status !== 'cancelled' && order.status !== 'delivered';
+  // Cancelado com dinheiro envolvido não tem ação nenhuma: sobrava só o título.
+  if (!canReturn && !canCancel && !canDelete && !cancelOrderError) return null;
   return (
     <>
       <h2 className="mt-6 px-1 font-sans text-[15px] font-semibold text-mid">Outras ações</h2>
 
       {/* ── Troca / devolução ── */}
-      {order.status !== 'pending_payment' && order.status !== 'payment_expired' && order.status !== 'cancelled' && (
+      {canReturn && (
         <div className="flex flex-col gap-2">
           {returnRegistered && (
             <p
@@ -56,7 +61,7 @@ export function OtherActions({ f }: { f: OrderPageModel }) {
           {cancelOrderError}
         </p>
       )}
-      {order.status !== 'cancelled' && order.status !== 'delivered' && (
+      {canCancel && (
         <div className="flex flex-col gap-2">
           <button
             onClick={handleCancelOrder}

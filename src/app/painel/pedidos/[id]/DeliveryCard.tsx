@@ -93,6 +93,7 @@ export function DeliveryCard({ f }: { f: OrderPageModel }) {
                 }
                 orderId={isCorreios(order.delivery.carrier!) && order.delivery.trackingCode ? undefined : order.id}
                 carrierName={carrierNameVendor(order.delivery.carrier!)}
+                entregue={order.status === 'delivered'}
               />
             </div>
           </section>
