@@ -67,7 +67,14 @@ test('cliente compra com PIX, o pagamento confirma e a loja vê o pedido pago', 
   await prepare(staff);
   const panel = await staff.newPage();
   await staffLogin(panel, 'admin@e2e.mikma', 'senha-e2e-123');
-  await panel.goto(`/painel/pedidos/${orderId}`);
+  // Pelo aviso do sino, que leva ao pedido.
+  await panel.goto('/painel');
+  await panel
+    .getByRole('banner')
+    .getByRole('button', { name: /^Notificações/ })
+    .click();
+  await panel.getByText(`Novo pedido pago: #${orderId.slice(-8).toUpperCase()}`).click();
+  await panel.waitForURL(`**/painel/pedidos/${orderId}`);
   await expect(panel.getByText('Pago', { exact: true }).first()).toBeVisible();
   await staff.close();
 });

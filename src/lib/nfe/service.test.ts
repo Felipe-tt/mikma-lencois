@@ -15,6 +15,8 @@ const h = vi.hoisted(() => ({
   sent: [] as unknown[],
   certValidTo: undefined as string | undefined,
   municipio: [] as unknown[],
+  cancelled: 0,
+  duringSend: null as (() => void) | null,
 }));
 const DELETE = Symbol('delete');
 
@@ -33,6 +35,7 @@ vi.mock('./ibge', () => ({ municipalityFromCep: async () => h.municipio.shift() 
 vi.mock('./sefaz', () => ({
   authorize: async (_e: unknown, _c: unknown, _u: unknown, _n: unknown, nfe: unknown) => {
     h.sent.push(nfe);
+    h.duringSend?.();
     return h.authorize.shift();
   },
   consult: async (_e: unknown, _c: unknown, _u: unknown, _n: unknown, accessKey: string) => {
@@ -40,7 +43,10 @@ vi.mock('./sefaz', () => ({
     if (h.consultRes.length) return h.consultRes.shift();
     return { kind: 'autorizada', nProt: '342260000000999', protNFe: { infProt: { chNFe: accessKey } } };
   },
-  cancel: async () => ({ ok: true }),
+  cancel: async () => {
+    h.cancelled++;
+    return { ok: true };
+  },
   voidNumberRange: async () => ({ ok: true }),
 }));
 vi.mock('@/lib/firebase/admin', () => {
@@ -115,7 +121,8 @@ vi.mock('@/lib/firebase/admin', () => {
   };
 });
 
-const { issueNfe, issueReturnNfe, voidNfeNumber, retryTransientNfe, warnStaleNfeErrors } = await import('./service');
+const { issueNfe, issueReturnNfe, syncNfe, voidNfeNumber, retryTransientNfe, warnStaleNfeErrors } =
+  await import('./service');
 const { buildNfe, buildAccessKey } = await import('./payload');
 const { nfeConfigFrom } = await import('./config');
 
@@ -169,6 +176,8 @@ beforeEach(() => {
   h.sent = [];
   h.certValidTo = undefined;
   h.municipio = [];
+  h.cancelled = 0;
+  h.duringSend = null;
   h.settings = { ...store };
   h.docs.set('users/u1', { name: 'Maria da Silva', cpf: '52998224725', email: 'maria@ex.com', phone: '47999990000' });
 });
@@ -680,5 +689,56 @@ describe('consulta do município pelo CEP fora do ar', () => {
     expect(nfe('m4').retentativas).toBeUndefined();
     expect(h.docs.get('orders/m4')!.nfePendente).toBeUndefined();
     expect(notices()).toHaveLength(1);
+  });
+});
+
+describe('nota a caminho da SEFAZ', () => {
+  const stuck = {
+    environment: 'producao',
+    status: 'processando',
+    attempt: 1,
+    numero: 8,
+    serie: 1,
+    chave: '4'.repeat(44),
+    cMunDest: '3550308',
+    requestedAt: '2026-12-01T13:00:00.000Z',
+    updatedAt: '2026-12-01T13:00:00.000Z',
+  };
+  const saved = (id: string) =>
+    h.docs.set(`orders/${id}/nfeDocs/${stuck.chave}`, { environment: 'producao', nfe: '{}' });
+  const nfe = (id: string) => (h.docs.get(`orders/${id}`) as { nfe: Data }).nfe;
+
+  it('pedido cancelado e a nota não consta lá: não envia e inutiliza o número', async () => {
+    h.docs.set('orders/o1', { ...baseOrder, status: 'cancelled', nfe: { ...stuck } });
+    saved('o1');
+    h.consultRes = [{ kind: 'inexistente' }];
+    expect(await syncNfe('o1', 'producao')).toBe('inutilizada');
+    expect(h.sent).toEqual([]);
+    expect(nfe('o1').status).toBe('inutilizada');
+  });
+
+  it('pedido cancelado e a nota saiu: cancela a nota', async () => {
+    h.docs.set('orders/o1', { ...baseOrder, status: 'cancelled', nfe: { ...stuck } });
+    saved('o1');
+    expect(await syncNfe('o1', 'producao')).toBe('cancelada');
+    expect(h.cancelled).toBe(1);
+  });
+
+  it('pedido cancelado enquanto a SEFAZ respondia: cancela a nota autorizada', async () => {
+    h.docs.set('orders/o1', { ...baseOrder });
+    h.duringSend = () => Object.assign(h.docs.get('orders/o1')!, { status: 'cancelled' });
+    h.authorize = [{ kind: 'autorizada', nProt: '342260000001000', xml: '<nfeProc/>' }];
+    expect(await issueNfe('o1', 'producao')).toBe('cancelada');
+    expect(h.cancelled).toBe(1);
+  });
+
+  it('número reservado e nota nunca guardada: monta de novo com o mesmo número', async () => {
+    h.docs.set('orders/o1', { ...baseOrder, nfe: { ...stuck } });
+    h.consultRes = [{ kind: 'inexistente' }];
+    h.authorize = [{ kind: 'autorizada', nProt: '342260000001000', xml: '<nfeProc/>' }];
+    expect(await syncNfe('o1', 'producao')).toBe('autorizada');
+    expect(nfe('o1')).toMatchObject({ status: 'autorizada', numero: 8 });
+    expect(h.sent).toHaveLength(1);
+    expect(h.cancelled).toBe(0);
   });
 });

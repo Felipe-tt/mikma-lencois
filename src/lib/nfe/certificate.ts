@@ -13,7 +13,7 @@ import { TIME_ZONE } from '@/lib/utils/format';
  * Sem certificado, nenhuma nota é gerada.
  */
 
-interface CertInfo {
+export interface CertInfo {
   titular: string;
   cnpj: string | null;
   validFrom: string;

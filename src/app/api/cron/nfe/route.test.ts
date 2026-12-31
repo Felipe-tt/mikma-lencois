@@ -14,11 +14,13 @@ const state = vi.hoisted(() => ({
   retried: [] as string[],
   reads: 0,
   marcadorDesde: undefined as number | undefined,
+  certificate: { expired: false, gapSince: null as number | null },
 }));
 
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE } }));
 vi.mock('@/lib/platform/cronAuth', () => ({ cronUnauthorized: () => null }));
 vi.mock('@/lib/nfe/certificate', () => ({ certificateInfo: async () => ({}) }));
+vi.mock('@/lib/nfe/certificateWatch', () => ({ watchCertificate: async () => state.certificate }));
 vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => ({ nfeAutoEmitSince: '2000-01-01T00:00:00Z' }) }));
 vi.mock('@/lib/nfe/config', () => ({ nfeConfigFrom: () => ({ autoEmit: true, environment: 'producao' }) }));
 vi.mock('@/lib/nfe/service', () => ({
@@ -111,6 +113,18 @@ describe('cron da NF-e: emissão automática', () => {
     state.reads = 0;
     state.marcadorDesde = Date.now() - 10 * 24 * HOUR; // marca já valendo
     seq = 0;
+    state.certificate = { expired: false, gapSince: null };
+  });
+
+  it('certificado vencido: nada sai, e com o novo as notas que esperavam saem', async () => {
+    add('esperou', {}, 10 * 24);
+    add('antesDeVencer', {}, 20 * 24);
+    state.certificate = { expired: true, gapSince: null };
+    await runCron();
+    expect(state.issued).toEqual([]);
+    state.certificate = { expired: false, gapSince: Date.now() - 12 * 24 * HOUR };
+    await runCron();
+    expect(state.issued).toEqual(['esperou']);
   });
 
   it('lê só os pedidos na fila, não os pagos que já têm nota', async () => {

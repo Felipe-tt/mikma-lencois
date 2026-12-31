@@ -168,14 +168,17 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
       updateDoc(doc(db, 'notifications', 'seller', 'items', n.id), { read: true }).catch(() => {});
     }
     setOpen(false);
-    if (!n.url) return;
-    if (n.url.split('?')[0] !== window.location.pathname) {
-      router.push(n.url);
+    // Vários avisos (pedido pago, pagamento em dobro, suspeito) são gravados só
+    // com o pedido: tocar neles fechava o sino e não levava a lugar nenhum.
+    const url = n.url ?? (n.orderId ? `/painel/pedidos/${n.orderId}` : null);
+    if (!url) return;
+    if (url.split('?')[0] !== window.location.pathname) {
+      router.push(url);
       return;
     }
     // Já está na tela do aviso (Mensagens com outra conversa): ela relê o
     // endereço no popstate. O router não dispara esse evento, e nada mudava.
-    window.history.pushState(null, '', n.url);
+    window.history.pushState(null, '', url);
     window.dispatchEvent(new PopStateEvent('popstate'));
   }
 
