@@ -33,5 +33,6 @@ export function toPublicReview(r: Review): PublicReview {
     rating: r.rating,
     comment: r.comment,
     createdAt: r.createdAt,
+    ...(r.reply?.text ? { reply: { text: r.reply.text, at: r.reply.at } } : {}),
   };
 }

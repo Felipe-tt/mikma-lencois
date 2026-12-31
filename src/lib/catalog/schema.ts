@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { bulkChangesSchema, MAX_BULK_PRODUCTS } from '@/lib/catalog/bulkProducts';
 import { CatalogDraftSchema } from '@/lib/catalog/catalogDraft';
 
+import { REPLY_MAX } from './reviewSummary';
+
 /** POST /api/painel/catalog-drafts: rascunhos de um CSV já lido no navegador. */
 export const catalogDraftImportSchema = z.object({
   items: z.array(CatalogDraftSchema.partial()).min(1).max(500),
@@ -46,6 +48,9 @@ export const restockEmailSchema = z.string().trim().toLowerCase().email().max(20
 // Letras com acento valem: os produtos antigos têm variação "casal_algodão",
 // e a regra só com \w recusava todas, devolvendo "Confira o e-mail.".
 export const restockVariantSchema = z.string().regex(/^[\p{L}\p{N}_-]{1,64}$/u);
+
+/** PATCH /api/reviews: resposta da loja (vazia apaga). */
+export const reviewReplySchema = z.object({ text: z.string().trim().max(REPLY_MAX) });
 
 /** POST /api/reviews: avaliação de um produto de pedido entregue. */
 export const reviewSchema = z.object({

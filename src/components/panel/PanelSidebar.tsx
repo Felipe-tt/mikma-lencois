@@ -53,7 +53,7 @@ export const NAV = [
     Icon: IconSettings,
   },
   { href: '/painel/manutencao', label: 'Manutenção', desc: 'Controle de acesso ao site', Icon: IconMaintenance },
-  { href: '/painel/avaliacoes', label: 'Avaliações', desc: 'Aprovar o que clientes dizem', Icon: IconStar },
+  { href: '/painel/avaliacoes', label: 'Avaliações', desc: 'Ler e responder os clientes', Icon: IconStar },
   { href: '/painel/seguranca', label: 'Segurança', desc: 'Verificação em duas etapas', Icon: IconShield },
 ];
 
