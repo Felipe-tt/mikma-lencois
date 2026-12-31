@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { accountToken } from '@/lib/auth/accountToken';
 import { forgetLoginTicket, readLoginTicket } from '@/lib/auth/loginTicket.client';
 import { marcarConta, quandoPrecisarDaConta } from '@/lib/auth/semConta.client';
+import { loadFirestore } from '@/lib/firebase/lazyDb';
 
 // O SDK do Auth baixa depois da página montar, não junto com ela: o
 // cabeçalho só precisa dele para mostrar a conta, e ninguém espera por isso.
@@ -258,6 +259,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const startGuest = async () => {
+    // Convidado nasce de quem vai pôr algo na sacola: o SDK do banco baixa
+    // junto com a sessão. Um depois do outro, o primeiro "Adicionar" levava
+    // quase 2 s a mais na internet lenta.
+    void loadFirestore().catch(() => {});
     try {
       const { auth, signInAnonymously } = await loadAuth();
       if (auth.currentUser) return true;

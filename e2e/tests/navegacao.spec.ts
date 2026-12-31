@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { type Page, test, expect } from '@playwright/test';
 
 import { prepare } from './helpers';
 
@@ -178,18 +178,27 @@ test('início: "Ver produtos" abre a lista já baixada, sem esperar o servidor',
   ).toBeVisible();
 });
 
-test('visitante abre a sacola vazia sem baixar o SDK do banco', async ({ page }) => {
-  const withFirestore: string[] = [];
+/** Arquivos com o SDK do banco (Firestore) que a página baixou; espera as respostas em andamento. */
+function watchFirestoreSdk(page: Page) {
+  const found: string[] = [];
   const bodies: Array<Promise<void>> = [];
   page.on('response', r => {
     if (!/\/_next\/static\/.*\.js/.test(r.url())) return;
     bodies.push(
       r.text().then(
-        t => void (t.includes('firestore.googleapis.com') && withFirestore.push(r.url())),
+        t => void (t.includes('firestore.googleapis.com') && found.push(r.url())),
         () => {},
       ),
     );
   });
+  return async () => {
+    await Promise.all(bodies);
+    return found;
+  };
+}
+
+test('visitante abre a sacola vazia sem baixar o SDK do banco', async ({ page }) => {
+  const sdk = watchFirestoreSdk(page);
   await page.goto('/');
   await page
     .getByRole('banner')
@@ -198,6 +207,15 @@ test('visitante abre a sacola vazia sem baixar o SDK do banco', async ({ page })
   await expect(page.getByRole('heading', { name: 'Seu carrinho está vazio' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Entre para ver o carrinho salvo' })).toBeVisible();
   await page.waitForLoadState('networkidle');
-  await Promise.all(bodies);
-  expect(withFirestore).toEqual([]);
+  expect(await sdk()).toEqual([]);
+});
+
+test('produto: o SDK do banco vem ao escolher a quantidade, não ao rolar', async ({ page }) => {
+  const sdk = watchFirestoreSdk(page);
+  await page.goto('/produtos/p1');
+  await page.mouse.wheel(0, 600);
+  await page.waitForLoadState('networkidle');
+  expect(await sdk()).toEqual([]);
+  await page.getByRole('button', { name: 'Aumentar quantidade' }).click();
+  await expect.poll(async () => (await sdk()).length).toBeGreaterThan(0);
 });

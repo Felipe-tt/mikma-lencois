@@ -8,6 +8,7 @@ import type { useAuth } from '@/components/providers/AuthContext';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { IconCheck, IconSearch, IconArrowRightShort, IconClose, IconUser } from '@/components/ui/Icon';
 import { NavLink } from '@/components/ui/NavLink';
+import { warmCatalog } from '@/lib/catalog/catalog.client';
 import { CATEGORIES } from '@/lib/catalog/productOptions';
 import { christmasCountdownText } from '@/lib/content/christmas';
 import { whatsappWithText } from '@/lib/content/whatsapp';
@@ -228,6 +229,7 @@ export function HeaderDrawer({
             <IconSearch size={13} strokeLinejoin="miter" className="shrink-0 text-faint" />
             <input
               ref={mobileSearchRef}
+              onFocus={warmCatalog}
               type="search"
               value={query}
               onChange={e => setQuery(e.target.value)}
