@@ -6,6 +6,7 @@ import { guardGuestPayment } from '@/lib/auth/guestGuard';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { abacatePayKey } from '@/lib/payments/abacatepayApi';
+import { MAINTENANCE_PAY_ERROR, storeClosedFor } from '@/lib/platform/maintenanceAccess.server';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { tooManyRequests } from '@/lib/platform/security';
@@ -67,6 +68,9 @@ export async function openPayment(
   // o que o painel acabou de salvar. Vendas pausadas: nenhum pedido novo.
   const { settings, pausedNotice: paused } = await getSettingsNow();
   if (paused) return NextResponse.json({ error: paused, code: 'sales_paused' }, { status: 503 });
+  if (await storeClosedFor(req, ip)) {
+    return NextResponse.json({ error: MAINTENANCE_PAY_ERROR, code: 'maintenance' }, { status: 503 });
+  }
 
   const abacateSandbox = !!settings.abacatePaySandboxMode;
   const abacateKey = abacatePayKey(abacateSandbox);

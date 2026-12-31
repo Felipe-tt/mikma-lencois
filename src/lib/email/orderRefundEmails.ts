@@ -199,15 +199,17 @@ export function buildPaymentReminder(
 export function buildRefunded(
   order: Pick<Order, 'id' | 'totalCents'>,
   name: string,
-  method: 'card' | 'pix' | 'outro',
+  method: 'card' | 'pix' | 'cpf' | 'outro',
   link?: string,
 ): EmailPayload {
   const id = shortOrderId(order.id);
   const url = link ?? orderUrl(order);
   const total = formatCurrency(order.totalCents);
-  let when = 'A devolução foi feita pelo mesmo meio do pagamento.';
+  let when = 'A loja devolveu o valor direto para você.';
   if (method === 'card') when = 'No cartão, o valor aparece em até duas faturas, conforme o banco.';
   else if (method === 'pix') when = 'No PIX, o valor volta para a conta que fez o pagamento.';
+  // Só parte do pedido: não é estorno do cartão, então não vem na fatura.
+  else if (method === 'cpf') when = 'O valor foi enviado por PIX para a chave CPF de quem comprou.';
   const html = emailLayout(
     `
     ${emailSection({

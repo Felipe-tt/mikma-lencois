@@ -49,8 +49,16 @@ export class PieceError extends Error {
  *   estoque.
  * - `existente: true`: etiqueta o que já está na loja. Não mexe no número,
  *   só limita a quantidade ao que ainda está sem etiqueta.
+ * `batchId`: a tela repete o mesmo quando a resposta se perdeu no sinal ruim;
+ * o lote que já entrou volta igual, sem somar de novo.
  */
-export async function receivePieces(sku: string, quantity: number, existing: boolean, by: string): Promise<Piece[]> {
+export async function receivePieces(
+  sku: string,
+  quantity: number,
+  existing: boolean,
+  by: string,
+  batchId?: string,
+): Promise<Piece[]> {
   const invRef = inventory(sku);
   const inv = await invRef.get();
   if (!inv.exists) throw new PieceError('Variação não encontrada no estoque.', 404);
@@ -60,13 +68,17 @@ export async function receivePieces(sku: string, quantity: number, existing: boo
   const productLabel = info.nome;
   const variantText = pieceVariantLabel(data.variant, info);
   const at = new Date().toISOString();
-  const batch = newCode();
+  const batch = batchId ?? newCode();
   // Peças de pedidos pagos ainda na prateleira também levam etiqueta.
   const paid = existing ? ((await paidOnShelf([sku])).get(sku) ?? 0) : 0;
 
   const created = await adminDb.runTransaction(async tx => {
     const current = await tx.get(invRef);
     if (!current.exists) throw new PieceError('Variação não encontrada no estoque.', 404);
+    if (batchId) {
+      const done = await tx.get(piecesCollection().where('entrada.lote', '==', batchId));
+      if (!done.empty) return done.docs.map(d => d.data() as Piece);
+    }
     if (existing) {
       const inStore = Math.max(0, Number(current.data()!.quantity) || 0) + paid;
       const labeled = (

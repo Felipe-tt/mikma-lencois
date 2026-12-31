@@ -267,6 +267,9 @@ export function Num({
 }) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
+  // Apagar tudo passa por cada resto do número: 199 virava 1 e era o 1 que
+  // ficava gravado (frete grátis a partir de R$ 1,00).
+  const [before, setBefore] = useState(value);
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
   return (
     <div>
@@ -281,9 +284,16 @@ export function Num({
         type="text"
         inputMode={min !== undefined && min >= 0 ? 'decimal' : undefined}
         value={draft ?? (money ? value.toFixed(2) : String(value)).replace('.', ',')}
-        onFocus={() => setDraft(String(value).replace('.', ','))}
+        onFocus={() => {
+          setBefore(value);
+          setDraft(String(value).replace('.', ','));
+        }}
         onChange={e => {
           setDraft(e.target.value);
+          if (!e.target.value.trim()) {
+            onChange(before);
+            return;
+          }
           const n = reais ? parseBRL(e.target.value) : parseFloat(e.target.value.replace(',', '.'));
           if (Number.isFinite(n)) onChange(clamp(n));
         }}

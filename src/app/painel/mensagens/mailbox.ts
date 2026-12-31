@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
+import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { callApi } from '@/lib/platform/callApi';
 import type { Conversation } from '@/types';
 
@@ -21,9 +22,16 @@ export function useMailbox() {
   const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
-    return onSnapshot(
+    const gate = emptyGate(() => {
+      setLoading(false);
+      setLoadingMore(false);
+      setLoadError(true);
+    });
+    const stop = onSnapshot(
       query(collection(db, 'conversations'), orderBy('lastMessageAt', 'desc'), limit(pageSize)),
+      WAIT_FOR_SERVER,
       snap => {
+        if (gate.holds(snap.empty, snap)) return;
         setConversations(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Conversation));
         setHasMore(snap.size >= pageSize);
         setLoading(false);
@@ -37,6 +45,10 @@ export function useMailbox() {
         setLoadError(true);
       },
     );
+    return () => {
+      gate.stop();
+      stop();
+    };
   }, [pageSize]);
 
   // Conversa aberta por um link, fora das mais recentes: lida à parte. Antes

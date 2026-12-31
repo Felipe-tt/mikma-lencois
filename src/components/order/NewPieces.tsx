@@ -140,7 +140,8 @@ export function NewPieces({
   if (defeito) {
     return (
       <p className="rounded-xl bg-warm/60 px-3 py-2.5 text-[12.5px] text-mid">
-        Você recebe a mesma peça, nova. O envio é por nossa conta.
+        Você recebe a mesma peça, nova. O envio é por nossa conta. Se preferir o dinheiro de volta, escreva isso abaixo,
+        onde você conta o que aconteceu.
       </p>
     );
   }

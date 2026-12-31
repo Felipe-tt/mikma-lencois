@@ -22,8 +22,8 @@ import {
   type VariantItem,
 } from './PiecesUi';
 import { STATUS_LABEL } from './ScanOut';
-import { Block, PieceList } from './StockTakeBlocks';
-import { readDraft, saveDraft, inBatches } from './stockTakeDraft';
+import { Block, OldDraft, PieceList } from './StockTakeBlocks';
+import { readDraft, saveDraft, inBatches, isOldDraft } from './stockTakeDraft';
 import { primaryButton, secondaryButton, boxClass, stepTitle } from './styles';
 
 type Item = VariantItem & { quantity: number };
@@ -35,6 +35,9 @@ interface Summary {
   lidas: number;
 }
 
+const nothingWrong = (s: Summary) =>
+  !s.faltando.length && !s.foraDoLugar.length && !s.desconhecidos.length && !s.semEtiqueta.length;
+
 /**
  * Inventário por varredura: bipa tudo o que está na prateleira e o painel
  * diz o que sumiu, o que apareceu fora do lugar e o que ainda não tem
@@ -44,6 +47,7 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
   const { items } = useInventoryItems<Item>('inventario');
   // A aba abre por toque, já no navegador: o rascunho salvo entra direto.
   const [draft] = useState(readDraft);
+  const [askOld, setAskOld] = useState(() => isOldDraft(draft));
   const [scope, setScope] = useState(draft.escopo);
   const [codes, setCodes] = useState<string[]>(draft.codigos);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -127,6 +131,8 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
         return;
       }
       setSummary(data as Summary);
+      // Tudo certo: a próxima contagem começa do zero.
+      if (nothingWrong(data as Summary)) saveDraft({ escopo: scope, codigos: [] });
       setNotice(after);
     } catch {
       setNotice({ tipo: 'erro', texto: failWith('Sem conexão. O bipado continua salvo; tente de novo.') });
@@ -187,12 +193,22 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
 
   const found = summary?.foraDoLugar.filter(p => p.status === 'saida' && p.saida?.motivo === 'perdida') ?? [];
   const otherMisplaced = summary?.foraDoLugar.filter(p => !found.includes(p)) ?? [];
-  const allGood =
-    summary &&
-    !summary.faltando.length &&
-    !summary.foraDoLugar.length &&
-    !summary.desconhecidos.length &&
-    !summary.semEtiqueta.length;
+  const allGood = summary && nothingWrong(summary);
+
+  if (askOld) {
+    return (
+      <OldDraft
+        count={codes.length}
+        at={draft.em}
+        onRestart={() => {
+          setCodes([]);
+          saveDraft({ escopo: scope, codigos: [] });
+          setAskOld(false);
+        }}
+        onKeep={() => setAskOld(false)}
+      />
+    );
+  }
 
   if (summary) {
     return (

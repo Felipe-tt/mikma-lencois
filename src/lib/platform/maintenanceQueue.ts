@@ -68,10 +68,14 @@ export function isBotUserAgent(ua: string): boolean {
 // continua sem ver a loja (o resto do site segue bloqueado).
 const LOGIN_PATHS = ['/entrar', '/confirmar-login', '/redefinir-senha'];
 
+/** Pedido já feito: quem pagou precisa ver a confirmação, o PIX e o rastreio. */
+export const isOrderPath = (pathname: string) => pathname === '/pedidos' || pathname.startsWith('/pedidos/');
+
 /** Caminhos que o proxy nunca manda para /manutencao. */
 export function maintenanceExemptPath(pathname: string): boolean {
   if (LOGIN_PATHS.some(p => pathname === p || pathname.startsWith(`${p}/`))) return true;
   return (
+    isOrderPath(pathname) ||
     pathname.startsWith('/painel') ||
     pathname.startsWith('/api/') ||
     pathname.startsWith('/monitoring') ||

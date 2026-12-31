@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firesto
 import { useEffect, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { LoadFailed } from '@/components/ui/LoadFailed';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
@@ -64,6 +65,8 @@ export function RefundCard({
   diferencaCents?: number;
 }) {
   const [order, setOrder] = useState<RefundOrder | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [others, setOthers] = useState<OtherReturn[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -80,8 +83,8 @@ export function RefundCard({
         setOthers(all.docs.filter(d => d.id !== returnId).map(d => d.data() as OtherReturn));
         setOrder((o.data() as RefundOrder | undefined) ?? null);
       })
-      .catch(() => {});
-  }, [orderId, returnId, estorno?.status]);
+      .catch(() => setFailed(true));
+  }, [orderId, returnId, estorno?.status, attempt]);
 
   // PIX enviado pode ser recusado depois pelo banco: confere uma vez.
   useEffect(() => {
@@ -124,6 +127,20 @@ export function RefundCard({
             Ver comprovante
           </a>
         )}
+      </div>
+    );
+  }
+  // Sem isto o cartão sumia, e parecia que o dinheiro já tinha voltado.
+  if (!order && failed) {
+    return (
+      <div className="mt-3">
+        <LoadFailed
+          what="o dinheiro desta devolução, que ainda não voltou para o cliente"
+          onRetry={() => {
+            setFailed(false);
+            setAttempt(n => n + 1);
+          }}
+        />
       </div>
     );
   }

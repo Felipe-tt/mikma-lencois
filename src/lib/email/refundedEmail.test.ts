@@ -10,7 +10,10 @@ describe('buildRefunded', () => {
     expect(card.text).toContain('259,90');
     expect(card.text).toContain('fatura');
     expect(buildRefunded({ id: 'ord_x', totalCents: 100 }, 'Ana', 'pix').text).toContain('PIX');
-    expect(buildRefunded({ id: 'ord_x', totalCents: 100 }, 'Ana', 'outro').text).toContain('mesmo meio');
+    expect(buildRefunded({ id: 'ord_x', totalCents: 100 }, 'Ana', 'outro').text).toContain('direto para você');
+    const cpf = buildRefunded({ id: 'ord_x', totalCents: 100 }, 'Ana', 'cpf').text;
+    expect(cpf).toContain('chave CPF');
+    expect(cpf).not.toContain('fatura');
   });
   it('escapa o nome no HTML', () => {
     expect(buildRefunded({ id: 'ord_x', totalCents: 100 }, '<b>x</b>', 'pix').html).not.toContain('<b>x</b>');

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { IconPrint, IconSearch } from '@/components/ui/Icon';
@@ -45,20 +45,25 @@ export function LabelPieces({ inicio }: { inicio?: LabelStart | null }) {
   const [title, setTitle] = useState('');
 
   const chosen = items.find(i => i.id === sku);
+  const batch = useRef({ what: '', id: '' });
 
   async function generate() {
     if (!chosen) return;
+    // Mesmo pedido, mesmo lote: tentar de novo não soma as peças outra vez.
+    const what = `${chosen.id}|${quantity}|${existing}`;
+    if (batch.current.what !== what) batch.current = { what, id: crypto.randomUUID() };
     setGenerating(true);
     setError('');
     try {
       const { res, data } = await callApi<{ pecas: Piece[] }>('/api/painel/pecas/entrada', {
         method: 'POST',
-        body: { sku: chosen.id, quantidade: quantity, existente: existing },
+        body: { sku: chosen.id, quantidade: quantity, existente: existing, lote: batch.current.id },
       });
       if (!res.ok || !data.pecas) {
         setError(data.error ?? 'Não foi possível gerar as etiquetas.');
         return;
       }
+      batch.current = { what: '', id: '' };
       setPieces(data.pecas);
       setTitle(
         existing
@@ -66,7 +71,9 @@ export function LabelPieces({ inicio }: { inicio?: LabelStart | null }) {
           : `${plural(data.pecas.length, 'peça entrou', 'peças entraram')} no estoque`,
       );
     } catch {
-      setError('Sem conexão. Nada foi criado; tente de novo.');
+      setError(
+        'A internet falhou no meio. Toque de novo sem mudar a quantidade: se as peças já entraram, elas não somam outra vez.',
+      );
     } finally {
       setGenerating(false);
     }

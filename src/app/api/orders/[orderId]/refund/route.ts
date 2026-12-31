@@ -86,7 +86,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     result.data.id,
     `Estorno de ${brl} feito pela AbacatePay por ${staff}`,
   );
-  if (closedHere) await notifyOrderRefunded(orderId, closedHere, true);
+  if (closedHere) await notifyOrderRefunded(orderId, closedHere, 'estorno');
   const short = orderId.slice(-8).toUpperCase();
   await notifyInApp({
     type: 'refund_done',

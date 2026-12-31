@@ -116,7 +116,8 @@ export function ReverseLogisticsCard({
     );
   }
 
-  const expired = !reversa.entregueEm && !reversa.postadoEm && daysToPost(reversa.validade) < 0;
+  const sent = !!(reversa.postadoEm || reversa.entregueEm);
+  const expired = !sent && daysToPost(reversa.validade) < 0;
 
   return (
     <div className="border border-mist mt-3 flex flex-col gap-2 rounded-xl bg-warm/40 px-4 py-3">
@@ -129,10 +130,12 @@ export function ReverseLogisticsCard({
               ? `Este código venceu em ${formatDay(reversa.validade)} e o cliente não consegue mais postar. Cancele e gere outro.`
               : reversa.entregueEm
                 ? `O pacote chegou na loja em ${formatDay(reversa.entregueEm)}.`
-                : `O cliente posta em qualquer agência até ${formatDay(reversa.validade)}. Os Correios mandaram o código por e-mail para ele.`}
+                : reversa.postadoEm
+                  ? `O cliente postou em ${formatDay(reversa.postadoEm)}. O pacote está a caminho.`
+                  : `O cliente posta em qualquer agência até ${formatDay(reversa.validade)}. Os Correios mandaram o código por e-mail para ele.`}
           </p>
         </div>
-        {!reversa.entregueEm && (
+        {!sent && (
           <button
             type="button"
             onClick={cancel}
@@ -143,7 +146,7 @@ export function ReverseLogisticsCard({
           </button>
         )}
       </div>
-      {!reversa.entregueEm && !expired && (
+      {!sent && !expired && (
         <button
           type="button"
           onClick={copy}

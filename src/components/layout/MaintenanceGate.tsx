@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react';
 
+import { isOrderPath } from '@/lib/platform/maintenanceQueue';
+
 // Mesma lista do proxy (src/proxy.ts). O robô de busca executa o JavaScript:
 // redirecionado aqui, ele registrava o "noindex" de /manutencao como se fosse
 // da página pedida (a home saiu do Google assim). Para ele, o proxy já
@@ -25,7 +27,7 @@ const SEARCH_BOT = /googlebot|google-inspectiontool|bingbot|duckduckbot|yandex|b
  */
 export function MaintenanceGate() {
   useEffect(() => {
-    if (SEARCH_BOT.test(navigator.userAgent)) return;
+    if (SEARCH_BOT.test(navigator.userAgent) || isOrderPath(window.location.pathname)) return;
     let cancelled = false;
 
     fetch('/api/maintenance/status', { cache: 'no-store' })
@@ -37,6 +39,7 @@ export function MaintenanceGate() {
         if (data.active && !data.released) {
           // Leva o caminho junto, como o proxy: staff logado volta pra ele.
           const from = window.location.pathname;
+          if (isOrderPath(from)) return;
           window.location.href = from && from !== '/' ? `/manutencao?de=${encodeURIComponent(from)}` : '/manutencao';
         }
       })

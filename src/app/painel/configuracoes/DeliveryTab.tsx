@@ -1,12 +1,12 @@
 import { Row, F, Num } from '@/components/panel/settings/SettingsFields';
 import { Card } from '@/components/ui/Card';
-import { IconBell, IconCard, IconClock, IconGift, IconReceipt, IconTruck } from '@/components/ui/Icon';
+import { IconBell, IconBox, IconCard, IconGift, IconReceipt, IconTruck } from '@/components/ui/Icon';
 import { cardMinCents } from '@/lib/payments/orderPricing';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { DeliveryMoreOptions, type DeliveryMoreOptionsProps } from './DeliveryMoreOptions';
 
-// Aba Entrega: frete, horário de corte, PIX, cartão e origem dos pacotes.
+// Aba Entrega: frete, PIX, cartão e origem dos pacotes.
 export function DeliveryTab(props: DeliveryMoreOptionsProps) {
   const { settings, set, soAdmin } = props;
   return (
@@ -32,19 +32,7 @@ export function DeliveryTab(props: DeliveryMoreOptionsProps) {
         />
       </Card>
 
-      <Card
-        variant="painel"
-        icon={IconClock}
-        title="Horário para enviar no mesmo dia"
-        desc="Pedido pago até esse horário sai hoje. Depois dele, sai no próximo dia útil."
-      >
-        <F
-          label="Horário de corte"
-          value={settings.dispatchCutoffTime}
-          onChange={v => set('dispatchCutoffTime', v)}
-          type="time"
-          hint={`Pedidos feitos após ${settings.dispatchCutoffTime} são enviados no próximo dia útil`}
-        />
+      <Card variant="painel" icon={IconBox} title="Peso dos pacotes" desc="Entra na conta do frete de quem compra.">
         <Num
           label="Peso médio de cada produto embalado (kg)"
           value={settings.defaultItemWeightKg}

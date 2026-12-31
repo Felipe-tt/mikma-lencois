@@ -2,8 +2,10 @@
 import { useEffect, useId, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { LoadFailed } from '@/components/ui/LoadFailed';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { callApi } from '@/lib/platform/callApi';
+import { userMessage } from '@/lib/platform/userMessage';
 import { formatDate } from '@/lib/utils/format';
 
 interface CertInfo {
@@ -21,6 +23,8 @@ const fmt = (iso: string) => formatDate(iso);
  */
 export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<string> } | null }) {
   const [info, setInfo] = useState<CertInfo | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,8 +41,8 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
     if (!user) return;
     api()
       .then(d => setInfo(d.certificate))
-      .catch(() => setInfo(null));
-  }, [user]);
+      .catch(() => setFailed(true));
+  }, [user, attempt]);
 
   async function upload() {
     if (!file || !password) return;
@@ -56,11 +60,12 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
       });
       const d = await api({ method: 'POST', body: { pfxBase64: btoa(binary), password } });
       setInfo(d.certificate);
+      setFailed(false);
       setFile(null);
       setPassword('');
       setMsg({ ok: true, text: 'Certificado importado.' });
     } catch (err) {
-      setMsg({ ok: false, text: (err as Error).message });
+      setMsg({ ok: false, text: userMessage(err) });
     } finally {
       setBusy(false);
     }
@@ -80,7 +85,7 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
       setInfo(null);
       setMsg({ ok: true, text: 'Certificado removido.' });
     } catch (err) {
-      setMsg({ ok: false, text: (err as Error).message });
+      setMsg({ ok: false, text: userMessage(err) });
     } finally {
       setBusy(false);
     }
@@ -92,7 +97,15 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
 
   return (
     <div className="flex flex-col gap-3">
-      {info === undefined ? (
+      {failed ? (
+        <LoadFailed
+          what="o certificado"
+          onRetry={() => {
+            setFailed(false);
+            setAttempt(n => n + 1);
+          }}
+        />
+      ) : info === undefined ? (
         <p className="text-[15px] text-faint sm:text-[12px]">Carregando…</p>
       ) : info ? (
         <div className="border border-mist rounded-lg px-3 py-2.5">

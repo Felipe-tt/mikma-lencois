@@ -9,7 +9,7 @@ import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import { createReturnIfUnchanged, listReturnsOfOrder } from '@/lib/returns/repository.server';
-import { calculateExchange, saveExchangeCredit } from '@/lib/returns/reship';
+import { calculateExchange, OFF_SALE, saveExchangeCredit } from '@/lib/returns/reship';
 import { takePieces } from '@/lib/returns/returnPieces';
 import {
   RETURN_OUT_OF_WINDOW,
@@ -128,7 +128,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       defective,
       await getSettings(),
     );
-    if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+    if (!r.ok) {
+      // No defeito ela não escolheu peça nenhuma: diz a saída que existe.
+      const error =
+        defective && r.error === OFF_SALE
+          ? 'Esta peça não é mais vendida. Fale com a loja pelo WhatsApp para receber o dinheiro de volta.'
+          : r.error;
+      return NextResponse.json({ error }, { status: 400 });
+    }
     const c = r.calculo;
     troca = {
       novos: c.novos.map((it, k) => ({ ...it, no: newItems[k].no })),

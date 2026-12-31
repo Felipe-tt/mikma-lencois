@@ -29,6 +29,8 @@ export const pieceInboundSchema = z.object({
   quantidade: z.number().int().min(1).max(200),
   /** true: etiquetar peças que já estão na loja (não soma no estoque). */
   existente: z.boolean(),
+  /** Gerado na tela e repetido ao tentar de novo: o lote não entra duas vezes. */
+  lote: z.uuid().optional(),
 });
 
 /** POST /api/painel/pecas/desfazer e /api/painel/pecas/perdidas */

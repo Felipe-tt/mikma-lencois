@@ -295,7 +295,7 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
   if (!order) return;
   // Estorno chegou primeiro aqui (feito na AbacatePay): avisa o cliente. Pelo
   // painel o pedido já fica "done" antes, então não sai e-mail em dobro.
-  await notifyOrderRefunded(orderId, order, true);
+  await notifyOrderRefunded(orderId, order, 'estorno');
   // Cancelado, ou estorno de devolução pedido pelo painel: nada de estranho.
   if (order.status === 'cancelled' || (order.payment as { refundForReturn?: string } | undefined)?.refundForReturn) {
     return;
