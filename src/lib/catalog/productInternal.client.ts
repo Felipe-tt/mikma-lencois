@@ -17,6 +17,12 @@ export async function loadInternalStorePrice(id: string): Promise<{ storePrice?:
   return s.exists() ? s.data() : undefined;
 }
 
+/** Os mesmos, para a prévia do preço em massa: um que falha sobe, senão ela partia do preço errado. */
+export async function loadInternalStorePricesOrFail(ids: string[]): Promise<Map<string, { storePrice?: unknown }>> {
+  const all = await Promise.all(ids.map(async id => [id, await loadInternalStorePrice(id)] as const));
+  return new Map(all.flatMap(([id, data]) => (data ? [[id, data] as const] : [])));
+}
+
 /** storePrice do interno de cada id que tem; falha de um não derruba os outros. */
 export async function loadInternalStorePrices(ids: string[]): Promise<Map<string, { storePrice?: unknown }>> {
   const out = new Map<string, { storePrice?: unknown }>();

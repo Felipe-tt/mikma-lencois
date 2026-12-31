@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { Overlay } from '@/components/ui/Overlay';
 import { SIZES, SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { db } from '@/lib/firebase/db';
+import { QUEUED_TEXT, savedOrQueued } from '@/lib/platform/queuedWrite';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/settings/storeSettings';
 
 // "Único" é o tamanho da fronha avulsa: aqui o nome que a equipe reconhece.
@@ -64,8 +65,14 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
     try {
       // Só esta chave (merge): regravar o documento inteiro, com a cópia velha
       // do aparelho, desfazia o que foi mudado em outro.
-      await setDoc(doc(db, 'settings', 'store'), { defaultWeightsBySize: next }, { merge: true });
+      const how = await savedOrQueued(
+        setDoc(doc(db, 'settings', 'store'), { defaultWeightsBySize: next }, { merge: true }),
+      );
       onSaved(next as StoreSettings['defaultWeightsBySize']);
+      if (how === 'queued') {
+        setError(QUEUED_TEXT);
+        return;
+      }
       close();
     } catch (e) {
       console.error(e);

@@ -204,7 +204,13 @@ export function OrderRow({
       </div>
 
       {/* CTA pago: texto em cima, botão largo embaixo (no celular não espreme). */}
-      {order.status === 'paid' && (
+      {['paid', 'preparing'].includes(order.status) && order.cancelRequest && (
+        <p className="border mt-3 rounded-xl border-red-200 bg-red-50 p-3 text-[15px] text-red-800 sm:text-[14px]">
+          <strong>O cliente quer desistir.</strong> Não separe nem envie: abra o pedido para cancelar e devolver o
+          dinheiro.
+        </p>
+      )}
+      {order.status === 'paid' && !order.cancelRequest && (
         <div className="border mt-3 flex flex-col gap-2.5 rounded-xl border-clay-l/20 bg-clay-l/5 p-3 sm:flex-row sm:items-center">
           <p className="flex-1 text-[15px] text-ink sm:text-[14px]">
             <strong>Próximo passo:</strong> pegue as peças e toque no botão quando começar. O cliente recebe um e-mail
@@ -222,7 +228,7 @@ export function OrderRow({
       )}
 
       {/* CTA separando */}
-      {order.status === 'preparing' && (
+      {order.status === 'preparing' && !order.cancelRequest && (
         <PreparingCta order={order} dispatching={dispatching} onDispatch={onDispatch} onPickupReady={onPickupReady} />
       )}
     </div>

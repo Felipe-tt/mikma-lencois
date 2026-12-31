@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-import { bulkUpdateFor, type BulkUpdate } from '@/lib/catalog/bulkProducts';
+import { bulkUpdateFor, currentStorePrice, type BulkUpdate } from '@/lib/catalog/bulkProducts';
 import { withStorePrice } from '@/lib/catalog/productInternal';
 import { applyBulkProductUpdates, getProductsForBulk } from '@/lib/catalog/repository.server';
 import { repriceCarts } from '@/lib/catalog/repriceSite';
@@ -10,6 +10,9 @@ import { bulkProductsSchema } from '@/lib/catalog/schema';
 import { siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { logInfo } from '@/lib/platform/log';
 import { requireStaff, safeJson, limitPerMinute } from '@/lib/platform/security';
+
+const PRICES_MOVED =
+  'Os preços já mudaram desde que você abriu esta janela: a sua alteração pode já ter entrado. Feche e confira a lista antes de repetir.';
 
 /**
  * POST /api/painel/produtos/massa: muda preço, visibilidade ou peso de
@@ -33,7 +36,7 @@ export async function POST(req: NextRequest) {
   if (!body.ok) return body.response;
   const parsed = bulkProductsSchema.safeParse(body.data);
   if (!parsed.success) return NextResponse.json({ error: 'Alteração inválida' }, { status: 400 });
-  const { ids, changes } = parsed.data;
+  const { ids, changes, from } = parsed.data;
 
   const [settings, ...snaps] = await getProductsForBulk(ids);
   const rule = siteRuleFrom(settings.data());
@@ -48,7 +51,11 @@ export async function POST(req: NextRequest) {
     }
     const data = snap.data()!;
     // Preço da loja física: interno primeiro, depois o campo antigo (lib/catalog/productInternal).
-    const out = bulkUpdateFor(withStorePrice(data, internals[i].data()), changes, rule);
+    const current = withStorePrice(data, internals[i].data());
+    if (changes.price && from && currentStorePrice(current) !== from[i]) {
+      return NextResponse.json({ error: PRICES_MOVED }, { status: 409 });
+    }
+    const out = bulkUpdateFor(current, changes, rule);
     if ('error' in out) {
       problems.push(`${String(data.name ?? snap.id)}: ${out.error}`);
       continue;

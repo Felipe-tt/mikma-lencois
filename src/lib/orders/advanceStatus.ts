@@ -58,6 +58,10 @@ export async function advanceOrderStatus(
       if (!target) {
         throw new StatusError(400, 'Este pedido não tem próximo passo. Atualize a página para ver em que pé ele está.');
       }
+      // O cliente receberia "estamos separando" depois de pedir para desistir.
+      if (target === 'preparing' && (current.cancelRequest as { at?: string } | undefined)?.at) {
+        throw new StatusError(409, 'O cliente pediu para desistir da compra. Cancele o pedido e devolva o dinheiro.');
+      }
       if (target === 'shipped') {
         const blocked = shippingBlockReason(current, { nfeProducao: nfeProduction });
         if (blocked) throw new StatusError(409, blocked);

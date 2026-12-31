@@ -1,10 +1,12 @@
-import { collection, getDocs, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
+import { collection, getDocsFromServer, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
 
 import { db } from '@/lib/firebase/db';
 import { isTest, saleMs, PAID_STATUSES } from '@/lib/orders/report';
 import { dayBr } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
+// Sempre do servidor: sem internet, getDocs somava só os pedidos guardados no
+// aparelho, e o total menor (e a planilha) saía como se fosse o certo.
 const paid = [...PAID_STATUSES];
 const withId = (d: { id: string; data: () => object }) => ({ id: d.id, ...d.data() }) as Order;
 
@@ -17,7 +19,7 @@ const withId = (d: { id: string; data: () => object }) => ({ id: d.id, ...d.data
  */
 export async function fetchPaidOrders(start: string, end?: string): Promise<Order[]> {
   const [byPayment, legacy] = await Promise.all([
-    getDocs(
+    getDocsFromServer(
       query(
         collection(db, 'orders'),
         where('status', 'in', paid),
@@ -28,7 +30,7 @@ export async function fetchPaidOrders(start: string, end?: string): Promise<Orde
     ),
     // Pedido pago sem paidAt (não deveria existir) fica de fora da
     // consulta acima: entra pelo createdAt.
-    getDocs(
+    getDocsFromServer(
       query(
         collection(db, 'orders'),
         where('status', 'in', paid),
@@ -50,7 +52,7 @@ export async function fetchPaidOrders(start: string, end?: string): Promise<Orde
  * recente fora do período na tela. Mesmo índice da consulta acima.
  */
 export async function fetchLatestPaid(count = 5): Promise<Order[]> {
-  const snap = await getDocs(
+  const snap = await getDocsFromServer(
     query(collection(db, 'orders'), where('status', 'in', paid), orderBy('payment.paidAt', 'desc'), limit(count)),
   );
   return snap.docs.map(withId).filter(o => !isTest(o));
@@ -63,6 +65,6 @@ export async function fetchLatestPaid(count = 5): Promise<Order[]> {
  * crescente). Um pedido pago e depois cancelado também marca o começo.
  */
 export async function fetchFirstPaymentMonth(): Promise<string | null> {
-  const snap = await getDocs(query(collection(db, 'orders'), orderBy('payment.paidAt', 'asc'), limit(1)));
+  const snap = await getDocsFromServer(query(collection(db, 'orders'), orderBy('payment.paidAt', 'asc'), limit(1)));
   return snap.docs[0] ? dayBr(new Date(saleMs(withId(snap.docs[0])))).slice(0, 7) : null;
 }

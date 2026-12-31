@@ -73,6 +73,9 @@ describe('devolução total', () => {
     expect(r.revenue).toBe(6000);
     expect(r.avgTicket).toBe(6000);
     expect(r.refundedCents).toBe(31000);
+    // A conta da tela fecha: produtos menos o devolvido das vendas que ficaram.
+    expect(r.fullyRefundedCents).toBe(27000);
+    expect(r.productsCents - (r.refundedCents - r.fullyRefundedCents)).toBe(r.revenue);
     expect(r.productsCents).toBe(10000);
     expect(r.topProducts.map(p => p.name)).toEqual(['Lençol b']);
   });

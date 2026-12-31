@@ -39,6 +39,8 @@ export const bulkProductsSchema = z
       .max(MAX_BULK_PRODUCTS)
       .refine(ids => new Set(ids).size === ids.length, 'Produto repetido'),
     changes: bulkChangesSchema,
+    /** Preço da loja que a prévia mostrou, na ordem de `ids`: repetir não aumenta duas vezes. */
+    from: z.array(z.number().int().min(0)).optional(),
   })
   .strict();
 

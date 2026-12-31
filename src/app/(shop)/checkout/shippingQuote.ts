@@ -31,7 +31,10 @@ export function useShippingQuote({
   const quoteShipping = useCallback(
     async (cep: string, opts: { force?: boolean; keep?: string } = {}) => {
       const clean = onlyDigits(cep);
-      if (clean.length !== 8 || (clean === quotedCep && !opts.force)) return;
+      // Voltou ao CEP já cotado com a conta de outro no meio: cota de novo,
+      // senão ficavam na tela as opções (ou o erro) do outro.
+      const otherAsked = quoteCepRef.current !== '' && quoteCepRef.current !== clean;
+      if (clean.length !== 8 || (clean === quotedCep && !otherAsked && !opts.force)) return;
       quoteCepRef.current = clean;
       const stale = () => quoteCepRef.current !== clean;
       setShipLoad(true);
