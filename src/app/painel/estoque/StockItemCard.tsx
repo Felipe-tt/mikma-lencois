@@ -15,6 +15,7 @@ import { ORDER_STOCK_SOURCE_LABEL } from '@/lib/inventory/stockHistory';
 import { InlineActionForm } from './InlineActionForm';
 import type { StockModel } from './stockModel';
 import { type InventoryItem, timeAgo } from './stockShared';
+import { waitingLabel } from './waiting';
 
 // Cartão de um item: disponível, ações, estoque mínimo e histórico.
 export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem }) {
@@ -28,6 +29,7 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
     setThresholdDraft,
     available,
     isLow,
+    waitingFor,
     applyMovement,
     applyCorrection,
     undoLast,
@@ -38,6 +40,7 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
   } = f;
   const low = isLow(item);
   const avail = available(item);
+  const waiting = waitingFor(item);
   const action = actionFor?.id === item.id ? actionFor.kind : null;
   const threshold = thresholdDraft[item.id] ?? item.lowStockThreshold;
   const history = [...(item.history || [])].reverse().slice(0, 10);
@@ -54,6 +57,11 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
         <div className="min-w-0 flex-1">
           <p className="text-[15px] leading-snug font-semibold text-ink">{item.productName}</p>
           <p className="text-[15px] text-faint sm:text-[13px]">{variantLabel(item.variant)}</p>
+          {waiting > 0 && (
+            <p className="mt-0.5 text-[15px] font-semibold text-clay-d sm:text-[13px] dark:text-clay">
+              {waitingLabel(waiting)}
+            </p>
+          )}
         </div>
         {low && <IconAlert size={16} className="shrink-0 text-amber-600" />}
         <div className="shrink-0 text-right leading-none">

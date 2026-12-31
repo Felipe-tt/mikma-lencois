@@ -170,6 +170,23 @@ export async function notifyRestockRequests(): Promise<{
   return result;
 }
 
+/** Quantos pedidos esperam por SKU, sem os que já estão sendo avisados. */
+export async function countRestockRequests(): Promise<Record<string, number>> {
+  const snap = await adminDb
+    .collection(RESTOCK_REQUESTS)
+    .select('productId', 'variantId', 'claimedAt')
+    .limit(2000)
+    .get();
+  const waiting: Record<string, number> = {};
+  for (const d of snap.docs) {
+    const r = d.data() as RequestDoc;
+    if (r.claimedAt || !r.productId || !r.variantId) continue;
+    const sku = `${r.productId}_${r.variantId}`;
+    waiting[sku] = (waiting[sku] ?? 0) + 1;
+  }
+  return waiting;
+}
+
 /** Avisa um SKU. Devolve true se a rodada deve parar (provedor instável). */
 async function notifySku(
   sku: string,
