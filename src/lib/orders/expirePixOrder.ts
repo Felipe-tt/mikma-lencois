@@ -59,7 +59,7 @@ export async function expirePixOrder(orderId: string, txId: string | undefined, 
     const contact = await customerContact(order.userId as string);
     if (contact) {
       const payload = buildPixExpired(
-        { id: orderId, totalCents: order.totalCents as number },
+        { id: orderId, totalCents: order.totalCents as number, troca: order.troca },
         contact.firstName,
         guestOrderLink(orderId, order.userId as string, contact.userData),
       );

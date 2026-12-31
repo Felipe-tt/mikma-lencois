@@ -11,8 +11,9 @@ import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { IconCheck } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
 import { variantLabel } from '@/lib/catalog/variantLabel';
+import { REPLACEMENT_EXPIRED, useReplacementOrder, type Replacement } from '@/lib/hooks/useReplacementOrder';
 import type { UberPickup, ReturnMethod } from '@/lib/returns/returnSteps';
-import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
+import { formatCurrency, formatDayMonth, TIME_ZONE } from '@/lib/utils/format';
 import type { ReturnRequest } from '@/types';
 
 // Seções da página da troca (page.tsx): coleta, loja, código e peças.
@@ -53,14 +54,6 @@ export const longDate = (iso: string) =>
     month: 'long',
     timeZone: TIME_ZONE,
   });
-export const shortDate = (iso?: string) =>
-  iso
-    ? new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        timeZone: TIME_ZONE,
-      })
-    : '';
 
 export function CourierCard({ u }: { u: UberPickup }) {
   return (
@@ -124,7 +117,7 @@ export function PostCode({ r }: { r: NonNullable<ReturnWithDetails['reversa']> }
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <CopyCode code={r.codigoObjeto} />
         <p className="text-[13px] text-mid">
-          Válido até <strong className="font-semibold text-ink">{shortDate(r.validade)}</strong>
+          Válido até <strong className="font-semibold text-ink">{formatDayMonth(r.validade)}</strong>
         </p>
       </div>
       <p className="text-[12.5px] leading-relaxed text-faint">
@@ -146,7 +139,7 @@ export function HowToSend({ r }: { r: ReturnWithDetails['reversa'] }) {
             'Embale as peças',
             'Em qualquer caixa ou saco bem fechado. Se ainda tiver a etiqueta e a embalagem original, melhor.',
           ],
-          ['Leve a uma agência dos Correios', `Qualquer agência do Brasil, até ${shortDate(r?.validade)}.`],
+          ['Leve a uma agência dos Correios', `Qualquer agência do Brasil, até ${formatDayMonth(r?.validade)}.`],
           ['Informe o código no balcão', 'O atendente imprime a etiqueta. Você não paga nada e recebe o comprovante.'],
         ].map(([title, body], i) => (
           <li key={title} className="grid grid-cols-[28px_1fr] gap-3">
@@ -164,7 +157,35 @@ export function HowToSend({ r }: { r: ReturnWithDetails['reversa'] }) {
   );
 }
 
+/** Diferença da peça nova: pagar, já paga, vencida ou ainda sem pedido. */
+function ReplacementPayment({ t, replacement }: { t: ReturnWithDetails; replacement: Replacement | null }) {
+  if (!t.reenvioOrderId) {
+    return t.status === 'solicitada'
+      ? 'O PIX aparece aqui quando a troca for aprovada.'
+      : 'A loja está separando a peça nova. O PIX aparece aqui em seguida.';
+  }
+  if (!replacement) return null;
+  if (replacement.state === 'venceu') return REPLACEMENT_EXPIRED;
+  if (replacement.state !== 'aguardando') return 'Já paga.';
+  return (
+    <>
+      <Link href={`/pedidos/${replacement.orderId}`} className="font-semibold text-clay underline underline-offset-2">
+        Pagar por PIX
+      </Link>
+      {replacement.payBy ? ` até ${formatDayMonth(replacement.payBy)}.` : '.'}
+    </>
+  );
+}
+
+/** Quando a peça nova sai. */
+function whenItShips(concluded: boolean, replacement: Replacement | null): string {
+  if (replacement?.state === 'venceu') return '';
+  if (!concluded) return 'Ela é enviada assim que as peças antigas chegarem e forem conferidas.';
+  return replacement?.state === 'aguardando' ? 'Ela é enviada assim que o pagamento for confirmado.' : '';
+}
+
 export function NewPieceSection({ t }: { t: ReturnWithDetails & { novos: NonNullable<ReturnWithDetails['novos']> } }) {
+  const replacement = useReplacementOrder(t.reenvioOrderId);
   return (
     <section aria-labelledby="peca-nova" className="flex flex-col gap-3">
       <h2 id="peca-nova" className="font-display text-[1.15rem] leading-tight font-normal text-ink">
@@ -192,16 +213,7 @@ export function NewPieceSection({ t }: { t: ReturnWithDetails & { novos: NonNull
         {(t.saldoCents ?? 0) > 0 ? (
           <>
             Diferença e frete do novo envio: <strong className="text-ink">{formatCurrency(t.saldoCents!)}</strong>.{' '}
-            {t.reenvioOrderId ? (
-              <Link
-                href={`/pedidos/${t.reenvioOrderId}`}
-                className="font-semibold text-clay underline underline-offset-2"
-              >
-                Pagar por PIX
-              </Link>
-            ) : (
-              'O PIX aparece aqui quando a troca for aprovada.'
-            )}
+            <ReplacementPayment t={t} replacement={replacement} />
           </>
         ) : (t.saldoCents ?? 0) < 0 ? (
           <>
@@ -211,7 +223,7 @@ export function NewPieceSection({ t }: { t: ReturnWithDetails & { novos: NonNull
         ) : (
           'Sem custo para você.'
         )}{' '}
-        Ela é enviada assim que as peças antigas chegarem e forem conferidas.
+        {whenItShips(t.status === 'concluida', replacement)}
       </p>
     </section>
   );

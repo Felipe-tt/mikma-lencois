@@ -8,10 +8,16 @@ vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true),
 vi.mock('@/lib/inventory/revalidateStock', () => ({ revalidateOrderStock: () => {} }));
 const confirmOrderPaid = vi.fn(async (..._a: unknown[]) => true);
 vi.mock('@/lib/orders/confirmPayment', () => ({ confirmOrderPaid }));
-const { POST } = await import('./route');
+const notifyCustomer = vi.fn(async (..._a: unknown[]) => 'enviado');
+vi.mock('@/lib/returns/notifyCustomer', () => ({ notifyCustomer }));
+const { PATCH, POST } = await import('./route');
 
 const create = () =>
   POST(apiReq('/api/painel/trocas/r1/reenvio', { token: 'vendedor' }), { params: Promise.resolve({ returnId: 'r1' }) });
+const release = () =>
+  PATCH(apiReq('/api/painel/trocas/r1/reenvio', { token: 'vendedor', method: 'PATCH' }), {
+    params: Promise.resolve({ returnId: 'r1' }),
+  });
 const variant = { id: 'casal', size: 'Casal' };
 const shipping = {
   carrier: 'correios_pac',
@@ -27,6 +33,7 @@ describe('POST /api/painel/trocas/[returnId]/reenvio: crédito pago da troca', (
   beforeEach(() => {
     resetDb();
     confirmOrderPaid.mockClear();
+    notifyCustomer.mockClear();
     seed('inventory/lencol_casal', { quantity: 5, reserved: 0 });
   });
 
@@ -80,5 +87,40 @@ describe('POST /api/painel/trocas/[returnId]/reenvio: crédito pago da troca', (
     seed('returns/r1', troca(2000));
     expect((await create()).status).toBe(200);
     expect((newOrder().troca as { creditoPagoCents: number }).creditoPagoCents).toBe(15000);
+  });
+
+  it('pedido da peça nova que venceu sem pagamento: cria outro e avisa; o que ainda vale não duplica', async () => {
+    seed('orders/origem', original());
+    seed('returns/r1', { ...troca(2000), avisos: { aprovada: 'x', pagar: 'x' } });
+    const { orderId } = await (await create()).json();
+    expect((await (await create()).json()).orderId).toBe(orderId);
+
+    seed(`orders/${orderId}`, { ...read(`orders/${orderId}`), status: 'cancelled' });
+    notifyCustomer.mockClear();
+    const again = await (await create()).json();
+    expect(again.orderId).not.toBe(orderId);
+    expect(read('returns/r1')!.reenvioOrderId).toBe(again.orderId);
+    expect(read('returns/r1')!.avisos).toEqual({ aprovada: 'x' });
+    expect(notifyCustomer).toHaveBeenCalledWith('r1', 'pagar');
+  });
+
+  it('cancelado depois de pago: não cria outro pedido', async () => {
+    seed('orders/origem', original());
+    seed('orders/nova', { status: 'cancelled', payment: { paidAt: 'x' } });
+    seed('returns/r1', { ...troca(2000), reenvioOrderId: 'nova' });
+    expect((await (await create()).json()).orderId).toBe('nova');
+  });
+
+  it('concluir com a peça nova por pagar: tira a trava sem registrar pagamento', async () => {
+    seed('orders/nova', { status: 'pending_payment', troca: { aguardandoPecas: true }, timeline: [] });
+    seed('returns/r1', { ...troca(2000), status: 'concluida', reenvioOrderId: 'nova' });
+    expect(await (await release()).json()).toMatchObject({ situacao: 'aguardando' });
+    expect(read('orders/nova')).toMatchObject({ troca: { aguardandoPecas: false }, timeline: [] });
+  });
+
+  it('concluir com a peça nova vencida: diz que venceu', async () => {
+    seed('orders/nova', { status: 'cancelled', troca: { aguardandoPecas: true } });
+    seed('returns/r1', { ...troca(2000), status: 'concluida', reenvioOrderId: 'nova' });
+    expect(await (await release()).json()).toMatchObject({ situacao: 'venceu' });
   });
 });

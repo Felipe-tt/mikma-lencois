@@ -9,6 +9,7 @@ import { sendEmail } from '@/lib/email/send';
 import { adminAuth } from '@/lib/firebase/admin';
 import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { paymentWindowLabel, paymentWindowMs } from '@/lib/orders/paymentWindow';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
 import { claimCancellationWarning, cancelUnpaidOrder, listUnpaidOrders } from '@/lib/orders/repository.server';
 import { syncOrderPayment } from '@/lib/orders/syncPayment';
@@ -17,18 +18,15 @@ import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { logInfo } from '@/lib/platform/log';
 
 // ── Timings ────────────────────────────────────────────────────────────────────
-// Pedido sem pagamento por WARN_AFTER_MS → envia aviso "vai cancelar em 24h"
-// Pedido sem pagamento por CANCEL_AFTER_MS → cancela e envia e-mail de cancelamento
-const WARN_AFTER_MS = 24 * 60 * 60 * 1000; // 24h
-const CANCEL_AFTER_MS = 48 * 60 * 60 * 1000; // 48h
+// Sem pagamento até o prazo do pedido (lib/orders/paymentWindow.ts): cancela e
+// manda o e-mail. Nas últimas 24h antes disso, manda o lembrete.
+const WARN_BEFORE_MS = 24 * 60 * 60 * 1000;
 
 export async function GET(req: NextRequest) {
   const unauthorized = cronUnauthorized(req);
   if (unauthorized) return unauthorized;
 
   const now = Date.now();
-  const warnCutoff = new Date(now - WARN_AFTER_MS);
-  const cancelCutoff = new Date(now - CANCEL_AFTER_MS);
 
   const results = { warned: 0, cancelled: 0, expired: 0, replaced: 0, errors: 0 };
 
@@ -44,6 +42,9 @@ export async function GET(req: NextRequest) {
     const orderId = doc.id;
     const createdAt: Date = order.createdAt?.toDate?.() ?? new Date(order.createdAt);
     let status = order.status as string;
+    const windowMs = paymentWindowMs(order);
+    const cancelCutoff = new Date(now - windowMs);
+    const warnCutoff = new Date(now - windowMs + WARN_BEFORE_MS);
 
     try {
       // ── Confere na AbacatePay o PIX que já passou do vencimento ────────
@@ -127,7 +128,7 @@ export async function GET(req: NextRequest) {
           nowIso,
           replacedBy
             ? `Cancelado: o cliente refez a compra no pedido #${shortOrderId(replacedBy)}, já pago`
-            : 'Cancelado automaticamente por falta de pagamento após 48h',
+            : `Cancelado automaticamente por falta de pagamento após ${order.troca ? '7 dias' : '48h'}`,
         );
 
         if (!cancelResult) {
@@ -161,7 +162,10 @@ export async function GET(req: NextRequest) {
               couponCode: order.couponCode as string | undefined,
             },
             customerName.split(' ')[0] || 'cliente',
-            { refund: false, reason: 'O pagamento não foi feito em 48 horas, então os itens voltaram para a loja.' },
+            {
+              refund: false,
+              reason: `O pagamento não foi feito em ${paymentWindowLabel(order)}, então os itens voltaram para a loja.${order.troca ? ' Se ainda quiser a peça nova da troca, é só responder este e-mail.' : ''}`,
+            },
             // Aviso para guardar: 7 dias, como os outros e-mails do pedido.
             guestOrderLink(orderId, order.userId as string, userData, GUEST_EMAIL_LINK_TTL_MS),
           );

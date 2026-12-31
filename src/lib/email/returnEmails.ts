@@ -1,11 +1,12 @@
 import { escapeHtml } from '@/lib/shared/html';
-import { TIME_ZONE } from '@/lib/utils/format';
+import { formatCurrency, formatDayMonth } from '@/lib/utils/format';
 
 import {
   BASE_URL,
   CONTACT_EMAIL,
   emailCallout,
   emailCta,
+  emailHref,
   emailLayout,
   emailParagraph,
   emailSection,
@@ -15,7 +16,8 @@ import {
 } from './layout';
 
 /** O que mudou na troca e vale um e-mail para o cliente. */
-export type ReturnNotice = 'recebida' | 'aprovada' | 'codigo' | 'coleta' | 'chegou' | 'recusada' | 'concluida';
+export type ReturnNotice =
+  'recebida' | 'aprovada' | 'codigo' | 'coleta' | 'chegou' | 'recusada' | 'concluida' | 'pagar';
 
 interface ReturnEmailInput {
   kind: ReturnNotice;
@@ -32,16 +34,11 @@ interface ReturnEmailInput {
   coletaUrl?: string;
   /** Recusa: o motivo que a loja escreveu. */
   motivoRecusa?: string;
+  /** Troca com diferença: quanto falta pagar da peça nova, até quando e onde. */
+  pagar?: { cents: number; ate?: string; url: string };
   /** Convidado: link que já abre a troca sem senha (lib/auth/guestAccess.ts). */
   link?: string;
 }
-
-const dayMonth = (iso: string) =>
-  new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    timeZone: TIME_ZONE,
-  });
 
 export function buildReturnEmail({
   kind,
@@ -53,6 +50,7 @@ export function buildReturnEmail({
   enderecoLoja,
   coletaUrl,
   motivoRecusa,
+  pagar,
   link,
 }: ReturnEmailInput) {
   const id = shortOrderId(orderId);
@@ -66,7 +64,17 @@ export function buildReturnEmail({
         <p style="margin:0;font-family:monospace;font-size:20px;font-weight:bold;color:#1E1208;letter-spacing:.06em;">${escapeHtml(reversa.codigoObjeto)}</p>`)
     : '';
   const postingStep = reversa
-    ? `Embale as peças e leve a qualquer agência dos Correios até <strong>${dayMonth(reversa.validade)}</strong>. Informe o código no balcão: o envio é por nossa conta, você não paga nada.`
+    ? `Embale as peças e leve a qualquer agência dos Correios até <strong>${formatDayMonth(reversa.validade)}</strong>. Informe o código no balcão: o envio é por nossa conta, você não paga nada.`
+    : '';
+
+  const payUntil = pagar?.ate ? ` até ${formatDayMonth(pagar.ate)}` : '';
+  const payLine = pagar
+    ? `Para receber a peça nova, pague ${formatCurrency(pagar.cents)} (diferença e frete) por PIX${payUntil}.`
+    : '';
+  const payBlock = pagar
+    ? emailCallout(
+        `<p style="margin:0 0 4px;font-size:12px;color:#705A48;">Falta pagar a peça nova</p><p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;">${payLine} <a href="${emailHref(pagar.url)}" style="color:#9A4A28;font-weight:bold;">Pagar por PIX</a></p>`,
+      )
     : '';
 
   const nextStep =
@@ -89,7 +97,7 @@ export function buildReturnEmail({
             ? `${emailParagraph(`${greeting} Aprovamos a sua ${what}.`)}${codeBlock}${emailParagraph(postingStep)}`
             : `${emailParagraph(`${greeting} Aprovamos a sua ${what}.`)}${emailParagraph('Em seguida você recebe o código para enviar as peças pelos Correios, sem custo.', { muted: true })}`,
           text: reversa
-            ? `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Código dos Correios: ${reversa.codigoObjeto}. Leve o pacote a qualquer agência até ${dayMonth(reversa.validade)}; o envio é por nossa conta.`
+            ? `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Código dos Correios: ${reversa.codigoObjeto}. Leve o pacote a qualquer agência até ${formatDayMonth(reversa.validade)}; o envio é por nossa conta.`
             : `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Em seguida você recebe o código para enviar pelos Correios, sem custo.`,
         };
 
@@ -120,7 +128,7 @@ export function buildReturnEmail({
       subject: `Código para enviar sua ${what}, pedido #${id}`,
       title: 'Seu código dos Correios',
       body: `${emailParagraph(`${greeting} Aqui está o código para devolver as peças.`)}${codeBlock}${emailParagraph(postingStep)}`,
-      text: `Olá, ${name}! Código dos Correios para a ${what} do pedido #${id}: ${reversa?.codigoObjeto ?? ''}. Leve o pacote a qualquer agência até ${reversa ? dayMonth(reversa.validade) : ''}; o envio é por nossa conta.`,
+      text: `Olá, ${name}! Código dos Correios para a ${what} do pedido #${id}: ${reversa?.codigoObjeto ?? ''}. Leve o pacote a qualquer agência até ${reversa ? formatDayMonth(reversa.validade) : ''}; o envio é por nossa conta.`,
     },
     coleta: {
       subject: `Entregador a caminho para buscar sua ${what}, pedido #${id}`,
@@ -133,6 +141,12 @@ export function buildReturnEmail({
       title: 'As peças chegaram',
       body: `${emailParagraph(`${greeting} O pacote da sua ${what} chegou na loja.`)}${emailParagraph(`Vamos conferir as peças e te avisamos quando a ${what} estiver concluída.`, { muted: true })}`,
       text: `Olá, ${name}! O pacote da ${what} do pedido #${id} chegou na loja. Vamos conferir e te avisamos quando estiver concluída.`,
+    },
+    pagar: {
+      subject: `Falta pagar a peça nova da troca, pedido #${id}`,
+      title: 'Sua peça nova está separada',
+      body: `${emailParagraph(`${greeting} A loja separou de novo a peça nova da sua troca.`)}${emailParagraph(payLine)}`,
+      text: `Olá, ${name}! A loja separou de novo a peça nova da troca do pedido #${id}. ${payLine}`,
     },
     recusada: {
       subject: `Sobre a sua ${what}, pedido #${id}`,
@@ -152,11 +166,19 @@ export function buildReturnEmail({
   let ctaLabel = `Acompanhar ${what}`;
   if (kind === 'codigo' || (kind === 'aprovada' && devolverPor === 'correios')) ctaLabel = 'Ver código e como enviar';
   else if (kind === 'recusada') ctaLabel = `Ver detalhes da ${what}`;
+  const withPay = !!pagar && (kind === 'aprovada' || kind === 'concluida');
+  let cta = emailCta(ctaLabel, url);
+  if (kind === 'coleta' && coletaUrl) cta = emailCta('Acompanhar o entregador', coletaUrl);
+  if (kind === 'pagar' && pagar) cta = emailCta('Pagar por PIX', pagar.url);
   const html = emailLayout(
     `
-    ${emailSection({ eyebrow: `Pedido #${id}`, title: c.title, html: `${c.body}${kind === 'coleta' && coletaUrl ? emailCta('Acompanhar o entregador', coletaUrl) : emailCta(ctaLabel, url)}` })}
+    ${emailSection({ eyebrow: `Pedido #${id}`, title: c.title, html: `${c.body}${withPay ? payBlock : ''}${cta}` })}
     ${emailSignature()}`,
     { preheader: c.text.slice(0, 110) },
   );
-  return { subject: `${c.subject} | ${STORE_NAME}`, html, text: `${c.text}\n\nAcompanhe a ${what}:\n${url}` };
+  return {
+    subject: `${c.subject} | ${STORE_NAME}`,
+    html,
+    text: `${c.text}${withPay ? `\n\n${payLine}` : ''}${pagar && (withPay || kind === 'pagar') ? `\nPagar: ${pagar.url}` : ''}\n\nAcompanhe a ${what}:\n${url}`,
+  };
 }

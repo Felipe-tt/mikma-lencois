@@ -9,8 +9,12 @@ import { RejectionForm } from '@/components/panel/RejectionForm';
 import { ReverseLogisticsCard, type ReverseLogisticsView } from '@/components/panel/ReverseLogisticsCard';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconCheck, IconX, IconBox } from '@/components/ui/Icon';
-import { formatCurrency, formatDateTime } from '@/lib/utils/format';
+import { useReplacementOrder } from '@/lib/hooks/useReplacementOrder';
+import type { ReplacementState } from '@/lib/returns/replacementState';
+import { formatDateTime } from '@/lib/utils/format';
 import type { ReturnRequest, ReturnStatus } from '@/types';
+
+import { ReplacementCard } from './ReplacementCard';
 
 // Cartão de uma troca ou devolução no painel, com as ações de cada etapa.
 
@@ -20,12 +24,25 @@ export const STATUS_LABEL: Record<ReturnStatus, string> = {
   recusada: 'Recusada',
   concluida: 'Concluída',
 };
+/** Troca concluída: o que falta para a peça nova sair. */
+function exchangeDone(r: Extras, replacement?: ReplacementState): string {
+  if (r.novos?.length && !r.reenvioOrderId) {
+    return 'Peças conferidas, mas o pedido da peça nova ainda não existe. Crie aqui embaixo.';
+  }
+  if (replacement === 'aguardando') return 'Peças conferidas. Só falta o cliente pagar para você enviar a peça nova.';
+  if (replacement === 'venceu') {
+    return 'O cliente não pagou a peça nova a tempo. Se ele ainda quiser, crie o pedido de novo aqui embaixo.';
+  }
+  if (replacement === 'pago') return 'Concluída. Já pode enviar a peça nova: abra o pedido dela aqui embaixo.';
+  return 'Concluída. Não precisa fazer mais nada.';
+}
+
 /**
  * O que fazer agora, em uma frase, para cada situação: antes o cartão
  * mostrava só o selo e os botões, e quem não conhece o fluxo não sabia se
  * era a vez da loja ou do cliente.
  */
-function nextStep(r: ReturnRequest & Extras): string {
+function nextStep(r: ReturnRequest & Extras, replacement?: ReplacementState): string {
   const action = r.type === 'troca' ? 'trocar' : 'devolver';
   if (r.status === 'solicitada') return `O cliente quer ${action}. Leia o motivo e toque em Aprovar ou Recusar.`;
   if (r.status === 'aprovada') {
@@ -35,10 +52,13 @@ function nextStep(r: ReturnRequest & Extras): string {
     if (r.recebidaEm) return 'As peças chegaram. Confira se estão boas e conclua aqui embaixo.';
     return 'Esperando as peças voltarem. Quando chegarem, confira e conclua aqui embaixo.';
   }
-  if (r.status === 'recusada') return 'Você recusou. O cliente já foi avisado, não precisa fazer mais nada.';
-  return r.type === 'devolucao'
-    ? 'Concluída. Confira abaixo se o dinheiro já voltou para o cliente.'
-    : 'Concluída. Não precisa fazer mais nada.';
+  if (r.status === 'recusada') {
+    return r.avisos?.recusada
+      ? 'Você recusou. O cliente já foi avisado, não precisa fazer mais nada.'
+      : 'Você recusou. O e-mail para o cliente ainda não saiu: o site tenta de novo sozinho.';
+  }
+  if (r.type === 'devolucao') return 'Concluída. Confira abaixo se o dinheiro já voltou para o cliente.';
+  return exchangeDone(r, replacement);
 }
 const STATUS_BADGE: Record<ReturnStatus, string> = {
   solicitada: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -52,6 +72,7 @@ export interface Extras {
   reversa?: ReverseLogisticsView;
   coletaUber?: UberPickupView;
   recebidaEm?: string;
+  avisos?: { recusada?: string };
   estorno?: RefundView;
   novos?: Array<{
     productName: string;
@@ -87,6 +108,7 @@ export function ReturnCard({
   onChangeMethod,
   onReceive,
   onConclude,
+  onCreateReplacement,
 }: {
   r: ReturnRequest;
   busy: boolean;
@@ -98,7 +120,9 @@ export function ReturnCard({
   onChangeMethod: (v: 'correios' | 'uber' | 'loja') => void;
   onReceive: () => void;
   onConclude: (restock: boolean) => void;
+  onCreateReplacement: () => void;
 }) {
+  const replacement = useReplacementOrder(extras(r).reenvioOrderId);
   return (
     <div className="border border-mist bg-paper rounded-xl p-4">
       <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
@@ -134,7 +158,7 @@ export function ReturnCard({
         <span className="shrink-0 text-[15px] text-mid sm:text-[13px]">{formatDateTime(r.createdAt)}</span>
       </div>
 
-      <p className="mb-3 text-[15px] leading-snug font-semibold text-ink">{nextStep(extras(r))}</p>
+      <p className="mb-3 text-[15px] leading-snug font-semibold text-ink">{nextStep(extras(r), replacement?.state)}</p>
       <p className="mb-2 text-[15px] leading-snug text-ink">
         <span className="text-mid">O cliente disse:</span> {r.reason}
       </p>
@@ -238,34 +262,7 @@ export function ReturnCard({
       )}
 
       {extras(r).novos?.length ? (
-        <div className="border border-mist mb-3 flex flex-col gap-1 rounded-xl px-4 py-3 text-[15px] text-mid sm:text-[12.5px]">
-          <p className="text-[15px] font-bold text-ink sm:text-[14px]">Peça nova</p>
-          {extras(r).novos!.map((n, i) => (
-            <p key={i} className="text-ink">
-              {n.quantity}× {n.productName}, {n.variant.size}
-              {n.variant.colorName ? ` · ${n.variant.colorName}` : ''}
-            </p>
-          ))}
-          <p>
-            {(extras(r).saldoCents ?? 0) > 0
-              ? `Cliente paga ${formatCurrency(extras(r).saldoCents!)} (diferença e frete)`
-              : (extras(r).saldoCents ?? 0) < 0
-                ? `Loja devolve ${formatCurrency(-extras(r).saldoCents!)} ao concluir`
-                : 'Nada a pagar'}
-            {extras(r).reenvioOrderId && (
-              <>
-                {' '}
-                ·{' '}
-                <Link
-                  href={`/painel/pedidos/${extras(r).reenvioOrderId}`}
-                  className="text-clay underline underline-offset-2"
-                >
-                  pedido da peça nova
-                </Link>
-              </>
-            )}
-          </p>
-        </div>
+        <ReplacementCard r={extras(r)} replacement={replacement} busy={busy} onCreate={onCreateReplacement} />
       ) : null}
 
       {r.status === 'concluida' && (r.type === 'devolucao' || (extras(r).saldoCents ?? 0) < 0) && (

@@ -7,6 +7,7 @@ import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { revalidateStock } from '@/lib/inventory/revalidateStock';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
 import { completePayer, payerFromProfile } from '@/lib/orders/payer';
+import { paymentWindowMs } from '@/lib/orders/paymentWindow';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { orderCpfHash } from '@/lib/orders/pendingOrders';
 import {
@@ -25,9 +26,6 @@ import { withPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, getClientIp, tooManyRequests } from '@/lib/platform/security';
 import { getPauseNoticeNow, getSettings } from '@/lib/settings/settings';
-
-/** Mesmo prazo do cron expire-orders: depois disso o pedido é cancelado. */
-const ORDER_PAYMENT_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 interface StockItem {
   productId: string;
@@ -109,9 +107,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (paused) return NextResponse.json({ error: paused, code: 'sales_paused' }, { status: 503 });
 
   const createdAtMs = new Date(order.createdAt?.toDate?.() ?? order.createdAt).getTime();
-  if (Number.isFinite(createdAtMs) && Date.now() - createdAtMs > ORDER_PAYMENT_WINDOW_MS) {
+  // Mesmo prazo do cron expire-orders: depois disso o pedido é cancelado.
+  if (Number.isFinite(createdAtMs) && Date.now() - createdAtMs > paymentWindowMs(order)) {
     return NextResponse.json(
-      { error: 'O prazo de pagamento deste pedido acabou. Faça um novo pedido.' },
+      {
+        error: order.troca
+          ? 'O prazo para pagar a peça nova acabou. Fale com a loja para liberar de novo.'
+          : 'O prazo de pagamento deste pedido acabou. Faça um novo pedido.',
+      },
       { status: 400 },
     );
   }

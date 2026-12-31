@@ -16,7 +16,8 @@ export interface UberPickup {
 interface ReturnForSteps {
   status: 'solicitada' | 'aprovada' | 'recusada' | 'concluida';
   createdAt: string;
-  updatedAt?: string;
+  /** Timestamp do Firestore: a tela tratava como texto e quebrava na troca concluída. */
+  updatedAt?: unknown;
   /** Sem o campo (trocas antigas): Correios. */
   devolverPor?: ReturnMethod;
   reversa?: { codigoObjeto: string; validade: string; createdAt?: string; postadoEm?: string; entregueEm?: string };
@@ -29,7 +30,7 @@ interface Step {
   id: StepId;
   label: string;
   feita: boolean;
-  quando?: string;
+  quando?: unknown;
 }
 
 export function returnSteps(t: ReturnForSteps): { etapas: Step[]; atual: StepId | 'recusada' } {

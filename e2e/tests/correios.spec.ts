@@ -745,6 +745,16 @@ test('troca de pedido da Uber: o cliente escolhe entregar na loja e a equipe mar
   expect((await readOrder(newId)).troca).toMatchObject({ aguardandoPecas: true });
   await card.getByRole('button', { name: 'Concluir e repor estoque' }).click();
   await expect.poll(async () => (await readOrder(newId)).troca?.aguardandoPecas).toBe(false);
+
+  // Falta pagar: o cartão não manda enviar. Se o prazo passa, a loja cria outro pedido.
+  await expect(card.getByText('Só falta o cliente pagar para você enviar a peça nova.')).toBeVisible();
+  await expect(card.getByText(/Ainda não pagou\. Pode pagar até/)).toBeVisible();
+  await db().collection('orders').doc(newId).update({ status: 'cancelled' });
+  await expect(page.getByText('O prazo para pagar a peça nova acabou.')).toBeVisible();
+  await card.getByRole('button', { name: 'Criar o pedido de novo' }).click();
+  await expect.poll(async () => (await ret.ref.get()).get('reenvioOrderId')).not.toBe(newId);
+  await expect(card.getByText(/Ainda não pagou/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Pagar por PIX' })).toBeVisible();
   await staff.close();
 });
 
