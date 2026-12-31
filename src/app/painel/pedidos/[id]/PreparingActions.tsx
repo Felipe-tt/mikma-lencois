@@ -87,7 +87,9 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
                   {shipping?.estimatedDays !== undefined && !isPickup && (
                     <p className="mt-0.5 text-[15px] text-mid sm:text-[13px]">
                       Prazo:{' '}
-                      {shipping.estimatedDays === 0 ? 'hoje' : plural(shipping.estimatedDays, 'dia útil', 'dias úteis')}
+                      {shipping.estimatedDays === 0
+                        ? 'no mesmo dia'
+                        : plural(shipping.estimatedDays, 'dia útil', 'dias úteis')}
                     </p>
                   )}
                 </div>

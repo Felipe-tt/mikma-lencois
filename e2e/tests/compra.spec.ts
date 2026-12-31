@@ -226,6 +226,31 @@ test('PIX venceu e o cliente refez a compra: pago o pedido novo, o velho sai soz
   expect((await readOrder(oldId)).replacedBy).toBe(second.externalId);
 });
 
+test('PIX pago depois de vencer: avisa que a loja confere e não oferece outro', async ({ page, baseURL, request }) => {
+  test.setTimeout(180_000);
+  await emptyCart('refaz@e2e.mikma');
+  await login(page, 'refaz@e2e.mikma', 'senha-e2e-123');
+  await addToCart(page, 'p3');
+  await (await goToPayment(page)).click();
+  await expect(page.getByText('Pague com PIX').first()).toBeVisible();
+  const charge = (await charges()).at(-1)!;
+  const orderId = charge.externalId!;
+  await expirePix(charge.id);
+  await db()
+    .collection('orders')
+    .doc(orderId)
+    .update({ 'payment.expiresAt': new Date(Date.now() - 5 * 60_000).toISOString() });
+  await request.get('/api/cron/expire-orders', { headers: { 'x-cron-secret': 'e2e_cron_secret_0123456789' } });
+  await expect.poll(async () => (await readOrder(orderId)).status).toBe('payment_expired');
+  expect((await payPix(baseURL!, charge.id, orderId, charge.amount)).status).toBe(200);
+
+  await page.goto(`/pedidos/${orderId}`);
+  await expect(page.getByText(/não precisa pagar de novo/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Gerar novo PIX' })).toHaveCount(0);
+  await page.goto('/conta/pedidos');
+  await expect(page.getByText(/não precisa pagar de novo/).first()).toBeVisible();
+});
+
 test('modal do PIX no celular fecha pelo voltar e tocando fora, e leva ao pedido', async ({ page }) => {
   test.setTimeout(180_000);
   await emptyCart('refaz@e2e.mikma');

@@ -65,6 +65,20 @@ describe('POST /api/orders/[orderId]/regenerate-pix', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('pagamento atrasado esperando a loja: não gera outro PIX', async () => {
+    seed(
+      'orders/pedido1',
+      order({
+        status: 'payment_expired',
+        payment: { method: 'pix', txId: 'pix_velho', lateCaptureTxId: 'pix_velho', refundStatus: 'pending' },
+      }),
+    );
+    const res = await regen();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/não precisa pagar de novo/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('login sem a checagem do site: 403 login_check', async () => {
     TOKENS['sem-ticket'] = {
       uid: 'cliente1',

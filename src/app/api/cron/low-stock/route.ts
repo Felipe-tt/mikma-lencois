@@ -93,11 +93,17 @@ export async function GET(req: NextRequest) {
   const alertsSnap = await listStockAlerts();
   const prevLevel = new Map(alertsSnap.docs.map(d => [d.id, d.get('level') as Level | undefined]));
   const changed: Array<{ sku: string; level: Level; label: string; available: number }> = [];
+  // Produto escondido do site: o alerta sai, senão o Início cobrava para
+  // sempre a reposição do que saiu de linha.
+  const hidden = new Set<string>();
   const quiet = isQuietHour();
   for (const low of lowItems) {
     try {
       const product = await getProduct(low.productId);
-      if (!product.active) continue;
+      if (!product.active) {
+        hidden.add(low.sku);
+        continue;
+      }
       const level: Level = low.available <= 0 ? 'zero' : 'low';
       const prev = prevLevel.get(low.sku);
       const worse = !prev || (prev === 'low' && level === 'zero');
@@ -166,7 +172,7 @@ export async function GET(req: NextRequest) {
   // Some também a notificação do sino desse SKU (dedupeKey = mesmo id),
   // senão ficaria uma linha de "estoque baixo" pra sempre visível mesmo
   // depois de repor.
-  const lowSkus = new Set(lowItems.map(l => l.sku));
+  const lowSkus = new Set(lowItems.map(l => l.sku).filter(sku => !hidden.has(sku)));
   // Alerta criado nesta rodada é de SKU baixo: não entraria aqui de todo jeito.
   const recoveredDocs = alertsSnap.docs.filter(d => !lowSkus.has(d.id));
   // 2 operações por SKU e o lote aceita no máximo 500: em lotes de 200.

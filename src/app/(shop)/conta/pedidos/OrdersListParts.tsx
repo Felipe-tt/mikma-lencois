@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconAlert, IconArrowRightShort } from '@/components/ui/Icon';
+import { LATE_PAYMENT_TEXT, latePaymentWaiting } from '@/lib/orders/latePayment';
 import { hasValidPix } from '@/lib/orders/pendingPayment';
 import type { Order } from '@/types';
 
@@ -32,6 +33,7 @@ export const LABELS: Record<string, string> = {
 };
 
 function pendingMessage(order: Order): string {
+  if (latePaymentWaiting(order.payment)) return LATE_PAYMENT_TEXT;
   if (order.status === 'payment_expired') return 'O PIX deste pedido expirou. Gere um novo código para pagar.';
   if (hasValidPix(order)) {
     return 'Este pedido está aguardando pagamento. O PIX ainda vale: abra para pagar ou cancele se não quiser mais.';
@@ -101,7 +103,7 @@ export function PendingActions({
         </p>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className={latePaymentWaiting(order.payment) ? 'hidden' : 'flex items-center gap-3'}>
         <button
           onClick={onPay}
           disabled={busy}

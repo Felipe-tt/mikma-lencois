@@ -8,6 +8,7 @@ import { orderStockLog } from '@/lib/inventory/stockHistory';
 import { autoIssueNfe } from '@/lib/nfe/service';
 import { cpfOwnerRef, writeOwnerInTx } from '@/lib/orders/cpfOwner';
 import { costsRef, paidOutside } from '@/lib/orders/internalCosts';
+import { latePaymentWaiting } from '@/lib/orders/latePayment';
 import { sendOrderEmail } from '@/lib/orders/orderEmail.server';
 import { cancelOrdersReplacedBy } from '@/lib/orders/replacedOrder';
 import { storeOrderRisk } from '@/lib/orders/risk';
@@ -204,8 +205,15 @@ export async function confirmOrderPaid(
         if (short.length > 0) throw new InsufficientStockError(short.map(([sku]) => sku));
       }
 
+      // Um pagamento atrasado de outra cobrança ainda sem estorno: são dois
+      // recebidos. Vai para a lista de cobranças em dobro, com o estorno no painel.
+      const late = data.payment as { lateCaptureTxId?: string } | undefined;
+      const unrefundedLate =
+        !manual && latePaymentWaiting(late) && late?.lateCaptureTxId !== txId ? late?.lateCaptureTxId : undefined;
+
       tx.update(orderRef, {
         status: 'paid',
+        ...(unrefundedLate ? { 'payment.duplicateTxIds': FieldValue.arrayUnion(unrefundedLate) } : {}),
         'payment.paidAt': FieldValue.serverTimestamp(),
         'payment.txId': txId,
         // Marca para o cron da NF-e: só os pedidos ainda sem nota são lidos.

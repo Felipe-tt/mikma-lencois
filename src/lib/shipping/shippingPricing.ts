@@ -250,7 +250,8 @@ export async function computeShippingOptions(
         const quote = await uberQuote(pickupAddr, dropoffAddr, uberSandbox);
         options.push({
           carrier: 'uber_direct',
-          label: !dispatchWindow || dispatchWindow.today ? 'Entrega hoje · Entrega expressa' : 'Entrega expressa',
+          // Sem "hoje": o nome fica gravado no pedido, que pode ser pago outro dia.
+          label: 'Entrega expressa',
           priceCents: quote.feeCents,
           estimatedDays: daysUntilDispatch,
           whenLabel: whenText('Chega hoje', 'Chega'),

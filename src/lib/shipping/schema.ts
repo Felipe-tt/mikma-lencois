@@ -1,9 +1,7 @@
 import { z } from 'zod';
 
+import { MAX_LABELS } from '@/lib/shipping/labelLimit';
 import { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/shipping/uberRefundReasons';
-
-/** Etiquetas em lote: até 30 pedidos por vez. */
-export const MAX_LABELS = 30;
 
 export const labelOrderIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/);
 

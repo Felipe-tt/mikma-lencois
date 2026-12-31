@@ -122,3 +122,28 @@ describe('cron expire-orders: lembrete de pagamento', () => {
     expect(orders.o1.cancellationWarningSentAt).toBeUndefined();
   });
 });
+
+describe('pagamento que chegou depois do vencimento', () => {
+  const late = (refundStatus: string, h: number) => ({
+    status: 'payment_expired',
+    userId: 'u1',
+    items: [],
+    createdAt: hoursAgo(h),
+    payment: { method: 'pix', lateCaptureTxId: 'pix_a', refundStatus },
+  });
+
+  it('esperando a loja: sem lembrete e sem cancelar', async () => {
+    orders.a = late('pending', 30);
+    orders.b = late('pending', 60);
+    await GET(req());
+    expect(sent).toEqual([]);
+    expect(orders.b.status).toBe('payment_expired');
+  });
+
+  it('já devolvido: cancela sem dizer que não pagou', async () => {
+    orders.a = late('done', 60);
+    await GET(req());
+    expect(orders.a.status).toBe('cancelled');
+    expect(sent).toEqual([]);
+  });
+});
