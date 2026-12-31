@@ -30,6 +30,9 @@ interface InventoryItem {
   history?: MovementLog[];
 }
 
+/** Linhas na tela; os totais somam todas. */
+const ROWS_SHOWN = 300;
+
 type FlatMovement = MovementLog & { itemId: string; productName: string; variantLabel: string };
 
 // Cartão agrupado: entrada com um verde de leve, saída com o fundo neutro
@@ -73,13 +76,12 @@ export default function StockHistoryPage() {
         return [m.productName, m.reason, m.source ? ORDER_STOCK_SOURCE_LABEL[m.source] : '', m.by || ''].some(t =>
           foldText(t).includes(q),
         );
-      })
-      .slice(0, 300);
+      });
   }, [items, search, typeFilter]);
 
   // Várias peças da mesma movimentação (venda no carrinho, entrada com
   // etiqueta) viram um cartão só, em vez de N linhas soltas
-  const displayRows = useMemo(() => groupHistoryRows(movements), [movements]);
+  const displayRows = useMemo(() => groupHistoryRows(movements.slice(0, ROWS_SHOWN)), [movements]);
 
   const filtered = search !== '' || typeFilter !== 'todos';
   const totals = useMemo(() => historyTotals(movements), [movements]);
@@ -244,9 +246,10 @@ export default function StockHistoryPage() {
           )}
         </div>
       )}
-      {movements.length === 300 && (
+      {movements.length > ROWS_SHOWN && (
         <p className="mt-3 text-center text-[15px] text-faint sm:text-[12px]">
-          Mostrando as 300 movimentações mais recentes.
+          Mostrando as {ROWS_SHOWN} movimentações mais recentes. Os totais lá em cima contam todas as {movements.length}
+          .
         </p>
       )}
     </div>

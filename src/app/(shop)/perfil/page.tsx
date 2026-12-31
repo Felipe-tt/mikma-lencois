@@ -199,14 +199,17 @@ export default function ProfilePage() {
     setError('');
     try {
       const recaptchaToken = await getRecaptchaToken('send_reset');
-      await fetch('/api/auth/send-reset', {
+      const res = await fetch('/api/auth/send-reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: user.email.toLowerCase(), recaptchaToken }),
       });
+      // Recusado (muitos pedidos, servidor fora): dizia "Enviamos um link".
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
       setResetSent(true);
-    } catch {
-      setError('Não foi possível enviar o link agora. Tente de novo em alguns minutos.');
+    } catch (err) {
+      const refused = err instanceof Error && err.name === 'Error' && err.message;
+      setError(refused || 'Não foi possível enviar o link agora. Tente de novo em alguns minutos.');
     } finally {
       setSendingReset(false);
     }

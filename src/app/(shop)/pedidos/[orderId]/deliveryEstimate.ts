@@ -1,5 +1,5 @@
 import { addBusinessDays } from '@/lib/shipping/deliveryDate';
-import { dayBr, TIME_ZONE } from '@/lib/utils/format';
+import { dayBr, TIME_ZONE, tsToDate } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 export interface DeliveryEstimate {
@@ -26,7 +26,9 @@ export function deliveryEstimate(
   const days = shipped ? (d.transitDays ?? d.estimatedDays) : d.estimatedDays;
   const fromIso = shipped ? d.dispatchedAt : (order.payment.paidAt ?? order.createdAt);
   if (typeof days !== 'number' || days <= 0 || !fromIso) return null;
-  const from = new Date(fromIso);
+  // Na tela do pedido as datas chegam como Timestamp do Firestore, não texto:
+  // `new Date` dava data inválida e a previsão nunca aparecia.
+  const from = tsToDate(fromIso);
   if (Number.isNaN(from.getTime())) return null;
   const eta = addBusinessDays(from, days);
   return {

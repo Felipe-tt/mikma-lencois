@@ -1,5 +1,5 @@
 'use client';
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { use, useEffect, useMemo, useState } from 'react';
 
 import { BuildSkeleton } from '@/components/cart/BuildSkeleton';
@@ -13,11 +13,10 @@ import { fetchPublicSettings } from '@/lib/settings/publicSettings';
 import type { Cart, CartItem, Product } from '@/types';
 
 import { BuildToasts, CartEmpty, CatalogPane, LockBanner, MobileTotal, TabButton } from './BuildPanes';
-import { BuildHeader, CatalogCard, LinkOff, NameGate, PaidScreen } from './BuildScreens';
+import { BuildHeader, CatalogCard, JoinFailed, LinkOff, NameGate, PaidScreen } from './BuildScreens';
 import {
   fetchStock,
   filterCatalog,
-  joinShared,
   latestNews,
   sizeTableFrom,
   NAME_KEY,
@@ -25,19 +24,22 @@ import {
   onlineViewers,
   pillowcaseSkus,
   readStorage,
+  openShared,
   viewerId,
   writeStorage,
 } from './buildSession';
 import { CartFooter, CartLine } from './CartLine';
 import { PickSheet } from './PickSheet';
 
-type Status = 'loading' | 'ok' | 'off';
+type Status = 'loading' | 'ok' | 'off' | 'failed';
 type Tab = 'produtos' | 'carrinho' | 'recados';
 
 export default function BuildTogetherPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const { loading: authLoading, startGuest } = useAuth();
   const [status, setStatus] = useState<Status>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => (setStatus('loading'), setAttempt(a => a + 1));
   const [cart, setCart] = useState<Cart | null>(null);
   const [catalog, setCatalog] = useState<Product[]>([]);
   // Catálogo não veio: mostra o aviso com "Tentar de novo" em vez do esqueleto sem fim.
@@ -96,9 +98,10 @@ export default function BuildTogetherPage({ params }: { params: Promise<{ token:
     let alive = true;
     let unsub: (() => void) | undefined;
     (async () => {
-      const uid = (await getDoc(doc(db, 'sharedCarts', token)).catch(() => null))?.data()?.uid;
-      if (!uid || !(await joinShared(token, startGuest))) {
-        if (alive) setStatus('off');
+      // Falha de internet não é link desligado: dizia para pedir um link novo.
+      const { uid, result } = await openShared(token, startGuest);
+      if (result !== 'ok') {
+        if (alive) setStatus(result);
         return;
       }
       if (!alive) return;
@@ -122,7 +125,7 @@ export default function BuildTogetherPage({ params }: { params: Promise<{ token:
       alive = false;
       unsub?.();
     };
-  }, [token, authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [token, authLoading, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Dono no checkout: os itens ficam travados até ele voltar ou a trava vencer.
   const locked = !!cart?.share?.lockedUntil && cart.share.lockedUntil > now;
@@ -246,11 +249,11 @@ export default function BuildTogetherPage({ params }: { params: Promise<{ token:
   const header = <BuildHeader live={live} owner={owner} online={online} />;
 
   if (status === 'loading') return <BuildSkeleton />;
-  if (status === 'off') {
+  if (status === 'off' || status === 'failed') {
     return (
       <>
         {header}
-        <LinkOff />
+        {status === 'off' ? <LinkOff /> : <JoinFailed onRetry={retry} />}
       </>
     );
   }

@@ -34,6 +34,8 @@ export function TeamPanel() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchUser[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selected, setSelected] = useState<SearchUser | null>(null);
   const [role, setRole] = useState<'seller' | 'admin'>('seller');
   const [busy, setBusy] = useState(false);
@@ -41,12 +43,13 @@ export function TeamPanel() {
 
   async function load() {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const { res, data } = await callApi<{ members: TeamMember[] }>('/api/painel/team');
       if (res.ok) setMembers(data.members ?? []);
-      else setError(data.error ?? 'Não deu pra carregar a equipe. Tente de novo.');
+      else setLoadFailed(true);
     } catch {
-      setError('Erro de conexão. Tente de novo.');
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -64,13 +67,15 @@ export function TeamPanel() {
     if (query.trim().length < 2) return;
     const t = setTimeout(async () => {
       setSearching(true);
+      setSearchFailed(false);
       try {
         const { res, data } = await callApi<{ users: SearchUser[] }>(
           `/api/painel/team/users?q=${encodeURIComponent(query.trim())}`,
         );
         if (res.ok) setResults(data.users ?? []);
+        else setSearchFailed(true);
       } catch {
-        /* sem conexão: a lista só não aparece */
+        setSearchFailed(true);
       } finally {
         setSearching(false);
       }
@@ -166,6 +171,10 @@ export function TeamPanel() {
               <div className="border border-mist bg-white max-h-64 overflow-y-auto rounded-xl shadow-sm dark:bg-warm">
                 {searching ? (
                   <p className="px-3 py-2.5 text-[15px] text-faint sm:text-[12px]">Buscando…</p>
+                ) : searchFailed ? (
+                  <p role="alert" className="px-3 py-2.5 text-[15px] text-red-700 sm:text-[12px] dark:text-red-400">
+                    Não deu para procurar agora. Confira a internet e digite de novo.
+                  </p>
                 ) : results.length === 0 ? (
                   <p className="px-3 py-2.5 text-[15px] text-faint sm:text-[12px]">
                     Ninguém encontrado com esse nome/e-mail.
@@ -239,6 +248,17 @@ export function TeamPanel() {
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="skeleton h-12 !rounded-lg" />
             ))}
+          </div>
+        ) : loadFailed ? (
+          <div role="alert" className="flex flex-col items-start gap-3">
+            <p className="text-[15px] text-ink sm:text-[13px]">Não deu para carregar a equipe. Confira a internet.</p>
+            <button
+              type="button"
+              onClick={() => load()}
+              className="border border-mist min-h-12 rounded-full px-5 text-[15px] font-semibold text-ink hover:bg-warm sm:min-h-10 sm:text-[13px]"
+            >
+              Tentar de novo
+            </button>
           </div>
         ) : members.length === 0 ? (
           <p className="text-[15px] text-faint sm:text-[13px]">Ninguém além de você ainda.</p>
