@@ -124,7 +124,10 @@ test('aviso no sino abre a conversa mesmo já estando em Mensagens, e mesmo anti
     await staffLogin(page, 'vendedor@e2e.mikma', 'senha-e2e-123');
     await page.goto('/painel/mensagens');
     await expect(page.getByText('Recente 0')).toBeVisible();
-    await page.getByRole('banner').getByRole('button', { name: /^Notificações/ }).click();
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: /^Notificações/ })
+      .click();
     await page.getByText('Mensagem da Cliente Antiga').click();
     await expect(page.getByText('Cliente Antiga').filter({ visible: true }).first()).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`c=${CONVERSATION_ID}`));
