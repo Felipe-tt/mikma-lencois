@@ -10,6 +10,7 @@ import { notifySeller } from '@/lib/push/notifySeller';
 import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import { createReturnIfUnchanged, listReturnsOfOrder } from '@/lib/returns/repository.server';
 import { calculateExchange } from '@/lib/returns/reship';
+import { takePieces } from '@/lib/returns/returnPieces';
 import {
   RETURN_OUT_OF_WINDOW,
   defaultReturnMethod,
@@ -87,21 +88,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   for (const it of body.items) {
     const bought = order.items.find(i => i.sku === it.sku);
     if (!bought) return NextResponse.json({ error: 'Esse item não é deste pedido.' }, { status: 400 });
-    const remaining = bought.quantity - (alreadyReturned.get(bought.sku) ?? 0);
-    if (remaining <= 0) {
+    const taken = takePieces(order.items, it.sku, it.quantity, alreadyReturned.get(it.sku) ?? 0);
+    if (!taken.length) {
       return NextResponse.json(
         { error: `"${bought.productName}" já foi trocado ou devolvido neste pedido.` },
         { status: 409 },
       );
     }
-    items.push({
-      sku: bought.sku,
-      productId: bought.productId,
-      productName: bought.productName,
-      variant: bought.variant,
-      quantity: Math.min(it.quantity, remaining),
-      ...(bought.swapSku ? { swapSku: bought.swapSku, swapQtyPerUnit: bought.swapQtyPerUnit } : {}),
-    });
+    for (const p of taken) {
+      items.push({
+        sku: p.sku,
+        productId: p.productId,
+        productName: p.productName,
+        variant: p.variant,
+        quantity: p.quantity,
+        ...(p.swapSku ? { swapSku: p.swapSku, swapQtyPerUnit: p.swapQtyPerUnit } : {}),
+      });
+    }
   }
 
   // Troca: a peça nova, a diferença de preço e o frete do novo envio.

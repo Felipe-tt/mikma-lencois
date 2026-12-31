@@ -8,11 +8,13 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
 import { userMessage } from '@/lib/platform/userMessage';
+import { groupBySku } from '@/lib/returns/returnPieces';
 import { buildFinalReason, returnMethodOptions, returnWindow } from '@/lib/returns/returnRequest';
 import { TIME_ZONE } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 import { NewPieces, type Quote, type NewChoice } from './NewPieces';
+import { PiecesField } from './PiecesField';
 import { currentToken, useReturnDraft } from './returnDraft';
 import {
   LostPhotosNote,
@@ -180,7 +182,8 @@ export function ReturnRequestCard({
     for (const i of r.items ?? []) alreadyReturned.set(i.sku, (alreadyReturned.get(i.sku) ?? 0) + i.quantity);
   }
   const remainingQty = (sku: string, bought: number) => Math.max(0, bought - (alreadyReturned.get(sku) ?? 0));
-  const remainingItems = order.items.filter(i => remainingQty(i.sku, i.quantity) > 0);
+  const pieces = groupBySku(order.items);
+  const remainingItems = pieces.filter(i => remainingQty(i.sku, i.quantity) > 0);
 
   async function send() {
     const items = remainingItems
@@ -321,31 +324,15 @@ export function ReturnRequestCard({
           Conte o que aconteceu e, se puder, mande fotos do problema.
         </p>
       )}
-      <fieldset data-campo="pecas" className="flex flex-col gap-2">
-        <legend className="mb-1 text-[12px] font-semibold text-mid">Quais peças?</legend>
-        {remainingItems.map(i => {
-          const max = remainingQty(i.sku, i.quantity);
-          return (
-            <label key={i.sku} className="flex items-center justify-between gap-3 text-[13px] text-ink">
-              <span className="min-w-0">{i.productName}</span>
-              <select
-                value={Math.min(qty[i.sku] ?? 0, max)}
-                onChange={e => setQty(q => ({ ...q, [i.sku]: Number(e.target.value) }))}
-                aria-label={`Quantidade de ${i.productName}`}
-                className="border border-mist bg-paper h-11 shrink-0 rounded-lg px-2 text-[13px]"
-              >
-                {Array.from({ length: max + 1 }, (_, n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-          );
-        })}
-      </fieldset>
+      <PiecesField pieces={remainingItems} remainingQty={remainingQty} qty={qty} setQty={setQty} />
       {kind !== 'devolucao' && (
-        <NewPieces order={order} qty={qty} defeito={kind === 'defeito'} getToken={freshToken} onChange={setExchange} />
+        <NewPieces
+          order={{ ...order, items: pieces }}
+          qty={qty}
+          defeito={kind === 'defeito'}
+          getToken={freshToken}
+          onChange={setExchange}
+        />
       )}
       <ReturnReasonFields
         kind={kind}

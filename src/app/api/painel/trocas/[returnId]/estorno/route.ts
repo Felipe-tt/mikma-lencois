@@ -3,18 +3,18 @@ import { NextResponse } from 'next/server';
 
 import { getUserSnap } from '@/lib/auth/repository.server';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
-import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/payments/abacatepayApi';
+import { refundCharge, sendPixTransfer } from '@/lib/payments/abacatepayApi';
 import { logPaymentError } from '@/lib/payments/paymentError';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { readPii } from '@/lib/platform/piiCrypto';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
+import { checkPixRefund } from '@/lib/returns/pixRefundCheck';
 import { pixOutFee } from '@/lib/returns/refund';
 import {
   claimReturnRefund,
   finishReturnRefund,
-  markReturnPixFailed,
   releaseReturnRefund,
   returnDoc,
   type ReturnRefund as Estorno,
@@ -204,19 +204,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ retu
   const who = await staff(req);
   if (who instanceof NextResponse) return who;
   const snap = await returnDoc(returnId).get();
-  const e = snap.get('estorno') as Estorno | undefined;
-  if (!e || e.via !== 'pix' || e.status !== 'feito' || !e.transferId) return NextResponse.json({ estorno: e ?? null });
-  const r = await getPixTransfer(e.transferId, !!e.sandbox);
-  if (r.ok && r.data.status === 'FAILED') {
-    const failed: Estorno = {
-      ...e,
-      status: 'falhou',
-      motivo: 'O banco recusou o PIX para o CPF do cliente. Devolva por fora e registre.',
-    };
-    // Transação: duas abas conferindo juntas descontavam o valor duas vezes
-    // do pedido. Só quem ainda vê esta transferência como feita desconta.
-    const current = await markReturnPixFailed(returnId, String(snap.get('orderId')), e, failed);
-    return NextResponse.json({ estorno: current });
-  }
-  return NextResponse.json({ estorno: e });
+  const refund = snap.get('estorno') as Estorno | undefined;
+  return NextResponse.json({ estorno: await checkPixRefund(returnId, String(snap.get('orderId')), refund) });
 }

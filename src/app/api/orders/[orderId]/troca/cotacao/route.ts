@@ -6,6 +6,7 @@ import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/platform/security';
 import { calculateExchange } from '@/lib/returns/reship';
+import { takePieces } from '@/lib/returns/returnPieces';
 import { returnQuoteSchema } from '@/lib/returns/schema';
 import { getSettings } from '@/lib/settings/settings';
 import type { Order } from '@/types';
@@ -29,10 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const order = (await getOrderSnap(orderId)).data() as Order | undefined;
   if (!order || order.userId !== uid) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
 
-  const returned = parsed.data.items.map(it => {
-    const b = order.items.find(i => i.sku === it.sku);
-    return { unitPrice: b?.unitPrice ?? 0, quantity: Math.min(it.quantity, b?.quantity ?? 0) };
-  });
+  const returned = parsed.data.items.flatMap(it => takePieces(order.items, it.sku, it.quantity, 0));
   const r = await calculateExchange(
     order,
     returned,

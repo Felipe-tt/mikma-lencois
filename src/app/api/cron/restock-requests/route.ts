@@ -4,9 +4,11 @@ import { NextResponse } from 'next/server';
 import { notifyRestockRequests } from '@/lib/inventory/restockRequests';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { confirmPendingReturns } from '@/lib/returns/notifyCustomer';
+import { checkRecentPixRefunds } from '@/lib/returns/pixRefundCheck';
 
 // Avisa quem pediu "avise-me quando chegar" das variações que voltaram ao
-// estoque, e manda a confirmação de troca que falhou. De hora em hora.
+// estoque, manda o aviso de troca que falhou e confere os PIX de devolução.
+// De hora em hora.
 export async function GET(req: NextRequest) {
   const unauthorized = cronUnauthorized(req);
   if (unauthorized) return unauthorized;
@@ -22,6 +24,11 @@ export async function GET(req: NextRequest) {
     console.error('[cron] confirmação de trocas', err);
     return { enviados: 0, erros: 1 };
   });
+  // PIX de devolução que o banco recusou depois de enviado.
+  const estornos = await checkRecentPixRefunds().catch(err => {
+    console.error('[cron] PIX das devoluções', err);
+    return null;
+  });
   if (!result) return NextResponse.json({ ok: false, trocas }, { status: 500 });
-  return NextResponse.json({ ok: true, ...result, trocas });
+  return NextResponse.json({ ok: true, ...result, trocas, estornos });
 }

@@ -580,6 +580,7 @@ test('troca: o cliente pede pelo pedido, a loja aprova e gera o código dos Corr
   const form = page.getByRole('region', { name: 'Pedir troca ou devolução' });
   await form.getByRole('button', { name: 'Enviar pedido' }).click();
   await expect(form.getByRole('alert')).toContainText('Escolha o motivo');
+  await expect(form.getByLabel('Quantidade de Jogo de Cama King Malha Cinza, King · Malha · Cinza')).toBeVisible();
   await form.getByRole('radio', { name: 'Não coube no colchão' }).click();
   await expect(form.getByRole('link', { name: 'guia de tamanhos' })).toBeVisible();
   if (process.env.E2E_SHOTS) await form.screenshot({ path: 'test-results/troca-form.png' });

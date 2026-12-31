@@ -227,12 +227,14 @@ export function markReturnPixFailed(
   orderId: string,
   e: ReturnRefund,
   failed: ReturnRefund,
-): Promise<ReturnRefund | null> {
+): Promise<{ current: ReturnRefund | null; changed: boolean }> {
   const ref = returnDoc(returnId);
   const orderRef = orderDoc(orderId);
   return adminDb.runTransaction(async tx => {
     const existing = (await tx.get(ref)).get('estorno') as ReturnRefund | undefined;
-    if (existing?.status !== 'feito' || existing.transferId !== e.transferId) return existing ?? null;
+    if (existing?.status !== 'feito' || existing.transferId !== e.transferId) {
+      return { current: existing ?? null, changed: false };
+    }
     const order = await tx.get(orderRef);
     tx.update(ref, { estorno: failed, refundCents: FieldValue.delete() });
     if (order.exists) {
@@ -245,7 +247,7 @@ export function markReturnPixFailed(
         }),
       });
     }
-    return failed;
+    return { current: failed, changed: true };
   });
 }
 
