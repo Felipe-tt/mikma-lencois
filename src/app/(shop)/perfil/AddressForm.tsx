@@ -4,7 +4,14 @@ import { useRef, useState } from 'react';
 import { Select } from '@/components/ui/Select';
 import { maskInput } from '@/lib/shared/maskInput';
 import { maskCep, onlyDigits, isValidCep, BR_STATES } from '@/lib/shared/masks';
-import { addressForCep, CEP_NOTE, cepNote, type CepAnswer } from '@/lib/shipping/addressForCep';
+import {
+  addressForCep,
+  CEP_NOTE,
+  cepNote,
+  cepStateError,
+  type CepAnswer,
+  type CepPlace,
+} from '@/lib/shipping/addressForCep';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
 import type { Address } from '@/types';
 
@@ -31,13 +38,15 @@ export function AddressForm({
 
   const set = (k: keyof Address, v: string) => {
     setAddr(a => ({ ...a, [k]: v }));
-    setErrors(e => ({ ...e, [k]: undefined }));
+    // O aviso "esse CEP é de outro estado" some também ao acertar a UF.
+    setErrors(e => ({ ...e, [k]: undefined, ...(k === 'state' ? { cep: undefined } : {}) }));
   };
 
   // Só a resposta do último CEP digitado vale: corrigir o CEP rápido não
   // deixa a resposta atrasada do anterior sobrescrever o endereço.
   const lastCep = useRef('');
   // CEP de que é o endereço da tela.
+  const cepPlace = useRef<CepPlace | null>(null);
   const addressCep = useRef(initial.street.trim() ? onlyDigits(initial.cep) : '');
   async function lookupCep(masked: string) {
     const c = onlyDigits(masked);
@@ -53,6 +62,7 @@ export function AddressForm({
       if (lastCep.current !== c) return;
       const moved = !!addressCep.current && addressCep.current !== c;
       const found = typeof answer === 'object';
+      cepPlace.current = found ? { cep: c, city: answer.city, state: answer.state } : null;
       setAddr(a => addressForCep(a, answer, moved));
       const note = cepNote(answer);
       if (note) setCepMsg(CEP_NOTE[note]);
@@ -72,7 +82,9 @@ export function AddressForm({
     // antiga. O Enter também passa por aqui.
     if (cepLoading) return;
     const errs: Partial<Record<AddrKey, string>> = {};
+    const wrongPlace = cepStateError(cepPlace.current, addr);
     if (!isValidCep(addr.cep)) errs.cep = 'Confira o CEP (8 dígitos)';
+    else if (wrongPlace) errs.cep = wrongPlace;
     if (!addr.street.trim()) errs.street = 'Informe o logradouro';
     if (!addr.number.trim()) errs.number = 'Informe o número (ou S/N)';
     if (!addr.neighborhood.trim()) errs.neighborhood = 'Informe o bairro';

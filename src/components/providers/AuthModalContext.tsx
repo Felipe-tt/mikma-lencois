@@ -55,6 +55,14 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
     reauthFrom.current = undefined;
   }, []);
 
+  // Voltar do celular troca a página atrás: o modal ficava na frente da outra,
+  // com a ação do produto anterior esperando.
+  useEffect(() => {
+    if (!isOpen) return;
+    window.addEventListener('popstate', close);
+    return () => window.removeEventListener('popstate', close);
+  }, [isOpen, close]);
+
   const requireAuth = useCallback(
     (action: () => void, why?: string, opts?: { allowGuest?: boolean }) => {
       if (user || (opts?.allowGuest && buyer)) {

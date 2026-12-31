@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 
 import { PanelBackLink } from '@/components/panel/PanelBackLink';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { SwappedPillowcase } from '@/components/panel/SwappedPillowcase';
 import { IconPrint } from '@/components/ui/Icon';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
@@ -93,19 +94,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
     );
   }
   if (failed) {
-    return (
-      <div role="alert" className="panel-card panel-empty max-w-2xl">
-        <p className="text-[15px] font-medium text-ink">Não deu para abrir esta folha.</p>
-        <p className="mt-1 text-[15px] text-mid">Confira a internet e tente de novo.</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="btn-primary mt-4 min-h-12 px-5 text-[15px]"
-        >
-          Tentar de novo
-        </button>
-      </div>
-    );
+    return <PanelErrorState message="Não deu para abrir esta folha." />;
   }
   if (notFound || !order) {
     return (

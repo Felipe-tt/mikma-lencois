@@ -81,6 +81,7 @@ export function AccessCard({
   usesPassword,
   usesGoogle,
   resetSent,
+  resetWait,
   email,
   sendingReset,
   onSendReset,
@@ -89,6 +90,7 @@ export function AccessCard({
   usesPassword: boolean;
   usesGoogle: boolean;
   resetSent: boolean;
+  resetWait: boolean;
   email: string | null;
   sendingReset: boolean;
   onSendReset: () => void;
@@ -101,19 +103,25 @@ export function AccessCard({
         {usesGoogle && <AccessRow label="Conta Google" />}
       </ul>
       {usesPassword ? (
-        resetSent ? (
-          <p
-            role="status"
-            className="border animate-fade-in rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] leading-relaxed text-emerald-800"
-          >
-            Enviamos um link pra <strong className="font-semibold">{email}</strong>. Abra no mesmo aparelho pra criar a
-            nova senha.
-          </p>
-        ) : (
-          <button onClick={onSendReset} disabled={sendingReset} className="btn-outline">
-            <BusyLabel busy={sendingReset} idle="Alterar minha senha" busyText="Enviando…" spinner="dark" />
+        <>
+          {resetSent && (
+            <p
+              role="status"
+              className="border mb-3 animate-fade-in rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] leading-relaxed text-emerald-800"
+            >
+              Enviamos um link pra <strong className="font-semibold">{email}</strong>. Ele vale por 15 minutos. Não
+              chegou? Veja no spam{resetWait ? ' ou espere um minuto para pedir outro' : ''}.
+            </p>
+          )}
+          <button onClick={onSendReset} disabled={sendingReset || resetWait} className="btn-outline">
+            <BusyLabel
+              busy={sendingReset}
+              idle={resetSent ? 'Enviar de novo' : 'Alterar minha senha'}
+              busyText="Enviando…"
+              spinner="dark"
+            />
           </button>
-        )
+        </>
       ) : (
         <p className="text-[13px] leading-relaxed text-mid">
           Sua senha é a da sua conta Google. Pra trocar, use as configurações do Google.

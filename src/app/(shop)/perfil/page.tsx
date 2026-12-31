@@ -18,6 +18,7 @@ import { db } from '@/lib/firebase/db';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { callApi } from '@/lib/platform/callApi';
 import { fetchMyPii, saveMyPii } from '@/lib/platform/pii.client';
+import { savedOrQueued } from '@/lib/platform/queuedWrite';
 import { userMessage } from '@/lib/platform/userMessage';
 import { maskInput } from '@/lib/shared/maskInput';
 import { maskCpf, maskPhone, onlyDigits, isValidPhone, phoneMask } from '@/lib/shared/masks';
@@ -37,6 +38,8 @@ import {
   CpfField,
   EmailField,
 } from './ProfileCards';
+
+const WAITING = 'Sem internet agora. Salvamos sozinhos quando o sinal voltar: deixe o site aberto.';
 
 export default function ProfilePage() {
   const { user, userData, loading, logout } = useAuth();
@@ -78,6 +81,8 @@ export default function ProfilePage() {
   const [editingAddress, setEditingAddress] = useState(false);
   const [removingAddress, setRemovingAddress] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  // O servidor aceita poucos envios seguidos: espera um minuto entre eles.
+  const [resetWait, holdReset] = useFlash(60_000);
   const [sendingReset, setSendingReset] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -143,7 +148,17 @@ export default function ProfilePage() {
     setSaving(true);
     clearError();
     try {
-      await setDoc(doc(db, 'users', user.uid), { name: clean }, { merge: true });
+      const how = await savedOrQueued(setDoc(doc(db, 'users', user.uid), { name: clean }, { merge: true }));
+      if (how === 'queued') {
+        const phoneToo = onlyDigits(phone) !== onlyDigits(savedPhone);
+        if (!phoneToo) setSavedName(clean);
+        setErrorAt({
+          at: 'dados',
+          text: phoneToo ? 'Sem internet agora. Salve de novo quando o sinal voltar.' : WAITING,
+        });
+        setSaving(false);
+        return;
+      }
       setSavedName(clean);
       // Atualiza também o nome do login, que é o que aparece em "Olá, X".
       if (auth.currentUser) await updateProfile(auth.currentUser, { displayName: clean }).catch(() => {});
@@ -217,8 +232,9 @@ export default function ProfilePage() {
     setRemovingAddress(true);
     clearError();
     try {
-      await updateDoc(doc(db, 'users', user.uid), { address: deleteField() });
+      const how = await savedOrQueued(updateDoc(doc(db, 'users', user.uid), { address: deleteField() }));
       setAddress(null);
+      if (how === 'queued') setErrorAt({ at: 'endereco', text: WAITING });
       requestAnimationFrame(() => editAddrBtn.current?.focus());
     } catch {
       setErrorAt({ at: 'endereco', text: 'Não foi possível remover o endereço agora. Tente de novo.' });
@@ -235,6 +251,7 @@ export default function ProfilePage() {
     try {
       await requestPasswordReset(user.email);
       setResetSent(true);
+      holdReset();
     } catch (err) {
       const refused = err instanceof Error && err.name === 'Error' && err.message;
       setErrorAt({
@@ -352,11 +369,17 @@ export default function ProfilePage() {
                     requestAnimationFrame(() => editAddrBtn.current?.focus());
                   }}
                   onSave={async next => {
-                    await setDoc(doc(db, 'users', user.uid), { address: next }, { merge: true });
+                    const how = await savedOrQueued(
+                      setDoc(doc(db, 'users', user.uid), { address: next }, { merge: true }),
+                    );
+                    clearError();
                     setAddress(next);
                     setEditingAddress(false);
-                    setAddrStatus('Endereço salvo');
-                    setTimeout(() => setAddrStatus(''), 2500);
+                    if (how === 'queued') setErrorAt({ at: 'endereco', text: WAITING });
+                    else {
+                      setAddrStatus('Endereço salvo');
+                      setTimeout(() => setAddrStatus(''), 2500);
+                    }
                     // O formulário some: o foco volta para o botão de editar.
                     requestAnimationFrame(() => editAddrBtn.current?.focus());
                   }}
@@ -382,6 +405,7 @@ export default function ProfilePage() {
               usesPassword={usesPassword}
               usesGoogle={usesGoogle}
               resetSent={resetSent}
+              resetWait={resetWait}
               email={user.email}
               sendingReset={sendingReset}
               onSendReset={handleSendReset}

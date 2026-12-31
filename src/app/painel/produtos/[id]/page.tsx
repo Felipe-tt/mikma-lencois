@@ -4,6 +4,7 @@ import { doc, getDocFromServer } from 'firebase/firestore';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import ProductForm from '@/components/seller/ProductForm';
 import { withStorePrice } from '@/lib/catalog/productInternal';
 import { loadInternalStorePrice } from '@/lib/catalog/productInternal.client';
@@ -58,16 +59,11 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
   if (!product) {
     return (
       <div className="flex flex-col items-center gap-4 py-10 text-center">
-        <p className="text-[15px] text-ink sm:text-sm">
-          {failed
-            ? 'Não deu para abrir este produto. Confira a internet e tente de novo.'
-            : 'Este produto não existe mais. Pode ter sido apagado.'}
-        </p>
         {failed ? (
-          <button type="button" onClick={() => window.location.reload()} className="btn-primary px-6 py-3 text-[15px]">
-            Tentar de novo
-          </button>
-        ) : null}
+          <PanelErrorState message="Não deu para abrir este produto." />
+        ) : (
+          <p className="text-[15px] text-ink sm:text-sm">Este produto não existe mais. Pode ter sido apagado.</p>
+        )}
         <Link
           href="/painel/produtos"
           className="border border-mist inline-flex min-h-12 items-center rounded-xl px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm"

@@ -453,6 +453,19 @@ test('checkout: trocar o CEP não deixa sobra do endereço antigo', async ({ pag
   }
   await expect(page.locator('#co-city')).toHaveValue('Pomerode');
 
+  // CEP de Pomerode com a UF de outro estado: não segue para a entrega.
+  await page.fill('#co-street', 'Rua das Flores');
+  await page.fill('#co-number', '10');
+  await page.fill('#co-neighborhood', 'Centro');
+  await page.click('#co-state');
+  await page.getByRole('option', { name: 'SP', exact: true }).click();
+  await page.getByRole('button', { name: 'Continuar para entrega' }).click();
+  await expect(page.getByText('Esse CEP é de Pomerode, SC. Confira o CEP ou a UF.')).toBeVisible();
+  await expect(cep).toBeFocused();
+  await page.click('#co-state');
+  await page.getByRole('option', { name: 'SC', exact: true }).click();
+  await expect(cep).not.toHaveAttribute('aria-invalid', 'true');
+
   await cep.fill('88000-000');
   await expect(page.getByText('Não deu para buscar o CEP agora. Preencha o endereço abaixo.')).toBeVisible();
   await expect(page.locator('#co-city')).toHaveValue('');

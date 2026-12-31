@@ -18,6 +18,22 @@ export function cepNote(answer: CepAnswer): CepNote | null {
   return answer.street ? null : 'cidade';
 }
 
+/** De onde é o CEP procurado, para conferir com a UF que a pessoa deixou. */
+export interface CepPlace {
+  cep: string;
+  city: string;
+  state: string;
+}
+
+/**
+ * UF corrigida à mão sobre um CEP errado: o frete saía para o lugar errado e a
+ * nota não emitia. Cidade diferente passa (distrito tem outro nome).
+ */
+export function cepStateError(place: CepPlace | null, a: Address): string | undefined {
+  if (!place?.state || !a.state || place.cep !== a.cep.replace(/\D/g, '') || place.state === a.state) return undefined;
+  return `Esse CEP é de ${place.city}, ${place.state}. Confira o CEP ou a UF.`;
+}
+
 /**
  * Endereço depois da busca. `moved`: o que está na tela é de outro CEP. Rua
  * nova com o número e o complemento da casa antiga mandava o pacote para o

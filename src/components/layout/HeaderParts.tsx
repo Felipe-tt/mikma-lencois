@@ -257,7 +257,17 @@ export function HeaderDrawer({
         {/* Links principais em tipo de título, cada um numa linha com
             seta; conta e atalhos ficam embaixo, menores. Antes era uma
             lista de texto 15px solta num painel quase vazio. */}
-        <nav aria-label="Menu" className="flex flex-1 scroll-fade-y flex-col overflow-y-auto">
+        <nav
+          aria-label="Menu"
+          // Trocar de página já fecha o menu. Link da mesma página (outra
+          // categoria em Produtos) não troca o caminho: a lista mudava atrás
+          // do menu aberto e parecia que o toque não tinha funcionado.
+          onClick={e => {
+            const link = (e.target as Element).closest('a');
+            if (link?.pathname === pathname) setMenuOpen(false);
+          }}
+          className="flex flex-1 scroll-fade-y flex-col overflow-y-auto"
+        >
           <ul className="px-5 pt-2">
             {NAV_LINKS.map(({ href, label }, i) => {
               const active = pathname.startsWith(href);

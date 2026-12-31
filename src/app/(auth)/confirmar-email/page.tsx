@@ -9,6 +9,8 @@ import { userMessage } from '@/lib/platform/userMessage';
 import { Aguarda, EmailDito } from '../_conta/Campos';
 import { Carregando } from '../_conta/Carregando';
 import { Moldura } from '../_conta/Moldura';
+import { SemResposta } from '../_conta/SemResposta';
+import { chamaLink, TenteDeNovo } from '../_conta/tenteDeNovo';
 
 /**
  * Volta do link "Confirmar meu e-mail": confere sozinha, sem a pessoa
@@ -21,35 +23,48 @@ function Confirmar() {
   const token = params.get('token') ?? '';
 
   const incompleto = !email || !token;
-  const [resultado, setResultado] = useState<'conferindo' | 'erro'>('conferindo');
+  const [resultado, setResultado] = useState<'conferindo' | 'sem-resposta' | 'erro'>('conferindo');
   const [erroDoServidor, setErro] = useState('');
+  const [vez, setVez] = useState(0);
   const estado = incompleto ? 'erro' : resultado;
   const erro = incompleto ? 'O link veio incompleto. Peça um novo e-mail de confirmação.' : erroDoServidor;
 
   useEffect(() => {
     if (incompleto) return;
     let vivo = true;
-    fetch('/api/auth/verify-code', {
+    chamaLink('/api/auth/verify-code', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, token }),
     })
-      .then(async res => {
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(d.error);
+      .then(() => {
         if (!vivo) return;
         // Direto para a senha: é lá que aparece "E-mail confirmado".
         router.push(`/cadastro?step=password&email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`);
       })
       .catch((err: unknown) => {
         if (!vivo) return;
-        setResultado('erro');
+        setResultado(err instanceof TenteDeNovo ? 'sem-resposta' : 'erro');
         setErro(userMessage(err, 'Não foi possível confirmar seu e-mail.'));
       });
     return () => {
       vivo = false;
     };
-  }, [email, token, incompleto, router]);
+  }, [email, token, incompleto, router, vez]);
+
+  if (estado === 'sem-resposta') {
+    return (
+      <Moldura passo={estado}>
+        <SemResposta
+          texto={erro}
+          onTentar={() => {
+            setResultado('conferindo');
+            setVez(n => n + 1);
+          }}
+        />
+      </Moldura>
+    );
+  }
 
   if (estado === 'erro') {
     return (
@@ -60,7 +75,7 @@ function Confirmar() {
           </h1>
           <p className="aut-apoio mt-2.5 mb-4">{erro}</p>
           <Link href="/cadastro" className="aut-botao">
-            Tentar de novo
+            Pedir outro e-mail
           </Link>
         </div>
       </Moldura>

@@ -20,6 +20,7 @@ import { Thumb } from '@/components/ui/Thumb';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { db } from '@/lib/firebase/db';
 import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
+import { useSafeReload } from '@/lib/hooks/useSafeReload';
 import { forgetOrdersList, peekOrdersList, rememberOrdersList } from '@/lib/orders/listMemory';
 import { statusLabel } from '@/lib/orders/pickupSteps';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
@@ -58,6 +59,7 @@ export default function OrdersPage() {
   // (antes o aria-live ficava no próprio botão e o leitor não lia).
   const { copied: copiedId, message: copyMessage, copy } = useCopyStatus();
   const [listError, setListError] = useState(false);
+  const { reload, checking, offline } = useSafeReload();
   const [pageSize, setPageSize] = useState(() => restored?.pageSize ?? PAGE);
   // "Ver pedidos mais antigos" esperando a lista maior chegar.
   const [moreLoading, setMoreLoading] = useState(false);
@@ -214,10 +216,15 @@ export default function OrdersPage() {
               role="alert"
               className="border flex items-center justify-between gap-3 rounded-2xl border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700"
             >
-              <span>Não foi possível carregar seus pedidos. Verifique sua conexão.</span>
+              <span>
+                {offline
+                  ? 'Ainda sem internet. Espere o sinal voltar e toque de novo.'
+                  : 'Não foi possível carregar seus pedidos. Verifique sua conexão.'}
+              </span>
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={reload}
+                disabled={checking}
                 className="shrink-0 text-xs font-semibold underline underline-offset-2"
               >
                 Tentar de novo

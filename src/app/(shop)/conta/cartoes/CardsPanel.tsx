@@ -59,15 +59,28 @@ export function CardsPanel() {
     load();
   };
 
-  async function act(run: () => Promise<void>, done: string) {
+  /** true = feito. `isDone`: a resposta se perdeu, mas a lista mostra que valeu. */
+  async function act(
+    run: () => Promise<void>,
+    done: string,
+    isDone?: (list: SavedCard[]) => boolean,
+  ): Promise<boolean> {
     setError('');
     setStatus('');
     try {
       await run();
       setStatus(done);
       await load();
+      return true;
     } catch (err) {
+      const list = await fetchSavedCards().catch(() => null);
+      if (list) setCards(list);
+      if (list && isDone?.(list)) {
+        setStatus(done);
+        return true;
+      }
       setError(userMessage(err, 'Não deu certo. Tente de novo.'));
+      return false;
     }
   }
 
@@ -80,7 +93,12 @@ export function CardsPanel() {
       cancelLabel: 'Manter o cartão',
       variant: 'danger',
     });
-    if (confirmed) await act(() => deleteSavedCard(card.id), 'Cartão removido.');
+    if (!confirmed) return;
+    await act(
+      () => deleteSavedCard(card.id),
+      'Cartão removido.',
+      list => !list.some(c => c.id === card.id),
+    );
   }
 
   return (
@@ -153,14 +171,14 @@ function CardRow({
   onRemove,
 }: {
   card: SavedCard;
-  onRename: (label: string) => Promise<void>;
-  onDefault: () => Promise<void>;
+  onRename: (label: string) => Promise<boolean>;
+  onDefault: () => Promise<unknown>;
   onRemove: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
   const [label, setLabel] = useState(card.label);
   const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<void>) => {
+  const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     try {
       await fn();
@@ -194,8 +212,7 @@ function CardRow({
           onSubmit={e => {
             e.preventDefault();
             run(async () => {
-              await onRename(label.trim());
-              setEditing(false);
+              if (await onRename(label.trim())) setEditing(false);
             });
           }}
         >
