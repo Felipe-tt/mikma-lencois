@@ -207,7 +207,8 @@ export function OrderRow({
       {order.status === 'paid' && (
         <div className="border mt-3 flex flex-col gap-2.5 rounded-xl border-clay-l/20 bg-clay-l/5 p-3 sm:flex-row sm:items-center">
           <p className="flex-1 text-[15px] text-ink sm:text-[14px]">
-            <strong>Próximo passo:</strong> pegue as peças e toque no botão quando começar.
+            <strong>Próximo passo:</strong> pegue as peças e toque no botão quando começar. O cliente recebe um e-mail
+            avisando.
           </p>
           <button
             onClick={onPrepare}

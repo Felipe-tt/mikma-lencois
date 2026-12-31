@@ -70,9 +70,9 @@ export function PanelReconnectingBanner() {
       <p
         data-no-print
         role="status"
-        className="fixed top-3 left-1/2 z-[110] w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 animate-fade-in rounded-xl bg-ink px-4 py-2.5 text-center text-sm font-medium text-paper shadow-lg"
+        className="pointer-events-none fixed top-3 left-1/2 z-[110] w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 animate-fade-in rounded-xl bg-ink px-4 py-2.5 text-center text-sm font-medium text-paper shadow-lg"
       >
-        Sem internet. O que você salvar fica guardado neste aparelho: não repita, e deixe o painel aberto até voltar.
+        Sem internet. Venda e estoque ficam guardados neste aparelho. Pedidos só mudam quando ela voltar.
       </p>
     );
   }

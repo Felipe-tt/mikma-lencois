@@ -45,13 +45,20 @@ export function NewPieces({
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [error, setError] = useState('');
+  // "Tentar de novo": sem isso, a falha de um segundo travava o pedido de
+  // troca, porque só mudar a peça refazia a conta.
+  const [attempt, setAttempt] = useState(0);
+  const [catalogFailed, setCatalogFailed] = useState(false);
 
   useEffect(() => {
     if (defeito) return;
     loadCatalog()
-      .then(setProducts)
-      .catch(() => setProducts([]));
-  }, [defeito]);
+      .then(list => {
+        setProducts(list);
+        setCatalogFailed(false);
+      })
+      .catch(() => setCatalogFailed(true));
+  }, [defeito, attempt]);
 
   const rows = order.items.filter(i => (qty[i.sku] ?? 0) > 0);
   const newChoices: NewChoice[] = useMemo(
@@ -113,7 +120,9 @@ export function NewPieces({
         setQuote(data);
         onChange({ novos: newChoices, cotacao: data, pronto: true });
       } catch {
-        if (vivo) setError('Sem conexão para calcular o valor.');
+        if (!vivo) return;
+        setQuote(null);
+        setError('Sem conexão para calcular o valor.');
       } finally {
         if (vivo) setQuoting(false);
       }
@@ -123,7 +132,7 @@ export function NewPieces({
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, defeito]);
+  }, [key, defeito, attempt]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   if (!rows.length) return null;
@@ -135,6 +144,16 @@ export function NewPieces({
       </p>
     );
   }
+
+  const retry = () => {
+    setCatalogFailed(false);
+    setError('');
+    setAttempt(n => n + 1);
+  };
+  const noCatalog = catalogFailed && !products;
+  let waiting = error || 'Calculando o valor…';
+  if (noCatalog) waiting = 'Não deu para carregar as peças da loja.';
+  else if (missingChoice) waiting = 'Escolha o tamanho e a cor da peça nova para ver o valor.';
 
   const original = (sku: string) => order.items.find(i => i.sku === sku)!;
   const categoryOf = (productId: string) => products?.find(p => p.id === productId)?.category;
@@ -165,7 +184,7 @@ export function NewPieces({
               }}
               className="border border-mist bg-paper h-11 w-full min-w-0 truncate rounded-lg px-3 text-[14px] text-ink"
             >
-              {!products && <option>Carregando…</option>}
+              {!products && <option>{noCatalog ? 'Não carregou' : 'Carregando…'}</option>}
               {products && !prod && (
                 <option value={choice.productId} disabled>
                   Escolha a peça
@@ -204,10 +223,17 @@ export function NewPieces({
         aria-live="polite"
       >
         {missingChoice || quoting || !quote ? (
-          <span>
-            {missingChoice
-              ? 'Escolha o tamanho e a cor da peça nova para ver o valor.'
-              : error || 'Calculando o valor…'}
+          <span className="flex flex-wrap items-center justify-between gap-x-3">
+            {waiting}
+            {(noCatalog || (error && !missingChoice && !quoting)) && (
+              <button
+                type="button"
+                onClick={retry}
+                className="-my-2 h-11 font-semibold text-clay underline underline-offset-4 hover:text-ink"
+              >
+                Tentar de novo
+              </button>
+            )}
           </span>
         ) : (
           <>

@@ -27,7 +27,11 @@ describe('/api/email/descadastrar', () => {
   it('GET só mostra a página, não descadastra (link aberto por antivírus)', async () => {
     const res = await GET(new NextRequest(url(unsubscribeToken('ana@x.com'))));
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('<form method="post"');
+    const html = await res.text();
+    expect(html).toContain('<form method="post"');
+    // A frase de "já foi" só depois do toque.
+    expect(html).toContain('Falta um toque');
+    expect(html).not.toContain('Você não vai mais receber');
     expect(saved.size).toBe(0);
   });
 

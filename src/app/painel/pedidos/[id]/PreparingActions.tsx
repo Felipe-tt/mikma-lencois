@@ -34,7 +34,8 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
         <div className="animate-fade-in rounded-xl border-2 border-clay-l bg-clay-l/5 px-5 py-4">
           <p className="mb-1 text-[15px] font-bold text-ink">Próximo passo: separar as peças</p>
           <p className="mb-3 text-[15px] text-mid sm:text-[14px]">
-            O pagamento caiu. Pegue as peças da lista &quot;O que separar&quot; e toque no botão quando começar.
+            O pagamento caiu. Pegue as peças da lista &quot;O que separar&quot; e toque no botão quando começar. O
+            cliente recebe um e-mail avisando.
           </p>
           <button
             onClick={advanceStatus}

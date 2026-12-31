@@ -35,7 +35,6 @@ export function CardsPanel() {
       setError('');
     } catch (err) {
       setError(userMessage(err, 'Não foi possível carregar os cartões.'));
-      setCards(c => c ?? []);
     }
   }
   useEffect(() => {
@@ -48,13 +47,17 @@ export function CardsPanel() {
       .catch(err => {
         if (!cancelled) {
           setError(userMessage(err, 'Não foi possível carregar os cartões.'));
-          setCards([]);
         }
       });
     return () => {
       cancelled = true;
     };
   }, [user, isGuest]);
+
+  const retry = () => {
+    setError('');
+    load();
+  };
 
   async function act(run: () => Promise<void>, done: string) {
     setError('');
@@ -95,11 +98,15 @@ export function CardsPanel() {
           role="alert"
           className="border rounded-xl border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
         >
-          {error} <SessionExpiredLogin message={error} onDone={() => setError('')} className="text-red-800" />
+          {error} <SessionExpiredLogin message={error} onDone={retry} className="text-red-800" />
         </p>
       )}
 
-      {cards === null ? (
+      {cards === null && error ? (
+        <button type="button" onClick={retry} className="btn-outline self-start">
+          Tentar de novo
+        </button>
+      ) : cards === null ? (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
           {[0, 1].map(i => (
             <div key={i} className="skeleton h-[88px] !rounded-2xl" />

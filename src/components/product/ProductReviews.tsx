@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
+import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { Select } from '@/components/ui/Select';
 import { addToSummary, changeInSummary, type ReviewSummary } from '@/lib/catalog/reviewSummary';
 import type { PublicReview } from '@/lib/catalog/types';
@@ -15,6 +16,11 @@ import { ReviewItem } from './ReviewItem';
 import { StarRating } from './StarRating';
 
 const PAGE = 6;
+
+const onHashChange = (changed: () => void) => {
+  window.addEventListener('hashchange', changed);
+  return () => window.removeEventListener('hashchange', changed);
+};
 
 type Sort = 'recentes' | 'melhores' | 'piores';
 const SORT_OPTIONS: Array<{ value: Sort; label: string }> = [
@@ -34,7 +40,15 @@ type MyReview = ReviewDraft & Pick<Review, 'orderId' | 'userName' | 'createdAt'>
 
 export function ProductReviews({ productId, initialReviews, initialSummary }: Props) {
   // Quem comprou sem cadastro também avalia (o pedido entregue é dele).
-  const { buyer: user } = useAuth();
+  const { buyer: user, loading: authLoading } = useAuth();
+  const { requireAuth } = useAuthModal();
+  // Veio do "Avaliar" do e-mail num aparelho sem login: a página parava no
+  // resumo das notas, sem dizer que falta entrar.
+  const cameToReview = useSyncExternalStore(
+    onHashChange,
+    () => window.location.hash === '#avaliar',
+    () => false,
+  );
   const [reviews, setReviews] = useState(initialReviews);
   const [summary, setSummary] = useState(initialSummary);
   const [eligibleState, setEligibleOrderId] = useState<string | null>(null);
@@ -245,6 +259,20 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                   Quem compra e recebe o produto pode contar o que achou aqui.
                 </p>
               </>
+            )}
+
+            {cameToReview && !user && !authLoading && (
+              <div className="border-mist mt-6 border-t pt-6">
+                <p className="mb-3 text-[13px] leading-relaxed text-mid">
+                  Para avaliar, entre com a conta que você usou na compra.
+                </p>
+                <button
+                  onClick={() => requireAuth(() => {}, 'Entre para avaliar sua compra.')}
+                  className="btn-clay min-h-11 w-full justify-center py-3 text-xs font-semibold tracking-wide"
+                >
+                  Entrar para avaliar
+                </button>
+              </div>
             )}
 
             {mine && editing && !formOpen && (
