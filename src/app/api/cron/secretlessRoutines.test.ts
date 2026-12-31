@@ -23,6 +23,9 @@ const notifyRestockRequests = vi.fn(async () => ({ sent: 0 }));
 vi.mock('@/lib/inventory/restockRequests', () => ({ notifyRestockRequests }));
 const confirmPendingReturns = vi.fn(async () => ({ enviados: 1, erros: 0 }));
 vi.mock('@/lib/returns/notifyCustomer', () => ({ confirmPendingReturns }));
+vi.mock('@/lib/returns/pixRefundCheck', () => ({
+  checkRecentPixRefunds: async () => ({ conferidos: 0, recusados: 0 }),
+}));
 const sendReviewReminders = vi.fn(async () => ({ sent: 0 }));
 vi.mock('@/lib/catalog/reviewReminders', () => ({ sendReviewReminders }));
 vi.mock('@/lib/settings/settings', () => ({ getSettings: vi.fn(async () => ({})) }));

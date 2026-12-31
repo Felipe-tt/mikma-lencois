@@ -6,7 +6,7 @@
  *   vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
  *
  * Cobre o que as rotas usam: doc/collection, get/set/update/create/delete,
- * where('=='/'in')/orderBy/limit/select, collectionGroup, getAll, add,
+ * where('=='/'in'/'>=')/orderBy/limit/select, collectionGroup, getAll, add,
  * runTransaction e batch (escritas aplicadas no fim) e os FieldValue
  * increment, arrayUnion, serverTimestamp e delete. Transação concorrente que
  * leu um documento que outra mudou antes dela gravar roda de novo (até 5
@@ -240,6 +240,8 @@ export class FakeQuery {
           if (op === 'exists') return actual !== undefined;
           if (op === '==') return actual === v;
           if (op === 'in') return (v as unknown[]).includes(actual);
+          // Como no Firestore: só compara valores do mesmo tipo.
+          if (op === '>=') return typeof actual === typeof v && (actual as string) >= (v as string);
           throw new Error(`operador não suportado no fake: ${op}`);
         }),
       )
