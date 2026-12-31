@@ -35,6 +35,17 @@ export function maskPhone(v: string): string {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
+/** Celular colado ou preenchido pelo navegador com o +55 (ou com o 0 da
+ *  operadora): sem tirar isso, "+55 47 99999-0000" virava "(55) 47999-9000". */
+export function phoneDigits(v: string): string {
+  let d = onlyDigits(v);
+  if ((d.length > 11 && d.startsWith('55')) || /^\s*\+\s*55/.test(v)) d = d.slice(2);
+  if (d.length > 11 && d.startsWith('0')) d = d.slice(1);
+  return d;
+}
+
+export const phoneMask = (v: string) => maskPhone(phoneDigits(v));
+
 /** Telefone para mostrar ao cliente: (47) 99999-0000, sem o 55 do Brasil. */
 export function displayPhone(v: string): string {
   const d = onlyDigits(v).replace(/^55(?=\d{10,11}$)/, '');

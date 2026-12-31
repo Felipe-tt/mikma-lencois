@@ -2,9 +2,9 @@ import Link from 'next/link';
 
 import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 import { Field, FieldError } from '@/components/ui/Field';
-import { maskCpf, maskPhone, isValidCpf, isValidPhone } from '@/lib/shared/masks';
+import { maskCpf, maskPhone, isValidCpf, isValidPhone, phoneDigits, phoneMask } from '@/lib/shared/masks';
 
-import { EMAIL_RE, clearGuestDraft, phoneDigits, phoneMask, saveGuestDraft } from './checkoutHelpers';
+import { EMAIL_RE, clearGuestDraft, saveGuestDraft } from './checkoutHelpers';
 import { Input } from './CheckoutInput';
 import type { CheckoutModel } from './checkoutModel';
 import { Section } from './CheckoutSection';

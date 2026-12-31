@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-import { addToCart, continueWithEmail, prepare } from './helpers';
+import { addToCart, continueWithEmail, login, prepare } from './helpers';
 
 /**
  * Entrar e criar conta começam pelo e-mail. Depois vem a senha ou "criar
@@ -135,6 +135,22 @@ test('?esqueci=1 abre direto no "Esqueceu a senha?" e o Voltar leva ao e-mail', 
   await expectPasswordStep(page, EMAIL);
 });
 
+test('esqueci a senha recusado: fica na etapa com o motivo, sem dizer que mandou', async ({ page }) => {
+  const wait = 'Aguarde 12 minutos antes de tentar novamente.';
+  let refuse = true;
+  await page.route('**/api/auth/send-reset', route =>
+    refuse ? route.fulfill({ status: 429, json: { error: wait } }) : route.fulfill({ json: { ok: true } }),
+  );
+  await page.goto('/entrar?esqueci=1');
+  await page.fill('#forgot-email', EMAIL);
+  await page.getByRole('button', { name: 'Enviar link' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: wait })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Veja seu e-mail' })).toHaveCount(0);
+  refuse = false;
+  await page.getByRole('button', { name: 'Enviar link' }).click();
+  await expect(page.getByRole('heading', { name: 'Veja seu e-mail' })).toBeVisible();
+});
+
 test('celular pequeno: o campo e o botão de cada passo aparecem sem rolar', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/entrar');
@@ -174,4 +190,29 @@ test.describe('com movimento reduzido', () => {
     await page.getByRole('button', { name: 'Voltar', exact: true }).click();
     await expect(page.locator('#login-email')).toHaveValue(EMAIL);
   });
+});
+
+test('meus dados: não salva o CEP novo com a rua antiga enquanto busca o endereço', async ({ page }) => {
+  await login(page, 'devolve@e2e.mikma', PASSWORD);
+  let answer = () => {};
+  const waiting = new Promise<void>(resolve => (answer = resolve));
+  await page.route('https://viacep.com.br/**', async route => {
+    await waiting;
+    await route.fulfill({
+      json: { logradouro: 'Rua XV de Novembro', bairro: 'Centro', localidade: 'Blumenau', uf: 'SC' },
+    });
+  });
+  await page.goto('/perfil');
+  await page.getByRole('button', { name: 'Editar endereço' }).click();
+  await page.fill('#perfil-cep', '89010-001');
+  const save = page.getByRole('button', { name: 'Salvar endereço' });
+  await expect(save).toBeDisabled();
+  await page.press('#perfil-cep', 'Enter');
+  await expect(page.locator('#perfil-cep')).toBeVisible();
+  answer();
+  await expect(page.locator('#perfil-street')).toHaveValue('Rua XV de Novembro');
+  await expect(save).toBeEnabled();
+  // Celular colado com +55: fica o número certo.
+  await page.fill('#perfil-phone', '+55 47 99999-0000');
+  await expect(page.locator('#perfil-phone')).toHaveValue('(47) 99999-0000');
 });

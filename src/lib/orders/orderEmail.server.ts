@@ -42,10 +42,22 @@ async function recipient(uid: string) {
   return { user, email, firstName: (user?.name ?? user?.displayName ?? '').split(' ')[0] || 'cliente' };
 }
 
+/** Produtos do pedido que saíram do site. Sem resposta do banco, nenhum. */
+async function hiddenProducts(order: Order): Promise<string[]> {
+  const ids = [...new Set((order.items ?? []).map(i => i.productId).filter(Boolean))];
+  if (ids.length === 0) return [];
+  try {
+    const snaps = await adminDb.getAll(...ids.map(id => adminDb.collection('products').doc(id)));
+    return snaps.filter(s => !s.exists || s.get('active') === false).map(s => s.id);
+  } catch {
+    return [];
+  }
+}
+
 async function build(order: Order, kind: OrderEmailKind, name: string, link: string | undefined, at: Date) {
   if (kind === 'paid') return buildConfirmed({ ...order, items: order.items as EmailItem[] }, name, at, link);
   if (kind === 'shipped') return buildShipped(order, name, at, link);
-  if (kind === 'delivered') return buildDelivered(order, name, link);
+  if (kind === 'delivered') return buildDelivered(order, name, link, await hiddenProducts(order));
   const storeAddress = async () => storeIdentity(await getSettings()).address;
   if (kind === 'ready') return buildReadyForPickup(order, name, await storeAddress(), link);
   // Retirada na loja: o e-mail de separação diz onde buscar.

@@ -5,6 +5,7 @@ import {
   maskCpf,
   maskCnpj,
   maskPhone,
+  phoneMask,
   onlyDigits,
   isValidCpf,
   isValidCnpj,
@@ -132,5 +133,16 @@ describe('isValidPhone com DDD e formato brasileiros', () => {
     for (const p of ['(00) 99999-1234', '(10) 99999-1234', '(47) 1234-5678', '+1 415 555 2671']) {
       expect(isValidPhone(p), p).toBe(false);
     }
+  });
+});
+
+describe('phoneMask', () => {
+  it('tira o +55 ou o 0 do celular colado ou preenchido pelo navegador', () => {
+    for (const v of ['+55 47 99999-0000', '5547999990000', '047999990000', '47999990000']) {
+      expect(phoneMask(v)).toBe('(47) 99999-0000');
+    }
+  });
+  it('DDD 55 digitado aos poucos continua sendo o DDD', () => {
+    expect(phoneMask('55999990000')).toBe('(55) 99999-0000');
   });
 });

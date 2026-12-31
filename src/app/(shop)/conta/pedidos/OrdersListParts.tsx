@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconAlert, IconArrowRightShort } from '@/components/ui/Icon';
+import { useHiddenProducts } from '@/lib/hooks/useHiddenProducts';
 import { LATE_PAYMENT_TEXT, latePaymentWaiting } from '@/lib/orders/latePayment';
 import { hasValidPix } from '@/lib/orders/pendingPayment';
 import type { Order } from '@/types';
@@ -43,32 +44,35 @@ function pendingMessage(order: Order): string {
 
 /** Um link de avaliação por produto do pedido entregue. */
 export function ReviewLinks({ order }: { order: Order }) {
+  const hidden = useHiddenProducts(order.items.map(i => i.productId));
+  // Um por produto (o mesmo produto em dois tamanhos é uma avaliação só).
+  const items = order.items.filter(
+    (it, i, all) => !hidden.has(it.productId) && all.findIndex(o => o.productId === it.productId) === i,
+  );
+  if (items.length === 0) return null;
   return (
     <div className="border-mist flex flex-col gap-2 border-t px-5 py-3.5 sm:px-6">
       <p className="text-[12px] text-mid">Gostou? Conte o que achou:</p>
       <div className="flex flex-wrap gap-2">
-        {/* Um por produto (o mesmo produto em dois tamanhos é uma avaliação só). */}
-        {order.items
-          .filter((it, i, all) => all.findIndex(o => o.productId === it.productId) === i)
-          .map(item => (
-            <Link
-              key={item.productId}
-              href={`/produtos/${item.productId}#avaliar`}
-              className="border inline-flex h-11 max-w-full items-center gap-1.5 rounded-full border-mist-d px-3.5 text-[12.5px] text-ink transition-colors hover:border-clay hover:text-clay"
+        {items.map(item => (
+          <Link
+            key={item.productId}
+            href={`/produtos/${item.productId}#avaliar`}
+            className="border inline-flex h-11 max-w-full items-center gap-1.5 rounded-full border-mist-d px-3.5 text-[12.5px] text-ink transition-colors hover:border-clay hover:text-clay"
+          >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+              className="shrink-0 text-clay"
             >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-                className="shrink-0 text-clay"
-              >
-                <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" />
-              </svg>
-              <span className="truncate">Avaliar {item.productName}</span>
-            </Link>
-          ))}
+              <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" />
+            </svg>
+            <span className="truncate">Avaliar {item.productName}</span>
+          </Link>
+        ))}
       </div>
     </div>
   );

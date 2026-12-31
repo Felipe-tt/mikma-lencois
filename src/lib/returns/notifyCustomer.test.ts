@@ -37,6 +37,9 @@ describe('statusNotice', () => {
   it('entregue no balcão: avisa que chegou', () => {
     expect(statusNotice({ status: 'aprovada', recebidaEm: '2026-11-12T15:00:00Z' })).toBe('chegou');
   });
+  it('entregue pelos Correios: também', () => {
+    expect(statusNotice({ status: 'aprovada', reversa: { entregueEm: '2026-11-12T15:00:00Z' } })).toBe('chegou');
+  });
 });
 
 describe('returnsWithoutConfirmation', () => {
@@ -69,6 +72,17 @@ describe('missedNotice', () => {
     expect(missedNotice({ status: 'recusada', updatedAt: ago(4 * 24 * 60) }, now)).toBeNull();
     expect(missedNotice({ status: 'recusada' }, now)).toBeNull();
     expect(missedNotice({ status: 'recusada', updatedAt: ago(30), avisos: { recusada: 'x' } }, now)).toBeNull();
+  });
+
+  it('chegou pelos Correios e o e-mail falhou: manda depois, mesmo com o código já enviado', () => {
+    const d = {
+      status: 'aprovada' as const,
+      reversa: { entregueEm: '2026-12-05T11:00:00Z' },
+      updatedAt: ago(30),
+      avisos: { codigo: 'x' },
+    };
+    expect(missedNotice(d, now)).toBe('chegou');
+    expect(missedNotice({ ...d, avisos: { chegou: 'x' } }, now)).toBeNull();
   });
 
   it('aprovada com o código já enviado: não volta atrás', () => {

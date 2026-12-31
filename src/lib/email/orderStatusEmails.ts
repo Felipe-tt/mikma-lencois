@@ -168,14 +168,18 @@ export function buildShipped(order: OrderDoc, name: string, now = new Date(), li
   };
 }
 
-export function buildDelivered(order: OrderDoc, name: string, link?: string): EmailPayload {
+/** `hidden`: produtos que saíram do site; a página deles não abre para avaliar. */
+export function buildDelivered(order: OrderDoc, name: string, link?: string, hidden: string[] = []): EmailPayload {
   const id = shortOrderId(order.id);
   const url = link ?? orderUrl(order);
   // Avaliação é feita na página do produto; com mais de um produto, a lista
   // de pedidos tem um "Avaliar" para cada um. Convidado (link de acesso)
   // não tem senha: fora do aparelho da compra, a página do produto não
   // mostrava o formulário e Minha conta pedia login. Ele entra pelo pedido.
-  const productIds = [...new Set(order.items.map(i => (i as { productId?: string }).productId).filter(Boolean))];
+  const productIds = [...new Set(order.items.map(i => (i as { productId?: string }).productId))].filter(
+    pid => pid && !hidden.includes(pid),
+  );
+  const canReview = hidden.length === 0 || productIds.length > 0;
   const reviewUrl =
     link || (productIds.length === 1 ? `${BASE_URL}/produtos/${productIds[0]}#avaliar` : `${BASE_URL}/conta/pedidos`);
   // Retirada na loja: o cliente buscou, nada "chegou".
@@ -190,12 +194,16 @@ export function buildDelivered(order: OrderDoc, name: string, link?: string): Em
         ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>! ${arrivedLine} Esperamos que você ame seus novos lençóis.`)}
         ${emailParagraph('Se algo não estiver certo, é só responder este e-mail que a gente resolve.', { muted: true })}
         ${emailItemsTable(order)}
-        <div style="padding-top:20px;">${emailParagraph('Sua avaliação ajuda outras pessoas a escolher e leva menos de um minuto.', { muted: true })}</div>
-        ${emailCta('Avaliar minha compra', reviewUrl)}
-        ${emailCta('Ver detalhes do pedido', url, { secondary: true })}`,
+        ${
+          canReview
+            ? `<div style="padding-top:20px;">${emailParagraph('Sua avaliação ajuda outras pessoas a escolher e leva menos de um minuto.', { muted: true })}</div>
+        ${emailCta('Avaliar minha compra', reviewUrl)}`
+            : ''
+        }
+        ${emailCta('Ver detalhes do pedido', url, { secondary: canReview })}`,
     })}
     ${emailSignature()}`,
-    { preheader: `${arrivedLine} Conta pra gente o que achou?` },
+    { preheader: canReview ? `${arrivedLine} Conta pra gente o que achou?` : arrivedLine },
   );
   return {
     subject: orderSubject(id, pickup ? 'retirado' : 'entregue'),
@@ -204,9 +212,7 @@ export function buildDelivered(order: OrderDoc, name: string, link?: string): Em
       `Olá, ${name}! ${arrivedLine} Esperamos que você ame seus novos lençóis.`,
       'Se algo não estiver certo, é só responder este e-mail que a gente resolve.',
       '',
-      'Avalie sua compra (leva menos de um minuto):',
-      reviewUrl,
-      '',
+      ...(canReview ? ['Avalie sua compra (leva menos de um minuto):', reviewUrl, ''] : []),
       'Detalhes do pedido:',
       url,
     ].join('\n'),

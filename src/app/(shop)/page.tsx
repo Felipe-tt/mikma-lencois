@@ -16,16 +16,24 @@ import { pauseNotice } from '@/lib/settings/salesPause';
 import { getStoreSettings } from '@/lib/settings/settings';
 import type { Product } from '@/types';
 
+const RETRY_SOON = { stale: 30, revalidate: 60, expire: 300 };
+
 // Prerender parcial: a página sai pronta do cache; o catálogo e as
 // configurações vêm de funções 'use cache' que o painel limpa ao salvar.
 async function getHomeData(): Promise<{ products: Product[]; categories: string[] }> {
   'use cache';
-  // A escolha da semana depende da data: em cache por hora (e limpa quando um
-  // produto é salvo), a virada da semana aparece sozinha.
   cacheTag('products');
-  cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
   try {
     const all = await getCatalog();
+    // Catálogo vazio é falha de leitura (lib/catalog/catalog): guardar por uma
+    // hora deixava a home sem produto esse tempo todo. Tenta de novo logo.
+    if (all.length === 0) {
+      cacheLife(RETRY_SOON);
+      return { products: [], categories: [] };
+    }
+    // A escolha da semana depende da data: em cache por hora (e limpa quando
+    // um produto é salvo), a virada da semana aparece sozinha.
+    cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
     // Mesma ordem das abas do catálogo: jogo, lençol, fronha, depois o resto.
     const order = ['Jogos de cama', 'Lençóis', 'Fronhas'];
     const rank = (c: string) => (order.includes(c) ? order.indexOf(c) : 99);
@@ -35,6 +43,7 @@ async function getHomeData(): Promise<{ products: Product[]; categories: string[
     // Variadas (categorias, tamanhos) e trocadas a cada semana, ver lib/catalog/featuredPicks.
     return { products: pickFeatured(all, 8), categories };
   } catch {
+    cacheLife(RETRY_SOON);
     return { products: [], categories: [] };
   }
 }

@@ -10,6 +10,7 @@ import { IconAlert, IconX } from '@/components/ui/Icon';
 import { focusField, retypePassword } from '@/lib/auth/formFocus';
 import { loginError as describeLoginError } from '@/lib/auth/loginError';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
+import { requestPasswordReset } from '@/lib/auth/requestPasswordReset';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { readPendingPurchase } from '@/lib/cart/pendingPurchase';
@@ -90,6 +91,7 @@ export function AuthModal() {
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotStep, setForgotStep] = useState<ForgotStep>('email');
   const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState('');
   const [forgotResendCooldown, setForgotResendCooldown] = useState(0);
   const [forgotResent, flashForgotResent, clearForgotResent] = useFlash(4000);
 
@@ -116,6 +118,7 @@ export function AuthModal() {
       setSignupNotice('');
       setForgotEmail('');
       setForgotStep('email');
+      setForgotError('');
       clearForgotResent();
     }
   }
@@ -244,31 +247,29 @@ export function AuthModal() {
     }
   }
 
-  async function sendForgotLink(e?: React.FormEvent) {
+  /** true = pedido aceito (a recusa aparece no formulário). */
+  async function sendForgotLink(e?: React.FormEvent): Promise<boolean> {
     e?.preventDefault();
-    if (!forgotEmail.trim() || forgotLoading) return;
+    if (!forgotEmail.trim() || forgotLoading) return false;
     setForgotLoading(true);
+    setForgotError('');
     clearForgotResent();
     try {
-      const recaptchaToken = await getRecaptchaToken('send_reset');
-      await fetch('/api/auth/send-reset', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: forgotEmail.trim().toLowerCase(), recaptchaToken }),
-      });
-    } finally {
-      // Sempre avança, não revela se o e-mail existe ou não na base.
+      await requestPasswordReset(forgotEmail);
       setForgotStep('sent');
       setForgotResendCooldown(60);
+      return true;
+    } catch (err: unknown) {
+      setForgotError(userMessage(err, 'Não foi possível enviar o link. Tente de novo.'));
+      return false;
+    } finally {
       setForgotLoading(false);
     }
   }
 
   async function handleForgotResend() {
     if (forgotResendCooldown > 0 || forgotLoading) return;
-    clearForgotResent();
-    await sendForgotLink();
-    flashForgotResent();
+    if (await sendForgotLink()) flashForgotResent();
   }
 
   return (
@@ -439,6 +440,7 @@ export function AuthModal() {
                 forgotEmail={forgotEmail}
                 setForgotEmail={setForgotEmail}
                 forgotLoading={forgotLoading}
+                forgotError={forgotError}
                 sendForgotLink={sendForgotLink}
               />
             )}
@@ -448,6 +450,7 @@ export function AuthModal() {
                 setMode={setMode}
                 forgotEmail={forgotEmail}
                 forgotLoading={forgotLoading}
+                forgotError={forgotError}
                 forgotResendCooldown={forgotResendCooldown}
                 forgotResent={forgotResent}
                 handleForgotResend={handleForgotResend}

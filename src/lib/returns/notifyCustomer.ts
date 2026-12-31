@@ -10,7 +10,7 @@ import { getSettings } from '@/lib/settings/settings';
 import type { ReturnRequest } from '@/types';
 
 type ReturnDoc = Omit<ReturnRequest, 'updatedAt'> & {
-  reversa?: { codigoObjeto: string; validade: string };
+  reversa?: { codigoObjeto: string; validade: string; entregueEm?: string };
   devolverPor?: 'correios' | 'uber' | 'loja';
   coletaUber?: { trackingUrl?: string };
   motivoRecusa?: string;
@@ -22,9 +22,12 @@ type ReturnDoc = Omit<ReturnRequest, 'updatedAt'> & {
 };
 
 /** Qual aviso o status atual da troca pede (null = nenhum). */
-export function statusNotice(d: Pick<ReturnDoc, 'status'> & { recebidaEm?: string }): ReturnNotice | null {
-  // Entregue no balcão: a equipe marca no painel e o cliente recebe o "chegou".
-  if (d.status === 'aprovada' && d.recebidaEm) return 'chegou';
+export function statusNotice(
+  d: Pick<ReturnDoc, 'status' | 'recebidaEm'> & { reversa?: { entregueEm?: string } },
+): ReturnNotice | null {
+  // Entregue no balcão (a equipe marca no painel) ou pelos Correios (o
+  // rastreio marca): o cliente recebe o "chegou".
+  if (d.status === 'aprovada' && (d.recebidaEm || d.reversa?.entregueEm)) return 'chegou';
   // Recém-registrada: confirma ao cliente que o pedido chegou.
   if (d.status === 'solicitada') return 'recebida';
   return d.status === 'aprovada' || d.status === 'recusada' || d.status === 'concluida' ? d.status : null;
@@ -132,7 +135,7 @@ export function returnsWithoutConfirmation(
 
 /** Resposta da loja (aprovada, recusada, chegou, concluída) cujo e-mail não saiu. */
 export function missedNotice(
-  d: Pick<ReturnDoc, 'status' | 'recebidaEm' | 'avisos' | 'updatedAt'>,
+  d: Pick<ReturnDoc, 'status' | 'recebidaEm' | 'avisos' | 'updatedAt'> & { reversa?: { entregueEm?: string } },
   now = Date.now(),
 ): ReturnNotice | null {
   const kind = statusNotice(d);
