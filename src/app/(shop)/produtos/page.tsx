@@ -238,11 +238,11 @@ export default async function ProductsPage({ searchParams }: Props) {
   const showPrice = priceItems.length > 1 || !!price;
   const showColor = colorItems.length > 1 || picked.length > 0;
   const chips = [
-    categoria && { label: categoria, href: hrefWith({ categoria: undefined, pagina: undefined }) },
-    sizeLabel && { label: sizeLabel, href: hrefWith({ tamanho: undefined, pagina: undefined }) },
-    priceLabel && { label: priceLabel, href: hrefWith({ preco: undefined, pagina: undefined }) },
-    ...picked.map(g => ({ label: g.name, href: toggleColor(g.key) })),
-  ].filter((c): c is { label: string; href: string } => !!c);
+    categoria && { param: 'categoria', label: categoria, href: hrefWith({ categoria: undefined, pagina: undefined }) },
+    sizeLabel && { param: 'tamanho', label: sizeLabel, href: hrefWith({ tamanho: undefined, pagina: undefined }) },
+    priceLabel && { param: 'preco', label: priceLabel, href: hrefWith({ preco: undefined, pagina: undefined }) },
+    ...picked.map(g => ({ param: 'cor', color: g.key, label: g.name, href: toggleColor(g.key) })),
+  ].filter((c): c is { param: string; color?: string; label: string; href: string } => !!c);
   // "Todos" do tamanho conta a categoria inteira, não o que o filtro deixou.
   // Na busca não mostra conta: dizia "4 itens" ao lado de "0 resultados".
   const catCount = categoria ? (categories.find(c => c.name === categoria)?.count ?? total) : allCount;
@@ -266,7 +266,7 @@ export default async function ProductsPage({ searchParams }: Props) {
 
       {/* ── Categorias: abas fixas logo abaixo do cabeçalho do site ── */}
       {!nothing && orderedCats.length > 1 && (
-        <div className="border-mist sticky top-[60px] z-30 border-y bg-paper/92 backdrop-blur-md">
+        <div className="border-mist sticky top-(--shop-top) z-30 border-y bg-paper/92 backdrop-blur-md">
           <nav aria-label="Categoria" className="container-shop scrollbar-none overflow-x-auto overflow-y-hidden">
             <CategoryTabs
               showCount={!search}
@@ -275,6 +275,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                 ...orderedCats.map(c => ({ ...c, key: c.name })),
               ].map(c => ({
                 name: c.name,
+                value: c.key,
                 count: c.count,
                 href: hrefWith({ categoria: c.key, pagina: undefined }),
                 on: categoria === c.key,
@@ -284,8 +285,8 @@ export default async function ProductsPage({ searchParams }: Props) {
         </div>
       )}
 
-      {/* scroll-mt: cabeçalho (60) + abas (48), para a aba parar logo acima da lista. */}
-      <div id="catalogo-lista" className="container-shop scroll-mt-[108px] pt-5 pb-20 sm:pt-7">
+      {/* scroll-mt: cabeçalho + abas (48), para a aba parar logo acima da lista. */}
+      <div id="catalogo-lista" className="container-shop scroll-mt-[calc(var(--shop-top)+48px)] pt-5 pb-20 sm:pt-7">
         <div>
           {/* ── Tamanho: a cama desenhada na proporção de cada um ── */}
           {!nothing && sizes.length > 1 && (
@@ -301,6 +302,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                   const dims = sz.key ? sizeDims(sz.key, lines) : null;
                   return {
                     label: sz.label,
+                    value: sz.key,
                     href: hrefWith({ tamanho: sz.key, pagina: undefined }),
                     on: size === sz.key,
                     widthCm: dims?.[0],

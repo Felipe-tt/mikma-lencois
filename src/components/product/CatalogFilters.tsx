@@ -1,25 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 
 import { IconCheckSmall, IconClose } from '@/components/ui/Icon';
-
-/** Opção tocada marca na hora; quando a lista nova chega (ou a pessoa volta pelo navegador), vale a do servidor. */
-function usePicked(serverOn: string | null) {
-  const [picked, setPicked] = useState<string | null | undefined>(undefined);
-  const [lastServer, setLastServer] = useState(serverOn);
-  if (serverOn !== lastServer) {
-    setLastServer(serverOn);
-    setPicked(undefined);
-  }
-  const active = picked === undefined ? serverOn : picked;
-  function choose(e: React.MouseEvent<HTMLAnchorElement>, key: string | null) {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    setPicked(key);
-  }
-  return { active, choose };
-}
+import { withoutColor } from '@/lib/catalog/catalogUrl';
+import { useFilterLink, usePick } from '@/lib/hooks/useCatalogPick';
 
 interface Option {
   key: string;
@@ -34,7 +19,7 @@ const rowLabel = 'w-[4.75rem] shrink-0 text-[12.5px] leading-tight text-mid sm:w
 
 /** Faixas de preço no PIX: pílulas, como o preço verde do cartão. */
 export function PriceFilter({ items }: { items: Option[] }) {
-  const { active, choose } = usePicked(items.find(i => i.on)?.key ?? null);
+  const { active, pick } = usePick<string | null>(items.find(i => i.on)?.key ?? null, 'preco');
   return (
     <div className="flex items-center gap-2">
       <span className={rowLabel}>Preço no PIX</span>
@@ -46,7 +31,7 @@ export function PriceFilter({ items }: { items: Option[] }) {
               <Link
                 href={o.on ? o.offHref : o.href}
                 scroll={false}
-                onClick={e => choose(e, on ? null : o.key)}
+                onClick={e => pick(e, on ? null : o.key, on ? null : o.key)}
                 aria-current={o.on ? 'page' : undefined}
                 className={`border tabular-nums flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] whitespace-nowrap transition-[border-color,background-color,color,scale] duration-150 ease-out active:scale-[0.97] active:duration-100 motion-reduce:active:scale-100 ${on ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist-d text-ink hover:border-ink/50 hover:bg-warm/60'}`}
               >
@@ -61,30 +46,18 @@ export function PriceFilter({ items }: { items: Option[] }) {
   );
 }
 
-/** Cores tocadas marcam na hora; quando a lista nova chega (ou a pessoa volta pelo navegador), valem as do servidor. */
-function usePickedSet(serverOn: string[]) {
-  const server = serverOn.join(',');
-  const [picked, setPicked] = useState<string[] | undefined>(undefined);
-  const [lastServer, setLastServer] = useState(server);
-  if (server !== lastServer) {
-    setLastServer(server);
-    setPicked(undefined);
-  }
-  const active = picked ?? serverOn;
-  function toggle(e: React.MouseEvent<HTMLAnchorElement>, key: string) {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    setPicked(active.includes(key) ? active.filter(k => k !== key) : [...active, key]);
-  }
-  return { active, toggle };
-}
-
 /**
  * Cores do catálogo em bolinhas, da mais clara para a mais escura. Dá para
  * marcar mais de uma (Areia e Branco mostra as duas); tocar numa marcada
  * tira só ela. O nome vai para o leitor de tela e na dica do mouse.
  */
 export function ColorFilter({ items }: { items: Array<Omit<Option, 'offHref'> & { hex: string; light: boolean }> }) {
-  const { active, toggle } = usePickedSet(items.filter(i => i.on).map(i => i.key));
+  const { active, pick } = usePick(
+    items.filter(i => i.on).map(i => i.key),
+    'cor',
+  );
+  const toggled = (key: string) =>
+    items.map(i => i.key).filter(k => (k === key ? !active.includes(k) : active.includes(k)));
   const shown = items.filter(i => active.includes(i.key));
   return (
     <div className="flex items-center gap-2">
@@ -107,7 +80,7 @@ export function ColorFilter({ items }: { items: Array<Omit<Option, 'offHref'> & 
               <Link
                 href={o.href}
                 scroll={false}
-                onClick={e => toggle(e, o.key)}
+                onClick={e => pick(e, toggled(o.key), toggled(o.key).join(','))}
                 aria-current={o.on ? 'true' : undefined}
                 aria-label={o.label}
                 title={o.on ? `${o.label} (toque para tirar)` : o.label}
@@ -134,9 +107,10 @@ export function ActiveFilters({
   chips,
   clearHref,
 }: {
-  chips: Array<{ label: string; href: string }>;
+  chips: Array<{ label: string; href: string; param: string; color?: string }>;
   clearHref: string;
 }) {
+  const follow = useFilterLink();
   if (!chips.length) return null;
   return (
     <div className="mb-5 flex flex-wrap items-center gap-2 sm:mb-6">
@@ -146,6 +120,7 @@ export function ActiveFilters({
           key={c.label}
           href={c.href}
           scroll={false}
+          onClick={e => follow(e, c.param, search => c.color && withoutColor(search, c.color))}
           aria-label={`Tirar filtro ${c.label}`}
           className="border border-mist relative flex h-9 items-center gap-1.5 rounded-full bg-warm/70 pr-2.5 pl-3.5 text-[12.5px] text-ink transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] hover:border-mist-d hover:bg-warm"
         >

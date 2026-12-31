@@ -19,6 +19,7 @@ export function ShippingEstimateBox({ f }: { f: BuyBoxModel }) {
     setCepTouched,
     shipListRef,
     calcShipping,
+    dropQuote,
     cepMasked,
   } = f;
   return (
@@ -34,7 +35,11 @@ export function ShippingEstimateBox({ f }: { f: BuyBoxModel }) {
               setCepTouched(true);
               setShipError(null);
               const d = onlyDigits(e.target.value);
-              if (d.length === 8 && d !== quotedCepRef.current && !shipLoading) calcShipping(d, true);
+              if (d === quotedCepRef.current) return;
+              // Outro CEP: o preço do anterior não fica embaixo dele, nem a
+              // resposta que ainda vinha.
+              dropQuote();
+              if (d.length === 8) calcShipping(d, true);
             }}
             onKeyDown={e => {
               if (e.key === 'Enter') calcShipping();

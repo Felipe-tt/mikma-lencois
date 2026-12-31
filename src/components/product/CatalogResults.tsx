@@ -4,6 +4,7 @@ import Link, { useLinkStatus } from 'next/link';
 import { useLayoutEffect, useRef, useState } from 'react';
 
 import { useNavigationPending } from '@/components/ui/NavigationProgress';
+import { usePick } from '@/lib/hooks/useCatalogPick';
 
 /**
  * Resultados do catálogo. Trocar aba, tamanho ou ordem é navegação para a
@@ -70,21 +71,12 @@ export function CategoryTabs({
   items,
   showCount,
 }: {
-  items: Array<{ name: string; href: string; count: number; on: boolean }>;
+  items: Array<{ name: string; value?: string; href: string; count: number; on: boolean }>;
   showCount: boolean;
 }) {
   const serverOn = items.find(i => i.on)?.name ?? null;
-  // A aba marca no toque, sem esperar a página nova chegar. Quando a página
-  // muda (chegou a categoria tocada ou a pessoa voltou pelo navegador), vale
-  // a do servidor: antes o toque ficava guardado e, ao voltar para a aba de
-  // onde ele saiu, o traço continuava na que tinha sido tocada.
-  const [picked, setPicked] = useState<string | null>(null);
-  const [lastServer, setLastServer] = useState(serverOn);
-  if (serverOn !== lastServer) {
-    setLastServer(serverOn);
-    setPicked(null);
-  }
-  const active = picked ?? serverOn;
+  // A aba marca no toque, sem esperar a página nova chegar.
+  const { active, pick } = usePick(serverOn, 'categoria');
   const list = useRef<HTMLUListElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
   const [ready, setReady] = useState(false);
@@ -115,9 +107,8 @@ export function CategoryTabs({
     return () => ro.disconnect();
   }, [active]);
 
-  function choose(e: React.MouseEvent<HTMLAnchorElement>, name: string) {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    setPicked(name);
+  function choose(e: React.MouseEvent<HTMLAnchorElement>, name: string, value?: string) {
+    if (!pick(e, name, value)) return;
     const target = document.getElementById('catalogo-lista');
     if (!target) return;
     const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
@@ -135,7 +126,7 @@ export function CategoryTabs({
             <Link
               href={c.href}
               scroll={false}
-              onClick={e => choose(e, c.name)}
+              onClick={e => choose(e, c.name, c.value)}
               aria-current={c.on ? 'page' : undefined}
               data-picked={on && !c.on ? '' : undefined}
               className={`relative flex items-center gap-1.5 text-[13.5px] whitespace-nowrap transition-colors duration-200 ${on ? 'font-semibold text-ink' : 'text-mid hover:text-ink'}`}
@@ -172,22 +163,18 @@ export function CategoryTabs({
 export function SizeFilter({
   items,
 }: {
-  items: Array<{ label: string; href: string; on: boolean; widthCm?: number; pillows?: 1 | 2; caption: string }>;
+  items: Array<{
+    label: string;
+    value?: string;
+    href: string;
+    on: boolean;
+    widthCm?: number;
+    pillows?: 1 | 2;
+    caption: string;
+  }>;
 }) {
   const serverOn = items.find(i => i.on)?.label ?? null;
-  // A lista nova chegou (ou a pessoa voltou pelo navegador): vale a do servidor.
-  const [picked, setPicked] = useState<string | null>(null);
-  const [lastServer, setLastServer] = useState(serverOn);
-  if (serverOn !== lastServer) {
-    setLastServer(serverOn);
-    setPicked(null);
-  }
-  const active = picked ?? serverOn;
-
-  function choose(e: React.MouseEvent<HTMLAnchorElement>, label: string) {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    setPicked(label);
-  }
+  const { active, pick } = usePick(serverOn, 'tamanho');
 
   return (
     <ul className="flex w-max gap-2.5">
@@ -198,7 +185,7 @@ export function SizeFilter({
             <Link
               href={sz.href}
               scroll={false}
-              onClick={e => choose(e, sz.label)}
+              onClick={e => pick(e, sz.label, sz.value)}
               aria-current={sz.on ? 'page' : undefined}
               className={`border group flex h-[5.4rem] w-[5.6rem] flex-col items-center justify-end gap-1.5 rounded-2xl px-2 pt-3 pb-2.5 transition-[border-color,background-color,box-shadow,scale] duration-200 active:scale-[0.97] active:duration-100 ${on ? 'border-ink bg-warm shadow-[0_6px_18px_-10px_rgba(40,24,12,0.45)]' : 'border-mist bg-paper hover:border-mist-d hover:bg-warm/50'}`}
             >

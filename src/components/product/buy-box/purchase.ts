@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { addCartLine } from '@/lib/cart/addCartLine';
+import { saveBuyNowChoice } from '@/lib/cart/buyNowChoice';
 import { readPendingPurchase, clearPendingPurchase } from '@/lib/cart/pendingPurchase';
 import { interestFreeHint } from '@/lib/payments/orderPricing';
 import { readSession, writeSession } from '@/lib/platform/safeStorage';
@@ -130,6 +131,7 @@ export function usePurchase({
       const line = `${product.id}_${variant.id}|${note ?? ''}`;
       await addItemToCart(variant, amount, readSession(BUY_NOW_KEY) === line);
       writeSession(BUY_NOW_KEY, line);
+      saveBuyNowChoice(product.id, { variantId: variant.id, qty: amount, swapSku: swapSku ?? null });
       startNavigation('/checkout');
       // Página inteira: a política de segurança do checkout (formulário do
       // cartão) só vale quando o documento abre nele.

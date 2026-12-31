@@ -17,6 +17,8 @@ interface NavState {
 }
 
 let state: NavState = { visible: false, to: null };
+// Destino que a última navegação passou por cima, sem ter chegado.
+let replaced: URL | null = null;
 const listeners = new Set<() => void>();
 let showTimer: ReturnType<typeof setTimeout> | null = null;
 let giveUpTimer: ReturnType<typeof setTimeout> | null = null;
@@ -43,13 +45,20 @@ export function startNavigation(href: string) {
     return;
   }
   if (to.origin !== window.location.origin) return;
-  if (to.pathname === window.location.pathname && to.search === window.location.search) return;
+  replaced = state.to;
   finish();
+  if (to.pathname === window.location.pathname && to.search === window.location.search) return;
   state = { visible: false, to };
   showTimer = setTimeout(() => emit({ visible: true, to }), 150);
   // Navegação que nunca termina (erro, aba em segundo plano): some sozinha.
   giveUpTimer = setTimeout(finish, 12_000);
 }
+
+/** Destino que ainda carregava quando esta navegação começou. */
+export const replacedNavigation = () => replaced;
+
+/** Destino que está carregando agora. */
+export const pendingNavigation = () => state.to;
 
 const subscribe = (l: () => void) => {
   listeners.add(l);

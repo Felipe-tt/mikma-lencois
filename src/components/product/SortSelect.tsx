@@ -3,8 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { startNavigation } from '@/components/ui/NavigationProgress';
+import { pendingNavigation, startNavigation } from '@/components/ui/NavigationProgress';
 import { Select } from '@/components/ui/Select';
+import { catalogUrl } from '@/lib/catalog/catalogUrl';
 
 interface Props {
   current?: string;
@@ -40,12 +41,12 @@ export function SortSelect({ current, search = false }: Props) {
     // Mesma ordem de novo: nada muda, a lista não precisa apagar e voltar.
     if (value === shown) return;
     setPicked(value);
-    const url = new URL(window.location.href);
-    if (value) url.searchParams.set('ordem', value);
-    else url.searchParams.delete('ordem');
-    url.searchParams.delete('pagina');
-    startNavigation(`${url.pathname}${url.search}`);
-    router.push(`${url.pathname}${url.search}`, { scroll: false });
+    // Filtro tocado que ainda carrega entra junto: o endereço é o de antes dele.
+    const waiting = pendingNavigation();
+    const { search: now } = waiting?.pathname === '/produtos' ? waiting : window.location;
+    const href = catalogUrl(now, 'ordem', value);
+    startNavigation(href);
+    router.push(href, { scroll: false });
   }
 
   return (

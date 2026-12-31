@@ -87,8 +87,9 @@ export function FreeShippingProgress({
   unlocked: boolean;
 }) {
   return (
-    <div className="border-t border-mist/60 bg-warm/50">
-      <div className="container-shop flex items-center gap-3 py-1.5">
+    // Altura fixa (28 px): --shop-top no globals.css conta com ela.
+    <div data-frete-gratis className="h-7 border-t border-mist/60 bg-warm/50">
+      <div className="container-shop flex h-full items-center gap-3">
         {/* A barra anda por transform (não pela largura): sem refazer o layout a cada item. */}
         <div className="h-1 flex-1 overflow-hidden rounded-full bg-mist">
           <div
