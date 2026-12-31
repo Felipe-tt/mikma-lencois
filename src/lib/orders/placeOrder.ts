@@ -247,6 +247,8 @@ interface CouponQuote {
   couponPaidBefore: boolean;
   couponKeys?: string[];
   needsCpf?: true;
+  /** Por que o cupom do carrinho não vale mais, na frase do cliente. */
+  dropped?: string;
 }
 
 /** Cupom de primeira compra ou com limite por cliente: conta pelo CPF. */
@@ -269,7 +271,7 @@ export async function quoteCartCoupon(code: string | null, uid: string, products
       couponCustomerUsage(code, uid, undefined, undefined, couponKeys),
     ]);
     const couponPaidBefore = usage.hasPaidOrder;
-    if (!couponSnap.exists) return { ...none, couponPaidBefore };
+    if (!couponSnap.exists) return { ...none, couponPaidBefore, dropped: 'O cupom não existe mais' };
     const coupon = couponSnap.data() as Coupon;
     const result = validateCoupon(coupon, productsCents, new Date(), usage);
     // Sem o CPF no perfil o uso não somaria no CPF: bastava apagar o perfil
@@ -286,7 +288,7 @@ export async function quoteCartCoupon(code: string | null, uid: string, products
     }
     return result.valid && result.discountCents > 0
       ? { couponDiscountCents: result.discountCents, couponCode: code, couponPaidBefore, couponKeys }
-      : { ...none, couponPaidBefore };
+      : { ...none, couponPaidBefore, ...(result.reason ? { dropped: result.reason } : {}) };
   } catch {
     return none;
   }

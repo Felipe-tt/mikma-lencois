@@ -8,6 +8,8 @@ import type { CheckoutModel } from './checkoutModel';
 export function MobileTotals({ f }: { f: CheckoutModel }) {
   const {
     couponApplied,
+    couponDropped,
+    cartCoupon,
     payMethod,
     installments,
     selectedShipping,
@@ -62,6 +64,11 @@ export function MobileTotals({ f }: { f: CheckoutModel }) {
               <span>Cupom {couponApplied?.code}</span>
               <span>-{formatCurrency(couponDiscount)}</span>
             </div>
+          )}
+          {cartCoupon && couponDropped?.code === cartCoupon && couponDiscount === 0 && (
+            <p className="text-amber-700">
+              {couponDropped.reason} ({couponDropped.code}).
+            </p>
           )}
           {payMethod === 'credit' && creditFees > 0 && (
             <div className="flex justify-between text-mid">

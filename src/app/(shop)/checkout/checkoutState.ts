@@ -29,6 +29,8 @@ export function useCheckoutState() {
   // Preço que mudou desde que o item entrou no carrinho (já atualizado nele).
   const [priceChanges, setPriceChanges] = useState<PriceChange[]>([]);
   const [couponApplied, setCouponApplied] = useState<{ code: string; discount: number } | null>(null);
+  // Cupom do carrinho que deixou de valer e por quê (o desconto sumia calado).
+  const [couponDropped, setCouponDropped] = useState<{ code: string; reason: string } | null>(null);
   const beginCheckoutTrackedRef = useRef(false);
   const [cartLoading, setCL] = useState(true);
   const [step, setStep] = useState<1 | 2 | 3>(1); // 1=dados, 2=endereço, 3=entrega
@@ -89,6 +91,8 @@ export function useCheckoutState() {
     setPriceChanges,
     couponApplied,
     setCouponApplied,
+    couponDropped,
+    setCouponDropped,
     beginCheckoutTrackedRef,
     cartLoading,
     setCL,

@@ -18,6 +18,7 @@ import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
+import { totalWentUp } from '@/lib/orders/totalChanged';
 import { sanitizePixDescription } from '@/lib/payments/abacatepay';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/payments/abacatepayApi';
 import { normalizeAddressKey } from '@/lib/payments/fraudSignals';
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
 
     const parsedBody = await validateBody(req, createPixSchema);
     if (!parsedBody.ok) return parsedBody.response;
-    const { address, shipping } = parsedBody.data;
+    const { address, shipping, expectedTotalCents } = parsedBody.data;
 
     const quote = await quoteOrder(uid, decoded, settings, address.cep, shipping.carrier);
     if (quote instanceof NextResponse) return quote;
@@ -67,6 +68,9 @@ export async function POST(req: NextRequest) {
     if (amountCents <= 0) {
       return NextResponse.json({ error: 'Valor inválido' }, { status: 400 });
     }
+
+    const wentUp = totalWentUp(expectedTotalCents, amountCents, coupon);
+    if (wentUp) return wentUp;
 
     // ── Idempotência: evita pedido duplicado por duplo-clique/duas abas ──────
     // Sem isso, dois cliques rápidos geravam dois pedidos "pending_payment"

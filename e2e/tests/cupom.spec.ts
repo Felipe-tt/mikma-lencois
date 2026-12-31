@@ -134,3 +134,32 @@ test('cupom que vence com o carrinho aberto: o desconto sai do resumo', async ({
   const uid = (await db().collection('users').where('email', '==', email).limit(1).get()).docs[0].id;
   await expect.poll(async () => (await db().collection('carts').doc(uid).get()).get('couponCode') ?? null).toBeNull();
 });
+
+test('cupom que vence na hora de pagar: não cobra o valor cheio sem avisar', async ({ page }) => {
+  test.setTimeout(180_000);
+  const email = 'cupom-vencido@e2e.mikma';
+  const { code, vence } = await expiringCoupon('NAHORA');
+  await emptyCart(email);
+  await login(page, email, 'senha-e2e-123');
+  await addToCart(page, 'p1');
+  const uid = (await db().collection('users').where('email', '==', email).limit(1).get()).docs[0].id;
+  await db().collection('carts').doc(uid).update({ couponCode: code });
+  const payPixButton = await goToPayment(page);
+  await page.getByRole('radio', { name: /PIX/ }).first().check();
+  await expect(page.getByText(`Cupom ${code}`).filter({ visible: true }).first()).toBeVisible();
+
+  await vence();
+  const pix = () =>
+    page.waitForResponse(r => r.url().includes('/api/payment/create-pix') && r.request().method() === 'POST');
+  const [refused] = await Promise.all([pix(), payPixButton.click()]);
+  expect(refused.status()).toBe(409);
+  await expect(page.getByText(/Cupom expirado\. O total agora é/).first()).toBeVisible();
+  await expect(page.getByText(`Cupom expirado (${code})`).filter({ visible: true }).first()).toBeVisible();
+
+  // Já com o total novo na tela, o segundo toque paga.
+  const [accepted] = await Promise.all([pix(), payPixButton.click()]);
+  expect(accepted.status()).toBe(200);
+  const { orderId, totalCents } = (await accepted.json()) as { orderId: string; totalCents: number };
+  expect(totalCents).toBe((await refused.json()).totalCents);
+  expect((await db().collection('orders').doc(orderId).get()).get('couponDiscountCents')).toBe(0);
+});

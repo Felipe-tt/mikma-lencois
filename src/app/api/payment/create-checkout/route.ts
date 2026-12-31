@@ -14,6 +14,7 @@ import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
+import { totalWentUp } from '@/lib/orders/totalChanged';
 import { ABACATEPAY_BASE, parseAbacateData } from '@/lib/payments/abacatepayApi';
 import { normalizeAddressKey } from '@/lib/payments/fraudSignals';
 import {
@@ -147,6 +148,9 @@ export async function POST(req: NextRequest) {
         { status: 409 },
       );
     }
+
+    const wentUp = onSite ? null : totalWentUp(expectedTotalCents, totalCents, coupon);
+    if (wentUp) return wentUp;
 
     // ── Idempotência: evita pedido duplicado por duplo-clique/duas abas ──────
     // Ver mesmo mecanismo em create-pix/route.ts. Só reaproveita se: mesmo
