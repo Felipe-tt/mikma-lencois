@@ -5,7 +5,7 @@ import { publicReviewId } from '@/lib/catalog/reviews';
 import { rateLimit } from '@/lib/platform/rateLimit';
 import { apiReq, read, resetDb, seed, paths } from '@/test/fakeFirestore';
 
-import { DELETE, PATCH, POST } from './route';
+import { DELETE, PATCH, POST, PUT } from './route';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
@@ -143,6 +143,58 @@ describe('POST /api/reviews', () => {
     vi.mocked(rateLimit).mockResolvedValue(false);
     expect((await post(valid)).status).toBe(429);
     expect(paths('reviews/')).toEqual([]);
+  });
+});
+
+describe('PUT /api/reviews', () => {
+  const put = (body: unknown, token: string | null = 'cliente') =>
+    PUT(apiReq('/api/reviews', { method: 'PUT', token, body }));
+  const reply = { text: 'Obrigada!', at: '2026-12-01T12:00:00Z' };
+
+  beforeEach(() => {
+    resetDb();
+    trusted = true;
+    vi.mocked(rateLimit).mockResolvedValue(true);
+    revalidateTag.mockClear();
+    push.mockClear();
+    seed('orders/pedido1', { userId: 'cliente1', items: [{ productId: 'lencol1', productName: 'Lençol Casal' }] });
+    seed('reviews/pedido1_lencol1', { ...valid, rating: 2, userId: 'cliente1', userName: 'Maria S.', reply });
+  });
+
+  it('muda nota e comentário, guarda a resposta da loja e avisa a equipe', async () => {
+    const res = await put({ ...valid, rating: 4, comment: 'Trocaram e ficou ótimo' });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ id: publicReviewId('pedido1_lencol1') });
+    expect(read('reviews/pedido1_lencol1')).toMatchObject({
+      rating: 4,
+      comment: 'Trocaram e ficou ótimo',
+      userName: 'Maria S.',
+      reply,
+      editedAt: expect.any(String),
+    });
+    expect(revalidateTag).toHaveBeenCalledWith('avaliacoes-lencol1', { expire: 0 });
+    expect(push).toHaveBeenCalledWith(expect.objectContaining({ title: 'Avaliação mudada' }));
+  });
+
+  it('sem mudança: não marca como editada nem avisa', async () => {
+    expect((await put({ ...valid, rating: 2 })).status).toBe(200);
+    expect(read('reviews/pedido1_lencol1')).not.toHaveProperty('editedAt');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('sem login 401, sem a checagem do site 403, de outra pessoa 404', async () => {
+    expect((await put(valid, null)).status).toBe(401);
+    expect((await put(valid, 'outro')).status).toBe(404);
+    trusted = false;
+    expect((await put(valid)).status).toBe(403);
+    expect(read('reviews/pedido1_lencol1')).toMatchObject({ rating: 2 });
+  });
+
+  it('nota inválida 400, avaliação que não existe 404, limite 429', async () => {
+    expect((await put({ ...valid, rating: 9 })).status).toBe(400);
+    expect((await put({ ...valid, productId: 'fronha1' })).status).toBe(404);
+    vi.mocked(rateLimit).mockResolvedValue(false);
+    expect((await put(valid)).status).toBe(429);
   });
 });
 

@@ -68,6 +68,8 @@ export interface Review {
   rating: 1 | 2 | 3 | 4 | 5;
   comment: string;
   createdAt: string;
+  /** Quando o cliente mudou a avaliação pela última vez. */
+  editedAt?: string;
   /** Resposta da loja, escrita no painel. Aparece embaixo da avaliação. */
   reply?: { text: string; at: string };
 }

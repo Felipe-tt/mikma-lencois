@@ -238,6 +238,11 @@ export async function createReview(orderId: string, productId: string, data: Rec
 
 export const getReviewSnap = (id: string) => reviewDoc(id).get();
 
+/** O cliente mudou a nota ou o comentário (a resposta da loja fica). */
+export async function updateReview(id: string, data: { rating: number; comment: string; editedAt: string }) {
+  await reviewDoc(id).update(data);
+}
+
 /** Resposta da loja na avaliação; null tira a que havia. */
 export async function setReviewReply(id: string, reply: { text: string; at: string } | null) {
   await reviewDoc(id).update({ reply: reply ?? FieldValue.delete() });

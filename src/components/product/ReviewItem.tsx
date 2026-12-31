@@ -16,7 +16,10 @@ export function ReviewItem({ review: r }: { review: PublicReview }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-4">
           <p className="text-[14px] font-semibold text-ink">{r.userName}</p>
-          <p className="tabular-nums shrink-0 text-[11px] text-faint">{r.createdAt ? formatDate(r.createdAt) : ''}</p>
+          <p className="tabular-nums shrink-0 text-[11px] text-faint">
+            {r.createdAt ? formatDate(r.createdAt) : ''}
+            {r.editedAt ? ' · editada' : ''}
+          </p>
         </div>
         <StarRating value={r.rating} size={13} className="mt-1" />
         {r.comment && <p className="mt-2.5 max-w-[65ch] text-[14px] leading-relaxed text-ink/80">{r.comment}</p>}

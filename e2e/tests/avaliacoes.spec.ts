@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 import { db } from './db';
-import { prepare, staffLogin } from './helpers';
+import { login, prepare, staffLogin } from './helpers';
 
 const REVIEW = 'ped_e2e_avaliacao_p3';
 const REPLY = 'Obrigada, Joana! Lave do avesso, que a cor dura mais.';
@@ -48,5 +48,43 @@ test('a loja responde a avaliação e a resposta aparece na página do produto',
     await expect(review.getByText(REPLY)).toHaveCount(0);
   } finally {
     await db().collection('reviews').doc(REVIEW).delete();
+  }
+});
+
+test('o cliente muda a própria avaliação e a página do produto mostra a nova', async ({ context, page }) => {
+  const client = (await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get()).docs[0];
+  const review = db().collection('reviews').doc('ped_e2e_mudar_p4');
+  await review.set({
+    productId: 'p4',
+    orderId: 'ped_e2e_mudar',
+    userId: client.id,
+    userName: 'Maria S.',
+    rating: 2,
+    comment: 'Veio com um fio puxado.',
+    createdAt: new Date().toISOString(),
+  });
+  try {
+    await prepare(context);
+    await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+    await page.goto('/produtos/p4');
+    await page.getByRole('button', { name: 'Mudar minha avaliação' }).click();
+    // Abre com o que ela tinha escrito, no foco da nota de antes.
+    await expect(page.getByRole('radio', { name: '2 estrelas' })).toBeFocused();
+    const comment = page.getByRole('textbox', { name: /Comentário/ });
+    await expect(comment).toHaveValue('Veio com um fio puxado.');
+    await page.getByRole('radio', { name: '5 estrelas' }).click();
+    await comment.fill('Trocaram na hora, ficou ótimo.');
+    await page.getByRole('button', { name: 'Salvar mudanças' }).click();
+    await expect(page.getByText('Pronto, sua avaliação foi atualizada.')).toBeVisible();
+    const shown = page.locator('#avaliacoes').getByRole('listitem').filter({ hasText: 'Trocaram na hora' });
+    await expect(shown).toContainText('editada');
+    expect((await review.get()).data()).toMatchObject({ rating: 5, userId: client.id });
+    await expect(page.getByRole('complementary', { name: 'Resumo das avaliações' })).toContainText('5,0');
+
+    await page.reload();
+    await expect(shown).toBeVisible();
+    await expect(page.getByText('Veio com um fio puxado.')).toHaveCount(0);
+  } finally {
+    await review.delete();
   }
 });
