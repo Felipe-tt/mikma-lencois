@@ -49,7 +49,9 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
         // falar com a loja. O cancelado à espera do dinheiro ficava sem nada.
         const active = ['paid', 'preparing', 'shipped', 'delivered'].includes(order.status);
         const awaitingRefund =
-          order.status === 'cancelled' && !!order.payment.paidAt && order.payment.refundStatus !== 'done';
+          order.status === 'cancelled' &&
+          (!!order.payment.paidAt || !!order.payment.lateCaptureTxId) &&
+          order.payment.refundStatus !== 'done';
         const waHref = whatsLink(storeWa, order.id, id =>
           awaitingRefund
             ? `Olá! O pedido #${id} foi cancelado e quero saber do reembolso.`

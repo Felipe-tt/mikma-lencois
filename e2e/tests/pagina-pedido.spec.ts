@@ -53,6 +53,7 @@ const IDS = [
   'e2e-pagina-cancelado',
   'e2e-pagina-pago',
   'e2e-pagina-atrasado',
+  'e2e-pagina-tardio',
 ];
 test.afterAll(async () => {
   await Promise.all(IDS.map(id => db().collection('orders').doc(id).delete()));
@@ -114,4 +115,15 @@ test('previsão de entrega aparece com as datas como o servidor grava, e avisa o
   await expect(page.getByText(/Previsão de entrega/).first()).toBeVisible();
   await page.goto('/pedidos/e2e-pagina-atrasado');
   await expect(page.getByText(/A previsão era até/).first()).toBeVisible();
+});
+
+test('pedido cancelado e pago depois: a página não nega a cobrança', async ({ page }) => {
+  const id = 'e2e-pagina-tardio';
+  await saveOrder(id, 'cancelled');
+  await db().doc(`orders/${id}`).update({ 'payment.lateCaptureTxId': 'tx-tardio', 'payment.refundStatus': 'pending' });
+  await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+  await page.goto(`/pedidos/${id}`);
+  await expect(page.getByText('Este pedido foi cancelado')).toBeVisible();
+  await expect(page.getByText(/O reembolso de R\$\s221,90 será feito/)).toBeVisible();
+  await expect(page.getByText('Nenhuma cobrança foi feita.')).toHaveCount(0);
 });

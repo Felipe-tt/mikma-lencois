@@ -8,6 +8,7 @@ import { PanelSkeleton } from '@/components/panel/PanelSkeleton';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCoupons } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
+import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { couponValueToSave, parseCouponAmount } from '@/lib/payments/couponAmount';
 import { QUEUED_TEXT, savedOrQueued } from '@/lib/platform/queuedWrite';
 import { TIME_ZONE } from '@/lib/utils/format';
@@ -44,9 +45,15 @@ export default function CouponsPage() {
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    return onSnapshot(
+    const gate = emptyGate(() => {
+      setLoadError(true);
+      setCoupons([]);
+    });
+    const stop = onSnapshot(
       collection(db, 'coupons'),
+      WAIT_FOR_SERVER,
       snap => {
+        if (gate.holds(snap.empty, snap)) return;
         setCoupons(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Coupon));
         setLoadError(false);
       },
@@ -56,6 +63,10 @@ export default function CouponsPage() {
         setCoupons([]);
       },
     );
+    return () => {
+      gate.stop();
+      stop();
+    };
   }, []);
 
   const handleCreate = async () => {

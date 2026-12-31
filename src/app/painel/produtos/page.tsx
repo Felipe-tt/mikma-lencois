@@ -14,6 +14,7 @@ import { SIZES } from '@/lib/catalog/productOptions';
 import { siteRuleFrom, type SitePriceRule } from '@/lib/catalog/sitePrice';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
+import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import type { Product } from '@/types';
@@ -134,9 +135,15 @@ export default function PanelProductsPage() {
     // O Next guarda esta tela escondida enquanto o produto é editado e
     // refaz os efeitos na volta: cada volta confere de novo onde estava.
     restored.current = false;
-    return onSnapshot(
+    const gate = emptyGate(() => {
+      setLoading(false);
+      setLoadError(true);
+    });
+    const stop = onSnapshot(
       query(collection(db, 'products'), orderBy('createdAt', 'desc')),
+      WAIT_FOR_SERVER,
       snap => {
+        if (gate.holds(snap.empty, snap)) return;
         setProducts(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Product));
         setLoading(false);
         setLoadError(false);
@@ -155,6 +162,10 @@ export default function PanelProductsPage() {
         setLoadError(true);
       },
     );
+    return () => {
+      gate.stop();
+      stop();
+    };
   }, []);
 
   async function authedFetch(url: string, init: RequestInit) {

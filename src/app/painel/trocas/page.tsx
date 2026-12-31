@@ -29,12 +29,14 @@ import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { notifyStock } from '@/lib/inventory/notifyStock';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { callApi } from '@/lib/platform/callApi';
+import { QUEUED_TEXT } from '@/lib/platform/queuedWrite';
 import type { ReplacementState } from '@/lib/returns/replacementState';
 import { returnStatusBlock } from '@/lib/returns/returnStatus';
 import { plural } from '@/lib/shared/plural';
 import { staffActor } from '@/lib/staff/staffActor';
 import type { ReturnRequest, ReturnStatus } from '@/types';
 
+import { markReceived } from './markReceived';
 import { ReturnCard, STATUS_LABEL, extras } from './ReturnCard';
 
 const FILTERS: Array<{ key: ReturnStatus | 'todas'; label: string }> = [
@@ -219,9 +221,8 @@ export default function ReturnsPage() {
   async function receiveInStore(r: ReturnRequest) {
     setBusyId(r.id);
     try {
-      await updateDoc(doc(db, 'returns', r.id), { recebidaEm: new Date().toISOString(), updatedAt: serverTimestamp() });
-      showToast('Recebida. O cliente recebe um e-mail.');
-      void notify(r);
+      const how = await markReceived(r.id, () => notify(r));
+      showToast(how === 'queued' ? QUEUED_TEXT : 'Recebida. O cliente recebe um e-mail.');
     } catch (err) {
       console.error('[trocas] falha ao marcar recebida', err);
       showToast('Não deu pra atualizar agora.');

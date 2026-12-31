@@ -9,12 +9,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { LoadFailed } from '@/components/ui/LoadFailed';
 import { Overlay } from '@/components/ui/Overlay';
 import { applyPriceChange, currentStorePrice, type BulkChanges, type PriceChange } from '@/lib/catalog/bulkProducts';
 import { withStorePrice } from '@/lib/catalog/productInternal';
-import { loadInternalStorePrices } from '@/lib/catalog/productInternal.client';
+import { loadInternalStorePricesOrFail } from '@/lib/catalog/productInternal.client';
 import { sitePriceCents, type SitePriceRule } from '@/lib/catalog/sitePrice';
 import { auth } from '@/lib/firebase/client';
+import { userMessage } from '@/lib/platform/userMessage';
 import { parseBRL } from '@/lib/shared/parseBRL';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
@@ -24,8 +26,8 @@ type PriceMode = PriceChange['mode'];
 
 const PRICE_MODES: Array<{ mode: PriceMode; label: string; hint: string }> = [
   { mode: 'set', label: 'Preço novo', hint: 'Mesmo preço da loja para todos' },
-  { mode: 'pct', label: 'Aumentar ou baixar %', hint: 'Ex.: 10 aumenta 10%, -5 baixa 5%' },
-  { mode: 'add', label: 'Somar ou tirar R$', hint: 'Ex.: 15 soma R$ 15, -10 tira R$ 10' },
+  { mode: 'pct', label: 'Aumentar ou baixar %', hint: 'Ex.: 10% a mais ou 10% a menos em todos' },
+  { mode: 'add', label: 'Somar ou tirar R$', hint: 'Ex.: R$ 15 a mais ou R$ 15 a menos em todos' },
 ];
 
 const parseNumber = (raw: string) => {
@@ -34,13 +36,14 @@ const parseNumber = (raw: string) => {
 };
 
 /** O que o formulário pede, ou null se ainda não está completo. */
-function priceChangeFrom(mode: PriceMode, raw: string): PriceChange | null {
+function priceChangeFrom(mode: PriceMode, raw: string, down: boolean): PriceChange | null {
   if (mode === 'set') {
     const amount = parseBRL(raw);
     return amount > 0 ? { mode, cents: Math.round(amount * 100) } : null;
   }
-  const n = parseNumber(raw);
-  if (n === null || n === 0) return null;
+  const amount = parseNumber(raw);
+  if (amount === null || amount <= 0) return null;
+  const n = down ? -amount : amount;
   return mode === 'pct' ? { mode, pct: n } : { mode, cents: Math.round(n * 100) };
 }
 
@@ -55,6 +58,8 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
   const [action, setAction] = useState<Action>('preco');
   const [mode, setMode] = useState<PriceMode>('pct');
   const [priceRaw, setPriceRaw] = useState('');
+  // O teclado de números do iPhone não tem o sinal de menos.
+  const [down, setDown] = useState(false);
   const [active, setActive] = useState(true);
   const [weightRaw, setWeightRaw] = useState('');
   const [saving, setSaving] = useState(false);
@@ -63,18 +68,25 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
   // Preço da loja física de cada um, que fica no interno (lib/catalog/productInternal):
   // a prévia parte dele, como o servidor ao gravar.
   const [internal, setInternal] = useState<Map<string, { storePrice?: unknown }> | null>(null);
+  const [pricesFailed, setPricesFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const idsKey = products.map(p => p.id).join(',');
   useEffect(() => {
     let cancelled = false;
-    loadInternalStorePrices(idsKey.split(',')).then(m => {
-      if (!cancelled) setInternal(m);
-    });
+    loadInternalStorePricesOrFail(idsKey.split(',')).then(
+      m => {
+        if (!cancelled) setInternal(m);
+      },
+      () => {
+        if (!cancelled) setPricesFailed(true);
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [idsKey]);
+  }, [idsKey, attempt]);
 
-  const priceChange = action === 'preco' ? priceChangeFrom(mode, priceRaw) : null;
+  const priceChange = action === 'preco' ? priceChangeFrom(mode, priceRaw, down) : null;
   const weight = parseNumber(weightRaw);
   const preview =
     priceChange && internal
@@ -91,7 +103,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
     action === 'preco' && priceRaw.trim() && !priceChange
       ? mode === 'set'
         ? 'Digite o preço, por exemplo 129,90.'
-        : 'Digite um número diferente de zero, por exemplo 10 ou -5.'
+        : 'Digite um número diferente de zero, por exemplo 10.'
       : '';
   const weightHint =
     action === 'peso' && weightRaw.trim() && !(weight !== null && weight > 0 && weight <= 30)
@@ -119,7 +131,12 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
       const res = await fetch('/api/painel/produtos/massa', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ids: products.map(p => p.id), changes }),
+        body: JSON.stringify({
+          ids: products.map(p => p.id),
+          changes,
+          // "Preço novo" pode repetir à vontade: dá no mesmo.
+          ...(changes.price && mode !== 'set' ? { from: preview.map(r => r.before) } : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -129,7 +146,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
       onDone(`${n} produto${n === 1 ? '' : 's'} alterado${n === 1 ? '' : 's'}.`);
       close();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Não foi possível salvar. Tente novamente.');
+      setError(userMessage(e, 'Não foi possível salvar. Tente novamente.'));
     } finally {
       setSaving(false);
     }
@@ -209,6 +226,22 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
                   </label>
                 ))}
               </div>
+              {mode !== 'set' && (
+                <div role="radiogroup" aria-label="Aumentar ou baixar" className="grid grid-cols-2 gap-1.5">
+                  {[false, true].map(d => (
+                    <button
+                      key={String(d)}
+                      type="button"
+                      role="radio"
+                      aria-checked={down === d}
+                      onClick={() => setDown(d)}
+                      className={`border min-h-12 rounded-xl text-[15px] font-semibold transition-colors sm:min-h-10 sm:text-[13px] ${down === d ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'}`}
+                    >
+                      {d ? 'Baixar' : 'Aumentar'}
+                    </button>
+                  ))}
+                </div>
+              )}
               <label className="flex flex-col gap-1">
                 <span className="text-[15px] font-semibold text-mid sm:text-[12px]">
                   {mode === 'set' ? 'Preço da loja (R$)' : mode === 'pct' ? 'Porcentagem (%)' : 'Valor (R$)'}
@@ -216,7 +249,12 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
                 <input
                   ref={priceRef}
                   value={priceRaw}
-                  onChange={e => setPriceRaw(e.target.value)}
+                  onChange={e => {
+                    const raw = e.target.value;
+                    // Quem digita "-5" no computador quer baixar.
+                    if (mode !== 'set' && raw.startsWith('-')) setDown(true);
+                    setPriceRaw(mode === 'set' ? raw : raw.replace('-', ''));
+                  }}
                   inputMode="decimal"
                   enterKeyHint="done"
                   autoComplete="off"
@@ -235,6 +273,15 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
                 Muda o preço da loja física; o preço do site sai dele com o acréscimo das Configurações, como no
                 cadastro.
               </p>
+              {pricesFailed && (
+                <LoadFailed
+                  what="os preços de agora"
+                  onRetry={() => {
+                    setPricesFailed(false);
+                    setAttempt(n => n + 1);
+                  }}
+                />
+              )}
               {preview.length > 0 && (
                 <div className="border border-mist overflow-hidden rounded-xl">
                   <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 bg-warm px-3 py-2 text-[15px] font-semibold text-faint sm:text-[13px]">

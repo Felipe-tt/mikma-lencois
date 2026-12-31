@@ -19,7 +19,8 @@ export function OrderProgress({ f }: { f: CustomerOrderModel }) {
       {isCancelled &&
         (() => {
           const reason = customerCancelReason(order.timeline);
-          const wasPaid = !!order.payment.paidAt;
+          // Pago depois de cancelado não tem paidAt: a página negava a cobrança.
+          const wasPaid = !!order.payment.paidAt || !!order.payment.lateCaptureTxId;
           return (
             <div className="border mb-8 rounded-3xl border-red-200 bg-red-50/60 p-5 sm:p-6 dark:border-red-500/30 dark:bg-red-500/10">
               <p className="font-display text-[1.3rem] leading-tight text-ink">Este pedido foi cancelado</p>

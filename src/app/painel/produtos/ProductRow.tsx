@@ -78,7 +78,7 @@ export function ProductRow({
 
       {/* Name */}
       <div className="min-w-0">
-        <p className="line-clamp-2 text-[15px] leading-snug font-medium text-ink lg:line-clamp-1 lg:text-sm">
+        <p className="line-clamp-2 text-[15px] leading-snug font-medium text-ink lg:text-sm xl:line-clamp-1">
           {p.name}
         </p>
         <p className="text-[15px] text-faint sm:text-[13px] lg:hidden">

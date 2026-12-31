@@ -36,6 +36,14 @@ describe('preço da loja física no interno do produto', () => {
     expect(read('products/novo/interno/loja')).toMatchObject({ storePrice: 2100 });
   });
 
+  it('repetir o mesmo aumento depois de a resposta se perder não aumenta de novo', async () => {
+    const body = { ids: ['novo'], changes: { price: { mode: 'pct', pct: 10 } }, from: [2000] };
+    const send = () => POST(apiReq('/api/painel/produtos/massa', { token: 'vendedor', body }));
+    expect((await send()).status).toBe(200);
+    expect((await send()).status).toBe(409);
+    expect(read('products/novo/interno/loja')).toMatchObject({ storePrice: 2200 });
+  });
+
   it('mudar só a visibilidade não mexe no preço da loja', async () => {
     expect((await bulk(['antigo'], { active: false })).status).toBe(200);
     expect(read('products/antigo')).toMatchObject({ storePrice: 1000, active: false });

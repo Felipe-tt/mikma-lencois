@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 
 import { IconCamera, IconX } from '@/components/ui/Icon';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
+import { useBackCloses } from '@/lib/hooks/useUnsavedGuard';
 import { vibrate } from '@/lib/shared/haptics';
 
 interface Props {
@@ -105,6 +106,8 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
   const [error, setError] = useState('');
   const [captured, setCaptured] = useState<Array<{ dataUrl: string; blob: Blob }>>([]);
   const viewportHeight = useFullscreenOverlay();
+  // Voltar do celular saía do cadastro e levava as fotos tiradas junto.
+  useBackCloses(() => setClosing(true));
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {

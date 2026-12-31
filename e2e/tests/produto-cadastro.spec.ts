@@ -81,3 +81,30 @@ test('painel: reabrir a edição mostra o preço de agora, não o da tela guarda
   if (before) await internal.set(before);
   else await internal.delete();
 });
+
+test('painel: voltar do celular com a câmera aberta guarda as fotos e continua no cadastro', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await staffLogin(page, 'equipe5@e2e.mikma', 'senha-e2e-123');
+  await page.goto('/painel/produtos');
+  await page.goto('/painel/produtos/novo');
+  const photo = { name: 'foto.png', mimeType: 'image/png', buffer: await page.screenshot() };
+  const open = page.getByRole('button', { name: /foto/i }).first();
+  await open.click();
+  await page.locator('input[type=file]').last().setInputFiles(photo);
+  await expect(page.getByRole('button', { name: 'Concluir · 1 foto' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText('Foto do produto')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/painel\/produtos\/novo/);
+  await expect(page.getByRole('button', { name: 'Remover a foto 1' })).toBeVisible();
+
+  // Fechada pelo botão, a entrada extra sai: um voltar basta para sair do passo 2.
+  await page.getByRole('button', { name: /foto/i }).last().click();
+  await page.getByRole('button', { name: 'Fechar', exact: true }).first().click();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Fronhas' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Remover a foto 1' })).toBeVisible();
+  await page.goBack();
+  await page.waitForURL(/\/painel\/produtos$/);
+});

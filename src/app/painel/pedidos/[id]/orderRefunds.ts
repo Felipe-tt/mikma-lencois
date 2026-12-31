@@ -4,6 +4,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
 import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
 import { callApi } from '@/lib/platform/callApi';
+import { savedOrQueued } from '@/lib/platform/queuedWrite';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { hasMoneyHistory } from './orderLabels';
@@ -190,10 +191,17 @@ export function useOrderRefunds({
           });
         }
       } else {
-        await deleteDoc(doc(db, 'orders', id));
+        const how = await savedOrQueued(deleteDoc(doc(db, 'orders', id)));
         deleteDoc(doc(db, 'orders', id, COSTS_COLLECTION, COSTS_DOC)).catch(() => {});
         // Refaz o caixa de frete sem o pedido apagado (o servidor relê os pedidos).
         callApi('/api/painel/shipping-ledger', { method: 'POST' }).catch(() => {});
+        if (how === 'queued') {
+          await confirmDialog({
+            message: 'Sem sinal agora. O pedido some quando a internet voltar.',
+            detail: 'Não precisa repetir: deixe o painel aberto.',
+            alertOnly: true,
+          });
+        }
       }
       router.push('/painel/pedidos');
     } catch (err) {

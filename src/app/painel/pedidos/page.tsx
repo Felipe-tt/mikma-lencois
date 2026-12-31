@@ -9,7 +9,9 @@ import { PanelToast } from '@/components/panel/PanelToast';
 import { useSearchShortcut } from '@/components/panel/SearchShortcut';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert } from '@/components/ui/Icon';
+import { LoadFailed } from '@/components/ui/LoadFailed';
 import { db } from '@/lib/firebase/db';
+import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { callApi } from '@/lib/platform/callApi';
 import type { Order } from '@/types';
@@ -27,6 +29,7 @@ import {
 } from './OrderControls';
 import { OrderRow, paidTodayCount, STATUS_LABEL } from './OrderRow';
 import { sendPickupReady } from './pickupReady';
+import { animateRowExit } from './rowExit';
 
 function readStatusFilter() {
   const s = new URLSearchParams(window.location.search).get('status');
@@ -69,6 +72,8 @@ export default function PanelOrders() {
   // Filtro da última resposta do servidor. Trocou de aba e a lista nova
   // ainda não chegou: a antiga fica apagada (e não parece já ser a nova).
   const [shownFilter, setShownFilter] = useState<string | null>(null);
+  // Aba que não respondeu: só a lista dela avisa, as outras seguem abrindo.
+  const [unanswered, setUnanswered] = useState<string | null>(null);
   const stale = shownFilter !== null && shownFilter !== filter;
   const [dispatching, setDispatching] = useState<string | null>(null);
   const [updating, setUpdating] = useState<string | null>(null);
@@ -99,9 +104,21 @@ export default function PanelOrders() {
         : filter === 'enviar'
           ? query(base, where('status', 'in', TO_SHIP), orderBy('createdAt', 'desc'), limit(pageSize))
           : query(base, where('status', '==', filter), orderBy('createdAt', 'desc'), limit(pageSize));
-    return onSnapshot(
+    // Aba nunca aberta neste aparelho, sem sinal: vazio não é "nenhum pedido".
+    const gate = emptyGate(() => {
+      setPage([]);
+      setHasMore(false);
+      setShownFilter(filter);
+      setUnanswered(filter);
+      setLoading(false);
+      setLoadingMore(false);
+    });
+    const stop = onSnapshot(
       q,
+      WAIT_FOR_SERVER,
       snap => {
+        if (gate.holds(snap.empty, snap)) return;
+        setUnanswered(null);
         setPage(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order));
         setShownFilter(filter);
         setHasMore(snap.size >= pageSize);
@@ -116,6 +133,10 @@ export default function PanelOrders() {
         setLoadingMore(false);
       },
     );
+    return () => {
+      gate.stop();
+      stop();
+    };
   }, [filter, pageSize]);
 
   // Junta os dois conjuntos (sem repetir) na ordem do mais novo pro mais antigo.
@@ -327,25 +348,8 @@ export default function PanelOrders() {
     }
     return out;
   }, [filtered, leaving]);
-  function animateExit(el: HTMLDivElement | null, id: string) {
-    if (!el || el.dataset.saindo) return;
-    el.dataset.saindo = '1';
-    const finished = () => setLeaving(s => s.filter(g => g.order.id !== id));
-    if (typeof el.animate !== 'function') {
-      finished();
-      return;
-    }
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.animate(
-      reducedMotion
-        ? [{ opacity: 1 }, { opacity: 0 }]
-        : [
-            { opacity: 1, transform: 'none' },
-            { opacity: 0, transform: 'scale(0.97)' },
-          ],
-      { duration: reducedMotion ? 120 : 180, easing: 'ease-in', fill: 'forwards' },
-    ).finished.then(finished, finished);
-  }
+  const animateExit = (el: HTMLDivElement | null, id: string) =>
+    animateRowExit(el, () => setLeaving(s => s.filter(g => g.order.id !== id)));
 
   const needActionCount = active.filter(o => o.status === 'paid').length;
   const cancelledCount = orders.filter(o => o.status === 'cancelled').length;
@@ -402,7 +406,11 @@ export default function PanelOrders() {
         aria-busy={stale || undefined}
         className={`border border-mist divide-y divide-mist overflow-hidden rounded-xl transition-opacity duration-150 ${stale ? 'opacity-55' : ''}`}
       >
-        {rows.length === 0 ? (
+        {rows.length === 0 && unanswered === filter ? (
+          <div className="p-5">
+            <LoadFailed what="estes pedidos" onRetry={() => window.location.reload()} />
+          </div>
+        ) : rows.length === 0 ? (
           <OrdersEmpty search={search} setSearch={setSearch} filter={filter} setFilter={setFilter} />
         ) : (
           rows.map(({ order, sai }) => (

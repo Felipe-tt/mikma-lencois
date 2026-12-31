@@ -37,6 +37,31 @@ test('painel: filtra por tamanho, marca os produtos e muda o preço de todos de 
   expect(internal.get('storePrice')).toBe(12000);
 });
 
+test('painel: baixar o preço de todos e repetir quando a resposta se perde não baixa duas vezes', async ({ page }) => {
+  await staffLogin(page, 'equipe3@e2e.mikma', 'senha-e2e-123');
+  const internal = db().doc('products/m1/interno/loja');
+  await internal.set({ storePrice: 10_000 }, { merge: true });
+  await page.goto('/painel/produtos');
+  await page.getByLabel('Selecionar Lençol Solteiro Malha Teste A').check();
+  await page.getByRole('button', { name: 'Alterar selecionados' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('radio', { name: 'Baixar', exact: true }).click();
+  await dialog.getByLabel('Porcentagem (%)').fill('10');
+  await expect(dialog.getByText('R$ 90,00').first()).toBeVisible();
+
+  await page.route('**/api/painel/produtos/massa', async route => {
+    await route.fetch();
+    await route.abort();
+  });
+  const apply = dialog.getByRole('button', { name: 'Aplicar em 1 produto' });
+  await apply.click();
+  await expect(dialog.getByRole('alert')).toContainText('Erro de conexão');
+  await page.unroute('**/api/painel/produtos/massa');
+  await apply.click();
+  await expect(dialog.getByRole('alert')).toContainText('Os preços já mudaram');
+  expect((await internal.get()).get('storePrice')).toBe(9_000);
+});
+
 test('painel: voltar da edição de um produto mantém a lista onde estava', async ({ page }) => {
   // Tela baixa: com os produtos do teste a lista já rola.
   await page.setViewportSize({ width: 1280, height: 420 });

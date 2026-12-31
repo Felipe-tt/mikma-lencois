@@ -102,6 +102,8 @@ export interface SalesSummary {
   orders: number;
   avgTicket: number;
   refundedCents: number;
+  /** Parte do devolvido que é de pedidos devolvidos inteiros (fora do total e dos produtos). */
+  fullyRefundedCents: number;
   productsCents: number;
   shippingCents: number;
   discountCents: number;
@@ -122,6 +124,7 @@ export function salesSummary(orders: ReportOrder[]): SalesSummary {
   // Devoluções parciais descontam da receita.
   const revenue = valid.reduce((s, o) => s + o.totalCents - refundedCents(o), 0);
   const refunded = real.reduce((s, o) => s + refundedCents(o), 0);
+  const fullyRefundedCents = real.filter(o => fullyRefunded(o)).reduce((s, o) => s + refundedCents(o), 0);
   let productsCents = 0,
     shippingCents = 0,
     discountCents = 0,
@@ -144,6 +147,7 @@ export function salesSummary(orders: ReportOrder[]): SalesSummary {
   return {
     revenue,
     refundedCents: refunded,
+    fullyRefundedCents,
     orders: sales.length,
     avgTicket: sales.length ? Math.round(revenue / sales.length) : 0,
     productsCents,

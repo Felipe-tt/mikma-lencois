@@ -7,6 +7,7 @@ import { IconReports, IconAlert } from '@/components/ui/Icon';
 import { fetchPaidOrders } from '@/lib/orders/paidOrders';
 import { refundedCents } from '@/lib/orders/refunded';
 import {
+  isSale,
   csvCell,
   periodRangeBr,
   saleMs,
@@ -122,7 +123,7 @@ export default function ReportsPage() {
       const orders = await fetchPaidOrders(inicio, fim);
 
       const carrierMap: Record<string, number> = {};
-      for (const order of orders) {
+      for (const order of orders.filter(isSale)) {
         // carrierName traduz a chave interna (uber_direct, correios_pac)
         // pro nome que a pessoa reconhece. Pedido ainda não despachado usa
         // a escolha do cliente no checkout.
@@ -176,7 +177,7 @@ export default function ReportsPage() {
             .
           </p>
         </div>
-        {stats && stats.orders > 0 && (
+        {stats && stats.rows.length > 0 && (
           <button
             onClick={() => exportCsv(stats.rows, fileName)}
             disabled={loading}
@@ -227,7 +228,7 @@ export default function ReportsPage() {
             Tentar de novo
           </button>
         </div>
-      ) : !stats ? null : stats.orders === 0 ? (
+      ) : !stats ? null : stats.rows.length === 0 ? (
         <div
           className={`panel-card panel-empty transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`}
           aria-busy={loading}
@@ -270,7 +271,10 @@ export default function ReportsPage() {
                     {
                       label: 'Devolvido',
                       value: formatCurrency(stats.refundedCents),
-                      desc: 'estornos e devoluções aos clientes',
+                      desc:
+                        stats.fullyRefundedCents > 0
+                          ? `${formatCurrency(stats.fullyRefundedCents)} são de pedidos devolvidos inteiros, que já ficam fora do total`
+                          : 'estornos e devoluções aos clientes',
                     },
                   ]
                 : []),

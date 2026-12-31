@@ -141,7 +141,7 @@ export function usePeriodSales(live: Order[], currentMonth: string) {
     };
   }, [requested, currentMonth, attempt]);
 
-  // Uma vez por aba: a venda mais recente (para o mês sem venda) e o mês
+  // Uma vez por aba (e de novo no "Tentar de novo"): a venda mais recente (para o mês sem venda) e o mês
   // da primeira (até onde dá para voltar).
   useEffect(() => {
     let vivo = true;
@@ -154,7 +154,7 @@ export function usePeriodSales(live: Order[], currentMonth: string) {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [attempt]);
 
   return {
     dados: data,

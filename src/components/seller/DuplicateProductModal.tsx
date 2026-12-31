@@ -17,6 +17,7 @@ import { withStorePrice } from '@/lib/catalog/productInternal';
 import { loadInternalStorePrice } from '@/lib/catalog/productInternal.client';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { db } from '@/lib/firebase/db';
+import { foldText } from '@/lib/shared/text';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
 
@@ -38,9 +39,7 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
       .finally(() => setLoading(false));
   }, []);
 
-  const filtered = search.trim()
-    ? products.filter(p => p.name.toLowerCase().includes(search.trim().toLowerCase()))
-    : products;
+  const filtered = search.trim() ? products.filter(p => foldText(p.name).includes(foldText(search.trim()))) : products;
 
   return (
     <Overlay

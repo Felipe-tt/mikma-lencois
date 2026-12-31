@@ -170,3 +170,35 @@ export function useUnsavedGuard(
 
   return { leave };
 }
+
+const OVERLAY_KEY = 'janelaAberta';
+
+/**
+ * Janela de tela cheia: o voltar do celular fecha só ela, em vez de sair da
+ * página. Com a guarda acima já segurando o voltar, não faz nada: ela pergunta.
+ */
+export function useBackCloses(onBack: () => void) {
+  const latest = useRef(onBack);
+  useEffect(() => {
+    latest.current = onBack;
+  });
+  useEffect(() => {
+    if (owner !== null) return;
+    const id = Math.random().toString(36).slice(2);
+    const holding = () => (window.history.state as Record<string, unknown> | null)?.[OVERLAY_KEY] === id;
+    const arm = () => window.history.pushState({ ...window.history.state, [OVERLAY_KEY]: id }, '');
+    function onPop(e: PopStateEvent) {
+      if (holding()) return;
+      e.stopImmediatePropagation();
+      latest.current();
+    }
+    if (silentBack) afterSilentBack = arm;
+    else arm();
+    window.addEventListener('popstate', onPop, true);
+    return () => {
+      window.removeEventListener('popstate', onPop, true);
+      if (afterSilentBack === arm) afterSilentBack = null;
+      else if (holding()) dropEntry();
+    };
+  }, []);
+}
