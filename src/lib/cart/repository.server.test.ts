@@ -9,6 +9,7 @@ const {
   createSharedCartLink,
   deleteSharedCartLink,
   getSharedCartLinkSnap,
+  mergeGuestCart,
   markSharedCartOwnerOnline,
   renewSharedCartLink,
 } = await import('./repository.server');
@@ -39,6 +40,24 @@ describe('cart/repository.server', () => {
     expect(read('carts/u1')!.share).toBeUndefined();
     expect(await renewSharedCartLink('u1', expiresAt)).toBe(false);
     expect(await markSharedCartOwnerOnline('u1')).toBe(false);
+  });
+
+  it('entrar na conta leva o cupom do visitante, sem trocar o que a conta tinha', async () => {
+    const items = [{ sku: 's1', quantity: 1 }];
+    seed('carts/visita', { items, couponCode: 'NATAL10' });
+    seed('carts/u1', { items: [] });
+    await mergeGuestCart('visita', 'u1');
+    expect(read('carts/u1')).toMatchObject({ couponCode: 'NATAL10', items });
+    expect(read('carts/visita')).toBeUndefined();
+
+    seed('carts/visita', { items, couponCode: 'OUTRO5' });
+    await mergeGuestCart('visita', 'u1');
+    expect(read('carts/u1')!.couponCode).toBe('NATAL10');
+
+    seed('carts/visita', { items });
+    seed('carts/u2', { items: [] });
+    await mergeGuestCart('visita', 'u2');
+    expect(read('carts/u2')).not.toHaveProperty('couponCode');
   });
 
   it('link de outra pessoa no carrinho: não é renovado nem apagado', async () => {

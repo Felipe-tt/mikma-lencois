@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { cartOf, emptyCart } from './db';
+import { cartOf, db, emptyCart } from './db';
 import { addToCart, goToPayment, login, prepare } from './helpers';
 
 test.beforeEach(async ({ context }) => {
@@ -105,4 +105,24 @@ test('gravação que entrou mas a resposta se perdeu: um toque em Adicionar põe
   await more.click();
   await expect.poll(() => lost, { message: 'gravação do + e a repetição dela' }).toBeGreaterThanOrEqual(2);
   expect((await cartOf(email)).map(i => i.quantity)).toEqual([2]);
+});
+
+test('favoritos sem internet: diz que estão guardados e carrega ao tentar de novo', async ({ page }) => {
+  const client = (await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get()).docs[0];
+  const wishlist = db().collection('wishlists').doc(client.id);
+  const before = (await wishlist.get()).data();
+  await wishlist.set({ productIds: ['p1'], updatedAt: new Date().toISOString() });
+  try {
+    await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+    await page.route('**/api/products', route => route.abort());
+    await page.goto('/favoritos');
+    await expect(page.getByText('Seus favoritos continuam guardados.')).toBeVisible();
+    await expect(page.getByText('Nenhum favorito ainda')).toHaveCount(0);
+
+    await page.unroute('**/api/products');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('main').getByText('Lençol Casal Malha Branco').first()).toBeVisible();
+  } finally {
+    await (before ? wishlist.set(before) : wishlist.delete());
+  }
 });
