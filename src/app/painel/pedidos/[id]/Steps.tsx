@@ -1,16 +1,19 @@
 import { IconCheck } from '@/components/ui/Icon';
+import { stepsForOrder } from '@/lib/orders/pickupSteps';
 import type { Order } from '@/types';
 
 import { STEPS } from './orderLabels';
 
-export function Steps({ status }: { status: Order['status'] }) {
-  const current = STEPS.findIndex(p => p.status === status);
+export function Steps({ order }: { order: Order }) {
+  const { status } = order;
+  const steps = stepsForOrder(STEPS, order);
+  const current = steps.findIndex(p => p.status === status);
   if (current < 0) return null;
   // -mx-3 no celular: usa a margem do cartão para os rótulos "Separando"
   // e "A caminho" não ficarem colados um no outro.
   return (
     <ol aria-label="Andamento do pedido" className="-mx-3 flex items-start sm:mx-0">
-      {STEPS.map((p, i) => {
+      {steps.map((p, i) => {
         // Entregue é o fim: o último passo já aparece como feito.
         const finished = status === 'delivered';
         const done = i < current || (finished && i === current),

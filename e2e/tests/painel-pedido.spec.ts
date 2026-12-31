@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 import { db } from './db';
-import { prepare, staffLogin } from './helpers';
+import { login, prepare, staffLogin } from './helpers';
 
 const VARIANT = { id: 'v1', size: 'casal', fabric: 'Malha', color: '#F5F1EA', colorName: 'Branco' };
 const DAY = 86_400_000;
@@ -77,5 +77,40 @@ test('painel: pedido cancelado e pedido entregue dizem o que falta, sem título 
     await expect(page.getByText('Pode levar até 24h')).toHaveCount(0);
   } finally {
     await Promise.all([canceled.delete(), delivered.delete()]);
+  }
+});
+
+test('cliente: retirada na loja não fala em caminhão, e o cancelado sem reembolso tem como falar com a loja', async ({
+  context,
+  page,
+}) => {
+  const client = (await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get()).docs[0];
+  const paidAt = new Date(Date.now() - 8 * DAY).toISOString();
+  const payment = { method: 'pix', txId: 'pix_e2e_cliente', paidAt };
+  const pickup = db().collection('orders').doc('ord_e2eclienteretirada1');
+  const canceled = db().collection('orders').doc('ord_e2eclientecancelad1');
+  const delivery = { carrier: 'pickup', priceCents: 0 };
+  await pickup.set(order(pickup.id, { userId: client.id, status: 'delivered', payment, delivery }));
+  await canceled.set(
+    order(canceled.id, { userId: client.id, status: 'cancelled', payment: { ...payment, refundStatus: 'pending' } }),
+  );
+  try {
+    await prepare(context);
+    await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+
+    await page.goto(`/pedidos/${pickup.id}`);
+    const steps = page.getByRole('list', { name: 'Andamento do pedido' });
+    await expect(steps.getByRole('listitem')).toHaveText([
+      'Pedido feito',
+      'Pagamento confirmado',
+      'Em preparo',
+      'Retirado',
+    ]);
+
+    await page.goto(`/pedidos/${canceled.id}`);
+    const help = page.getByRole('link', { name: 'Falar com a loja no WhatsApp' });
+    await expect(help).toHaveAttribute('href', /cancelado.*reembolso/);
+  } finally {
+    await Promise.all([pickup.delete(), canceled.delete()]);
   }
 });

@@ -2,17 +2,17 @@ import Link from 'next/link';
 
 import { IconCheck } from '@/components/ui/Icon';
 import { customerCancelReason } from '@/lib/orders/customerTimeline';
+import { isPickup } from '@/lib/orders/pickupSteps';
 import { formatCurrency, formatTs } from '@/lib/utils/format';
 
 import { deliveryEstimate } from './deliveryEstimate';
 import { StepIcon } from './OrderIcons';
 import type { CustomerOrderModel } from './orderModel';
-import { STATUS_STEPS } from './orderSteps';
 import { whatsLink } from './whatsLink';
 
 // Cancelado (motivo e reembolso) ou a barra de progresso do pedido.
 export function OrderProgress({ f }: { f: CustomerOrderModel }) {
-  const { order, isCancelled, currentStep } = f;
+  const { order, isCancelled, steps, currentStep } = f;
   return (
     <>
       {/* ── Cancelado: motivo e reembolso (antes só um selo vermelho) ── */}
@@ -46,7 +46,7 @@ export function OrderProgress({ f }: { f: CustomerOrderModel }) {
         <div className="mb-10">
           {/* Steps */}
           <ol className="flex items-start" aria-label="Andamento do pedido">
-            {STATUS_STEPS.map((step, i) => (
+            {steps.map((step, i) => (
               <li
                 key={step.status}
                 aria-current={i === currentStep ? 'step' : undefined}
@@ -89,6 +89,12 @@ export function OrderProgress({ f }: { f: CustomerOrderModel }) {
             ))}
           </ol>
           <DeliveryNote f={f} />
+          {isPickup(order) && (order.status === 'paid' || order.status === 'preparing') && (
+            <p className="mt-5 text-center text-[13.5px] leading-relaxed text-mid">
+              Retire na loja, no horário de funcionamento. Diga o número do pedido:{' '}
+              <span className="font-medium text-ink">#{order.id.slice(-8).toUpperCase()}</span>.
+            </p>
+          )}
         </div>
       )}
     </>

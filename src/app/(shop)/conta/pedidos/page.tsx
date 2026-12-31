@@ -20,6 +20,7 @@ import { Thumb } from '@/components/ui/Thumb';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { db } from '@/lib/firebase/db';
 import { forgetOrdersList, peekOrdersList, rememberOrdersList } from '@/lib/orders/listMemory';
+import { statusLabel } from '@/lib/orders/pickupSteps';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { callApi } from '@/lib/platform/callApi';
 import { userMessage } from '@/lib/platform/userMessage';
@@ -251,14 +252,14 @@ export default function OrdersPage() {
                         <span
                           className={`${BADGES[order.status] ?? 'badge'} ${BADGE_TEXT} mt-2.5 whitespace-nowrap sm:!hidden`}
                         >
-                          {LABELS[order.status] ?? 'Em andamento'}
+                          {statusLabel(LABELS, order) ?? 'Em andamento'}
                         </span>
                       </div>
                     </div>
                     <span
                       className={`${BADGES[order.status] ?? 'badge'} ${BADGE_TEXT} !hidden shrink-0 whitespace-nowrap sm:!inline-flex`}
                     >
-                      {LABELS[order.status] ?? 'Em andamento'}
+                      {statusLabel(LABELS, order) ?? 'Em andamento'}
                     </span>
                   </div>
 
