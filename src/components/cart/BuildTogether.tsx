@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/BuildUi';
 import { IconCheck } from '@/components/ui/Icon';
-import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/cart/constants';
+import { CHAT_MAX, CHECKOUT_LOCK_KEY, VIEWER_TTL_MS } from '@/lib/cart/constants';
 import { db } from '@/lib/firebase/db';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { callApi } from '@/lib/platform/callApi';
+import { readSession, writeSession } from '@/lib/platform/safeStorage';
 import { copyText } from '@/lib/shared/clipboard';
 import { formatDate } from '@/lib/utils/format';
 import type { Cart } from '@/types';
@@ -68,10 +69,14 @@ export function BuildTogether({
     .map(([, v]) => v);
   const log = share?.log ?? [];
 
-  // Voltou do checkout para o carrinho: destrava para quem tem o link.
+  // Voltou do checkout para o carrinho: destrava para quem tem o link. Só se
+  // a trava é desta aba: o carrinho aberto no computador destravava a compra
+  // que a mesma pessoa pagava no celular. A trava vence sozinha.
   const locked = !!share?.lockedUntil;
   useEffect(() => {
-    if (locked) updateDoc(doc(db, 'carts', user.uid), { 'share.lockedUntil': null }).catch(() => {});
+    if (!locked || !readSession(CHECKOUT_LOCK_KEY)) return;
+    writeSession(CHECKOUT_LOCK_KEY, '');
+    updateDoc(doc(db, 'carts', user.uid), { 'share.lockedUntil': null }).catch(() => {});
   }, [locked, user.uid]);
 
   // Recado do dono: escreve direto no próprio carrinho (a regra deixa).

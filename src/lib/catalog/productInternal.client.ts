@@ -2,7 +2,7 @@
  * Leitura do preço da loja física no painel (ver lib/catalog/productInternal.ts).
  * Um get por produto: o documento interno fica embaixo de cada produto.
  */
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, getDocFromServer } from 'firebase/firestore';
 
 import { productInternalPath } from '@/lib/catalog/productInternal';
 import { db } from '@/lib/firebase/db';
@@ -13,7 +13,7 @@ import { db } from '@/lib/firebase/db';
  * loja, e salvar somava o acréscimo do site de novo.
  */
 export async function loadInternalStorePrice(id: string): Promise<{ storePrice?: unknown } | undefined> {
-  const s = await getDoc(doc(db, productInternalPath(id)));
+  const s = await getDocFromServer(doc(db, productInternalPath(id)));
   return s.exists() ? s.data() : undefined;
 }
 

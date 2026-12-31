@@ -9,11 +9,18 @@ import { useFlash } from '@/lib/hooks/useFlash';
 import { loadStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { callApi } from '@/lib/platform/callApi';
+import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/settings/storeSettings';
 import { isValidCnpj, isValidPhone, isValidCep, onlyDigits } from '@/lib/shared/masks';
 
 import { nfeSettingsError } from './nfeSettingsError';
 import { TABS, TEAM_TAB, FISCAL_TAB, type Tab } from './tabs';
+
+const PRICES_KEY = 'mikma-precos-pendentes';
+const PRICES_LEFT = {
+  message: 'Os preços do site ainda não mudaram',
+  detail: 'O acréscimo foi salvo, mas falta tocar em "Atualizar preços do site".',
+};
 
 export type SetSetting = (field: keyof StoreSettings, value: string | number | boolean) => void;
 export type PreviewId = 'hero' | 'featured' | 'cta' | 'footer' | 'sobre' | 'trust' | 'sizeguide';
@@ -72,9 +79,17 @@ export function useSettingsForm() {
   const [loadError, setLoadError] = useState(false);
   const dirty = JSON.stringify(settings) !== JSON.stringify(savedSnapshot);
 
+  // Acréscimo gravado mas preços do site ainda não refeitos. Guardado no
+  // aparelho: quem saía antes de terminar voltava e nada estava pendente.
+  const [pricesPending, setPending] = useState(() => readLocal(PRICES_KEY) === '1');
+  const setPricesPending = (on: boolean) => {
+    writeLocal(PRICES_KEY, on ? '1' : '');
+    setPending(on);
+  };
+
   // Avisa antes de sair com mudanças não salvas: fechar a aba e também
   // navegar pela barra de baixo ou pelo menu (só beforeunload não pegava).
-  useUnsavedGuard(dirty && !saving);
+  useUnsavedGuard((dirty || pricesPending) && !saving, dirty ? undefined : PRICES_LEFT);
 
   useEffect(() => {
     loadStoreSettings()
@@ -123,8 +138,6 @@ export function useSettingsForm() {
   }, [user]);
 
   const [priceMsg, setPriceMsg] = useState('');
-  // Acréscimo gravado mas preços do site ainda não refeitos.
-  const [pricesPending, setPricesPending] = useState(false);
   const set: SetSetting = (field, value) => setSettings(s => ({ ...s, [field]: value }));
 
   const handleSave = async () => {
@@ -202,6 +215,8 @@ export function useSettingsForm() {
       // os preços, apesar do aviso dizer "Salve de novo".
       if (surchargeChanged || pricesPending) {
         setPriceMsg('');
+        // Fechou o app no meio: continua pendente ao voltar.
+        writeLocal(PRICES_KEY, '1');
         const out = await callApi<{ products: number }>('/api/painel/precos-site', { method: 'POST' }).catch(
           () => null,
         );

@@ -19,6 +19,7 @@ const MAX_BANNER_MS = 6_000; // some sozinho mesmo se nada confirmar a reconexã
 
 function usePanelReconnecting() {
   const [reconnecting, setReconnecting] = useState(false);
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     let hiddenAt: number | null = null;
@@ -39,23 +40,42 @@ function usePanelReconnecting() {
     function handleOnline() {
       // Voltou a ter rede depois de ter caído, mesmo cenário de
       // reconexão silenciosa do Firestore.
+      setOffline(false);
       setReconnecting(true);
       setTimeout(() => setReconnecting(false), MAX_BANNER_MS);
     }
+    const handleOffline = () => setOffline(true);
 
+    if (!navigator.onLine) handleOffline();
+    window.addEventListener('offline', handleOffline);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('online', handleOnline);
     return () => {
+      window.removeEventListener('offline', handleOffline);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('online', handleOnline);
     };
   }, []);
 
-  return reconnecting;
+  return { reconnecting, offline };
 }
 
 export function PanelReconnectingBanner() {
-  const reconnecting = usePanelReconnecting();
+  const { reconnecting, offline } = usePanelReconnecting();
+
+  // Sem internet o painel não dizia nada: a venda ficava na fila do aparelho e
+  // a pessoa repetia, ou fechava o app achando que já tinha ido.
+  if (offline) {
+    return (
+      <p
+        data-no-print
+        role="status"
+        className="fixed top-3 left-1/2 z-[110] w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 animate-fade-in rounded-xl bg-ink px-4 py-2.5 text-center text-sm font-medium text-paper shadow-lg"
+      >
+        Sem internet. O que você salvar fica guardado neste aparelho: não repita, e deixe o painel aberto até voltar.
+      </p>
+    );
+  }
 
   if (!reconnecting) return null;
 

@@ -1,9 +1,10 @@
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useEffect, useCallback, useRef } from 'react';
 
-import { CHECKOUT_LOCK_MS } from '@/lib/cart/constants';
+import { CHECKOUT_LOCK_KEY, CHECKOUT_LOCK_MS } from '@/lib/cart/constants';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
+import { writeSession } from '@/lib/platform/safeStorage';
 import { userMessage } from '@/lib/platform/userMessage';
 import { onlyDigits } from '@/lib/shared/masks';
 import type { ShippingOption } from '@/lib/shipping/types';
@@ -89,7 +90,9 @@ export function useShippingQuote({
     const lock = () =>
       getDoc(ref)
         .then(snap => {
-          if (snap.data()?.share?.token) return updateDoc(ref, { 'share.lockedUntil': Date.now() + CHECKOUT_LOCK_MS });
+          if (!snap.data()?.share?.token) return;
+          writeSession(CHECKOUT_LOCK_KEY, '1');
+          return updateDoc(ref, { 'share.lockedUntil': Date.now() + CHECKOUT_LOCK_MS });
         })
         .catch(() => {});
     lock();

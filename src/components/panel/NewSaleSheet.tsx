@@ -12,6 +12,7 @@ import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventory/inventoryTap';
 import { notifyStock } from '@/lib/inventory/notifyStock';
+import { QUEUED_TEXT, savedOrQueued } from '@/lib/platform/queuedWrite';
 import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 import { vibrate } from '@/lib/shared/haptics';
 import { plural } from '@/lib/shared/plural';
@@ -199,6 +200,14 @@ export function NewSaleSheet({
     // "ok" do servidor podia deixar o vendedor com a tela travada minutos -
     // aqui ele bate, sente a vibração, e já pode atender o próximo cliente.
     const commitPromise = batch.commit();
+    // Wi-Fi sem internet: o aparelho diz que está conectado, e o aviso de
+    // "sem internet" logo abaixo não saía.
+    if (navigator.onLine) {
+      savedOrQueued(commitPromise).then(
+        result => result === 'queued' && onDone(QUEUED_TEXT),
+        () => {},
+      );
+    }
     vibrate([15, 40, 15]);
 
     const sales = withItems.filter(e => e.delta < 0).length;
@@ -209,7 +218,7 @@ export function NewSaleSheet({
 
     const offlineNote =
       typeof navigator !== 'undefined' && !navigator.onLine
-        ? ' Sem internet agora, vai sincronizar sozinho assim que voltar.'
+        ? ' Sem internet agora: ficou guardado neste aparelho. Não repita, e deixe o painel aberto até voltar.'
         : '';
     onDone(`Registrado: ${parts.join(' e ')} (${plural(pendingUnits, 'peça', 'peças')}).${offlineNote}`, async () => {
       try {

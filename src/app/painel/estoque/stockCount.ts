@@ -6,9 +6,10 @@ import { db } from '@/lib/firebase/db';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { notifyStock } from '@/lib/inventory/notifyStock';
 import { loadSoldOnShelf } from '@/lib/inventory/soldOnShelf';
+import { QUEUED_TEXT, savedOrQueued } from '@/lib/platform/queuedWrite';
 
 import type { StockMovements } from './stockMovements';
-import { freeFromShelf } from './stockQty';
+import { freeFromShelf, movedSince } from './stockQty';
 import type { InventoryItem } from './stockShared';
 import type { StockState } from './stockState';
 
@@ -75,8 +76,16 @@ export function useStockCount({
     setMode('dia');
   }
 
+  // Hora em que cada número foi contado: o que se moveu depois entra na conta.
+  const countedAt = useRef<Record<string, number>>({});
+  function setCounted(id: string, qty: number) {
+    countedAt.current[id] = Date.now();
+    setCountDraft(d => ({ ...d, [id]: qty }));
+  }
+
   function enterCountMode() {
     setActionFor(null);
+    countedAt.current = {};
     setCountDraft({});
     setMode('contagem');
   }
@@ -104,10 +113,11 @@ export function useStockCount({
       showToast('Não deu pra conferir os pedidos pagos agora, tenta de novo.');
       return;
     }
-    const target = (item: { id: string }) => {
+    const target = (item: InventoryItem) => {
       const shelf = countDraft[item.id];
       if (shelf === undefined || !Number.isFinite(shelf)) return undefined;
-      return freeFromShelf(shelf, committed[item.id]);
+      const moved = movedSince(item.history, countedAt.current[item.id] ?? Date.now());
+      return freeFromShelf(shelf + moved, committed[item.id]);
     };
     const bigJumps = items.filter(item => {
       const v = target(item);
@@ -142,15 +152,20 @@ export function useStockCount({
           updatedAt: serverTimestamp(),
         });
       }
+      let result: 'saved' | 'queued' = 'saved';
       if (changed > 0) {
-        await batch.commit();
-        notifyStock(products);
+        const write = batch.commit();
+        write.then(() => notifyStock(products)).catch(() => {});
+        result = await savedOrQueued(write);
       }
-      showToast(
-        changed > 0
-          ? `Contagem salva, ${changed} ${changed === 1 ? 'item atualizado' : 'itens atualizados'}.`
-          : 'Nada mudou desde a última contagem.',
-      );
+      if (result === 'queued') showToast(QUEUED_TEXT);
+      else {
+        showToast(
+          changed > 0
+            ? `Contagem salva, ${changed} ${changed === 1 ? 'item atualizado' : 'itens atualizados'}.`
+            : 'Nada mudou desde a última contagem.',
+        );
+      }
       setMode('dia');
     } catch (err) {
       console.error('[estoque] falha ao salvar contagem', err);
@@ -166,6 +181,7 @@ export function useStockCount({
     changedCount,
     exitCountMode,
     enterCountMode,
+    setCounted,
     savingCountRef,
     saveCount,
     saveCountInner,
