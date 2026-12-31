@@ -65,6 +65,11 @@ export function parseMattressWidthsFromSizeGuide(sizeGuideRowsJson: string | und
   return map;
 }
 
+/** Diferença normal de um fabricante para outro. */
+const TOLERANCE_CM = 4;
+/** Até aqui ainda dá para indicar o tamanho. */
+const NEAR_CM = 12;
+
 type MatchConfidence = 'exata' | 'proxima' | 'incerta';
 
 interface SizeMatchResult {
@@ -72,6 +77,8 @@ interface SizeMatchResult {
   confidence: MatchConfidence;
   /** Diferença de largura, em cm, até o tamanho escolhido. */
   distanceCm: number;
+  /** O lençol é mais estreito que o colchão além da folga: não cobre. */
+  tooNarrow: boolean;
   /** Segundo colocado, só preenchido quando a decisão foi apertada (ambíguo). */
   runnerUp?: MattressSizeKey;
   heightWarning?: string;
@@ -95,15 +102,19 @@ export function matchMattressSize(
     }))
     .sort((a, b) => a.d - b.d);
 
-  const [best, second] = distances;
+  // Lençol mais estreito que o colchão não cobre: um pouco mais largo serve,
+  // mais estreito não. Prefere o de cima quando ele também está perto.
+  const covers = (key: MattressSizeKey) => widths[key].widthCm >= widthCm - TOLERANCE_CM;
+  const best = distances.find(x => covers(x.key) && x.d <= NEAR_CM) ?? distances[0];
+  const second = distances.find(x => x !== best)!;
 
   let confidence: MatchConfidence;
-  if (best.d <= 4) confidence = 'exata';
-  else if (best.d <= 12) confidence = 'proxima';
+  if (best.d <= TOLERANCE_CM) confidence = 'exata';
+  else if (best.d <= NEAR_CM) confidence = 'proxima';
   else confidence = 'incerta';
 
   // Ambíguo: segundo colocado quase tão perto quanto o primeiro.
-  const isAmbiguous = second.d - best.d <= 6 && confidence !== 'exata';
+  const isAmbiguous = Math.abs(second.d - best.d) <= 6 && confidence !== 'exata';
 
   let heightWarning: string | undefined;
   if (heightCm !== undefined) {
@@ -122,6 +133,7 @@ export function matchMattressSize(
     size: best.key,
     confidence,
     distanceCm: best.d,
+    tooNarrow: !covers(best.key),
     runnerUp: isAmbiguous ? second.key : undefined,
     heightWarning,
   };
@@ -135,12 +147,12 @@ export function matchMattressSize(
  */
 const KNOWN_ALIASES: Record<string, { closest: MattressSizeKey; note: string }> = {
   viuva: {
-    closest: 'solteiro',
-    note: 'Colchão de viúva (128×188 ou 120×200) fica entre Solteiro e Casal. Nosso Solteiro (88×188) vai ficar largo demais. Meça a largura exata do seu colchão pra eu confirmar.',
+    closest: 'casal',
+    note: 'Colchão de viúva (128×188 ou 120×200) fica entre Solteiro e Casal. O Solteiro é estreito demais e não cobre; o Casal cobre, com sobra dos lados. Meça a largura antes de comprar.',
   },
   'meio casal': {
-    closest: 'solteiro',
-    note: 'Meio casal costuma ser 120×188 ou 128×188, mais largo que nosso Solteiro. Confirme a largura exata do colchão antes de comprar.',
+    closest: 'casal',
+    note: 'Meio casal costuma ser 120×188 ou 128×188: o Solteiro não cobre, e o Casal fica com sobra dos lados. Confirme a largura do colchão antes de comprar.',
   },
   solteirao: {
     closest: 'casal',

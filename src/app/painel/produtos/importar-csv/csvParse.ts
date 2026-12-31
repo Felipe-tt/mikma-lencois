@@ -1,6 +1,18 @@
 import { FABRICS } from '@/lib/catalog/productOptions';
 import { priceInputFromText } from '@/lib/shared/parseBRL';
 
+/**
+ * Texto do arquivo. "Salvar como CSV" do Excel grava no padrão do Windows, não
+ * em UTF-8: lido como UTF-8, "Lençol" quebrava e "Preço" não era reconhecido.
+ */
+export function decodeCsv(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
 // ── Tipos ────────────────────────────────────────────────────────────────
 export interface DraftImage {
   url: string;

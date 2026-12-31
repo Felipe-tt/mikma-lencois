@@ -18,8 +18,9 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { productInternalPath } from '@/lib/catalog/productInternal';
 import { FABRICS } from '@/lib/catalog/productOptions';
 import { removedVariants, type VariantStock } from '@/lib/catalog/removedVariants';
-import { sitePriceCents } from '@/lib/catalog/sitePrice';
+import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { db } from '@/lib/firebase/db';
+import { loadStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { callApi } from '@/lib/platform/callApi';
 import { vibrate } from '@/lib/shared/haptics';
 import { parseBRL } from '@/lib/shared/parseBRL';
@@ -51,6 +52,7 @@ export function useProductSubmit({
   description,
   price,
   priceRule,
+  priceRuleReady,
   category,
   tags,
   active,
@@ -177,6 +179,23 @@ export function useProductSubmit({
     setSaving(true);
     setError('');
     setFieldError(null);
+    // Configurações ainda não chegaram (internet ruim): sem o acréscimo do
+    // site, o produto saía com o preço da loja física, sem aviso.
+    let rule = priceRule;
+    if (!priceRuleReady) {
+      try {
+        rule = siteRuleFrom(
+          await Promise.race([
+            loadStoreSettings(),
+            new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 8_000)),
+          ]),
+        );
+      } catch {
+        setSaving(false);
+        setError('Não deu para ler o acréscimo do site nas Configurações. Confira a internet e salve de novo.');
+        return;
+      }
+    }
     try {
       // Fotos removidas só são apagadas DEPOIS que o produto foi salvo.
       // Antes a exclusão começava junto com o upload: se o salvamento
@@ -207,7 +226,7 @@ export function useProductSubmit({
       const data = {
         name: formatProductName(name),
         description,
-        price: sitePriceCents(priceCents, priceRule),
+        price: sitePriceCents(priceCents, rule),
         weightKg: parseDecimal(weightKg),
         category,
         tags: tagArr,

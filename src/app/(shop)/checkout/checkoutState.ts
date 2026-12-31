@@ -4,6 +4,7 @@ import { useState, useCallback, useRef } from 'react';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useAuthModal } from '@/components/providers/AuthModalContext';
 import type { PriceChange } from '@/lib/cart/cartPrices';
+import type { CepNote } from '@/lib/shipping/addressForCep';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
 import type { Cart, Address } from '@/types';
 
@@ -51,8 +52,8 @@ export function useCheckoutState() {
   // "gmial.com": o mesmo aviso do cadastro (lib/validation/emailTypo.ts).
   const emailSuggestion = isGuest ? suggestEmailFix(customer.email) : null;
   const [cepLoading, setCepL] = useState(false);
-  // CEP que o ViaCEP disse não existir (aviso logo abaixo do campo).
-  const [cepMiss, setCepMiss] = useState('');
+  // O que faltou na busca deste CEP (aviso logo abaixo do campo).
+  const [cepNote, setCepNote] = useState<{ cep: string; kind: CepNote } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -111,8 +112,8 @@ export function useCheckoutState() {
     emailSuggestion,
     cepLoading,
     setCepL,
-    cepMiss,
-    setCepMiss,
+    cepNote,
+    setCepNote,
     errors,
     setErrors,
     apiError,

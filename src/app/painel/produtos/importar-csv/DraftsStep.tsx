@@ -121,7 +121,7 @@ export function DraftsStep({ f }: { f: CsvImportModel }) {
                         <button
                           onClick={() => removeImage(d, i)}
                           disabled={busy}
-                          className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-[13px] leading-none text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/80 sm:text-[12px]"
+                          className="absolute top-1 right-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-[16px] leading-none text-white transition-opacity group-hover:opacity-100 hover:bg-black/80 focus-visible:opacity-100 sm:h-6 sm:w-6 sm:text-[13px] [@media(hover:hover)]:opacity-0"
                           aria-label="Remover imagem"
                         >
                           ×

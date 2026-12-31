@@ -4,7 +4,7 @@ import { auth } from '@/lib/firebase/client';
 import { parseBRL } from '@/lib/shared/parseBRL';
 import { plural } from '@/lib/shared/plural';
 
-import { parseGenericCsv, type StagingItem, type SavedDraft } from './csvParse';
+import { decodeCsv, parseGenericCsv, type StagingItem, type SavedDraft } from './csvParse';
 
 // Passo 1: CSV lido no aparelho, conferido e salvo como rascunhos.
 export function useCsvStaging() {
@@ -72,7 +72,7 @@ export function useCsvStaging() {
     const reader = new FileReader();
     reader.onload = async () => {
       try {
-        const text = String(reader.result ?? '');
+        const text = decodeCsv(reader.result as ArrayBuffer);
         const { items, skipped } = await parseGenericCsv(text);
         if (items.length === 0) {
           setCsvError(
@@ -91,7 +91,7 @@ export function useCsvStaging() {
       }
     };
     reader.onerror = () => setCsvError('Não foi possível ler esse arquivo.');
-    reader.readAsText(file, 'utf-8');
+    reader.readAsArrayBuffer(file);
     e.target.value = '';
   }
 

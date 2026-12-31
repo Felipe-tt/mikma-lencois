@@ -73,13 +73,17 @@ export function SizeGuideCalculator({ products, widths, lines, note }: Props) {
     setResult(r.size);
     setHeightWarning(r.heightWarning);
 
-    if (r.confidence === 'exata') {
+    if (r.tooNarrow) {
+      setConfidenceMsg(
+        `Nenhum dos nossos lençóis tem a sua medida. O ${widths[r.size].label} tem ${widths[r.size].widthCm} cm de largura e não cobre um colchão de ${w} cm. Fale com a gente antes de comprar.`,
+      );
+    } else if (r.confidence === 'exata') {
       setConfidenceMsg(`Bateu certinho com o tamanho ${widths[r.size].label}.`);
     } else if (r.confidence === 'proxima') {
       setConfidenceMsg(
         r.runnerUp
-          ? `Ficou entre ${widths[r.size].label} e ${widths[r.runnerUp].label}, mas o mais próximo é ${widths[r.size].label} (diferença de ${r.distanceCm}cm). Se puder, remeça pra confirmar.`
-          : `O mais próximo é ${widths[r.size].label} (diferença de ${r.distanceCm}cm).`,
+          ? `Ficou entre ${widths[r.size].label} e ${widths[r.runnerUp].label}, e o que cobre o seu colchão é o ${widths[r.size].label} (diferença de ${r.distanceCm} cm). Se puder, meça de novo para confirmar.`
+          : `O mais próximo é ${widths[r.size].label} (diferença de ${r.distanceCm} cm).`,
       );
     } else {
       setConfidenceMsg(
