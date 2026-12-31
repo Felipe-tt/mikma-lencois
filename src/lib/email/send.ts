@@ -25,6 +25,8 @@ interface SendEmailInput {
   /** 'contato' usa o remetente de suporte (para respostas de conversa); 'noreply' para avisos automáticos. */
   from?: 'noreply' | 'contato';
   replyTo?: string;
+  /** Repetir com a mesma chave não manda o e-mail outra vez (24 h no Resend). */
+  idempotencyKey?: string;
   /** Anexos; com contentId viram imagem embutida, referenciada no HTML por cid:. */
   attachments?: EmailAttachment[];
   /**
@@ -85,13 +87,14 @@ export async function sendEmail({
   replyTo,
   attachments,
   headers,
+  idempotencyKey,
 }: SendEmailInput) {
   const resend = getResend();
 
   // Se não vier HTML customizado, gera o template padrão bonito
   const finalHtml = html ?? buildReplyHtml(text);
 
-  const { data, error } = await resend.emails.send({
+  const payload = {
     from: from === 'contato' ? `${STORE_NAME} <${CONTACT_ADDRESS}>` : `${STORE_NAME} <${NOREPLY_ADDRESS}>`,
     to,
     subject: cleanSubject(subject),
@@ -102,7 +105,10 @@ export async function sendEmail({
     replyTo: replyTo || CONTACT_ADDRESS,
     ...(attachments?.length ? { attachments } : {}),
     ...(headers ? { headers } : {}),
-  });
+  };
+  const { data, error } = await (idempotencyKey
+    ? resend.emails.send(payload, { idempotencyKey })
+    : resend.emails.send(payload));
   if (error) {
     // `code` = nome do erro do Resend (validation_error, rate_limit_exceeded…):
     // quem chama distingue e-mail inválido de falha passageira.

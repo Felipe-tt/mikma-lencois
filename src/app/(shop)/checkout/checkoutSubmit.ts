@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { cardFieldsErrorMessage } from '@/components/checkout/CardFields';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
+import { useLostPayment } from '@/lib/hooks/useLostPayment';
 import { saveMyPii } from '@/lib/platform/pii.client';
 import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
 import { userMessage } from '@/lib/platform/userMessage';
@@ -19,6 +20,9 @@ import type { ShippingQuote } from './shippingQuote';
 const OFFLINE = 'Sem internet no momento. Seus dados continuam aqui: toque em Pagar quando a conexão voltar.';
 const PIX_FAIL = 'Não conseguimos gerar o PIX agora. Seus dados continuam aqui: toque em Pagar de novo.';
 const PAY_FAIL = 'Não conseguimos concluir o pagamento agora. Seus dados continuam aqui: tente de novo.';
+
+const NO_ANSWER =
+  'A resposta do pagamento não chegou. Se ele foi aprovado, esta tela abre o seu pedido sozinha. Se não abrir, toque em Pagar de novo: a mesma compra não é cobrada duas vezes.';
 
 /**
  * Gravação no Firestore só termina quando o servidor confirma: se a conexão
@@ -75,6 +79,8 @@ export function useCheckoutSubmit({
   // com ele, mesmo que o resumo não tenha conseguido se atualizar.
   const toldRef = useRef<{ shown: number; total: number } | null>(null);
   const expectedTotal = () => (toldRef.current?.shown === total ? toldRef.current.total : total);
+
+  const watchLost = useLostPayment(user?.uid, orderId => router.push(`/pedidos/${orderId}?pago=1`));
 
   /** Valor do servidor diferente do da tela: guarda e atualiza o resumo. */
   function amountChanged(serverTotal?: number) {
@@ -171,7 +177,8 @@ export function useCheckoutSubmit({
       }
       setSub(false);
     } catch (err: unknown) {
-      setApiErr(navigator.onLine ? userMessage(err, PAY_FAIL) : OFFLINE);
+      const noAnswer = err instanceof Error && err.message === NO_ANSWER;
+      setApiErr(navigator.onLine || noAnswer ? userMessage(err, PAY_FAIL) : OFFLINE);
       setSub(false);
     }
   }
@@ -202,6 +209,10 @@ export function useCheckoutSubmit({
 
   /** Cobra no próprio site: cartão digitado agora (ctok_) ou um salvo. */
   async function payOnSite(token: string, card: { cardToken: string; saveCard?: true } | { savedCardId: string }) {
+    const attemptId = crypto.randomUUID();
+    // Aprovado, o carrinho esvazia antes de a resposta chegar: a tela espera o
+    // pedido em vez de voltar para o carrinho vazio.
+    pixShownRef.current = true;
     const res = await fetch('/api/payment/create-checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -210,6 +221,7 @@ export function useCheckoutSubmit({
         shipping: selectedShipping,
         installments,
         ...card,
+        attemptId,
         expectedTotalCents: creditTotal,
         customer: {
           name: customer.name.trim(),
@@ -217,7 +229,12 @@ export function useCheckoutSubmit({
           cellphone: onlyDigits(customer.phone),
         },
       }),
+    }).catch(() => {
+      watchLost(attemptId);
+      throw new Error(NO_ANSWER);
     });
+    watchLost(null);
+    if (!res.ok) pixShownRef.current = false;
     const d = await res.json().catch(() => ({}));
     // Cartão salvo que não vale mais: sai da lista e o formulário aparece.
     if (d.code === 'SAVED_CARD_GONE' && 'savedCardId' in card) {

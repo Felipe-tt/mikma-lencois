@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   if (!result.success) {
     return NextResponse.json({ error: 'Dados inválidos', details: result.error.flatten() }, { status: 400 });
   }
-  const { conversationId, text, subject } = result.data;
+  const { conversationId, text, subject, sendId } = result.data;
 
   const convSnap = await conversationDoc(conversationId).get();
   if (!convSnap.exists) {
@@ -54,21 +54,35 @@ export async function POST(req: NextRequest) {
       subject: finalSubject,
       text,
       replyTo: process.env.EMAIL_CONTATO_ADDRESS || 'contato@mikma.com.br',
+      ...(sendId ? { idempotencyKey: `resposta/${sendId}` } : {}),
     });
   } catch (err) {
     console.error('Erro ao enviar e-mail:', err);
     return NextResponse.json({ error: 'O e-mail não saiu. Tente de novo em alguns minutos.' }, { status: 502 });
   }
 
-  await saveOutboundMessage(conversationId, {
-    direction: 'outbound',
-    from: process.env.EMAIL_CONTATO_ADDRESS || 'contato@mikma.com.br',
-    to: conv.customerEmail,
-    subject: finalSubject,
-    text,
-    createdAt: now,
-    sentBy: auth.decoded.uid,
-  });
+  try {
+    await saveOutboundMessage(
+      conversationId,
+      {
+        direction: 'outbound',
+        from: process.env.EMAIL_CONTATO_ADDRESS || 'contato@mikma.com.br',
+        to: conv.customerEmail,
+        subject: finalSubject,
+        text,
+        createdAt: now,
+        sentBy: auth.decoded.uid,
+      },
+      sendId,
+    );
+  } catch (err) {
+    // O e-mail já saiu: dizer "não saiu" fazia a pessoa mandar outro.
+    console.error('[email/send] enviado, mas não gravado na conversa:', err);
+    return NextResponse.json(
+      { error: 'O e-mail saiu, mas não apareceu na conversa. Toque em enviar de novo: o cliente não recebe outro.' },
+      { status: 500 },
+    );
+  }
 
   return NextResponse.json({ ok: true });
 }

@@ -210,3 +210,22 @@ test('Minha conta: renomeia, troca o padrão e remove um cartão', async ({ page
   // A página não entrega o cardToken: só bandeira, final e apelido.
   expect(await page.content()).not.toContain('dev_card_4242');
 });
+
+test('pagou e a resposta se perdeu: a tela abre o pedido pago, com uma cobrança só', async ({ page }) => {
+  test.setTimeout(120_000);
+  await seedCards();
+  const payWith = await toCardPayment(page);
+  await expect(payWith.getByRole('radio', { name: /Visa •••• 4242/ })).toHaveAttribute('aria-checked', 'true');
+  const before = (await charges()).length;
+  await page.route('**/api/payment/create-checkout', async route => {
+    await route.fetch();
+    await route.abort();
+  });
+  await page
+    .getByRole('button', { name: /Pagar .* com cartão/ })
+    .first()
+    .click();
+  await page.waitForURL(/\/pedidos\/ord_/, { timeout: 30_000 });
+  expect((await readOrder(new URL(page.url()).pathname.split('/').at(-1)!)).status).toBe('paid');
+  expect((await charges()).length).toBe(before + 1);
+});

@@ -80,13 +80,19 @@ export function ScanOut() {
     [signal],
   );
 
+  const sendRef = useRef({ list: '', id: '' });
+
   async function checkOut(confirmed = false) {
     setSending(true);
     try {
       const codes = scannedPieces.map(p => p.codigo);
+      // O mesmo id enquanto a lista não muda: se a resposta se perder, tocar
+      // de novo confere a baixa em vez de dizer que a peça já saiu.
+      const list = `${reason} ${codes.join(' ')}`;
+      if (sendRef.current.list !== list) sendRef.current = { list, id: crypto.randomUUID() };
       const { res, data } = await callApi('/api/painel/pecas/saida', {
         method: 'POST',
-        body: { codigos: codes, motivo: reason, confirmado: confirmed },
+        body: { codigos: codes, motivo: reason, confirmado: confirmed, lote: sendRef.current.id },
       });
       if (!res.ok && data.code === 'reservada' && !confirmed) {
         // A peça pode ser de um pedido do site: só sai se a pessoa confirmar.
@@ -112,7 +118,7 @@ export function ScanOut() {
       setScannedPieces([]);
       setNotice(null);
     } catch {
-      signal('erro', 'Sem conexão. Nada mudou; tente de novo.');
+      signal('erro', 'A internet falhou no meio. Toque em Dar baixa de novo: não desconta duas vezes.');
     } finally {
       setSending(false);
     }

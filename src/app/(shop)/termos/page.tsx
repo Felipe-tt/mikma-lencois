@@ -122,7 +122,7 @@ export default async function TermsPage() {
           </>,
         ]),
         clause(
-          'Pedido que não for pago em 48 horas é cancelado sozinho, e as peças que ainda estavam reservadas voltam para o estoque.',
+          'Pedido que não for pago em 48 horas é cancelado sozinho, e as peças que ainda estavam reservadas voltam para o estoque. A diferença de uma troca tem 7 dias para ser paga.',
         ),
         clause('Se houver sinais de fraude no pagamento, podemos cancelar o pedido e devolver todo o valor pago.'),
         clause('A nota fiscal sai com os dados que você informou no pedido.'),
@@ -135,7 +135,7 @@ export default async function TermsPage() {
         clause(
           'O prazo começa a contar depois que o pagamento é confirmado, em dias úteis (sem fins de semana e feriados nacionais), e já inclui o tempo para postarmos o pedido.',
         ),
-        clause('Temos dois jeitos de entregar:', [
+        clause('Os jeitos de receber (os que valem para o seu CEP aparecem antes de pagar):', [
           <>
             <B>Entrega local</B> ({id.cityState} e região próxima): um entregador leva o pedido em cerca de 1 hora
             depois de sair da loja. Pode demorar mais com trânsito, chuva ou falta de entregadores. Quando disponível,
@@ -144,6 +144,9 @@ export default async function TermsPage() {
           <>
             <B>Resto do Brasil:</B> enviamos por transportadora. O prazo, em dias úteis, aparece no cálculo do frete, e
             o código de rastreio fica na página do pedido.
+          </>,
+          <>
+            <B>Retirar na loja:</B> para quem mora perto. Avisamos quando o pedido estiver pronto.
           </>,
         ]),
         clause(

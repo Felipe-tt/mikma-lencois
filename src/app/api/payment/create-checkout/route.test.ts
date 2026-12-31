@@ -261,4 +261,23 @@ describe('POST /api/payment/create-checkout', () => {
     expect(orders()).toEqual([]);
     expect(read('inventory/prod1_casal')?.reserved).toBe(0);
   });
+
+  it('resposta da cobrança perdida: tocar de novo mostra o mesmo pedido, sem cobrar outra vez', async () => {
+    createCardCharge.mockResolvedValue({ ok: false, status: 0, error: 'timeout' });
+    const attemptId = '3f0f4a52-6a0e-4c59-9b7e-1f1d6c0a9b11';
+    const first = await (await checkout({ ...ON_SITE, attemptId })).json();
+    expect(read(`orders/${first.orderId}`)).toMatchObject({ payment: { onSite: true, attemptId } });
+    const again = await checkout({ ...ON_SITE, cardToken: 'ctok_outro123456' });
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ orderId: first.orderId, status: 'pending' });
+    expect(createCardCharge).toHaveBeenCalledTimes(1);
+    expect(orders()).toHaveLength(1);
+  });
+
+  it('cartão recusado: o segundo cartão é cobrado', async () => {
+    createCardCharge.mockResolvedValueOnce({ ok: false, status: 402, error: 'declined' });
+    expect((await checkout(ON_SITE)).status).toBe(402);
+    expect((await (await checkout(ON_SITE)).json()).status).toBe('paid');
+    expect(createCardCharge).toHaveBeenCalledTimes(2);
+  });
 });

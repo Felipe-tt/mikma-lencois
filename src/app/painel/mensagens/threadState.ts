@@ -5,10 +5,9 @@ import { db } from '@/lib/firebase/db';
 import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { callApi } from '@/lib/platform/callApi';
+import { clearDraft, readDraft, writeDraft } from '@/lib/platform/replyDraft';
 import { escapeHtml } from '@/lib/shared/html';
 import type { EmailMessage, Conversation } from '@/types';
-
-import { clearDraft, readDraft, writeDraft } from './replyDraft';
 
 // Mensagens da conversa ao vivo, rolagem, resposta, assunto e envio.
 export function useThreadState(conversation: Conversation) {
@@ -65,9 +64,15 @@ export function useThreadState(conversation: Conversation) {
     );
   }, [conversation.id]);
 
+  // O mesmo id enquanto o texto não muda: se a resposta do envio se perdeu,
+  // tentar de novo não manda o e-mail duas vezes.
+  const sendRef = useRef({ body: '', id: '' });
+
   async function handleSend() {
     const text = reply.trim();
     if (!text || sending) return;
+    const body = `${subject.trim()}\n${text}`;
+    if (sendRef.current.body !== body) sendRef.current = { body, id: crypto.randomUUID() };
     setSending(true);
     setError('');
     try {
@@ -76,6 +81,7 @@ export function useThreadState(conversation: Conversation) {
         body: {
           conversationId: conversation.id,
           text,
+          sendId: sendRef.current.id,
           ...(subject.trim() ? { subject: subject.trim() } : {}),
         },
       });
@@ -83,6 +89,7 @@ export function useThreadState(conversation: Conversation) {
         setError(e.error || 'A mensagem não saiu. Tente de novo.');
       } else {
         clearDraft(conversation.id);
+        sendRef.current = { body: '', id: '' };
         setReply('');
         setSubject('');
         setShowSubject(false);
@@ -93,7 +100,11 @@ export function useThreadState(conversation: Conversation) {
       // Falha de rede chega como "Failed to fetch": a frase em inglês não
       // dizia nada. Só a sessão expirada (do callApi) passa como veio.
       const sessionExpired = err instanceof Error && err.message.startsWith('Sua sessão expirou');
-      setError(sessionExpired ? (err as Error).message : 'A mensagem não saiu. Confira a internet e tente de novo.');
+      setError(
+        sessionExpired
+          ? (err as Error).message
+          : 'A internet falhou no envio. Toque em enviar de novo: o cliente recebe uma vez só.',
+      );
     } finally {
       setSending(false);
       // O botão desabilitado enquanto envia tira o foco da página: a próxima

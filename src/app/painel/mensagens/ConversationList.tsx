@@ -1,9 +1,9 @@
 import { IconMail, IconTrash } from '@/components/ui/Icon';
+import { readDraft } from '@/lib/platform/replyDraft';
 import { dayBr, formatTsDateTime, TIME_ZONE } from '@/lib/utils/format';
 
 import type { Mailbox } from './mailbox';
 import { PAGE } from './mailboxPage';
-import { readDraft } from './replyDraft';
 
 /** "Hoje, 15:34", "Ontem, 9:10" ou a data inteira: mais fácil de ler na lista. */
 function whenLabel(val: unknown): string {

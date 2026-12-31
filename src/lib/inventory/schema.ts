@@ -58,6 +58,8 @@ export const pieceOrderSchema = z.object({
 export const pieceDispatchSchema = z.object({
   codigos: pieceCodesSchema,
   motivo: z.enum(['balcao', 'defeito', 'brinde']),
+  /** O mesmo ao repetir a mesma lista: a baixa já gravada responde como feita. */
+  lote: z.uuid().optional(),
   /** true: a pessoa confirmou dar baixa em peça reservada para pedido. */
   confirmado: z.boolean().optional(),
 });

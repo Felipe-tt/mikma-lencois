@@ -8,7 +8,7 @@ import { isGuestToken } from '@/lib/auth/guestAccess';
 import { adminDb } from '@/lib/firebase/admin';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { payerFromProfile } from '@/lib/orders/payer';
-import { recentPendingOrder, pendingLimitResponse } from '@/lib/orders/pendingOrders';
+import { onSiteFields, openCardOrder, recentPendingOrder, pendingLimitResponse } from '@/lib/orders/pendingOrders';
 import { quoteOrder, deliveryFields, shippingCosts, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
@@ -74,6 +74,7 @@ export async function POST(req: NextRequest) {
       savedCardId,
       expectedTotalCents,
       customer,
+      attemptId,
     } = parsedBody.data;
     // Cartão salvo é coisa de conta: convidado não salva nem usa.
     const guest = isGuestToken(decoded);
@@ -181,6 +182,16 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    if (onSite) {
+      const openId = await openCardOrder(uid, {
+        items: verifiedItems,
+        address,
+        carrier: matchedShipping.carrier,
+        couponCode,
+      });
+      if (openId) return NextResponse.json({ orderId: openId, status: 'pending' });
+    }
+
     const overLimit = await pendingLimitResponse(uid);
     if (overLimit) return overLimit;
 
@@ -238,6 +249,7 @@ export async function POST(req: NextRequest) {
           installmentCents,
           ...(cardFeeCents > 0 ? { cardFeeCents } : {}),
           abacateSandbox,
+          ...onSiteFields(onSite, attemptId),
         },
         ...deliveryFields(shippingChoice),
         timeline: [

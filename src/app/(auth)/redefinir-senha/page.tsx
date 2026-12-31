@@ -101,6 +101,7 @@ function Redefinir() {
           erroNoCampo(msg);
           return;
         }
+        if (res.status >= 500) semResposta.current = true;
         if (res.status === 400 && semResposta.current) {
           const jaValia = await entrarComSenha(email, senha).then(
             () => true,

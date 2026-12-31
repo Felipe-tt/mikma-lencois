@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { LabelScanner, type ScanResult } from '@/components/panel/LabelScanner';
 import { Notice, ProductPhoto } from '@/components/panel/pieces/PiecesUi';
@@ -72,8 +72,17 @@ export function PackagePieces({ order }: { order: Pick<Order, 'id' | 'status' | 
     setNotice({ tipo: kind, texto: text });
   }, []);
 
+  const piecesRef = useRef(pieces);
+  useEffect(() => {
+    piecesRef.current = pieces;
+  }, [pieces]);
+
   const onRead = useCallback(
     async (code: string) => {
+      if (piecesRef.current?.some(p => p.codigo === code)) {
+        signal('erro', 'Essa peça já está neste pacote.', undefined, code);
+        return;
+      }
       try {
         const { res, data } = await callApi<{ peca: Piece }>('/api/painel/pecas/pedido', {
           method: 'POST',
