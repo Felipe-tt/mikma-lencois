@@ -11,6 +11,7 @@ export const TIMELINE_TONE: Record<string, string> = {
   pending_payment: 'bg-amber-50 text-amber-700',
   paid: 'bg-emerald-50 text-emerald-700',
   preparing: 'bg-clay/10 text-clay',
+  ready_for_pickup: 'bg-emerald-50 text-emerald-700',
   shipped: 'bg-clay/10 text-clay',
   delivery_cancelled: 'bg-amber-50 text-amber-700',
   delivered: 'bg-emerald-50 text-emerald-700',

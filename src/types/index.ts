@@ -199,6 +199,7 @@ export interface Order {
     // Leia com comCustosInternos (lib/orders/internalCosts.ts).
     realPriceCents?: number; // [custos] custo real de despacho, mesmo com frete grátis
     dispatchedAt?: string;
+    readyAt?: string; // retirada na loja: quando a loja avisou que está pronto (ISO)
     deliveredAt?: string;
     estimatedDelivery?: string;
     estimatedDays?: number;

@@ -26,6 +26,7 @@ import {
   TO_SHIP,
 } from './OrderControls';
 import { OrderRow, paidTodayCount, STATUS_LABEL } from './OrderRow';
+import { sendPickupReady } from './pickupReady';
 
 function readStatusFilter() {
   const s = new URLSearchParams(window.location.search).get('status');
@@ -197,6 +198,12 @@ export default function PanelOrders() {
     } finally {
       setUpdating(null);
     }
+  }
+
+  async function pickupReady(orderId: string) {
+    setDispatching(orderId);
+    await sendPickupReady(orderId);
+    setDispatching(null);
   }
 
   // Só Uber Direct e retirada despacham por aqui; Correios/Jadlog precisam
@@ -408,6 +415,7 @@ export default function PanelOrders() {
               dispatching={dispatching === order.id}
               onPrepare={() => markPreparing(order.id)}
               onDispatch={() => dispatch(order.id)}
+              onPickupReady={() => pickupReady(order.id)}
               rowRef={sai ? el => animateExit(el, order.id) : undefined}
             />
           ))

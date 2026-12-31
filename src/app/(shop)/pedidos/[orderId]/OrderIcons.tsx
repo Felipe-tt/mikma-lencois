@@ -77,7 +77,7 @@ export function TimelineIcon({ status }: { status: string }) {
   if (status === 'shipped') {
     return <IconTruck className={cls} {...base} />;
   }
-  if (status === 'delivered') {
+  if (status === 'delivered' || status === 'ready_for_pickup') {
     return <IconCheck className={cls} {...base} />;
   }
   if (status === 'cancelled') {

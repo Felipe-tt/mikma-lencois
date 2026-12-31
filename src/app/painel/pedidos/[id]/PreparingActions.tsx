@@ -5,6 +5,7 @@ import { plural } from '@/lib/shared/plural';
 import { isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/shipping/carriers';
 import { formatCurrency } from '@/lib/utils/format';
 
+import { formatDateTime } from './orderLabels';
 import type { OrderPageModel } from './orderModel';
 
 // Ação necessária: pedido pago e separação com despacho.
@@ -24,6 +25,7 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
     dispatchError,
     advanceStatus,
     dispatchDelivery,
+    pickupReady,
   } = f;
   return (
     <>
@@ -54,6 +56,7 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
           ).selectedShipping;
           const carrier = shipping?.carrier ?? 'correios_pac';
           const isPickup = carrier === 'pickup';
+          const readyAt = isPickup ? order.delivery?.readyAt : undefined;
           const isUberDirect = carrier === 'uber_direct';
           // Correios e Jadlog despacham manual: posta na agência e informa o
           // código de rastreio (sem compra de etiqueta automática).
@@ -70,7 +73,9 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
           };
           return (
             <div className="border flex animate-fade-in flex-col gap-3 rounded-xl border-ink/20 bg-ink/5 px-5 py-4">
-              <p className="text-[15px] font-bold text-ink">Pedido sendo separado</p>
+              <p className="text-[15px] font-bold text-ink">
+                {readyAt ? 'Pronto, esperando o cliente' : 'Pedido sendo separado'}
+              </p>
 
               {/* Forma de envio escolhida pelo cliente, não editável */}
               <div className="bg-white border border-mist flex items-center justify-between rounded-xl px-4 py-3 dark:bg-warm">
@@ -95,8 +100,9 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
 
               {isPickup ? (
                 <p className="text-[15px] text-mid sm:text-[14px]">
-                  O cliente vai buscar na loja. Quando ele levar o pedido, toque em &quot;Cliente retirou&quot;: o
-                  pedido fica como entregue e o cliente recebe o e-mail.
+                  {readyAt
+                    ? `Pronto desde ${formatDateTime(readyAt)}. Quando ele levar o pedido, toque em "Cliente retirou".`
+                    : 'O cliente vai buscar na loja. Embalou? Toque em "Avisar que está pronto" e ele recebe um e-mail para vir buscar.'}
                 </p>
               ) : isUberDirect ? (
                 <p className="text-[15px] text-mid sm:text-[14px]">
@@ -217,6 +223,24 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
                     className="min-h-12 w-full rounded-xl bg-ink py-3 text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50"
                   >
                     {updating ? 'Salvando…' : 'Confirmar despacho'}
+                  </button>
+                </>
+              ) : isPickup && !readyAt ? (
+                <>
+                  <button
+                    onClick={pickupReady}
+                    disabled={updating}
+                    aria-busy={updating || undefined}
+                    className="min-h-12 w-full rounded-xl bg-ink py-3 text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50"
+                  >
+                    {updating ? 'Salvando…' : 'Avisar que está pronto'}
+                  </button>
+                  <button
+                    onClick={() => dispatchDelivery()}
+                    disabled={updating}
+                    className="border min-h-12 w-full rounded-xl border-ink/25 py-3 text-[15px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-50"
+                  >
+                    Cliente já retirou
                   </button>
                 </>
               ) : (

@@ -100,9 +100,9 @@ test('painel: ação perigosa abre no botão seguro e entregue pergunta antes', 
   await dialog.getByRole('button', { name: 'Sim, foi entregue' }).click();
   await expect.poll(async () => (await readOrder(shipped.id)).status).toBe('delivered');
 
-  // Retirada na loja: "Cliente retirou" também pergunta.
+  // Retirada na loja, sem ter avisado que está pronto: "Cliente já retirou" também pergunta.
   await page.goto(`/painel/pedidos/${pickup.id}`);
-  dialog = await openDialog(page, 'Cliente retirou', 'O cliente já levou o pedido?');
+  dialog = await openDialog(page, 'Cliente já retirou', 'O cliente já levou o pedido?');
   await dialog.getByRole('button', { name: 'Ainda não' }).click();
   await expect(dialog).toHaveCount(0);
   await page.waitForTimeout(1_500);

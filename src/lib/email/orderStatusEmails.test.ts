@@ -13,6 +13,7 @@ import {
   buildPixExpired,
   buildPixPending,
   buildPreparing,
+  buildReadyForPickup,
   buildShipped,
   buildWithdrawalReceived,
 } from './orderStatusEmails';
@@ -157,9 +158,18 @@ describe('em separação', () => {
   it('retirada: diz onde buscar, sem prometer despacho', () => {
     const e = buildPreparing(order, 'Ana', { address: 'Rua da Fábrica, 100, Itoupava Central, Blumenau/SC' });
     expect(e.text).toContain('pronto para retirada na loja, em Rua da Fábrica, 100');
-    expect(e.text).toContain('#12345678');
+    expect(e.text).toContain('outro e-mail quando ele estiver pronto');
     expect(e.text).not.toContain('despachado');
     expect(e.html).not.toContain('despachado');
+  });
+  it('pronto para retirar: diz onde, como e abre o pedido', () => {
+    const e = buildReadyForPickup(order, 'Ana <b>', 'Rua da Fábrica, 100', 'https://mikma.com.br/pedidos/x?acesso=k');
+    expect(e.subject).toContain('pronto para retirar');
+    expect(e.text).toContain('Onde retirar: Rua da Fábrica, 100');
+    expect(e.text).toContain('#12345678');
+    expect(e.html).toContain('acesso=k');
+    expect(e.html).not.toContain('Ana <b>');
+    expect(buildReadyForPickup(order, 'Ana', '').html).not.toContain('Onde retirar');
   });
 });
 

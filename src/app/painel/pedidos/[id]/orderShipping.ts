@@ -5,6 +5,7 @@ import { carrierNameVendor, isManualDispatch } from '@/lib/shipping/carriers';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { confirmDispatch } from '../confirmDispatch';
+import { sendPickupReady } from '../pickupReady';
 import type { OrderRefunds } from './orderRefunds';
 import type { OrderState } from './orderState';
 
@@ -63,6 +64,13 @@ export function useOrderShipping({
     } finally {
       setUpdating(false);
     }
+  }
+
+  async function pickupReady() {
+    if (!order) return;
+    setUpdating(true);
+    await sendPickupReady(order.id);
+    setUpdating(false);
   }
 
   async function cancelDelivery() {
@@ -189,7 +197,7 @@ export function useOrderShipping({
   }
 
   // Pacote de pedido cancelado voltou para a loja: as peças entram no estoque.
-  return { dispatchDelivery, cancelDelivery, keepOrder, handleCancelOrder };
+  return { dispatchDelivery, pickupReady, cancelDelivery, keepOrder, handleCancelOrder };
 }
 
 export type OrderShipping = ReturnType<typeof useOrderShipping>;

@@ -114,3 +114,41 @@ test('cliente: retirada na loja não fala em caminhão, e o cancelado sem reembo
     await Promise.all([pickup.delete(), canceled.delete()]);
   }
 });
+
+test('retirada na loja: a equipe avisa que está pronto e o cliente vê no pedido', async ({ browser }) => {
+  const client = (await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get()).docs[0];
+  const pickup = db().collection('orders').doc('ord_e2epainelretirada01');
+  await pickup.set(
+    order(pickup.id, {
+      userId: client.id,
+      status: 'preparing',
+      payment: { method: 'pix', txId: 'pix_e2e_retirada', paidAt: new Date(Date.now() - DAY).toISOString() },
+      delivery: { carrier: 'pickup', priceCents: 0 },
+      selectedShipping: { carrier: 'pickup', label: 'Retirar na loja', priceCents: 0 },
+    }),
+  );
+  const staff = await browser.newContext();
+  const customer = await browser.newContext();
+  try {
+    await Promise.all([prepare(staff), prepare(customer)]);
+    const panel = await staff.newPage();
+    await staffLogin(panel, 'vendedor@e2e.mikma', 'senha-e2e-123');
+    await panel.goto(`/painel/pedidos/${pickup.id}`);
+    await panel.getByRole('button', { name: 'Avisar que está pronto' }).click();
+    // Sem e-mail nos testes: a equipe fica sabendo e o pedido segue pronto.
+    const notice = panel.getByRole('alertdialog').filter({ hasText: 'O e-mail não saiu.' });
+    await expect(notice).toBeVisible();
+    await notice.getByRole('button').last().click();
+    await expect(panel.getByText('Pronto, esperando o cliente')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Cliente retirou' })).toBeVisible();
+
+    const page = await customer.newPage();
+    await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+    await page.goto(`/pedidos/${pickup.id}`);
+    const step = page.getByRole('list', { name: 'Andamento do pedido' }).locator('[aria-current="step"]');
+    await expect(step).toHaveText('Pronto para retirar');
+    await expect(page.getByText('Seu pedido está pronto.')).toBeVisible();
+  } finally {
+    await Promise.all([staff.close(), customer.close(), pickup.delete()]);
+  }
+});
