@@ -19,10 +19,13 @@ import {
   IconExchange,
   IconMessages,
   IconInventory,
+  IconClock,
 } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { prefetchPeriodSales } from '@/lib/hooks/usePeriodSales';
+import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { PAID_STATUSES, salesTodayAndMonth } from '@/lib/orders/report';
+import { dayMonth, returnPassed } from '@/lib/settings/salesPause';
 import { dayBr, formatCurrency, formatWhen, monthStartBr } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
@@ -108,6 +111,7 @@ export default function PanelDashboard() {
   const [lowStock, setLowStock] = useState({ low: 0, zero: 0 });
   // Mesma escuta do selo de Mensagens no menu.
   const unread = useUnreadConversations(true);
+  const { data: store } = useStoreSettings();
   const [loadError, setLoadError] = useState(false);
   // Dia de hoje em Brasília (AAAA-MM-DD). Vira sozinho à meia-noite: com o
   // painel aberto de um dia para o outro, "hoje" e "no mês" cortavam na
@@ -296,6 +300,21 @@ export default function PanelDashboard() {
       Icon: IconMessages,
       title: unread === 1 ? '1 mensagem sem ler' : `${unreadLabel(unread)} mensagens sem ler`,
       text: unread === 1 ? 'Um cliente escreveu para a loja.' : 'Clientes escreveram para a loja.',
+    });
+  }
+  if (store?.salesPaused) {
+    const back = dayMonth(store.salesPausedUntil);
+    const late = returnPassed(store.salesPausedUntil, day);
+    tasks.push({
+      key: 'pausa',
+      // Férias com a volta ainda por vir: só informa.
+      tone: back && !late ? 'quiet' : 'warning',
+      href: '/painel/configuracoes',
+      Icon: IconClock,
+      title: 'As vendas estão pausadas',
+      text: late
+        ? `A volta era dia ${back}. Ninguém consegue pagar até você desligar a pausa.`
+        : `Ninguém consegue pagar no site até você desligar a pausa${back ? `. Volta marcada: ${back}.` : '.'}`,
     });
   }
   const lowTotal = lowStock.low + lowStock.zero;

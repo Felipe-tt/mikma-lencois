@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { adminAuth } from '@/lib/firebase/admin';
-import { couponCustomerUsage } from '@/lib/orders/couponUsage';
+import { couponCustomerUsage, explainUsedCoupon } from '@/lib/orders/couponUsage';
 import { validateCoupon } from '@/lib/payments/orderPricing';
 import { getCouponSnap } from '@/lib/payments/repository.server';
 import { validateCouponSchema } from '@/lib/payments/schema';
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     const usage = await couponCustomerUsage(upper, uid);
     const result = validateCoupon(coupon, orderCents, new Date(), usage);
     if (!result.valid) {
-      return NextResponse.json({ error: result.reason }, { status: 400 });
+      return NextResponse.json({ error: await explainUsedCoupon(upper, uid, result.reason) }, { status: 400 });
     }
 
     return NextResponse.json({ discountCents: result.discountCents });

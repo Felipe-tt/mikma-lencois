@@ -19,15 +19,29 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
   useEffect(() => {
     // O preço da loja física fica no documento interno (lib/catalog/productInternal).
     // Sem internet a leitura falhava calada e a tela ficava carregando para sempre.
+    let on = true;
     Promise.all([getDoc(doc(db, 'products', id)), loadInternalStorePrices([id])])
       .then(([snap, internal]) => {
-        if (snap.exists()) setProduct(withStorePrice({ id: snap.id, ...snap.data() } as Product, internal.get(id)));
+        if (on && snap.exists()) {
+          setProduct(withStorePrice({ id: snap.id, ...snap.data() } as Product, internal.get(id)));
+        }
       })
       .catch(err => {
         console.error('[painel/produtos/editar]', err);
-        setFailed(true);
+        if (on) setFailed(true);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (on) setLoading(false);
+      });
+    // O Next guarda esta tela escondida ao sair. Reaberta, o formulário velho
+    // continuava nos campos (até o que foi descartado em "Sair sem salvar"), e
+    // salvar desfazia o preço e a visibilidade mudados depois na lista.
+    return () => {
+      on = false;
+      setProduct(null);
+      setFailed(false);
+      setLoading(true);
+    };
   }, [id]);
 
   if (loading) {

@@ -3,9 +3,10 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { pauseNotice, type PauseSettings } from '@/lib/settings/salesPause';
+import { pauseNotice, returnPassed, type PauseSettings } from '@/lib/settings/salesPause';
 import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/settings/storeSettings';
 import { freeShippingSuspended, getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
+import { dayBr } from '@/lib/utils/format';
 import { serialize } from '@/lib/utils/serialize';
 
 let cached: StoreSettings | null = null;
@@ -48,7 +49,7 @@ export async function getSettingsNow(): Promise<{ settings: StoreSettings; pause
     const data = snap.exists ? snap.data() : undefined;
     cached = withStoreDefaults(data);
     cachedAt = Date.now();
-    return { settings: cached, pausedNotice: pauseNotice((data ?? {}) as PauseSettings) };
+    return { settings: cached, pausedNotice: pauseNotice((data ?? {}) as PauseSettings, dayBr(new Date())) };
   } catch {
     // Mesmo pior caso do getSettings: valores padrão, sem bloquear a venda.
     return { settings: STORE_DEFAULTS, pausedNotice: null };
@@ -87,9 +88,10 @@ export async function getStoreSettings(): Promise<StoreSettings> {
       getShippingLedgerBalanceCents(),
     ]);
     cacheLife({ stale: 60, revalidate: 60, expire: 86_400 });
-    return serialize<StoreSettings>(
-      withPublicOffer(withStoreDefaults(snap.exists ? snap.data() : undefined), ledgerBalanceCents),
-    );
+    const s = withStoreDefaults(snap.exists ? snap.data() : undefined);
+    // Volta marcada que já passou: o aviso do topo não promete mais essa data.
+    if (returnPassed(s.salesPausedUntil, dayBr(new Date()))) s.salesPausedUntil = '';
+    return serialize<StoreSettings>(withPublicOffer(s, ledgerBalanceCents));
   } catch {
     cacheLife({ stale: 30, revalidate: 60, expire: 300 });
     return STORE_DEFAULTS;
@@ -103,7 +105,7 @@ export async function getStoreSettings(): Promise<StoreSettings> {
 export async function getPauseNoticeNow(): Promise<string | null> {
   try {
     const snap = await adminDb.collection('settings').doc('store').get();
-    return pauseNotice((snap.data() ?? {}) as PauseSettings);
+    return pauseNotice((snap.data() ?? {}) as PauseSettings, dayBr(new Date()));
   } catch {
     return null;
   }

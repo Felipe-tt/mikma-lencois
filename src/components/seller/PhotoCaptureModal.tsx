@@ -31,10 +31,12 @@ function drawAndExport(source: ImageBitmap | HTMLImageElement, maxW: number): Pr
     const tryFmt = (fmt: string, q: number) => new Promise<Blob | null>(res => canvas.toBlob(b => res(b), fmt, q));
     (async () => {
       let blob = await tryFmt('image/webp', 0.75);
-      if (!blob || blob.size < 100) blob = await tryFmt('image/jpeg', 0.72);
-      if (!blob) return reject(new Error('compress failed'));
+      // O Safari não gera WebP: devolve PNG, que o armazenamento recusa.
+      if (blob?.type !== 'image/webp' || blob.size < 100) blob = await tryFmt('image/jpeg', 0.72);
+      if (blob?.type !== 'image/webp' && blob?.type !== 'image/jpeg') return reject(new Error('compress failed'));
+      const photo = blob;
       const r = new FileReader();
-      r.onload = () => resolve({ blob: blob!, dataUrl: r.result as string });
+      r.onload = () => resolve({ blob: photo, dataUrl: r.result as string });
       r.onerror = reject;
       r.readAsDataURL(blob);
     })();
@@ -99,19 +101,28 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [error, setError] = useState('');
   const [captured, setCaptured] = useState<Array<{ dataUrl: string; blob: Blob }>>([]);
   const viewportHeight = useFullscreenOverlay();
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return;
-      if (captured.length > 0) onDone(captured);
-      onClose();
+      if (e.key === 'Escape') setClosing(true);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [captured, onDone, onClose]);
+  }, []);
+
+  // Fechar por qualquer caminho (botão, toque fora, Esc) guarda as fotos já
+  // tiradas: antes um toque fora sem querer jogava todas fora. Para tirar
+  // uma foto, é o X dela. Com uma foto ainda sendo processada (celular
+  // lento), espera por ela: fechar logo depois do clique a perdia.
+  useEffect(() => {
+    if (!closing || busy) return;
+    if (captured.length > 0) onDone(captured);
+    onClose();
+  }, [closing, busy, captured, onDone, onClose]);
 
   async function handleFiles(files: FileList) {
     setBusy(true);
@@ -127,6 +138,7 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
       // já que é só um toque extra, não uma dependência funcional.
       vibrate(15);
     } catch {
+      setClosing(false);
       setError('Não foi possível processar essa foto. Tente outra.');
     } finally {
       setBusy(false);
@@ -141,13 +153,7 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
     setCaptured(prev => prev.filter((_, idx) => idx !== i));
   }
 
-  // Fechar por qualquer caminho (botão, toque fora, Esc) guarda as fotos já
-  // tiradas: antes um toque fora sem querer jogava todas fora. Para tirar
-  // uma foto, é o X dela.
-  function finish() {
-    if (captured.length > 0) onDone(captured);
-    onClose();
-  }
+  const finish = () => setClosing(true);
 
   return createPortal(
     <div
@@ -199,7 +205,7 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
         {busy ? (
           <div className="flex flex-col items-center gap-3 text-white/70">
             <span className="spinner" />
-            <span className="text-[15px] sm:text-sm">Processando foto…</span>
+            <span className="text-[15px] sm:text-sm">{closing ? 'Guardando a foto…' : 'Processando foto…'}</span>
           </div>
         ) : (
           <div className="flex w-full max-w-xs flex-col items-center gap-4" onClick={e => e.stopPropagation()}>

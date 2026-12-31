@@ -22,17 +22,12 @@ export function compressToWebp(file: File, maxDim = 1600, quality = 0.82): Promi
         return;
       }
       ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(
-        blob => {
-          if (!blob) {
-            reject(new Error('Falha ao gerar webp'));
-            return;
-          }
-          resolve(blob);
-        },
-        'image/webp',
-        quality,
-      );
+      const as = (type: string, onBlob: (b: Blob | null) => void) => canvas.toBlob(onBlob, type, quality);
+      as('image/webp', webp => {
+        // O Safari não gera WebP e devolve PNG, que o armazenamento recusa.
+        if (webp?.type === 'image/webp') return resolve(webp);
+        as('image/jpeg', jpeg => (jpeg ? resolve(jpeg) : reject(new Error('Falha ao converter a foto'))));
+      });
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);

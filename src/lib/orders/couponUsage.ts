@@ -132,6 +132,25 @@ export async function couponCustomerUsage(
 }
 
 /**
+ * "Você já usou este cupom" para quem não pagou: o uso está preso num pedido
+ * com o PIX por pagar ou vencido (só é devolvido quando ele é cancelado).
+ * Diz onde o cupom está e o que fazer; senão, devolve o motivo como veio.
+ */
+export async function explainUsedCoupon(code: string, uid: string, reason: string | undefined) {
+  if (!reason?.startsWith('Você já usou')) return reason;
+  const open = await adminDb
+    .collection('orders')
+    .where('userId', '==', uid)
+    .where('status', 'in', ['pending_payment', 'payment_expired'])
+    .limit(10)
+    .get()
+    .catch(() => null);
+  const order = open?.docs.find(d => d.get('couponCode') === code);
+  if (!order) return reason;
+  return `Este cupom está no seu pedido #${order.id.slice(-8).toUpperCase()}, que ainda não foi pago. Pague ou cancele esse pedido em Meus pedidos para usar o cupom de novo.`;
+}
+
+/**
  * Na transação do pedido: soma 1 uso no total, 1 na conta e 1 no CPF.
  * A conta guarda as chaves usadas, para a devolução.
  */

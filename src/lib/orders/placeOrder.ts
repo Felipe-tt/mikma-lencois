@@ -13,6 +13,7 @@ import {
   ORDER_CPF_FIELD,
   consumeCouponUse,
   couponCustomerUsage,
+  explainUsedCoupon,
   customerCouponKeys,
 } from '@/lib/orders/couponUsage';
 import { costsRef } from '@/lib/orders/internalCosts';
@@ -288,7 +289,11 @@ export async function quoteCartCoupon(code: string | null, uid: string, products
     }
     return result.valid && result.discountCents > 0
       ? { couponDiscountCents: result.discountCents, couponCode: code, couponPaidBefore, couponKeys }
-      : { ...none, couponPaidBefore, ...(result.reason ? { dropped: result.reason } : {}) };
+      : {
+          ...none,
+          couponPaidBefore,
+          ...(result.reason ? { dropped: await explainUsedCoupon(code, uid, result.reason) } : {}),
+        };
   } catch {
     return none;
   }

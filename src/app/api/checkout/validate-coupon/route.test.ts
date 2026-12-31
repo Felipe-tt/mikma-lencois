@@ -7,7 +7,10 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirest
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const couponCustomerUsage = vi.fn(async (..._a: unknown[]) => ({ uses: 0, hasPaidOrder: false }));
-vi.mock('@/lib/orders/couponUsage', () => ({ couponCustomerUsage }));
+vi.mock('@/lib/orders/couponUsage', () => ({
+  couponCustomerUsage,
+  explainUsedCoupon: async (_c: string, _u: string, reason: string) => reason,
+}));
 const { POST } = await import('./route');
 
 const check = (body: unknown, token: string | null = 'cliente') =>
