@@ -1,19 +1,15 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
-import { storeIdentity } from '@/lib/content/legal';
-import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { buildPreparing, buildShipped, buildDelivered } from '@/lib/email/orderStatusEmails';
-import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { withInternalCosts, costsRef } from '@/lib/orders/internalCosts';
+import { sendOrderEmail, type OrderEmailKind } from '@/lib/orders/orderEmail.server';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import type { InternalCosts } from '@/lib/orders/types';
 import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { getSettings } from '@/lib/settings/settings';
 import { isManualDispatch } from '@/lib/shipping/carriers';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
-import type { Order, OrderStatus, User } from '@/types';
+import type { Order, OrderStatus } from '@/types';
 
 /**
  * Avança o pedido uma etapa (pago, separando, enviado, entregue) e manda o
@@ -38,7 +34,7 @@ export class StatusError extends Error {
 export async function advanceOrderStatus(
   orderId: string,
   opts: { fromStatus?: string; trackingCode?: string; note?: string } = {},
-): Promise<{ order: Order; next: OrderStatus; emailError: string | null }> {
+): Promise<{ order: Order; next: OrderStatus; emailed: boolean; emailError: string | null }> {
   const ref = adminDb.collection('orders').doc(orderId);
   const costsDocRef = costsRef(ref);
   const now = new Date().toISOString();
@@ -104,53 +100,16 @@ export async function advanceOrderStatus(
     }
   }
 
-  // Email ao cliente
-  let emailError: string | null = null;
-  try {
-    const uSnap = await adminDb.collection('users').doc(order.userId).get();
-    const userData = uSnap.data() as User | undefined;
-    const customerEmail = userData?.email;
-    const firstName = (userData?.name ?? '').split(' ')[0] || 'cliente';
+  // E-mail ao cliente: o que falhar sai depois (lib/orders/orderEmail.server.ts).
+  const updated: Order = {
+    ...order,
+    status: next,
+    delivery: {
+      ...order.delivery,
+      ...(next === 'shipped' && opts.trackingCode ? { trackingCode: opts.trackingCode } : {}),
+    },
+  };
+  const { sent: emailed, error: emailError } = await sendOrderEmail(updated, next as OrderEmailKind);
 
-    if (customerEmail) {
-      const updatedOrder: Order = {
-        ...order,
-        status: next,
-        delivery: {
-          ...order.delivery,
-          ...(next === 'shipped' && opts.trackingCode ? { trackingCode: opts.trackingCode } : {}),
-        },
-      };
-
-      // Retirada na loja: o e-mail de separação diz onde buscar.
-      const pickup =
-        next === 'preparing' &&
-        (order.delivery?.carrier ??
-          (order as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier) === 'pickup'
-          ? { address: storeIdentity(await getSettings()).address }
-          : undefined;
-      // Convidado: o botão já abre o pedido, sem senha (lib/auth/guestAccess.ts).
-      const link = guestOrderLink(order.id, order.userId, userData, GUEST_EMAIL_LINK_TTL_MS);
-      let payload = null;
-      if (next === 'preparing') payload = buildPreparing(updatedOrder, firstName, pickup, link);
-      else if (next === 'shipped') payload = buildShipped(updatedOrder, firstName, new Date(), link);
-      else if (next === 'delivered') payload = buildDelivered(updatedOrder, firstName, link);
-
-      if (payload) {
-        await sendEmail({
-          to: customerEmail,
-          subject: payload.subject,
-          html: payload.html,
-          text: payload.text,
-          from: 'noreply',
-          replyTo: CONTACT_EMAIL,
-        });
-      }
-    }
-  } catch (err) {
-    emailError = err instanceof Error ? err.message : String(err);
-    console.error('[update-status] email error:', emailError);
-  }
-
-  return { order, next, emailError };
+  return { order, next, emailed, emailError };
 }

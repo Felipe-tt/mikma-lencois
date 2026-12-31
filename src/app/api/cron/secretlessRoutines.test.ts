@@ -23,6 +23,7 @@ const notifyRestockRequests = vi.fn(async () => ({ sent: 0 }));
 vi.mock('@/lib/inventory/restockRequests', () => ({ notifyRestockRequests }));
 const confirmPendingReturns = vi.fn(async () => ({ enviados: 1, erros: 0 }));
 vi.mock('@/lib/returns/notifyCustomer', () => ({ confirmPendingReturns }));
+vi.mock('@/lib/orders/orderEmail.server', () => ({ retryOrderEmails: vi.fn(async () => ({ enviados: 0, erros: 0 })) }));
 vi.mock('@/lib/returns/pixRefundCheck', () => ({
   checkRecentPixRefunds: async () => ({ conferidos: 0, recusados: 0 }),
 }));

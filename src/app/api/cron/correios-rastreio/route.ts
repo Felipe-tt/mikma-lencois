@@ -93,7 +93,7 @@ export async function GET(req: NextRequest) {
     const sro = objects.get(code);
     try {
       if (o.status === 'preparing' && postedAt(sro)) {
-        await advanceOrderStatus(o.id, {
+        const { emailed } = await advanceOrderStatus(o.id, {
           fromStatus: 'preparing',
           trackingCode: code,
           note: 'Recebido pelos Correios',
@@ -102,12 +102,12 @@ export async function GET(req: NextRequest) {
         const short = o.id.slice(-8).toUpperCase();
         await notifyInApp({
           type: 'correios_pickup',
-          message: `Os Correios pegaram o pedido ${short} (${code}). O cliente recebeu o rastreio.`,
+          message: `Os Correios pegaram o pedido ${short} (${code}).${emailed ? ' O cliente recebeu o rastreio.' : ''}`,
           orderId: o.id,
         });
         await notifySeller({
           title: 'Pedido com os Correios',
-          body: `#${short} · ${code} · o cliente recebeu o rastreio`,
+          body: `#${short} · ${code}${emailed ? ' · o cliente recebeu o rastreio' : ''}`,
           url: `/painel/pedidos/${o.id}`,
           data: { orderId: o.id, event: 'correios_pickup' },
         });

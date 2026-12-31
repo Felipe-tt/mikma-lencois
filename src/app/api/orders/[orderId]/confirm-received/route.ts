@@ -2,16 +2,12 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
-import { getUserSnap } from '@/lib/auth/repository.server';
-import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { buildDelivered } from '@/lib/email/orderStatusEmails';
-import { sendEmail } from '@/lib/email/send';
+import { sendOrderEmail } from '@/lib/orders/orderEmail.server';
 import { ConfirmReceivedError, confirmOrderReceived } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireTrustedUser, limitPerMinute } from '@/lib/platform/security';
 import { addSellerNotification } from '@/lib/push/repository.server';
-import type { Order, User } from '@/types';
+import type { Order } from '@/types';
 
 /**
  * POST /api/orders/[orderId]/confirm-received
@@ -61,32 +57,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     console.warn('[confirm-received] falha ao notificar vendedor (best-effort):', err);
   }
 
-  // E-mail de confirmação, mesmo template do fluxo automático de status
-  // (update-status/route.ts) — best-effort, falha de email não desfaz a
-  // confirmação.
-  try {
-    const uSnap = await getUserSnap(order.userId);
-    const userData = uSnap.data() as User | undefined;
-    const customerEmail = userData?.email;
-    const firstName = (userData?.name ?? '').split(' ')[0] || 'cliente';
-    if (customerEmail) {
-      const payload = buildDelivered(
-        { ...order, status: 'delivered' },
-        firstName,
-        guestOrderLink(orderId, order.userId, userData, GUEST_EMAIL_LINK_TTL_MS),
-      );
-      await sendEmail({
-        to: customerEmail,
-        subject: payload.subject,
-        html: payload.html,
-        text: payload.text,
-        from: 'noreply',
-        replyTo: CONTACT_EMAIL,
-      });
-    }
-  } catch (err) {
-    console.error('[confirm-received] falha ao enviar email:', err);
-  }
+  await sendOrderEmail({ ...order, id: orderId, status: 'delivered' }, 'delivered');
 
   return NextResponse.json({ ok: true });
 }

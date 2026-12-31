@@ -102,6 +102,25 @@ describe('POST /api/painel/push-token', () => {
     expect(state.docs[fcm].uid).toBe('u1');
   });
 
+  it('só confere: diz se o aparelho está cadastrado para a pessoa, sem gravar', async () => {
+    const check = async (token: string) =>
+      (
+        await POST(
+          new NextRequest('https://x/api/painel/push-token', {
+            method: 'POST',
+            body: JSON.stringify({ token, check: true }),
+            headers: { 'content-type': 'application/json' },
+          }),
+        )
+      ).json();
+    expect(await check(TOKEN_CEL)).toEqual({ known: false });
+    expect(state.docs).toEqual({});
+    await register(TOKEN_CEL);
+    expect(await check(TOKEN_CEL)).toEqual({ known: true });
+    state.uid = 'u2';
+    expect(await check(TOKEN_CEL)).toEqual({ known: false });
+  });
+
   it('não toma o token de outra pessoa da equipe em outro aparelho', async () => {
     await register(TOKEN_CEL, 'aparelho-celular-1234567890');
     state.uid = 'u2';

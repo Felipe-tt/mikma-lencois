@@ -39,10 +39,30 @@ export function useMailbox() {
     );
   }, [pageSize]);
 
-  const selected = useMemo(() => conversations.find(c => c.id === selectedId) ?? null, [conversations, selectedId]);
+  // Conversa aberta por um link, fora das mais recentes: lida à parte. Antes
+  // o aviso do sino levava para a tela vazia.
+  const [older, setOlder] = useState<Conversation | null>(null);
+  const selected = useMemo(() => {
+    const listed = conversations.find(c => c.id === selectedId);
+    return listed ?? (older?.id === selectedId ? older : null);
+  }, [conversations, selectedId, older]);
+  const outsideId = !loading && selectedId && !conversations.some(c => c.id === selectedId) ? selectedId : null;
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [readError, setReadError] = useState('');
+
+  useEffect(() => {
+    // Apagando a aberta: ela some da lista antes de a tela fechar.
+    if (!outsideId || outsideId === deletingId) return;
+    return onSnapshot(
+      doc(db, 'conversations', outsideId),
+      snap => {
+        setOlder(snap.exists() ? ({ id: snap.id, ...snap.data() } as Conversation) : null);
+        if (!snap.exists() && !snap.metadata.fromCache) setReadError('Essa conversa foi apagada.');
+      },
+      () => setReadError('Não foi possível abrir essa conversa. Verifique sua conexão.'),
+    );
+  }, [outsideId, deletingId]);
 
   // Conversa aberta e não lida vira lida. Antes só o clique na lista
   // marcava: aberta pelo link do aviso (?c=) ou recebendo e-mail novo
