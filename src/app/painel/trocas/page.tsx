@@ -362,7 +362,7 @@ export default function ReturnsPage() {
       </div>
 
       {loadError ? (
-        <PanelErrorState onRetry={() => window.location.reload()} />
+        <PanelErrorState />
       ) : loading ? (
         <ReturnsListSkeleton />
       ) : filtered.length === 0 ? (

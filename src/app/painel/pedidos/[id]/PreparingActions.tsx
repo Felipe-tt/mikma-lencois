@@ -27,6 +27,8 @@ export function PreparingActions({ f }: { f: OrderPageModel }) {
     dispatchDelivery,
     pickupReady,
   } = f;
+  // O alerta de desistência manda cancelar: não convida a separar nem a enviar.
+  if (order.cancelRequest) return null;
   return (
     <>
       {/* ── Alerta de ação necessária ── */}

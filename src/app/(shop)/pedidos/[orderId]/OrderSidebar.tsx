@@ -41,7 +41,9 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
       {order.status === 'delivered' && user && <ReturnRequestCard order={order} user={user} />}
 
       {/* Pago e ainda não entregue: desistir pelo próprio site (CDC, art. 49) */}
-      {['paid', 'preparing', 'shipped'].includes(order.status) && user && <CancelCard order={order} />}
+      {['paid', 'preparing', 'shipped'].includes(order.status) && order.payment.refundStatus !== 'done' && user && (
+        <CancelCard order={order} />
+      )}
 
       {/* Ajuda com o pedido: avaliar, trocar, falar com a loja */}
       {(() => {

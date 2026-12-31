@@ -1,4 +1,5 @@
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
+import { orderBreakdown } from '@/lib/orders/orderBreakdown';
 import { escapeHtml } from '@/lib/shared/html';
 import { formatCurrency } from '@/lib/utils/format';
 
@@ -189,6 +190,8 @@ export interface EmailMoney {
   couponDiscountCents?: number;
   discountCents?: number;
   couponCode?: string;
+  /** No cartão, a taxa que entrou por cima do total. */
+  payment?: { method?: string; cardFeeCents?: number } | null;
 }
 
 interface EmailOrderTotals extends EmailMoney {
@@ -239,6 +242,10 @@ function orderTotalsRows(
   if (pix > 0) rows.push({ label: 'Desconto no PIX', cents: pix, discount: true });
   if (coupon > 0) {
     rows.push({ label: order.couponCode ? `Cupom ${order.couponCode}` : 'Cupom', cents: coupon, discount: true });
+  }
+  if (order.shippingCents !== undefined) {
+    const { cardFee } = orderBreakdown({ ...order, discountCents: discount });
+    if (cardFee > 0) rows.push({ label: 'Taxa do cartão', cents: cardFee });
   }
   return rows;
 }

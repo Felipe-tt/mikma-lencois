@@ -38,6 +38,7 @@ function emailOrder(orderId: string, order: CancelledOrder) {
     couponDiscountCents: order.couponDiscountCents,
     discountCents: order.discountCents,
     couponCode: order.couponCode,
+    payment: order.payment,
   };
 }
 
@@ -52,7 +53,7 @@ function emailOrder(orderId: string, order: CancelledOrder) {
 export async function notifyOrderCancelled(
   orderId: string,
   order: CancelledOrder,
-  opts: { refund: boolean; byCustomer?: boolean; reason?: string; emTransito?: boolean },
+  opts: { refund: boolean; refunded?: boolean; byCustomer?: boolean; reason?: string; emTransito?: boolean },
 ): Promise<void> {
   if (!emailEnabled() || !order.userId) return;
   try {

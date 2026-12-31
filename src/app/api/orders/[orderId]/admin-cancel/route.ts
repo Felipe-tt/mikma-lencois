@@ -125,7 +125,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // O motivo digitado no painel vai no e-mail (o painel diz que o cliente vê).
   if (c) {
     await notifyOrderCancelled(orderId, c, {
-      refund: c.wasPaid,
+      refund: c.wasPaid || c.latePaid || c.refunded,
+      refunded: c.refunded,
       byCustomer: c.byCustomer === true,
       ...(reason !== 'Cancelado pelo lojista' ? { reason } : {}),
       emTransito: c.emTransito === true,

@@ -50,7 +50,7 @@ export default function PanelOrderDetail({ params }: { params: Promise<{ id: str
   if (loading) return <OrderSkeleton />;
 
   if (!order && loadError) {
-    return <PanelErrorState message="Não foi possível carregar o pedido." onRetry={() => window.location.reload()} />;
+    return <PanelErrorState message="Não foi possível carregar o pedido." />;
   }
   if (!order) {
     return (
