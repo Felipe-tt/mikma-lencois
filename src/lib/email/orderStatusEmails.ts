@@ -37,7 +37,7 @@ export function buildPreparing(
   const id = shortOrderId(order.id);
   const url = link ?? orderUrl(order);
   const nextStep = pickup
-    ? `Ele fica pronto para retirada na loja${pickup.address ? `, em ${pickup.address}` : ''}, no horário de funcionamento. Leve o número do pedido (#${id}).`
+    ? `Você recebe outro e-mail quando ele estiver pronto para retirada na loja${pickup.address ? `, em ${pickup.address}` : ''}.`
     : 'Você recebe outro e-mail assim que ele for despachado.';
   const html = emailLayout(
     `
@@ -59,6 +59,40 @@ export function buildPreparing(
     text: [`Olá, ${name}! Seu pedido #${id} está sendo separado. ${nextStep}`, '', 'Acompanhe o pedido:', url].join(
       '\n',
     ),
+  };
+}
+
+/** Retirada na loja: separado e embalado, o cliente já pode buscar. */
+export function buildReadyForPickup(order: OrderDoc, name: string, address: string, link?: string): EmailPayload {
+  const id = shortOrderId(order.id);
+  const url = link ?? orderUrl(order);
+  const how = `Venha buscar no horário de funcionamento e diga o número do pedido: #${id}.`;
+  const html = emailLayout(
+    `
+    ${emailSection({
+      eyebrow: `Pedido #${id}`,
+      title: 'Pronto para retirar',
+      html: `
+        ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>! Seu pedido está separado e esperando por você na loja.`)}
+        ${address ? emailCallout(`<p style="margin:0 0 4px;font-size:13px;color:#7A6656;">Onde retirar</p><p style="margin:0;font-size:15px;color:#1E1208;">${escapeHtml(address)}</p>`) : ''}
+        ${emailParagraph(how, { muted: true })}
+        ${emailItemsTable(order)}
+        ${emailCta('Ver pedido e horários', url)}`,
+    })}
+    ${emailSignature()}`,
+    { preheader: 'Seu pedido está separado e esperando por você na loja.' },
+  );
+  return {
+    subject: orderSubject(id, 'pronto para retirar'),
+    html,
+    text: [
+      `Olá, ${name}! Seu pedido #${id} está separado e esperando por você na loja.`,
+      ...(address ? [`Onde retirar: ${address}`] : []),
+      how,
+      '',
+      'Pedido e horários da loja:',
+      url,
+    ].join('\n'),
   };
 }
 

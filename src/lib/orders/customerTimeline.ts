@@ -29,6 +29,7 @@ const TIMELINE_LABEL: Record<string, string> = {
   pending_payment: 'Aguardando pagamento',
   paid: 'Pagamento confirmado',
   preparing: 'Pedido em preparação',
+  ready_for_pickup: 'Pronto para retirar na loja',
   shipped: 'Pedido despachado',
   delivery_cancelled: 'Entrega remarcada, novo envio em breve',
   cancel_requested: 'Você pediu para desistir da compra',

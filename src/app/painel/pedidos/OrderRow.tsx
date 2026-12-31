@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconChevronRight } from '@/components/ui/Icon';
-import { statusLabel } from '@/lib/orders/pickupSteps';
+import { isPickup, isReadyForPickup, statusLabel } from '@/lib/orders/pickupSteps';
 import { dayBr, formatCurrency, formatWhen } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
@@ -52,7 +52,8 @@ function carrierLabel(carrier?: string | null) {
 /** Frase do próximo passo de um pedido sendo separado. */
 function preparingText(order: Order, correios: boolean): string {
   if (correios) return 'Falta gerar a etiqueta dos Correios.';
-  if (order.delivery?.carrier === 'pickup') return 'Quando o cliente buscar, toque em Cliente retirou.';
+  if (isReadyForPickup(order)) return 'Quando o cliente buscar, toque em Cliente retirou.';
+  if (isPickup(order)) return 'Embalou? Avise o cliente que já pode buscar.';
   if (order.delivery?.carrier === 'uber_direct') return 'Embalou? Chame o motoboy.';
   return 'Quando postar, informe o código de rastreio.';
 }
@@ -62,15 +63,22 @@ function preparingLink(hasLabel: boolean, correios: boolean): string {
   return correios ? 'Gerar etiqueta' : 'Informar rastreio';
 }
 
+function dispatchLabel(order: Order): string {
+  if (isReadyForPickup(order)) return 'Cliente retirou';
+  return isPickup(order) ? 'Avisar que está pronto' : 'Chamar motoboy';
+}
+
 /** CTA do pedido sendo separado: etiqueta, motoboy, retirada ou rastreio. */
 function PreparingCta({
   order,
   dispatching,
   onDispatch,
+  onPickupReady,
 }: {
   order: Order;
   dispatching: boolean;
   onDispatch: () => void;
+  onPickupReady: () => void;
 }) {
   const correios = order.delivery?.carrier === 'correios_pac' || order.delivery?.carrier === 'correios_sedex';
   const label = (order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined)
@@ -94,17 +102,12 @@ function PreparingCta({
       </div>
       {order.delivery?.carrier === 'uber_direct' || order.delivery?.carrier === 'pickup' ? (
         <button
-          onClick={onDispatch}
+          onClick={isPickup(order) && !isReadyForPickup(order) ? onPickupReady : onDispatch}
           disabled={dispatching}
           aria-busy={dispatching || undefined}
           className="min-h-12 shrink-0 rounded-full bg-ink px-5 text-[15px] font-bold text-paper transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50"
         >
-          <BusyLabel
-            busy={dispatching}
-            idle={order.delivery?.carrier === 'pickup' ? 'Cliente retirou' : 'Chamar motoboy'}
-            busyText="Enviando…"
-            spinner="none"
-          />
+          <BusyLabel busy={dispatching} idle={dispatchLabel(order)} busyText="Enviando…" spinner="none" />
         </button>
       ) : (
         <Link
@@ -126,6 +129,7 @@ export function OrderRow({
   dispatching,
   onPrepare,
   onDispatch,
+  onPickupReady,
   rowRef,
 }: {
   order: Order;
@@ -135,6 +139,7 @@ export function OrderRow({
   dispatching: boolean;
   onPrepare: () => void;
   onDispatch: () => void;
+  onPickupReady: () => void;
   rowRef: ((el: HTMLDivElement | null) => void) | undefined;
 }) {
   const name = (order as Order & { customerName?: string }).customerName || customerName;
@@ -216,7 +221,9 @@ export function OrderRow({
       )}
 
       {/* CTA separando */}
-      {order.status === 'preparing' && <PreparingCta order={order} dispatching={dispatching} onDispatch={onDispatch} />}
+      {order.status === 'preparing' && (
+        <PreparingCta order={order} dispatching={dispatching} onDispatch={onDispatch} onPickupReady={onPickupReady} />
+      )}
     </div>
   );
 }

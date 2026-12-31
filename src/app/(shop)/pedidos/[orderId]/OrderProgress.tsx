@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { IconCheck } from '@/components/ui/Icon';
 import { customerCancelReason } from '@/lib/orders/customerTimeline';
-import { isPickup } from '@/lib/orders/pickupSteps';
+import { isPickup, isReadyForPickup } from '@/lib/orders/pickupSteps';
 import { formatCurrency, formatTs } from '@/lib/utils/format';
 
 import { deliveryEstimate } from './deliveryEstimate';
@@ -91,7 +91,9 @@ export function OrderProgress({ f }: { f: CustomerOrderModel }) {
           <DeliveryNote f={f} />
           {isPickup(order) && (order.status === 'paid' || order.status === 'preparing') && (
             <p className="mt-5 text-center text-[13.5px] leading-relaxed text-mid">
-              Retire na loja, no horário de funcionamento. Diga o número do pedido:{' '}
+              {isReadyForPickup(order)
+                ? 'Seu pedido está pronto. Retire na loja, no horário de funcionamento, e diga o número:'
+                : 'Avisamos por e-mail quando estiver pronto para retirar na loja. Número do pedido:'}{' '}
               <span className="font-medium text-ink">#{order.id.slice(-8).toUpperCase()}</span>.
             </p>
           )}

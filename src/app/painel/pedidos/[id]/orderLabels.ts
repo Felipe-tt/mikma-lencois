@@ -46,6 +46,7 @@ const TIMELINE_LABEL: Record<string, string> = {
   pending_payment: 'Aguardando pagamento',
   paid: 'Pagamento recebido',
   preparing: 'Começou a separar o pedido',
+  ready_for_pickup: 'Pronto para o cliente buscar',
   shipped: 'Pedido despachado',
   delivery_cancelled: 'Entrega cancelada, remetente corrigiu',
   cancel_requested: 'Cliente pediu para desistir da compra',
@@ -63,6 +64,7 @@ export const TIMELINE_ICON_COMP: Record<string, React.FC<{ size?: number; classN
   pending_payment: IconHourglass,
   paid: IconMoney,
   preparing: IconBox,
+  ready_for_pickup: IconCheck,
   shipped: IconTruck,
   delivery_cancelled: IconAlert,
   cancel_requested: IconAlert,
@@ -93,6 +95,8 @@ export const TIMELINE_TONE: Record<string, string> = {
   paid: 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30',
   preparing:
     'bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/30',
+  ready_for_pickup:
+    'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30',
   shipped:
     'bg-violet-50 text-violet-700 border-violet-200/80 dark:bg-violet-500/10 dark:text-violet-300 dark:border-violet-500/30',
   delivery_cancelled:
