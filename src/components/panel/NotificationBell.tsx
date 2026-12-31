@@ -112,7 +112,9 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
   function computePos() {
     if (!btnRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
-    const left = Math.min(Math.max(MARGIN, r.right - PANEL_WIDTH), window.innerWidth - PANEL_WIDTH - MARGIN);
+    // Tela de 320 px: a caixa encolhe, e a conta tem que usar a largura real.
+    const width = Math.min(PANEL_WIDTH, window.innerWidth - 2 * MARGIN);
+    const left = Math.min(Math.max(MARGIN, r.right - width), window.innerWidth - width - MARGIN);
     // A caixa cresce a partir do sino, onde quer que ela caiba na tela.
     setPos({ top: r.bottom + 8, left, origin: r.left + r.width / 2 - left });
   }
@@ -121,7 +123,12 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
   // fechado antes); saída espera a transição e desmonta.
   useEffect(() => {
     if (open) {
-      const raf = requestAnimationFrame(() => setShown(true));
+      const raf = requestAnimationFrame(() => {
+        setShown(true);
+        // O quadro fica no fim da página: sem o foco, o teclado e o leitor de
+        // tela tinham que atravessar a tela toda para chegar nele.
+        panelRef.current?.focus({ preventScroll: true });
+      });
       return () => cancelAnimationFrame(raf);
     }
     const t = setTimeout(() => setPresent(false), 160);
@@ -223,6 +230,7 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
           <div
             ref={panelRef}
             role="region"
+            tabIndex={-1}
             aria-label="Notificações"
             style={{
               position: 'fixed',
@@ -231,7 +239,7 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
               width: PANEL_WIDTH,
               transformOrigin: `${pos.origin}px 0`,
             }}
-            className={`bg-white border z-[100] flex max-h-[70vh] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border-mist/80 shadow-modal transition-[opacity,scale,translate] dark:bg-warm ${
+            className={`bg-white border z-[100] flex max-h-[70vh] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border-mist/80 shadow-modal transition-[opacity,scale,translate] outline-none dark:bg-warm ${
               shown
                 ? 'translate-y-0 scale-100 opacity-100 duration-200 ease-out'
                 : 'pointer-events-none -translate-y-1 scale-95 opacity-0 duration-150 ease-in motion-reduce:translate-y-0 motion-reduce:scale-100'

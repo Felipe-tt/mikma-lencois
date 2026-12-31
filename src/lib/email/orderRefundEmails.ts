@@ -22,9 +22,24 @@ import { type EmailPayload, orderUrl } from './orderEmailBase';
 const IN_TRANSIT =
   'O pacote já tinha saído para entrega. Se ele chegar, recuse o recebimento; se já tiver recebido, responda este e-mail que combinamos a devolução, sem custo para você.';
 
+type RefundEmailOrder = {
+  id: string;
+  items: EmailItem[];
+  totalCents: number;
+  /** Peça nova de uma troca: o que foi pago por ela no pedido anterior. */
+  exchangeCreditCents?: number;
+} & EmailMoney;
+
+/** O estorno do pedido da peça nova não inclui o que foi pago no pedido anterior. */
+function creditLine(order: RefundEmailOrder): string {
+  const credit = order.exchangeCreditCents ?? 0;
+  if (credit <= 0) return '';
+  return `Os ${formatCurrency(credit)} que você pagou pela peça no pedido anterior também são seus: a loja combina com você se voltam por PIX ou viram outra peça.`;
+}
+
 /** Pedido cancelado (pela loja ou pelo cliente). */
 export function buildCancelled(
-  order: { id: string; items: EmailItem[]; totalCents: number } & EmailMoney,
+  order: RefundEmailOrder,
   name: string,
   {
     refund,
@@ -41,9 +56,16 @@ export function buildCancelled(
   const intro = byCustomer
     ? `Olá, <strong>${escapeHtml(name)}</strong>. Confirmamos o cancelamento do seu pedido #${id}, como você pediu.`
     : `Olá, <strong>${escapeHtml(name)}</strong>. Seu pedido #${id} foi cancelado.`;
-  const money = refund
-    ? `O valor de <strong>${total}</strong> será devolvido pelo mesmo meio de pagamento.`
-    : 'Nenhuma cobrança foi feita.';
+  const credit = refund ? creditLine(order) : '';
+  let moneyText = 'Nenhuma cobrança foi feita.';
+  if (refund) {
+    // Troca sem diferença a pagar: este pedido não cobrou nada.
+    const charged = order.totalCents > 0 || !credit;
+    moneyText = [charged ? `O valor de ${total} será devolvido pelo mesmo meio de pagamento.` : '', credit]
+      .filter(Boolean)
+      .join(' ');
+  }
+  const money = moneyText.replace(total, `<strong>${total}</strong>`);
   const html = emailLayout(
     `
     ${emailSection({
@@ -60,9 +82,7 @@ export function buildCancelled(
     })}
     ${emailSignature()}`,
     {
-      preheader: refund
-        ? `Pedido cancelado. O valor de ${total} será devolvido.`
-        : 'Pedido cancelado. Nenhuma cobrança foi feita.',
+      preheader: `Pedido cancelado. ${moneyText}`,
     },
   );
   return {
@@ -73,7 +93,7 @@ export function buildCancelled(
         ? `Olá, ${name}. Confirmamos o cancelamento do seu pedido #${id}.`
         : `Olá, ${name}. Seu pedido #${id} foi cancelado.`,
       ...(reason ? [`Motivo: ${reason}`] : []),
-      refund ? `O valor de ${total} será devolvido pelo mesmo meio de pagamento.` : 'Nenhuma cobrança foi feita.',
+      moneyText,
       ...(emTransito ? [IN_TRANSIT] : []),
       '',
       'Dúvidas? Responda este e-mail.',
@@ -88,7 +108,7 @@ export function buildCancelled(
  * equipe, com o e-mail de pedido cancelado.
  */
 export function buildWithdrawalReceived(
-  order: { id: string; items: EmailItem[]; totalCents: number } & EmailMoney,
+  order: RefundEmailOrder,
   name: string,
   { at, emTransito = false }: { at: Date; emTransito?: boolean },
   link?: string,
@@ -103,7 +123,11 @@ export function buildWithdrawalReceived(
     hour: '2-digit',
     minute: '2-digit',
   });
-  const refundLine = `Vamos cancelar o pedido e devolver todo o valor pago, ${total}, frete incluso, pelo mesmo meio de pagamento.`;
+  const credit = creditLine(order);
+  const charged = order.totalCents > 0 || !credit;
+  const refundLine = charged
+    ? `Vamos cancelar o pedido e devolver todo o valor pago${credit ? ' nele' : ''}, ${total}, frete incluso, pelo mesmo meio de pagamento.${credit ? ` ${credit}` : ''}`
+    : `Vamos cancelar o pedido. ${credit}`;
   const shippedLine =
     'O pedido já saiu para entrega: se ele chegar, você pode recusar o recebimento ou devolver depois, sem custo.';
   const html = emailLayout(
@@ -120,7 +144,7 @@ export function buildWithdrawalReceived(
         ${emailCta('Ver pedido', url)}`,
     })}
     ${emailSignature()}`,
-    { preheader: `Vamos cancelar o pedido e devolver ${total}.` },
+    { preheader: charged ? `Vamos cancelar o pedido e devolver ${total}.` : refundLine },
   );
   return {
     subject: orderSubject(id, 'com desistência recebida'),

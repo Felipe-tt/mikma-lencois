@@ -54,7 +54,7 @@ export function PanelPushOptIn() {
     >
       <svg
         aria-hidden="true"
-        className="shrink-0"
+        className="hidden shrink-0 min-[360px]:block"
         width="16"
         height="16"
         viewBox="0 0 24 24"

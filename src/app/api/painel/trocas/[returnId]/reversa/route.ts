@@ -15,6 +15,7 @@ import {
   releaseReverseShipmentLock,
   saveReverseShipment,
 } from '@/lib/returns/repository.server';
+import { daysToPost } from '@/lib/returns/returnSteps';
 import { getSettings } from '@/lib/settings/settings';
 import { cancelPrePosting, createPrePosting, CorreiosError, senderFrom } from '@/lib/shipping/correiosPrePosting';
 import {
@@ -115,7 +116,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
     return NextResponse.json({ error: 'O pacote já voltou para a loja.' }, { status: 409 });
   }
   try {
-    await cancelPrePosting(reverseShipment.id);
+    // Vencido sem postar: os Correios podem recusar o cancelamento, e a loja
+    // ficava sem como gerar outro.
+    const expired = !reverseShipment.postadoEm && daysToPost(reverseShipment.validade) < 0;
+    await cancelPrePosting(reverseShipment.id).catch(err => {
+      if (!expired) throw err;
+    });
     // Código novo depois: o cliente precisa receber o e-mail de novo.
     await clearReverseShipment(returnId);
     return NextResponse.json({ ok: true });

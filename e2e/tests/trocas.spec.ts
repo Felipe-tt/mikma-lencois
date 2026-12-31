@@ -133,3 +133,51 @@ test('pedido apagado: a equipe vê que não existe, mesmo com o vazio já no cac
   await page.reload();
   await expect(page.getByText('Pedido não encontrado')).toBeVisible({ timeout: 15_000 });
 });
+
+test('código dos Correios vencido: o cliente pede outro e a equipe vê que venceu', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const { orderRef, retRef } = await requestedReturn();
+  await retRef.update({
+    status: 'aprovada',
+    devolverPor: 'correios',
+    reversa: { id: 'pp_venc', codigoObjeto: 'QB123456789BR', validade: '2026-01-05' },
+  });
+  await login(page, 'devolve@e2e.mikma', 'senha-e2e-123');
+  await page.goto(`/pedidos/${orderRef.id}/troca`);
+  await expect(page.getByRole('heading', { name: 'O prazo do código acabou' })).toBeVisible();
+  await expect(page.getByText('QB123456789BR')).toHaveCount(0);
+
+  const staffContext = await browser.newContext();
+  await prepare(staffContext);
+  const staffPage = await staffContext.newPage();
+  await staffLogin(staffPage, STAFF, 'senha-e2e-123');
+  await staffPage.goto('/painel/trocas');
+  await expect(staffPage.getByText(/Este código venceu em 05\/01/)).toBeVisible();
+  await staffContext.close();
+});
+
+test('devolver a peça que veio de uma troca: o valor inclui o pago no pedido anterior', async ({ page }) => {
+  test.setTimeout(150_000);
+  const { orderRef, retRef } = await requestedReturn();
+  // Só o frete foi cobrado neste pedido; a peça foi paga no anterior.
+  await orderRef.update({ totalCents: 2190, troca: { origemOrderId: 'antigo', creditoPagoCents: 25990 } });
+  await retRef.update({ type: 'devolucao', status: 'concluida' });
+  await staffLogin(page, STAFF, 'senha-e2e-123');
+  await page.goto('/painel/trocas');
+  const card = page.locator('div.border', { hasText: `Pedido #${orderRef.id.slice(-8).toUpperCase()}` }).first();
+  await expect(card.getByRole('button', { name: /Devolver R\$\s281,80/ })).toBeVisible();
+});
+
+test('compra devolvida em duas vezes: a segunda devolve o frete junto', async ({ page }) => {
+  test.setTimeout(150_000);
+  const { orderRef, retRef } = await requestedReturn();
+  const other = { ...item, sku: 'p2_v9', unitPrice: 10000 };
+  await orderRef.update({ items: [item, other], totalCents: 38180 });
+  await retRef.update({ type: 'devolucao', status: 'concluida', estorno: { status: 'feito', cents: 25990 } });
+  await db()
+    .collection('returns')
+    .add({ ...(await retRef.get()).data(), items: [other], estorno: null });
+  await staffLogin(page, STAFF, 'senha-e2e-123');
+  await page.goto('/painel/trocas');
+  await expect(page.getByRole('button', { name: /Devolver R\$\s121,90/ })).toBeVisible();
+});

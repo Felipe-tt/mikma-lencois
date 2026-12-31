@@ -191,7 +191,7 @@ function HeaderView({
               ocupando espaço, e empurrava carrinho e conta pra fora da tela). */}
           <nav
             aria-label="Principal"
-            className={`ml-6 hidden items-center gap-6 lg:ml-8 lg:gap-9 ${searchOpen ? '' : 'md:flex'}`}
+            className={`ml-4 hidden items-center gap-4 lg:ml-8 lg:gap-9 ${searchOpen ? '' : 'md:flex'}`}
           >
             {NAV_LINKS.map(({ href, label }) => (
               <NavLink
@@ -332,7 +332,11 @@ function HeaderView({
                     {(user.displayName || user.email || '?').trim().charAt(0).toUpperCase()}
                   </span>
                   <span className="sr-only">Minha conta: </span>
-                  <span className="max-w-[110px] truncate text-[13px] font-medium">
+                  {/* Equipe no tablet: com o botão Painel do lado, o nome longo
+                      deixava a página mais larga que a tela. */}
+                  <span
+                    className={`truncate text-[13px] font-medium lg:max-w-[110px] ${user.role === 'seller' || user.role === 'admin' ? 'max-w-[56px]' : 'max-w-[110px]'}`}
+                  >
                     {user.displayName?.split(' ')[0] || 'Conta'}
                   </span>
                 </NavLink>

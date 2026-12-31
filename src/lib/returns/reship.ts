@@ -168,7 +168,7 @@ export function exchangePaidCredit(original: ExchangeOrder, returnedCents: numbe
  * Pedido de troca criado antes de troca.creditoPagoCents existir: calcula
  * pela troca e pelo pedido de origem. Fora isso, o pedido como está.
  */
-async function withExchangeCredit(order: ExchangeOrder): Promise<ExchangeOrder> {
+export async function withExchangeCredit<T extends Pick<ExchangeOrder, 'troca'>>(order: T): Promise<T> {
   const t = order.troca;
   if (!t || num(t.creditoPagoCents) || !t.returnId || !t.origemOrderId) return order;
   const [ret, originSnap] = await Promise.all([
@@ -184,6 +184,16 @@ async function withExchangeCredit(order: ExchangeOrder): Promise<ExchangeOrder> 
     0,
   );
   return { ...order, troca: { ...t, creditoPagoCents: exchangePaidCredit(o, returnedCents, r.saldoCents ?? 0) } };
+}
+
+/**
+ * Grava o crédito no pedido de troca antigo que não tem: a tela do painel
+ * mostra o valor a devolver lendo só o pedido.
+ */
+export async function saveExchangeCredit(orderId: string, order: Pick<ExchangeOrder, 'troca'>): Promise<void> {
+  if (!order.troca || num(order.troca.creditoPagoCents)) return;
+  const credit = (await withExchangeCredit(order)).troca?.creditoPagoCents;
+  if (num(credit)) await adminDb.collection('orders').doc(orderId).update({ 'troca.creditoPagoCents': credit });
 }
 
 /** Tudo da peça nova de uma vez: itens, frete e saldo. */

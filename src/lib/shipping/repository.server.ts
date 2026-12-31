@@ -130,6 +130,8 @@ export function returnOrderToDispatchQueue(params: {
   uberDirectDeliveryId: string | undefined;
   selectedCarrier: string | null;
   note: string;
+  /** Etiqueta dos Correios já postada: não serve para o próximo envio. */
+  dropLabel?: boolean;
 }): Promise<boolean> {
   const { uberDirectDeliveryId } = params;
   const cancelRef = orderDoc(params.orderId);
@@ -165,6 +167,8 @@ export function returnOrderToDispatchQueue(params: {
       // Próximo despacho pela Uber usa uma chave nova (a mesma devolveria a corrida cancelada).
       ...(sameRide ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
       'delivery.labelUrl': null,
+      // Sem isto o rastreio do objeto velho devolvia o pedido a "Enviado".
+      ...(params.dropLabel ? { 'delivery.prePostagem': FieldValue.delete() } : {}),
       // Entregador, mapa, código e último status da corrida cancelada: se
       // ficassem, o "a caminho da loja" da próxima corrida era descartado
       // como repetido e o mapa mostrava o motoboy antigo.

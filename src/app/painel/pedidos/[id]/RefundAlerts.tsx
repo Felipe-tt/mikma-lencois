@@ -1,4 +1,5 @@
 import { paidOutside } from '@/lib/orders/internalCosts';
+import { exchangeCredit, type RefundOrder } from '@/lib/returns/refund';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { formatDateTime } from './orderLabels';
@@ -71,6 +72,15 @@ export function RefundAlerts({ f }: { f: OrderPageModel }) {
               {restockError}
             </p>
           )}
+        </div>
+      )}
+
+      {/* ── Peça nova de uma troca, cancelada: o resto foi pago no pedido anterior ── */}
+      {order.status === 'cancelled' && !!order.payment.paidAt && exchangeCredit(order as RefundOrder) > 0 && (
+        <div className="border border-mist rounded-2xl bg-warm px-5 py-3.5 text-[15px] leading-relaxed text-ink sm:text-[13px]">
+          <span className="font-semibold">Este pedido é a peça nova de uma troca.</span> O cliente também pagou{' '}
+          {formatCurrency(exchangeCredit(order as RefundOrder))} por ela no pedido anterior, e o estorno daqui não
+          inclui esse valor. Combine com ele outra peça ou devolva por PIX.
         </div>
       )}
 

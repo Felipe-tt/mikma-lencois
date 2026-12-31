@@ -133,6 +133,12 @@ describe('POST /api/painel/trocas/[returnId]/estorno: teto por pedido', () => {
     expect(written).toHaveLength(0);
   });
 
+  it('peça que veio de troca: devolve também o que foi pago no pedido anterior', async () => {
+    orders.o1 = { ...orders.o1, totalCents: 2000, troca: { creditoPagoCents: 10000 } };
+    returns.r1 = returnDoc();
+    expect(await (await requestRefund('r1')).json()).toMatchObject({ cents: 12000 });
+  });
+
   it('outra em andamento também conta', async () => {
     returns.r1 = returnDoc({ estorno: { status: 'processando', cents: 10000, claimAt: Date.now() } });
     returns.r2 = returnDoc();

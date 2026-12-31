@@ -201,6 +201,7 @@ export default function ReturnPage() {
   const u = t.coletaUber;
   const kindLabel = t.defeito ? 'Troca por defeito' : t.type === 'troca' ? 'Troca' : 'Devolução';
   const daysLeft = r ? daysToPost(r.validade) : 0;
+  const codeExpired = daysLeft < 0;
   const canRequestAgain = t.status === 'recusada' && !!order && returnWindow(order).ok;
   const photos = new Map((order?.items ?? []).map(i => [i.sku, i.image]));
 
@@ -222,12 +223,17 @@ export default function ReturnPage() {
             ]
         : method === 'loja'
           ? ['Leve as peças na loja', 'Quando puder, no horário de funcionamento. Não precisa agendar.']
-          : r
+          : r && codeExpired
             ? [
-                'Leve o pacote aos Correios',
-                `Até ${longDate(r.validade)}${daysLeft > 0 ? ` (faltam ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'})` : ', hoje é o último dia'}. O envio é por nossa conta.`,
+                'O prazo do código acabou',
+                `O código dos Correios valia até ${longDate(r.validade)}. Peça um novo para a loja, é por nossa conta.`,
               ]
-            : ['Aprovada', 'A loja está gerando o seu código dos Correios. Ele aparece aqui e no seu e-mail.'],
+            : r
+              ? [
+                  'Leve o pacote aos Correios',
+                  `Até ${longDate(r.validade)}${daysLeft > 0 ? ` (faltam ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'})` : ', hoje é o último dia'}. O envio é por nossa conta.`,
+                ]
+              : ['Aprovada', 'A loja está gerando o seu código dos Correios. Ele aparece aqui e no seu e-mail.'],
     postada:
       method === 'uber'
         ? ['A caminho da loja', 'O entregador já pegou o pacote e está levando para a loja.']
@@ -252,7 +258,8 @@ export default function ReturnPage() {
     card: order?.payment.method === 'card',
     arrived: atual === 'chegou' || atual === 'concluida',
   });
-  const showCode = method === 'correios' && !!r && t.status === 'aprovada' && !r.postadoEm && !r.entregueEm;
+  const showCode =
+    method === 'correios' && !!r && t.status === 'aprovada' && !r.postadoEm && !r.entregueEm && !codeExpired;
   const showCourier = method === 'uber' && !!u?.trackingUrl && !u.entregueEm && t.status === 'aprovada';
   const showStore = method === 'loja' && t.status === 'aprovada' && !t.recebidaEm && !!store;
 

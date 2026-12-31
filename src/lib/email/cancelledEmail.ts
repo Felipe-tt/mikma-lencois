@@ -8,6 +8,7 @@ import {
   buildWithdrawalReceived,
 } from '@/lib/email/orderStatusEmails';
 import { sendEmail, emailEnabled } from '@/lib/email/send';
+import { exchangeCredit } from '@/lib/returns/refund';
 
 /**
  * Convidado não tem senha: o "Ver pedido" sem o link de acesso caía num
@@ -17,7 +18,12 @@ function accessLink(orderId: string, userId: string, userData: Record<string, un
   return guestOrderLink(orderId, userId, userData, GUEST_EMAIL_LINK_TTL_MS);
 }
 
-type CancelledOrder = { userId?: string; items?: unknown; totalCents?: number } & EmailMoney;
+type CancelledOrder = {
+  userId?: string;
+  items?: unknown;
+  totalCents?: number;
+  troca?: { creditoPagoCents?: number } | null;
+} & EmailMoney;
 
 /** Itens e valores do pedido no formato dos modelos de e-mail. */
 function emailOrder(orderId: string, order: CancelledOrder) {
@@ -25,6 +31,7 @@ function emailOrder(orderId: string, order: CancelledOrder) {
     id: orderId,
     items: (order.items ?? []) as EmailItem[],
     totalCents: order.totalCents ?? 0,
+    exchangeCreditCents: exchangeCredit(order),
     productsCents: order.productsCents,
     shippingCents: order.shippingCents,
     pixDiscountCents: order.pixDiscountCents,

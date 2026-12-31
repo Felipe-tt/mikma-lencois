@@ -5,11 +5,13 @@ import { useState } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { callApi } from '@/lib/platform/callApi';
+import { daysToPost } from '@/lib/returns/returnSteps';
 import { TIME_ZONE } from '@/lib/utils/format';
 
 export interface ReverseLogisticsView {
   codigoObjeto: string;
   validade: string;
+  postadoEm?: string;
   entregueEm?: string;
 }
 
@@ -114,6 +116,8 @@ export function ReverseLogisticsCard({
     );
   }
 
+  const expired = !reversa.entregueEm && !reversa.postadoEm && daysToPost(reversa.validade) < 0;
+
   return (
     <div className="border border-mist mt-3 flex flex-col gap-2 rounded-xl bg-warm/40 px-4 py-3">
       <div className="flex items-start justify-between gap-3">
@@ -121,9 +125,11 @@ export function ReverseLogisticsCard({
           <p className="text-[15px] font-bold text-ink sm:text-[14px]">Código de devolução dos Correios</p>
           <p className="font-mono text-[15px] font-bold tracking-wide text-ink">{reversa.codigoObjeto}</p>
           <p className="text-[15px] text-mid sm:text-[12px]">
-            {reversa.entregueEm
-              ? `O pacote chegou na loja em ${formatDay(reversa.entregueEm)}.`
-              : `O cliente posta em qualquer agência até ${formatDay(reversa.validade)}. Os Correios mandaram o código por e-mail para ele.`}
+            {expired
+              ? `Este código venceu em ${formatDay(reversa.validade)} e o cliente não consegue mais postar. Cancele e gere outro.`
+              : reversa.entregueEm
+                ? `O pacote chegou na loja em ${formatDay(reversa.entregueEm)}.`
+                : `O cliente posta em qualquer agência até ${formatDay(reversa.validade)}. Os Correios mandaram o código por e-mail para ele.`}
           </p>
         </div>
         {!reversa.entregueEm && (
@@ -137,7 +143,7 @@ export function ReverseLogisticsCard({
           </button>
         )}
       </div>
-      {!reversa.entregueEm && (
+      {!reversa.entregueEm && !expired && (
         <button
           type="button"
           onClick={copy}

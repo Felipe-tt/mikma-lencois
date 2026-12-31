@@ -45,6 +45,26 @@ describe('assunto no padrão "Pedido #X ... | Mikma Lençóis"', () => {
   });
 });
 
+describe('pedido da peça nova de uma troca', () => {
+  const swap = { ...base, totalCents: 2000, exchangeCreditCents: 30000 };
+  const plain = (s: string) => s.replace(/\u00a0/g, ' ');
+  it('cancelado: fala também do valor pago no pedido anterior', () => {
+    const text = plain(buildCancelled(swap, 'Ana', { refund: true }).text);
+    expect(text).toContain('O valor de R$ 20,00 será devolvido');
+    expect(text).toContain('Os R$ 300,00 que você pagou pela peça no pedido anterior');
+  });
+  it('troca sem diferença: não promete devolver R$ 0,00', () => {
+    const free = { ...swap, totalCents: 0 };
+    for (const { text, html } of [
+      buildCancelled(free, 'Ana', { refund: true }),
+      buildWithdrawalReceived(free, 'Ana', { at: new Date() }),
+    ]) {
+      expect(plain(text)).not.toContain('R$ 0,00');
+      expect(plain(html)).toContain('Os R$ 300,00');
+    }
+  });
+});
+
 describe('conteúdo', () => {
   it('escapa nome de produto e cliente', () => {
     const { html } = buildConfirmed({ ...base, payment: { method: 'card' } }, '<b>Ana</b>');

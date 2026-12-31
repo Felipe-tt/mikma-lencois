@@ -50,7 +50,7 @@ describe('daysToPost', () => {
   it('conta os dias até o fim do último dia', () => {
     expect(daysToPost('2026-11-25', new Date('2026-11-20T15:00:00-03:00'))).toBe(5);
     expect(daysToPost('2026-11-25', new Date('2026-11-25T10:00:00-03:00'))).toBe(0);
-    expect(daysToPost('2026-11-25', new Date('2026-11-27T10:00:00-03:00'))).toBe(0);
+    expect(daysToPost('2026-11-25', new Date('2026-11-27T10:00:00-03:00'))).toBeLessThan(0);
   });
 });
 

@@ -318,23 +318,35 @@ export function HeaderDrawer({
             {authLoading ? null : user ? (
               <>
                 <p className="mb-2 text-[13px] font-semibold text-faint">Sua conta</p>
-                <NavLink href="/conta" className="py-2 text-[15px] text-ink transition-colors hover:text-clay">
+                <NavLink
+                  href="/conta"
+                  className="flex min-h-11 items-center text-[15px] text-ink transition-colors hover:text-clay"
+                >
                   Minha conta
                 </NavLink>
-                <NavLink href="/conta/pedidos" className="py-2 text-[15px] text-ink transition-colors hover:text-clay">
+                <NavLink
+                  href="/conta/pedidos"
+                  className="flex min-h-11 items-center text-[15px] text-ink transition-colors hover:text-clay"
+                >
                   Meus pedidos
                 </NavLink>
-                <NavLink href="/favoritos" className="py-2 text-[15px] text-ink transition-colors hover:text-clay">
+                <NavLink
+                  href="/favoritos"
+                  className="flex min-h-11 items-center text-[15px] text-ink transition-colors hover:text-clay"
+                >
                   Favoritos
                 </NavLink>
                 {(user.role === 'seller' || user.role === 'admin') && (
-                  <NavLink href="/painel" className="py-2 text-[15px] text-ink transition-colors hover:text-clay">
+                  <NavLink
+                    href="/painel"
+                    className="flex min-h-11 items-center text-[15px] text-ink transition-colors hover:text-clay"
+                  >
                     Painel
                   </NavLink>
                 )}
                 <button
                   onClick={logout}
-                  className="py-2 text-left text-[15px] text-faint transition-colors hover:text-ink"
+                  className="min-h-11 text-left text-[15px] text-faint transition-colors hover:text-ink"
                 >
                   Sair da conta
                 </button>
@@ -345,7 +357,7 @@ export function HeaderDrawer({
                 {isGuest && (
                   <NavLink
                     href="/conta/pedidos"
-                    className="mb-2 py-2 text-[15px] text-ink transition-colors hover:text-clay"
+                    className="mb-2 flex min-h-11 items-center text-[15px] text-ink transition-colors hover:text-clay"
                   >
                     Meus pedidos
                   </NavLink>
