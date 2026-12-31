@@ -10,6 +10,8 @@ import { reviewReplySchema, reviewSchema } from '@/lib/catalog/schema';
 import { getOrderSnap } from '@/lib/orders/repository.server';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/platform/security';
+import { notifyInApp } from '@/lib/push/notifyInApp';
+import { notifySeller } from '@/lib/push/notifySeller';
 import { sanitizeDisplayName } from '@/lib/shared/html';
 
 // ── POST /api/reviews, cria avaliação (só compra entregue, 1x por pedido+produto) ──
@@ -49,8 +51,9 @@ export async function POST(req: NextRequest) {
     if (order.status !== 'delivered') {
       return NextResponse.json({ error: 'Só é possível avaliar produtos de pedidos já entregues' }, { status: 400 });
     }
-    const items: Array<{ productId: string }> = order.items ?? [];
-    if (!items.some(it => it.productId === productId)) {
+    const items: Array<{ productId: string; productName?: string }> = order.items ?? [];
+    const reviewed = items.find(it => it.productId === productId);
+    if (!reviewed) {
       return NextResponse.json({ error: 'Este produto não faz parte deste pedido' }, { status: 400 });
     }
 
@@ -95,6 +98,7 @@ export async function POST(req: NextRequest) {
     // Sem isso a página do produto (cache de 5 min) não mostrava a avaliação
     // nova pra quem acabou de avaliar e recarregou.
     refreshProductReviews(productId);
+    await tellStaff(reviewed.productName, rating);
 
     return NextResponse.json({ id: publicReviewId(reviewId), userName: shortReviewerName(name) }, { status: 201 });
   } catch (err) {
@@ -105,6 +109,21 @@ export async function POST(req: NextRequest) {
 
 function isValidDocId(id: string): boolean {
   return !id.includes('/') && id !== '.' && id !== '..' && !/^__.*__$/.test(id);
+}
+
+/**
+ * Avisa a equipe no sino e no celular: sem isso, só via a avaliação quem
+ * abrisse a tela. Sem o nome nem o texto do cliente, que ficariam no
+ * histórico do sino depois de a avaliação ser apagada.
+ */
+async function tellStaff(productName: string | undefined, rating: number) {
+  const stars = `${rating} ${rating === 1 ? 'estrela' : 'estrelas'}`;
+  const about = productName ? `${productName}, ${stars}` : stars;
+  const url = '/painel/avaliacoes';
+  await Promise.allSettled([
+    notifyInApp({ type: 'new_review', message: `Nova avaliação: ${about}`, url }),
+    notifySeller({ title: 'Nova avaliação', body: about, url, data: { event: 'new_review' } }),
+  ]);
 }
 
 /** Só a equipe, com id que existe: devolve a avaliação ou a resposta de erro. */

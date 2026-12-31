@@ -13,6 +13,7 @@ import {
   IconAlert,
   IconBell,
   IconMail,
+  IconStar,
 } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { useHydrated } from '@/lib/hooks/useClientOnly';
@@ -44,6 +45,7 @@ const NOTIF_STYLE: Record<string, { Icon: React.FC<{ size?: number; className?: 
   correios_pickup: { Icon: IconTruck, tone: 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300' },
   refund_done: { Icon: IconMoney, tone: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' },
   uber_problem: { Icon: IconAlert, tone: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
+  new_review: { Icon: IconStar, tone: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' },
   cancel_request: { Icon: IconAlert, tone: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
   new_message: { Icon: IconMail, tone: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' },
 };
