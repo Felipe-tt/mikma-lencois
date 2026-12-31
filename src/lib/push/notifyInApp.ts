@@ -12,7 +12,8 @@ type InAppNotificationType =
   | 'correios_pickup'
   | 'refund_done'
   | 'new_review'
-  | 'email_failed';
+  | 'email_failed'
+  | 'nfe_certificate';
 
 interface InAppNotificationInput {
   type: InAppNotificationType;

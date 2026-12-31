@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { certificateInfo } from '@/lib/nfe/certificate';
+import { watchCertificate } from '@/lib/nfe/certificateWatch';
 import { nfeConfigFrom, type NfeEnvironment } from '@/lib/nfe/config';
 import { listOrdersByNfeStatus, nfeMarkerSince } from '@/lib/nfe/repository.server';
 import { nfeRetryState } from '@/lib/nfe/retry';
@@ -50,7 +51,13 @@ export async function GET(req: NextRequest) {
   if (unauthorized) return unauthorized;
 
   // Sem certificado importado, não há nota: nada a fazer.
-  if (!(await certificateInfo())) return NextResponse.json({ ok: true, skipped: 'sem certificado' });
+  const certificate = await certificateInfo();
+  if (!certificate) return NextResponse.json({ ok: true, skipped: 'sem certificado' });
+  const settings = (await getSettings()) as unknown as Record<string, unknown>;
+  const config = nfeConfigFrom(settings);
+  const { expired, gapSince } = await watchCertificate(certificate, config.autoEmit);
+  // Vencido: a SEFAZ nem responde. Os pedidos continuam na fila.
+  if (expired) return NextResponse.json({ ok: true, skipped: 'certificado vencido' });
 
   const results = { synced: 0, issued: 0, retried: 0, errors: 0 };
   const run = async (fn: () => Promise<unknown>) => {
@@ -76,13 +83,13 @@ export async function GET(req: NextRequest) {
     await warnStaleNfeErrors();
   });
 
-  const settings = (await getSettings()) as unknown as Record<string, unknown>;
-  const config = nfeConfigFrom(settings);
   if (config.autoEmit) {
     // Só pedidos pagos depois de ligar a emissão automática (e no máximo 3
     // dias): os anteriores podem já ter nota emitida por outro meio.
     const autoEmitSince = Date.parse(String(settings.nfeAutoEmitSince ?? '')) || Date.now();
     const since = Math.max(autoEmitSince, Date.now() - BACKLOG_MS);
+    // Ficou sem certificado válido: a fila volta até os que esperavam por ele.
+    const queueSince = Math.max(autoEmitSince, Math.min(since, (gapSince ?? Infinity) - BACKLOG_MS));
     const field = nfeField(config.environment);
     const orders = ordersCollection();
     let attempts = 0;
@@ -130,7 +137,10 @@ export async function GET(req: NextRequest) {
     // produção. Antes eram lidos todos os pagos dos 3 dias a cada 10 min.
     // Segurados (risk.hold) e falhas passageiras continuam na fila.
     await scan(
-      orders.where('nfePendente', '==', true).where('payment.paidAt', '>=', new Date(since)).orderBy('payment.paidAt'),
+      orders
+        .where('nfePendente', '==', true)
+        .where('payment.paidAt', '>=', new Date(queueSince))
+        .orderBy('payment.paidAt'),
       true,
     );
     // Segurado (risk.hold) liberado depois dos 3 dias: a consulta acima já

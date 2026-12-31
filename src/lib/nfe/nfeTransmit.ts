@@ -9,6 +9,7 @@ import {
   nfeDocToken,
   nfeField,
   notify,
+  orderRef,
   withoutPendingMarker,
   writeRecord,
 } from './serviceBase';
@@ -118,7 +119,13 @@ export async function transmit(
   slot = nfeField(env),
 ): Promise<NfeStatus> {
   const doc = (await docsRef(orderId, rec.chave!).get()).data();
-  if (!doc?.nfe) throw new Error('nota sem conteúdo salvo');
+  if (!doc?.nfe) {
+    // Nunca saiu daqui (o conteúdo é guardado antes do envio). Lançar erro
+    // deixava a nota em "Enviando à SEFAZ" para sempre.
+    const message = 'A nota não chegou a ser enviada à SEFAZ. Emita de novo: o número é o mesmo.';
+    await writeRecord(orderId, env, { status: 'erro', mensagem: message }, slot);
+    return 'erro';
+  }
   const nfe = JSON.parse(doc.nfe as string);
   const result = await authorize(env, cert, config.ufEmitente, config.cnpj, nfe, rec.chave!);
   switch (result.kind) {
@@ -291,6 +298,12 @@ export async function applyConsult(
       return 'denegada';
     case 'inexistente':
       if (resend && Date.now() - Date.parse(rec.requestedAt) > RESEND_AFTER_MS) {
+        // Pedido cancelado nesse meio tempo: a nota não consta lá, não envia.
+        const order = env === 'producao' && slot === nfeField(env) ? await orderRef(orderId).get() : null;
+        if (order?.get('status') === 'cancelled') {
+          await writeRecord(orderId, env, { status: 'erro', mensagem: 'Pedido cancelado antes de a nota sair.' }, slot);
+          return 'erro';
+        }
         return transmit(orderId, env, rec, cert, config, slot);
       }
       return 'processando';

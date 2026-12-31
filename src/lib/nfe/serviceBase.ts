@@ -90,6 +90,7 @@ export async function notify(orderId: string, env: NfeEnvironment, message: stri
       type: 'nfe_error',
       orderId,
       message: `Nota fiscal do pedido #${orderId.slice(-8).toUpperCase()}: ${message.slice(0, 300)}`,
+      url: `/painel/pedidos/${orderId}`,
       read: false,
       createdAt: FieldValue.serverTimestamp(),
     })
