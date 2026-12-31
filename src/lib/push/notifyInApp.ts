@@ -10,7 +10,8 @@ type InAppNotificationType =
   | 'uber_problem'
   | 'low_stock'
   | 'correios_pickup'
-  | 'refund_done';
+  | 'refund_done'
+  | 'new_review';
 
 interface InAppNotificationInput {
   type: InAppNotificationType;

@@ -10,6 +10,8 @@ import { DELETE, PATCH, POST } from './route';
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+const push = vi.fn(async (_: unknown) => {});
+vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: (p: unknown) => push(p) }));
 let trusted = true;
 vi.mock('@/lib/auth/loginTicket', () => ({
   requireTrustedLogin: async () => (trusted ? null : NextResponse.json({ error: 'login_check' }, { status: 403 })),
@@ -29,10 +31,11 @@ describe('POST /api/reviews', () => {
     trusted = true;
     vi.mocked(rateLimit).mockResolvedValue(true);
     revalidateTag.mockClear();
+    push.mockClear();
     seed('orders/pedido1', {
       userId: 'cliente1',
       status: 'delivered',
-      items: [{ productId: 'lencol1' }, { productId: 'fronha1' }],
+      items: [{ productId: 'lencol1', productName: 'Lençol Casal' }, { productId: 'fronha1' }],
     });
   });
 
@@ -91,6 +94,30 @@ describe('POST /api/reviews', () => {
       comment: 'Muito bom',
     });
     expect(revalidateTag).toHaveBeenCalledWith('avaliacoes-lencol1', { expire: 0 });
+  });
+
+  it('avisa a equipe no sino e no celular, sem o texto do cliente', async () => {
+    expect((await post(valid)).status).toBe(201);
+    const [notice] = paths('notifications/seller/items/');
+    expect(read(notice)).toMatchObject({
+      type: 'new_review',
+      message: 'Nova avaliação: Lençol Casal, 5 estrelas',
+      url: '/painel/avaliacoes',
+      read: false,
+    });
+    expect(push).toHaveBeenCalledWith(
+      expect.objectContaining({ body: 'Lençol Casal, 5 estrelas', url: '/painel/avaliacoes' }),
+    );
+    expect(JSON.stringify([read(notice), push.mock.calls])).not.toContain('Muito bom');
+    // Repetida não avisa de novo.
+    await post(valid);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it('falha no aviso não derruba a avaliação', async () => {
+    push.mockRejectedValueOnce(new Error('push fora do ar'));
+    expect((await post(valid)).status).toBe(201);
+    expect(paths('reviews/')).toHaveLength(1);
   });
 
   it('segunda avaliação do mesmo produto no mesmo pedido: 409', async () => {
