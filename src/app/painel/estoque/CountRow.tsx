@@ -5,7 +5,7 @@ import type { InventoryItem } from './stockShared';
 
 // Uma linha da contagem: nome, menos, número e mais.
 export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem; idx: number }) {
-  const { countDraft, setCountDraft } = f;
+  const { countDraft, setCounted } = f;
   const val = countDraft[item.id] ?? item.quantity;
   const changed = val !== item.quantity;
   return (
@@ -27,7 +27,7 @@ export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem;
       <div className="flex shrink-0 items-center">
         <button
           type="button"
-          onClick={() => setCountDraft(d => ({ ...d, [item.id]: Math.max(0, val - 1) }))}
+          onClick={() => setCounted(item.id, Math.max(0, val - 1))}
           aria-label={`Tirar 1 de ${item.productName}`}
           className="border border-mist bg-white flex h-12 w-12 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"
         >
@@ -57,12 +57,12 @@ export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem;
               nextInput.scrollIntoView({ block: 'nearest' });
             } else document.getElementById('salvar-contagem')?.focus();
           }}
-          onChange={e => setCountDraft(d => ({ ...d, [item.id]: Number(e.target.value) }))}
+          onChange={e => setCounted(item.id, Number(e.target.value))}
           className="border-mist bg-white tabular-nums h-12 w-14 border-y text-center font-bold text-ink focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
         />
         <button
           type="button"
-          onClick={() => setCountDraft(d => ({ ...d, [item.id]: val + 1 }))}
+          onClick={() => setCounted(item.id, val + 1)}
           aria-label={`Somar 1 a ${item.productName}`}
           className="border border-mist bg-white flex h-12 w-12 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"
         >

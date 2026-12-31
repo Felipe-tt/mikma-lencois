@@ -5,6 +5,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
 import { notifyStock } from '@/lib/inventory/notifyStock';
 import { loadSoldOnShelf } from '@/lib/inventory/soldOnShelf';
+import { QUEUED_TEXT, savedOrQueued } from '@/lib/platform/queuedWrite';
 import { plural } from '@/lib/shared/plural';
 import { staffActor } from '@/lib/staff/staffActor';
 
@@ -34,13 +35,14 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
   async function reverseMovement(item: InventoryItem, log: MovementLog) {
     const reversedType = log.type === 'out' ? 'in' : 'out';
     try {
-      await updateDoc(doc(db, 'inventory', item.id), {
+      const write = updateDoc(doc(db, 'inventory', item.id), {
         quantity: increment(reversedType === 'out' ? -log.quantity : log.quantity),
         history: arrayUnion(baseLog(reversedType, log.quantity, `Desfeito: ${log.reason}`)),
         updatedAt: serverTimestamp(),
       });
-      notifyStock([item.productId]);
-      showToast('Desfeito.');
+      write.then(() => notifyStock([item.productId])).catch(() => {});
+      const queued = (await savedOrQueued(write)) === 'queued';
+      showToast(queued ? QUEUED_TEXT : 'Desfeito.');
     } catch (err) {
       console.error('[estoque] falha ao desfazer', err);
       showToast('Não deu pra desfazer, tenta de novo.');
@@ -69,19 +71,21 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
     if (loss) kind = 'Estragou ou sumiu';
     const log = baseLog(type, qty, withNote(kind, reason));
     try {
-      await updateDoc(doc(db, 'inventory', item.id), {
+      const write = updateDoc(doc(db, 'inventory', item.id), {
         quantity: increment(type === 'out' ? -qty : qty),
         history: arrayUnion(log),
         updatedAt: serverTimestamp(),
       });
-      notifyStock([item.productId]);
+      write.then(() => notifyStock([item.productId])).catch(() => {});
+      const queued = (await savedOrQueued(write)) === 'queued';
       setActionFor(null);
       // Diz o que foi salvo e como ficou, em vez de só "Venda registrada".
       const remaining = available(item) + (type === 'out' ? -qty : qty);
       let what = type === 'out' ? 'Venda' : 'Chegada';
       if (loss) what = 'Perda';
-      showToast(`${what} de ${qty} salva. Agora: ${plural(remaining, 'peça', 'peças')} para vender.`, () =>
-        reverseMovement(item, log),
+      showToast(
+        queued ? QUEUED_TEXT : `${what} de ${qty} salva. Agora: ${plural(remaining, 'peça', 'peças')} para vender.`,
+        () => reverseMovement(item, log),
       );
     } catch (err) {
       console.error('[estoque] falha ao registrar movimentação', err);
@@ -116,14 +120,15 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
       // Grava a diferença em relação ao que estava na tela, não o valor
       // absoluto: um pagamento confirmado entre abrir o formulário e salvar
       // já debitou a peça, e o valor absoluto apagava esse débito.
-      await updateDoc(doc(db, 'inventory', item.id), {
+      const write = updateDoc(doc(db, 'inventory', item.id), {
         quantity: increment(diff),
         history: arrayUnion(log),
         updatedAt: serverTimestamp(),
       });
-      notifyStock([item.productId]);
+      write.then(() => notifyStock([item.productId])).catch(() => {});
+      const queued = (await savedOrQueued(write)) === 'queued';
       setActionFor(null);
-      showToast(`Número corrigido. Agora: ${plural(newQty, 'peça', 'peças')} para vender.`, () =>
+      showToast(queued ? QUEUED_TEXT : `Número corrigido. Agora: ${plural(newQty, 'peça', 'peças')} para vender.`, () =>
         reverseMovement(item, log),
       );
     } catch (err) {

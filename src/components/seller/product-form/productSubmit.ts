@@ -7,17 +7,12 @@ import {
   deleteField,
   writeBatch,
   collection,
-  query,
-  where,
-  getDocs,
   type DocumentReference,
 } from 'firebase/firestore';
 import { useState, useRef } from 'react';
 
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { productInternalPath } from '@/lib/catalog/productInternal';
 import { FABRICS } from '@/lib/catalog/productOptions';
-import { removedVariants, type VariantStock } from '@/lib/catalog/removedVariants';
 import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { db } from '@/lib/firebase/db';
 import { loadStoreSettings } from '@/lib/hooks/useStoreSettings';
@@ -33,6 +28,7 @@ import type { FormDraft } from './formDraft';
 import type { FormNavigation } from './formNavigation';
 import type { FormStatus } from './formStatus';
 import type { ProductBasics } from './productBasics';
+import { checkProductEdit } from './productEditCheck';
 import { deletePhotos, uploadPhotos } from './productPhotos';
 import type { ProductSpecs } from './productSpecs';
 import type { ProductVariants } from './productVariants';
@@ -97,6 +93,7 @@ export function useProductSubmit({
   const [photoProgress, setPhotoProgress] = useState<{ done: number; total: number } | null>(null);
   const pendingNewRef = useRef<DocumentReference | null>(null);
   const pendingCreatedIdRef = useRef('');
+  const triedSaveRef = useRef(false);
 
   async function handleSubmit(mode: 'list' | 'another' = 'list') {
     // O botão fica com aria-disabled enquanto salva: o toque repetido para aqui.
@@ -131,49 +128,20 @@ export function useProductSubmit({
     let savedSkus = new Set<string>();
     let removedNow: string[] = [];
     if (isEdit) {
-      const productId = initial!.id!;
-      const stockNow: Record<string, VariantStock> = {};
-      try {
-        (await getDocs(query(collection(db, 'inventory'), where('productId', '==', productId)))).forEach(d => {
-          stockNow[d.id] = { quantity: d.data().quantity ?? 0, reserved: d.data().reserved ?? 0 };
-        });
-      } catch (e) {
-        console.error(e);
-        setError(
-          navigator.onLine === false
-            ? 'Sem internet. O produto continua aqui; tente salvar de novo quando a conexão voltar.'
-            : 'Não deu para conferir o estoque. Tente salvar de novo.',
-        );
+      setSaving(true);
+      const checked = await checkProductEdit({
+        productId: initial!.id!,
+        openedAt: (initial as { updatedAt?: unknown }).updatedAt,
+        ownRetry: triedSaveRef.current,
+        keptVariantIds: rows.map(r => variantIdFor(size, r.fabric)),
+      });
+      if (!checked || checked.error) {
+        setSaving(false);
+        if (checked?.error) setError(checked.error);
         return;
       }
-      savedSkus = new Set(Object.keys(stockNow));
-      const current = removedVariants(
-        productId,
-        stockNow,
-        rows.map(r => variantIdFor(size, r.fabric)),
-      );
-      // Pedido aguardando pagamento segura essa variação: a regra não deixa
-      // apagar o estoque, e tirar a variação do produto escondia esse
-      // estoque quando o pedido fosse cancelado.
-      if (current.reservadas.length > 0) {
-        setError(
-          current.reservadas.length === 1
-            ? 'Uma variação que você tirou tem pedido aguardando pagamento. Mantenha a variação até o pedido ser pago ou cancelado.'
-            : `${current.reservadas.length} variações que você tirou têm pedido aguardando pagamento. Mantenha as variações até os pedidos serem pagos ou cancelados.`,
-        );
-        return;
-      }
-      removedNow = current.removidas;
-      if (current.comEstoque.length > 0) {
-        const count = current.comEstoque.length;
-        const { confirmed: ok } = await confirmDialog({
-          message: `${count === 1 ? 'Uma variação removida ainda tem' : `${count} variações removidas ainda têm`} estoque cadastrado.`,
-          detail: 'Se continuar, esse estoque será apagado permanentemente.',
-          confirmLabel: 'Continuar mesmo assim',
-          variant: 'danger',
-        });
-        if (!ok) return;
-      }
+      savedSkus = checked.savedSkus;
+      removedNow = checked.removed;
     }
 
     setSaving(true);
@@ -259,6 +227,7 @@ export function useProductSubmit({
         // segundos numa conexão de celular pra produtos com vários
         // tecidos. Promise.all despacha todas as escritas de uma vez.
         // Produto e preço da loja juntos; sai do produto o storePrice antigo.
+        triedSaveRef.current = true;
         const priceBatch = writeBatch(db);
         priceBatch.update(doc(db, 'products', productId), { ...data, storePrice: deleteField() });
         priceBatch.set(doc(db, productInternalPath(productId)), internalData, { merge: true });
@@ -318,42 +287,42 @@ export function useProductSubmit({
         const createBatch = writeBatch(db);
         createBatch.set(newRef, { ...data, createdAt: serverTimestamp() });
         createBatch.set(doc(db, productInternalPath(newRef.id)), internalData, { merge: true });
+        // Estoque no mesmo lote: com o sinal caindo entre um e outro, o produto
+        // ficava na loja esgotado e sem linha no Estoque.
+        for (const r of rows) {
+          const variantId = variantIdFor(size, r.fabric);
+          const sku = `${newRef.id}_${variantId}`;
+          createBatch.set(doc(db, 'inventory', sku), {
+            productId: newRef.id,
+            sku,
+            variant: {
+              id: variantId,
+              size,
+              fabric: r.fabric,
+              color: r.color,
+              colorName: finalColorName(r.colorName),
+            },
+            quantity: r.qty,
+            reserved: 0,
+            lowStockThreshold: 3,
+            // Estoque inicial também entra no histórico (antes o número
+            // aparecia sem nenhuma movimentação que o explicasse).
+            history:
+              r.qty > 0
+                ? [
+                    {
+                      type: 'in',
+                      quantity: r.qty,
+                      reason: 'Estoque inicial (cadastro do produto)',
+                      date: new Date().toISOString(),
+                      by: staffActor(user),
+                    },
+                  ]
+                : [],
+            updatedAt: serverTimestamp(),
+          });
+        }
         await createBatch.commit();
-        await Promise.all(
-          rows.map(r => {
-            const variantId = variantIdFor(size, r.fabric);
-            const sku = `${newRef.id}_${variantId}`;
-            return setDoc(doc(db, 'inventory', sku), {
-              productId: newRef.id,
-              sku,
-              variant: {
-                id: variantId,
-                size,
-                fabric: r.fabric,
-                color: r.color,
-                colorName: finalColorName(r.colorName),
-              },
-              quantity: r.qty,
-              reserved: 0,
-              lowStockThreshold: 3,
-              // Estoque inicial também entra no histórico (antes o número
-              // aparecia sem nenhuma movimentação que o explicasse).
-              history:
-                r.qty > 0
-                  ? [
-                      {
-                        type: 'in',
-                        quantity: r.qty,
-                        reason: 'Estoque inicial (cadastro do produto)',
-                        date: new Date().toISOString(),
-                        by: staffActor(user),
-                      },
-                    ]
-                  : [],
-              updatedAt: serverTimestamp(),
-            });
-          }),
-        );
       }
       await deleteOldPhotos();
       // A loja mostra o produto atualizado na hora (sem esperar o ISR).

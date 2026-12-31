@@ -1,6 +1,6 @@
 'use client';
 
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDocFromServer } from 'firebase/firestore';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 
@@ -20,7 +20,8 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     // O preço da loja física fica no documento interno (lib/catalog/productInternal).
     // Sem internet a leitura falhava calada e a tela ficava carregando para sempre.
     let on = true;
-    Promise.all([getDoc(doc(db, 'products', id)), loadInternalStorePrice(id)])
+    // Do servidor: a cópia velha do aparelho, salva, desfazia preço e fotos.
+    Promise.all([getDocFromServer(doc(db, 'products', id)), loadInternalStorePrice(id)])
       .then(([snap, internal]) => {
         if (on && snap.exists()) {
           setProduct(withStorePrice({ id: snap.id, ...snap.data() } as Product, internal));

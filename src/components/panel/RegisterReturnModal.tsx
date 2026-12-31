@@ -1,5 +1,5 @@
 'use client';
-import { addDoc, collection } from 'firebase/firestore';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
@@ -7,6 +7,7 @@ import { IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
+import { savedOrQueued } from '@/lib/platform/queuedWrite';
 import { defaultReturnMethod, returnMethodOptions, type ReturnMethod } from '@/lib/returns/returnRequest';
 import { staffActor } from '@/lib/staff/staffActor';
 import type { Order, ReturnItem, ReturnType } from '@/types';
@@ -78,7 +79,8 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
           ...(it.swapSku && it.swapQtyPerUnit ? { swapSku: it.swapSku, swapQtyPerUnit: it.swapQtyPerUnit } : {}),
         };
       });
-      const ref = await addDoc(collection(db, 'returns'), {
+      const ref = doc(collection(db, 'returns'));
+      const write = setDoc(ref, {
         orderId: order.id,
         userId: order.userId,
         customerName: customerName || '',
@@ -94,7 +96,10 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
       });
       // Confirma ao cliente, por e-mail, que o pedido de troca foi registrado
       // (Decreto 7.962/2013, art. 5º, § 4º). Sem conexão, a troca já ficou salva.
-      callApi(`/api/painel/trocas/${ref.id}/avisar`, { method: 'POST' }).catch(() => {});
+      // Sem sinal ela fica na fila do aparelho: não prende o botão (a pessoa
+      // tentava de novo e criava duas) e o e-mail sai quando a troca chegar.
+      write.then(() => callApi(`/api/painel/trocas/${ref.id}/avisar`, { method: 'POST' })).catch(() => {});
+      await savedOrQueued(write);
       onDone();
     } catch (err) {
       console.error('[registrar-troca] falha ao salvar', err);

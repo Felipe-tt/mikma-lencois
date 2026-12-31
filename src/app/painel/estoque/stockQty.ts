@@ -27,3 +27,20 @@ export function isBigJump(kind: StockActionKind, qty: number, current: number): 
 export function freeFromShelf(shelf: number, sold = 0): number {
   return Math.max(0, shelf - sold);
 }
+
+/**
+ * Peças que entraram (+) ou saíram (-) pela loja física depois da hora em que
+ * a pessoa contou. A venda no balcão feita no meio da contagem somava de volta
+ * ao salvar. Correções e outras contagens não são peça andando: ficam fora.
+ * As do site também: já saem da conta como vendidas (soldOnShelf).
+ */
+export function movedSince(
+  history: Array<{ type: string; quantity: number; reason: string; date: string; source?: unknown }> | undefined,
+  since: number,
+): number {
+  return (history ?? []).reduce((sum, m) => {
+    if (m.source || (m.type !== 'in' && m.type !== 'out')) return sum;
+    if (/contagem/i.test(m.reason) || !(Date.parse(m.date) > since)) return sum;
+    return sum + (m.type === 'in' ? m.quantity : -m.quantity);
+  }, 0);
+}

@@ -9,6 +9,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCoupons } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { couponValueToSave, parseCouponAmount } from '@/lib/payments/couponAmount';
+import { QUEUED_TEXT, savedOrQueued } from '@/lib/platform/queuedWrite';
 import { TIME_ZONE } from '@/lib/utils/format';
 
 import { CouponCard } from './CouponCard';
@@ -128,11 +129,11 @@ export default function CouponsPage() {
       // Mudar: só as regras do desconto. Código, usos e se está pausado
       // continuam como estavam.
       if (editing) {
-        await updateDoc(ref, fields);
+        const result = await savedOrQueued(updateDoc(ref, fields));
         setForm(EMPTY);
         setShowForm(false);
         setEditing(null);
-        setNotice(`Cupom ${code} atualizado. A mudança já vale na loja.`);
+        setNotice(result === 'queued' ? QUEUED_TEXT : `Cupom ${code} atualizado. A mudança já vale na loja.`);
         return;
       }
       const existing = await getDoc(ref);
@@ -141,16 +142,18 @@ export default function CouponsPage() {
         setSaving(false);
         return;
       }
-      await setDoc(ref, {
-        code,
-        ...fields,
-        usedCount: 0,
-        active: true,
-        createdAt: serverTimestamp(),
-      });
+      const result = await savedOrQueued(
+        setDoc(ref, {
+          code,
+          ...fields,
+          usedCount: 0,
+          active: true,
+          createdAt: serverTimestamp(),
+        }),
+      );
       setForm(EMPTY);
       setShowForm(false);
-      setNotice(`Cupom ${code} criado. Já vale na loja.`);
+      setNotice(result === 'queued' ? QUEUED_TEXT : `Cupom ${code} criado. Já vale na loja.`);
     } catch {
       setError(
         editing
@@ -167,14 +170,13 @@ export default function CouponsPage() {
   const toggleActive = ({ id, active, ...rule }: Coupon) => {
     setError('');
     setNotice('');
-    updateDoc(doc(db, 'coupons', id), { active: !active })
-      .then(() =>
-        setNotice(
-          active
-            ? `Cupom ${id} pausado. Ninguém consegue usar até você reativar.`
-            : reactivatedText(id, couponStopped(rule)),
-        ),
-      )
+    savedOrQueued(updateDoc(doc(db, 'coupons', id), { active: !active }))
+      .then(result => {
+        // Guardado só no aparelho: na loja o cupom ainda está como antes.
+        if (result === 'queued') setNotice(QUEUED_TEXT);
+        else if (active) setNotice(`Cupom ${id} pausado. Ninguém consegue usar até você reativar.`);
+        else setNotice(reactivatedText(id, couponStopped(rule)));
+      })
       .catch(() => setError('Não foi possível alterar o cupom. Tente de novo.'));
   };
   const remove = async (id: string) => {
