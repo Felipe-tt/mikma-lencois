@@ -26,5 +26,14 @@ export function addToSummary(s: ReviewSummary, rating: number): ReviewSummary {
   return { count, average: (s.average * s.count + rating) / count, distribution };
 }
 
+/** Resumo depois de mudar a nota de uma avaliação que já contava. */
+export function changeInSummary(s: ReviewSummary, from: number, to: number): ReviewSummary {
+  if (!s.count) return s;
+  const distribution = [...s.distribution] as ReviewSummary['distribution'];
+  distribution[from - 1] = Math.max(0, distribution[from - 1] - 1);
+  distribution[to - 1]++;
+  return { count: s.count, average: (s.average * s.count - from + to) / s.count, distribution };
+}
+
 /** Resposta da loja numa avaliação: tamanho máximo. */
 export const REPLY_MAX = 600;

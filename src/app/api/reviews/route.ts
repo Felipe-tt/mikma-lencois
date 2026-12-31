@@ -3,7 +3,14 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { getUserSnap } from '@/lib/auth/repository.server';
-import { createReview, deleteReview, findReview, getReviewSnap, setReviewReply } from '@/lib/catalog/repository.server';
+import {
+  createReview,
+  deleteReview,
+  findReview,
+  getReviewSnap,
+  setReviewReply,
+  updateReview,
+} from '@/lib/catalog/repository.server';
 import { publicReviewId, shortReviewerName } from '@/lib/catalog/reviews';
 import { REPLY_MAX } from '@/lib/catalog/reviewSummary';
 import { reviewReplySchema, reviewSchema } from '@/lib/catalog/schema';
@@ -14,13 +21,12 @@ import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { sanitizeDisplayName } from '@/lib/shared/html';
 
-// ── POST /api/reviews, cria avaliação (só compra entregue, 1x por pedido+produto) ──
-export async function POST(req: NextRequest) {
+/** Quem está logado e a avaliação que mandou (criar e mudar usam o mesmo). */
+async function reviewFromBuyer(req: NextRequest) {
   const ip = getClientIp(req);
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  let name = sanitizeDisplayName(decoded.name as string | undefined) || 'Cliente';
 
   if (
     !(await rateLimit(`reviews:ip:${ip}`, 20, 60 * 60 * 1000)) ||
@@ -36,7 +42,15 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
-  const { orderId, productId, rating, comment } = parsed.data;
+  return { uid, tokenName: decoded.name as string | undefined, ...parsed.data };
+}
+
+// ── POST /api/reviews, cria avaliação (só compra entregue, 1x por pedido+produto) ──
+export async function POST(req: NextRequest) {
+  const input = await reviewFromBuyer(req);
+  if (input instanceof NextResponse) return input;
+  const { uid, orderId, productId, rating, comment } = input;
+  let name = sanitizeDisplayName(input.tokenName) || 'Cliente';
 
   try {
     // Confere se o usuário de fato comprou o produto e recebeu o pedido.
@@ -98,13 +112,35 @@ export async function POST(req: NextRequest) {
     // Sem isso a página do produto (cache de 5 min) não mostrava a avaliação
     // nova pra quem acabou de avaliar e recarregou.
     refreshProductReviews(productId);
-    await tellStaff(reviewed.productName, rating);
+    await tellStaff('Nova avaliação', reviewed.productName, rating);
 
     return NextResponse.json({ id: publicReviewId(reviewId), userName: shortReviewerName(name) }, { status: 201 });
   } catch (err) {
     console.error('[reviews] falha ao criar avaliação:', err);
     return NextResponse.json({ error: 'Erro ao salvar avaliação' }, { status: 500 });
   }
+}
+
+// ── PUT /api/reviews, o cliente muda a própria avaliação ──────────────────
+export async function PUT(req: NextRequest) {
+  const input = await reviewFromBuyer(req);
+  if (input instanceof NextResponse) return input;
+  const { uid, orderId, productId, rating, comment } = input;
+
+  const [review] = (await findReview(orderId, productId)).docs;
+  // De outra pessoa responde igual a não existir.
+  if (!review || review.data().userId !== uid) {
+    return NextResponse.json({ error: 'Avaliação não encontrada' }, { status: 404 });
+  }
+  const before = review.data() as { rating: number; comment?: string };
+  if (before.rating !== rating || (before.comment ?? '') !== comment) {
+    await updateReview(review.id, { rating, comment, editedAt: new Date().toISOString() });
+    refreshProductReviews(productId);
+    const order = (await getOrderSnap(orderId)).data();
+    const items: Array<{ productId: string; productName?: string }> = order?.items ?? [];
+    await tellStaff('Avaliação mudada', items.find(i => i.productId === productId)?.productName, rating);
+  }
+  return NextResponse.json({ id: publicReviewId(review.id) });
 }
 
 function isValidDocId(id: string): boolean {
@@ -116,13 +152,13 @@ function isValidDocId(id: string): boolean {
  * abrisse a tela. Sem o nome nem o texto do cliente, que ficariam no
  * histórico do sino depois de a avaliação ser apagada.
  */
-async function tellStaff(productName: string | undefined, rating: number) {
+async function tellStaff(title: string, productName: string | undefined, rating: number) {
   const stars = `${rating} ${rating === 1 ? 'estrela' : 'estrelas'}`;
   const about = productName ? `${productName}, ${stars}` : stars;
   const url = '/painel/avaliacoes';
   await Promise.allSettled([
-    notifyInApp({ type: 'new_review', message: `Nova avaliação: ${about}`, url }),
-    notifySeller({ title: 'Nova avaliação', body: about, url, data: { event: 'new_review' } }),
+    notifyInApp({ type: 'new_review', message: `${title}: ${about}`, url }),
+    notifySeller({ title, body: about, url, data: { event: 'new_review' } }),
   ]);
 }
 

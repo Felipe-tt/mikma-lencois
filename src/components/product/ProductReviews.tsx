@@ -2,23 +2,19 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
-import { IconStarSolid } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
-import { addToSummary, type ReviewSummary } from '@/lib/catalog/reviewSummary';
+import { addToSummary, changeInSummary, type ReviewSummary } from '@/lib/catalog/reviewSummary';
 import type { PublicReview } from '@/lib/catalog/types';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
 import { callApi } from '@/lib/platform/callApi';
 import { userMessage } from '@/lib/platform/userMessage';
-import type { Order } from '@/types';
+import type { Order, Review } from '@/types';
 
+import { ReviewForm, type ReviewDraft } from './ReviewForm';
 import { ReviewItem } from './ReviewItem';
 import { StarRating } from './StarRating';
 
 const PAGE = 6;
-
-// O que cada nota quer dizer, embaixo das estrelas: quem escolhe vê na hora
-// o que está dizendo (e o leitor de tela ouve junto com a nota).
-const RATING_WORDS = ['', 'Não gostei', 'Podia ser melhor', 'Bom', 'Muito bom', 'Adorei'];
 
 type Sort = 'recentes' | 'melhores' | 'piores';
 const SORT_OPTIONS: Array<{ value: Sort; label: string }> = [
@@ -34,6 +30,8 @@ interface Props {
   initialSummary: ReviewSummary;
 }
 
+type MyReview = ReviewDraft & Pick<Review, 'orderId' | 'userName' | 'createdAt'>;
+
 export function ProductReviews({ productId, initialReviews, initialSummary }: Props) {
   // Quem comprou sem cadastro também avalia (o pedido entregue é dele).
   const { buyer: user } = useAuth();
@@ -42,30 +40,27 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
   const [eligibleState, setEligibleOrderId] = useState<string | null>(null);
   const eligibleOrderId = user ? eligibleState : null;
   const [formOpen, setFormOpen] = useState(false);
-  // Sem nota escolhida: começar em 5 puxava a nota para cima sem a pessoa decidir.
-  const [rating, setRating] = useState(0);
-  // Já avaliou este produto (todas as compras dele): diz isso em vez de nada.
-  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
+  // A avaliação que ele já fez deste produto (a mais nova): dá para mudar.
+  const [mineState, setMine] = useState<MyReview | null>(null);
+  const mine = user ? mineState : null;
+  // Sem compra esperando avaliação, o formulário muda a que já existe.
+  const editing = !eligibleOrderId;
   const [sort, setSort] = useState<Sort>('recentes');
-  const [hoverRating, setHoverRating] = useState(0);
-  const [comment, setComment] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState('');
   // Lista longa (até 100) aparecia inteira de uma vez: começa com as
   // mais recentes e cresce no "Ver mais".
   const [visible, setVisible] = useState(PAGE);
   // Foco acompanha o formulário: abrir leva às estrelas, cancelar volta ao
   // botão "Avaliar produto" (antes os dois sumiam e o foco ia para o topo).
-  const firstStarRef = useRef<HTMLButtonElement>(null);
   const openBtnRef = useRef<HTMLButtonElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
   const [focusTarget, setFocusTarget] = useState<'form' | 'open' | 'done' | null>(null);
   useEffect(() => {
-    if (focusTarget === 'form') firstStarRef.current?.focus();
     if (focusTarget === 'open') openBtnRef.current?.focus();
     if (focusTarget === 'done') doneRef.current?.focus();
   }, [focusTarget]);
+
+  const focusForm = focusTarget === 'form';
 
   const { count, average } = summary;
   // Ordem escolhida (das que vieram: as 100 mais recentes). Empate: a mais nova antes.
@@ -94,7 +89,20 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
         .map(d => ({ id: d.id, ...d.data() }) as Order)
         .find(o => o.items.some(it => it.productId === productId) && !alreadyReviewedOrderIds.has(o.id));
       setEligibleOrderId(candidate?.id ?? null);
-      setAlreadyReviewed(!candidate && myReviewsSnap.size > 0);
+      const latest = myReviewsSnap.docs
+        .map(d => d.data() as Review)
+        .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0];
+      setMine(
+        latest
+          ? {
+              orderId: latest.orderId,
+              userName: latest.userName,
+              createdAt: latest.createdAt,
+              rating: latest.rating,
+              comment: latest.comment ?? '',
+            }
+          : null,
+      );
       // Veio pelo "Avaliar" do pedido ou do e-mail (#avaliar): o formulário
       // já abre, sem precisar achar o botão.
       if (candidate && window.location.hash === '#avaliar') {
@@ -107,42 +115,64 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
     };
   }, [user, productId]);
 
-  async function handleSubmit() {
+  function finish(message: string) {
+    setFormOpen(false);
+    setDone(message);
+    setFocusTarget('done');
+  }
+
+  async function publish({ rating, comment }: ReviewDraft) {
     if (!eligibleOrderId) return;
-    if (!rating) {
-      setError('Toque numa das estrelas para dar sua nota.');
-      firstStarRef.current?.focus();
-      return;
-    }
-    setSubmitting(true);
-    setError('');
     try {
       const { res, data } = await callApi<{ id: string; userName: string }>('/api/reviews', {
         method: 'POST',
         body: { orderId: eligibleOrderId, productId, rating, comment },
       });
       if (!res.ok) throw new Error(data.error ?? 'Erro ao enviar avaliação');
+      const userName = data.userName ?? 'Você';
+      const createdAt = new Date().toISOString();
       setReviews(prev => [
-        {
-          id: data.id as string,
-          productId,
-          userName: data.userName ?? 'Você',
-          rating: rating as PublicReview['rating'],
-          comment,
-          createdAt: new Date().toISOString(),
-        },
+        { id: data.id as string, productId, userName, rating: rating as PublicReview['rating'], comment, createdAt },
         ...prev,
       ]);
       setSummary(prev => addToSummary(prev, rating));
+      setMine({ orderId: eligibleOrderId, userName, createdAt, rating, comment });
       setEligibleOrderId(null);
-      setAlreadyReviewed(true);
-      setFormOpen(false);
-      setDone(true);
-      setFocusTarget('done');
+      finish('Obrigado! Sua avaliação foi publicada.');
     } catch (err) {
-      setError(userMessage(err, 'Erro ao enviar avaliação'));
-    } finally {
-      setSubmitting(false);
+      return userMessage(err, 'Erro ao enviar avaliação');
+    }
+  }
+
+  async function saveChange({ rating, comment }: ReviewDraft) {
+    if (!mine) return;
+    try {
+      const { res, data } = await callApi<{ id: string }>('/api/reviews', {
+        method: 'PUT',
+        body: { orderId: mine.orderId, productId, rating, comment },
+      });
+      if (!res.ok) throw new Error(data.error ?? 'Erro ao salvar a mudança');
+      const changed: PublicReview = {
+        id: data.id as string,
+        productId,
+        userName: mine.userName,
+        createdAt: mine.createdAt,
+        rating: rating as PublicReview['rating'],
+        comment,
+        editedAt: new Date().toISOString(),
+      };
+      // A página pode estar uns minutos atrás do banco: a conta parte da nota
+      // que está na tela. Fora da lista (só as mais recentes), entra na frente.
+      const shown = reviews.find(r => r.id === changed.id);
+      setReviews(shown ? reviews.map(r => (r === shown ? { ...r, ...changed } : r)) : [changed, ...reviews]);
+      const counted = !!shown || summary.count > reviews.length;
+      setSummary(
+        counted ? changeInSummary(summary, shown?.rating ?? mine.rating, rating) : addToSummary(summary, rating),
+      );
+      setMine({ ...mine, rating, comment });
+      finish('Pronto, sua avaliação foi atualizada.');
+    } catch (err) {
+      return userMessage(err, 'Erro ao salvar a mudança');
     }
   }
 
@@ -217,10 +247,25 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
               </>
             )}
 
-            {alreadyReviewed && !done && (
-              <p className="border-mist mt-6 border-t pt-6 text-[13px] leading-relaxed text-mid">
-                Você já avaliou este produto. Obrigado por contar o que achou.
-              </p>
+            {mine && editing && !formOpen && (
+              <div className="border-mist mt-6 border-t pt-6">
+                {!done && (
+                  <p className="mb-3 text-[13px] leading-relaxed text-mid">
+                    Você já avaliou este produto. Mudou de opinião?
+                  </p>
+                )}
+                <button
+                  ref={openBtnRef}
+                  onClick={() => {
+                    setDone('');
+                    setFormOpen(true);
+                    setFocusTarget('form');
+                  }}
+                  className="btn-outline min-h-11 w-full justify-center py-3 text-xs font-semibold tracking-wide"
+                >
+                  Mudar minha avaliação
+                </button>
+              </div>
             )}
 
             {/* CTA de avaliar (só se comprou, recebeu e ainda não avaliou) */}
@@ -251,112 +296,21 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                 role="status"
                 className="border mb-8 animate-fade-in rounded-2xl border-emerald-200 bg-emerald-50 px-5 py-4 text-[13px] text-emerald-700 outline-none"
               >
-                Obrigado! Sua avaliação foi publicada.
+                {done}
               </div>
             )}
 
             {formOpen && (
-              <div className="border border-mist mb-8 animate-fade-in rounded-2xl px-5 py-5 sm:px-6 sm:py-6">
-                <p id="sua-nota" className="mb-1 text-[14px] font-semibold text-ink">
-                  Sua nota
-                </p>
-                {/* Grupo de opção única (uma nota): o leitor de tela diz
-                    "3 estrelas, selecionado, 3 de 5". */}
-                <div
-                  role="radiogroup"
-                  aria-labelledby="sua-nota"
-                  aria-describedby="sua-nota-texto"
-                  className="-ml-2 flex items-center"
-                  onMouseLeave={() => setHoverRating(0)}
-                >
-                  {[1, 2, 3, 4, 5].map(n => (
-                    <button
-                      key={n}
-                      ref={n === 1 ? firstStarRef : undefined}
-                      type="button"
-                      role="radio"
-                      aria-checked={rating === n}
-                      // Sem nota ainda: a primeira estrela recebe o Tab.
-                      tabIndex={rating ? (rating === n ? 0 : -1) : n === 1 ? 0 : -1}
-                      onClick={() => {
-                        setRating(n);
-                        setError('');
-                      }}
-                      onKeyDown={e => {
-                        const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-                        if (!step) return;
-                        e.preventDefault();
-                        const next = Math.min(5, Math.max(1, (rating || (step > 0 ? 0 : 6)) + step));
-                        setRating(next);
-                        setError('');
-                        (e.currentTarget.parentElement?.children[next - 1] as HTMLElement | undefined)?.focus();
-                      }}
-                      onMouseEnter={() => setHoverRating(n)}
-                      aria-label={`${n} estrela${n > 1 ? 's' : ''}`}
-                      className="rounded-full p-2 transition-[scale] duration-150 ease-out active:scale-90 motion-reduce:active:scale-100"
-                    >
-                      <IconStarSolid
-                        size={32}
-                        fill={(hoverRating || rating) >= n ? '#b45744' : 'none'}
-                        stroke={(hoverRating || rating) >= n ? '#b45744' : 'currentColor'}
-                        strokeWidth="1.5"
-                        className="text-mist-d transition-colors duration-150"
-                      />
-                    </button>
-                  ))}
-                </div>
-                <p id="sua-nota-texto" className="mb-5 min-h-5 text-[13px] text-mid">
-                  {RATING_WORDS[hoverRating || rating] || 'Toque nas estrelas: 1 é não gostei, 5 é adorei.'}
-                </p>
-                <label htmlFor="avaliacao-comentario" className="mb-2 block text-[14px] font-semibold text-ink">
-                  Comentário <span className="font-normal text-mid">(opcional)</span>
-                </label>
-                <textarea
-                  id="avaliacao-comentario"
-                  value={comment}
-                  onChange={e => setComment(e.target.value)}
-                  maxLength={1000}
-                  rows={3}
-                  placeholder="Conte como foi sua experiência: maciez, caimento no colchão, cor"
-                  className="border bg-paper w-full resize-none rounded-xl border-mist-d px-4 py-3 text-[14px] text-ink transition-colors placeholder:text-faint focus:border-ink focus:outline-none"
-                />
-                {error && (
-                  <p role="alert" className="mt-2 text-xs text-red-600">
-                    {error}
-                  </p>
-                )}
-                <div className="mt-4 flex items-center gap-4">
-                  <button
-                    onClick={handleSubmit}
-                    disabled={submitting}
-                    className="btn-clay min-h-11 px-5 py-2.5 text-xs font-semibold tracking-wide"
-                  >
-                    {/* Os dois textos ocupam o mesmo lugar: o botão não encolhe
-                        ao virar "Enviando…" (e o "Cancelar" ao lado não pula). */}
-                    <span className="grid">
-                      <span className={`col-start-1 row-start-1 ${submitting ? 'invisible' : ''}`}>
-                        Publicar avaliação
-                      </span>
-                      <span
-                        aria-hidden={!submitting}
-                        className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 ${submitting ? '' : 'invisible'}`}
-                      >
-                        <span className="spinner h-3.5 w-3.5" />
-                        Enviando…
-                      </span>
-                    </span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setFormOpen(false);
-                      setFocusTarget('open');
-                    }}
-                    className="relative text-xs font-medium text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </div>
+              <ReviewForm
+                key={editing ? 'mudar' : 'nova'}
+                initial={editing ? (mine ?? undefined) : undefined}
+                autoFocus={focusForm}
+                onSubmit={editing ? saveChange : publish}
+                onCancel={() => {
+                  setFormOpen(false);
+                  setFocusTarget('open');
+                }}
+              />
             )}
 
             {reviews.length >= 3 && (

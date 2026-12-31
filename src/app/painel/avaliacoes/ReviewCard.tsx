@@ -64,6 +64,9 @@ export function ReviewCard({ review: r, productName, deleting, onDelete, onReply
         </span>
         <span className="text-[15px] font-semibold text-ink sm:text-[13px]">{r.userName}</span>
         <span className="text-sm text-faint sm:text-[12px]">{formatDateTime(r.createdAt)}</span>
+        {r.editedAt && (
+          <span className="text-sm text-faint sm:text-[12px]">Mudada pelo cliente em {formatDateTime(r.editedAt)}</span>
+        )}
       </div>
       {r.comment ? (
         <p className="max-w-[75ch] text-[15px] leading-relaxed break-words whitespace-pre-line text-mid sm:text-[14px]">
