@@ -318,7 +318,7 @@ export default function ReturnPage() {
                     </span>
                     <span className={`text-[11px] leading-tight ${e.feita ? 'font-medium text-ink' : 'text-faint'}`}>
                       {e.label}
-                      {e.feita && e.quando && (
+                      {e.feita && !!e.quando && (
                         <span className="tabular-nums block font-normal text-faint">{formatDayMonth(e.quando)}</span>
                       )}
                     </span>
