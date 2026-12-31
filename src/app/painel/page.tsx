@@ -1,5 +1,4 @@
 'use client';
-import { collection, query, orderBy, limit, where, onSnapshot, Timestamp } from 'firebase/firestore';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -21,12 +20,12 @@ import {
   IconInventory,
   IconClock,
 } from '@/components/ui/Icon';
-import { db } from '@/lib/firebase/db';
+import { useHomeOrders } from '@/lib/hooks/useHomeOrders';
 import { prefetchPeriodSales } from '@/lib/hooks/usePeriodSales';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
-import { PAID_STATUSES, salesTodayAndMonth } from '@/lib/orders/report';
+import { salesTodayAndMonth } from '@/lib/orders/report';
 import { dayMonth, returnPassed } from '@/lib/settings/salesPause';
-import { dayBr, formatCurrency, formatWhen, monthStartBr } from '@/lib/utils/format';
+import { dayBr, formatCurrency, formatWhen } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 // Os mesmos nomes da lista de pedidos: aqui "Separando" aparecia como
@@ -81,38 +80,9 @@ const TONE: Record<Tone, { card: string; icon: string; text: string }> = {
 export default function PanelDashboard() {
   const { user } = useAuth();
   const firstName = user?.displayName?.trim().split(/\s+/)[0] ?? '';
-  // Duas consultas de propósito, com papéis diferentes:
-  //
-  // `recent` alimenta só a lista "Últimos pedidos" — 10 basta.
-  // `monthly` alimenta os números e os avisos do topo.
-  //
-  // Antes existia só a primeira, e os KPIs eram calculados em cima
-  // dela: "Pedidos no mês" e "Dinheiro no mês" só enxergavam os 10
-  // pedidos mais recentes, então a partir do 11º pedido do mês os
-  // números ficavam errados pra menos, sem nenhum aviso. O mesmo valia
-  // pros avisos de "X pedidos precisam ser separados", que travavam em
-  // 10. O mês é pelo dia do pagamento (payment.paidAt), como nos
-  // Relatórios: antes era pelo createdAt e um PIX gerado no dia 31 e
-  // pago no dia 1º contava no mês errado.
-  const [recent, setRecent] = useState<Order[] | null>(null);
-  const [monthly, setMonthly] = useState<Order[] | null>(null);
-  // Pedidos que pedem ação, sem corte de data: um pedido pago no dia 31
-  // sumia do aviso "para separar" no dia 1º.
-  const [pending, setPending] = useState<Order[] | null>(null);
-  // Pedidos pagos e cancelados (ou pagos depois do cancelamento) com o
-  // dinheiro ainda por devolver.
-  const [refunds, setRefunds] = useState<Order[] | null>(null);
-  // Cancelados com o pacote na transportadora: o estoque espera a volta.
-  const [awaitingReturn, setAwaitingReturn] = useState<Order[]>([]);
-  // Trocas e devoluções que o cliente pediu e ainda esperam resposta.
-  const [returnsToAnswer, setReturnsToAnswer] = useState(0);
-  // Estoque baixo: o aviso diário (stockAlerts) guarda um documento por
-  // variação baixa ou zerada. Pequeno, sem ler o estoque inteiro.
-  const [lowStock, setLowStock] = useState({ low: 0, zero: 0 });
   // Mesma escuta do selo de Mensagens no menu.
   const unread = useUnreadConversations(true);
   const { data: store } = useStoreSettings();
-  const [loadError, setLoadError] = useState(false);
   // Dia de hoje em Brasília (AAAA-MM-DD). Vira sozinho à meia-noite: com o
   // painel aberto de um dia para o outro, "hoje" e "no mês" cortavam na
   // hora em que a página abriu.
@@ -127,91 +97,12 @@ export default function PanelDashboard() {
   // As vendas do quadro saem junto com as consultas daqui, não depois delas.
   useEffect(() => prefetchPeriodSales(currentMonth), [currentMonth]);
 
-  useEffect(() => {
-    const unsubMonthly = onSnapshot(
-      query(
-        collection(db, 'orders'),
-        where('status', 'in', [...PAID_STATUSES]),
-        where(
-          'payment.paidAt',
-          '>=',
-          Timestamp.fromDate(new Date(monthStartBr(new Date(`${currentMonth}-01T12:00:00-03:00`)))),
-        ),
-        orderBy('payment.paidAt', 'desc'),
-      ),
-      snap => setMonthly(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order)),
-      err => {
-        console.error('[painel] pedidos do mês:', err);
-        setMonthly([]);
-        setLoadError(true);
-      },
-    );
-    return unsubMonthly;
-  }, [currentMonth]);
-
-  useEffect(() => {
-    const unsubRecent = onSnapshot(
-      query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(10)),
-      snap => setRecent(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order)),
-      err => {
-        console.error('[painel] pedidos recentes:', err);
-        setRecent([]);
-        setLoadError(true);
-      },
-    );
-    const unsubPending = onSnapshot(
-      query(collection(db, 'orders'), where('status', 'in', ['paid', 'preparing', 'pending_payment'])),
-      snap => setPending(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order)),
-      err => {
-        console.error('[painel] pedidos pendentes:', err);
-        setPending([]);
-        setLoadError(true);
-      },
-    );
-    const unsubRefunds = onSnapshot(
-      query(collection(db, 'orders'), where('payment.refundStatus', '==', 'pending')),
-      snap => setRefunds(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order)),
-      err => {
-        console.error('[painel] estornos pendentes:', err);
-        setRefunds([]);
-      },
-    );
-    const unsubAwaiting = onSnapshot(
-      query(collection(db, 'orders'), where('restockPending', '==', true)),
-      snap => setAwaitingReturn(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order)),
-      err => {
-        console.error('[painel] pacotes para voltar:', err);
-        setAwaitingReturn([]);
-      },
-    );
-    // Os três de baixo são extras do "O que fazer agora": se falharem, o
-    // cartão só não aparece (o resto do Início continua).
-    const unsubReturns = onSnapshot(
-      query(collection(db, 'returns'), where('status', '==', 'solicitada')),
-      snap => setReturnsToAnswer(snap.size),
-      err => console.error('[painel] trocas para responder:', err),
-    );
-    const unsubLowStock = onSnapshot(
-      collection(db, 'stockAlerts'),
-      snap => {
-        const zero = snap.docs.filter(d => d.get('level') === 'zero').length;
-        setLowStock({ zero, low: snap.size - zero });
-      },
-      err => console.error('[painel] estoque baixo:', err),
-    );
-    return () => {
-      unsubReturns();
-      unsubLowStock();
-      unsubRecent();
-      unsubPending();
-      unsubRefunds();
-      unsubAwaiting();
-    };
-  }, []);
+  const { recent, monthly, pending, refunds, awaitingReturn, returnsToAnswer, lowStock, failed } =
+    useHomeOrders(currentMonth);
 
   // Sem isso, uma falha de rede/permissão mostrava a tela zerada como se
   // não houvesse nenhuma venda.
-  if (loadError) {
+  if (failed) {
     return (
       <PanelErrorState message="Não foi possível carregar o resumo da loja." onRetry={() => window.location.reload()} />
     );

@@ -14,6 +14,8 @@ import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 import type { OrderItem, ProductVariant } from '@/types';
 
+export const OFF_SALE = 'Uma das peças escolhidas não está mais à venda.';
+
 interface ChosenItem {
   productId: string;
   variantId: string;
@@ -54,7 +56,7 @@ async function resolveNewItems(
   let weightKg = 0;
   for (const n of newItems) {
     const p = prods.get(n.productId);
-    if (!p || p.active === false) return { ok: false, error: 'Uma das peças escolhidas não está mais à venda.' };
+    if (!p || p.active === false) return { ok: false, error: OFF_SALE };
     const variant = p.variants?.find(v => v.id === n.variantId);
     if (!variant) return { ok: false, error: 'Escolha o tamanho e a cor da peça nova.' };
     items.push({

@@ -21,6 +21,12 @@ describe('returnMoneyText', () => {
     };
     expect(returnMoneyText(t, { card: false, arrived: true })).toBe('Devolvemos R$\u00a0159,90 em 09/01.');
     expect(returnMoneyText(t, { card: true, arrived: true })).toContain('fatura seguinte');
+    // Parte de um pedido no cartão volta por PIX: não aparece na fatura.
+    const via = (v: string) =>
+      returnMoneyText({ ...t, estorno: { ...t.estorno, via: v } }, { card: true, arrived: true });
+    expect(via('pix')).toContain('chave CPF');
+    expect(via('pix')).not.toContain('fatura');
+    expect(via('fora')).not.toContain('fatura');
   });
 
   it('estorno em andamento, e troca com sobra devolvida', () => {

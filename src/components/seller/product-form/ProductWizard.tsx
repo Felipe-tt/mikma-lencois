@@ -1,5 +1,6 @@
 import { BrandLogo } from '@/components/BrandLogo';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
+import { sitePriceCents } from '@/lib/catalog/sitePrice';
 import { parseBRL } from '@/lib/shared/parseBRL';
 import { formatCurrency } from '@/lib/utils/format';
 
@@ -65,7 +66,9 @@ export function ProductWizard({ f }: { f: ProductFormModel }) {
                     {name || 'Nome do produto'}
                   </p>
                   <p className="font-display text-[1.125rem] leading-none font-normal tracking-[-0.01em] text-ink sm:text-[0.95rem]">
-                    {priceValid ? formatCurrency(Math.round(parseBRL(price) * 100)) : 'R$ —'}
+                    {priceValid
+                      ? formatCurrency(sitePriceCents(Math.round(parseBRL(price) * 100), f.priceRule))
+                      : 'R$ —'}
                   </p>
                 </div>
               </div>

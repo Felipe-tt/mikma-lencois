@@ -2,9 +2,11 @@
 
 import { IconAlert, IconCheck, IconInfo } from '@/components/ui/Icon';
 import type { Piece } from '@/lib/inventory/pieceCodes';
+import { plural } from '@/lib/shared/plural';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 import { PieceRow } from './PiecesUi';
-import { boxClass } from './styles';
+import { boxClass, primaryButton, secondaryButton, stepTitle } from './styles';
 
 const BLOCK_TONES = {
   erro: { icone: IconAlert, cor: 'bg-red-600' },
@@ -48,5 +50,38 @@ export function PieceList({ pecas, detalhe }: { pecas: Piece[]; detalhe?: (p: Pi
         <PieceRow key={p.codigo} peca={p} detalhe={detalhe?.(p)} />
       ))}
     </ul>
+  );
+}
+
+/** Contagem guardada de outro dia: continuar sem perguntar contava como lida a peça que já sumiu. */
+export function OldDraft({
+  count,
+  at,
+  onRestart,
+  onKeep,
+}: {
+  count: number;
+  at?: number;
+  onRestart: () => void;
+  onKeep: () => void;
+}) {
+  const day = at
+    ? ` de ${new Date(at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: TIME_ZONE })}`
+    : ' antiga';
+  return (
+    <section className={boxClass}>
+      <h2 className={stepTitle}>Tem uma contagem{day} guardada</h2>
+      <p className="mt-2 text-[15.5px] text-mid">
+        {plural(count, 'etiqueta bipada', 'etiquetas bipadas')}. Para saber o que tem na loja hoje, comece outra.
+      </p>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <button type="button" onClick={onRestart} className={`${primaryButton} flex-1`}>
+          Começar outra
+        </button>
+        <button type="button" onClick={onKeep} className={secondaryButton}>
+          Continuar a antiga
+        </button>
+      </div>
+    </section>
   );
 }

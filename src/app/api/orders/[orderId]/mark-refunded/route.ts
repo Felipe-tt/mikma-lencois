@@ -39,6 +39,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return NextResponse.json({ error: 'Este pedido não tem valor a estornar.' }, { status: 400 });
   }
   // Cliente fica sabendo que o dinheiro voltou (o cancelamento só dizia "será devolvido").
-  if (refunded) await notifyOrderRefunded(orderId, refunded, false);
+  if (refunded) await notifyOrderRefunded(orderId, refunded, 'fora');
   return NextResponse.json({ ok: true });
 }

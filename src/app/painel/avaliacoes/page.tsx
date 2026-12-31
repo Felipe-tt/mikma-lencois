@@ -9,6 +9,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconStar } from '@/components/ui/Icon';
 import { loadCatalog } from '@/lib/catalog/catalog.client';
 import { db } from '@/lib/firebase/db';
+import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { callApi } from '@/lib/platform/callApi';
 import type { Review } from '@/types';
 
@@ -26,9 +27,14 @@ export default function ReviewsPage() {
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    return onSnapshot(
+    const gate = emptyGate(() => {
+      setLoadError(true);
+    });
+    const stop = onSnapshot(
       query(collection(db, 'reviews'), orderBy('createdAt', 'desc'), limit(pageSize)),
+      WAIT_FOR_SERVER,
       snap => {
+        if (gate.holds(snap.empty, snap)) return;
         setReviews(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Review));
         setLoadError(false);
       },
@@ -37,6 +43,10 @@ export default function ReviewsPage() {
         setLoadError(true);
       },
     );
+    return () => {
+      gate.stop();
+      stop();
+    };
   }, [pageSize]);
 
   // De qual produto é cada avaliação. Sem o catálogo, a lista abre igual.

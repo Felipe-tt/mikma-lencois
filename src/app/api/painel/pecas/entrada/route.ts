@@ -16,9 +16,9 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   const parsed = await validateBody(req, pieceInboundSchema);
   if (!parsed.ok) return parsed.response;
-  const { sku, quantidade, existente } = parsed.data;
+  const { sku, quantidade, existente, lote } = parsed.data;
   try {
-    const pecas = await receivePieces(sku, quantidade, existente, await staffName(decoded));
+    const pecas = await receivePieces(sku, quantidade, existente, await staffName(decoded), lote);
     return NextResponse.json({ pecas });
   } catch (err) {
     return pieceErrorResponse(err);

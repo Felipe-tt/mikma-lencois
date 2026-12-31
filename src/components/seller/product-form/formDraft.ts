@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 
 import type { CATEGORIES } from '@/lib/catalog/productOptions';
 
+import { forgetDraftId } from './draftProductId';
 import type { FormStatus } from './formStatus';
 import type { ProductBasics } from './productBasics';
 import type { ProductSpecs } from './productSpecs';
@@ -129,6 +130,7 @@ export function useFormDraft({
   function discardDraft() {
     try {
       localStorage.removeItem(DRAFT_KEY);
+      forgetDraftId();
     } catch {
       /* ignora */
     }
@@ -206,6 +208,7 @@ export function useFormDraft({
   function clearDraft() {
     try {
       localStorage.removeItem(DRAFT_KEY);
+      forgetDraftId();
     } catch {
       /* ignora */
     }

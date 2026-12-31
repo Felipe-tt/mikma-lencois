@@ -57,6 +57,11 @@ describe('maintenanceExemptPath', () => {
     expect(maintenanceExemptPath('/painel/pedidos')).toBe(true);
     expect(maintenanceExemptPath('/api/webhooks/abacatepay')).toBe(true);
   });
+  it('pedido já feito continua abrindo', () => {
+    expect(maintenanceExemptPath('/pedidos/abc')).toBe(true);
+    expect(maintenanceExemptPath('/pedidos/abc/troca')).toBe(true);
+    expect(maintenanceExemptPath('/pedidosx')).toBe(false);
+  });
   it('continua bloqueando a loja', () => {
     expect(maintenanceExemptPath('/')).toBe(false);
     expect(maintenanceExemptPath('/produtos/lencol')).toBe(false);

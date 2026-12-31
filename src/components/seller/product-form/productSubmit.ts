@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { useState, useRef } from 'react';
 
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { productInternalPath } from '@/lib/catalog/productInternal';
 import { FABRICS } from '@/lib/catalog/productOptions';
 import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
@@ -24,6 +25,7 @@ import { staffActor } from '@/lib/staff/staffActor';
 import { setStaffPref } from '@/lib/staff/staffPrefs';
 
 import type { ColorCheckState } from './colorCheck';
+import { draftAlreadySaved, rememberDraftId } from './draftProductId';
 import type { FormDraft } from './formDraft';
 import type { FormNavigation } from './formNavigation';
 import type { FormStatus } from './formStatus';
@@ -75,6 +77,7 @@ export function useProductSubmit({
   setFieldError,
   existingSkus,
   clearDraft,
+  draftRestoredRef,
   priceValid,
   weightKgValid,
   failField,
@@ -165,6 +168,19 @@ export function useProductSubmit({
       }
     }
     try {
+      if (!isEdit && draftRestoredRef.current && !pendingNewRef.current) {
+        const savedId = await draftAlreadySaved();
+        if (savedId) {
+          clearDraft();
+          await confirmDialog({
+            message: 'Este produto já tinha sido salvo.',
+            detail: 'Não criei outro igual. Se você mudou alguma coisa agora, abra o produto e edite.',
+            alertOnly: true,
+          });
+          setCreated({ id: savedId, name: formatProductName(name), active });
+          return;
+        }
+      }
       // Fotos removidas só são apagadas DEPOIS que o produto foi salvo.
       // Antes a exclusão começava junto com o upload: se o salvamento
       // falhasse (ou o vendedor cancelasse a confirmação acima), o produto
@@ -284,6 +300,7 @@ export function useProductSubmit({
         // de criar um duplicado ativo e sem estoque.
         const newRef = pendingNewRef.current ?? doc(collection(db, 'products'));
         pendingNewRef.current = newRef;
+        rememberDraftId(newRef.id);
         const createBatch = writeBatch(db);
         createBatch.set(newRef, { ...data, createdAt: serverTimestamp() });
         createBatch.set(doc(db, productInternalPath(newRef.id)), internalData, { merge: true });

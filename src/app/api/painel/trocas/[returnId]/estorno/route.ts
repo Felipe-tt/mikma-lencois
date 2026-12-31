@@ -176,7 +176,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     at,
     note: refundNote(via, formatCurrency(valor.cents), quem),
   });
-  if (notify) await notifyOrderRefunded(d.orderId, { ...order, totalCents: valor.cents }, via !== 'fora');
+  if (notify) await notifyOrderRefunded(d.orderId, { ...order, totalCents: valor.cents }, REFUND_HOW[via]);
   // A equipe vê no sino e no celular quanto voltou para o cliente.
   let method = 'registrado como devolvido por fora';
   if (via === 'abacatepay') method = 'estorno pela AbacatePay';
@@ -196,6 +196,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   });
   return NextResponse.json({ ok: true, cents: valor.cents, via });
 }
+
+const REFUND_HOW = { abacatepay: 'estorno', pix: 'cpf', fora: 'fora' } as const;
 
 /** O PIX "COMPLETE" na criação pode virar "FAILED" depois: confere e avisa no painel. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {

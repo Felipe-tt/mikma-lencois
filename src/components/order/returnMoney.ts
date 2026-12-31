@@ -4,7 +4,7 @@ import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 export interface ReturnMoney {
   type: 'troca' | 'devolucao';
   status: string;
-  estorno?: { status?: 'processando' | 'feito' | 'falhou'; cents?: number; at?: string };
+  estorno?: { status?: 'processando' | 'feito' | 'falhou'; cents?: number; at?: string; via?: string };
 }
 
 const HOW = 'o pedido inteiro pelo mesmo meio do pagamento, e só parte dele por PIX na chave CPF de quem comprou';
@@ -20,7 +20,11 @@ export function returnMoneyText(t: ReturnMoney, { card, arrived }: { card: boole
     const day = e.at
       ? ` em ${new Date(e.at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: TIME_ZONE })}`
       : '';
-    return `Devolvemos ${formatCurrency(e.cents)}${day}.${card ? ' No cartão, o valor pode aparecer só na fatura seguinte.' : ''}`;
+    // Pedido no cartão devolvido por PIX não aparece na fatura.
+    let where = card ? ' No cartão, o valor pode aparecer só na fatura seguinte.' : '';
+    if (e.via === 'pix') where = ' Foi por PIX, para a chave CPF de quem comprou.';
+    else if (e.via === 'fora') where = ' A loja devolveu o valor direto para você.';
+    return `Devolvemos ${formatCurrency(e.cents)}${day}.${where}`;
   }
   if (e?.status === 'processando' && e.cents) return `Estamos devolvendo ${formatCurrency(e.cents)}.`;
   if (t.type !== 'devolucao' || t.status === 'recusada') return null;

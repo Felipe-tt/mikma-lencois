@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { LoadFailed } from '@/components/ui/LoadFailed';
 import {
   createPasskey,
   passkeyCancelled,
@@ -26,6 +27,8 @@ export function PasskeyManager() {
   const { user } = useAuth();
   const supported = useSyncExternalStore(noopSubscribe, passkeySupported, () => false);
   const [list, setList] = useState<PasskeySummary[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -34,17 +37,35 @@ export function PasskeyManager() {
     let alive = true;
     callApi<{ passkeys: PasskeySummary[] }>('/api/auth/passkey')
       .then(({ res, data }) => {
-        if (alive) setList(res.ok ? (data.passkeys ?? []) : []);
+        if (!alive) return;
+        if (res.ok) setList(data.passkeys ?? []);
+        else setFailed(true);
       })
       .catch(() => {
-        if (alive) setList([]);
+        if (alive) setFailed(true);
       });
     return () => {
       alive = false;
     };
-  }, [user]);
+  }, [user, attempt]);
 
   if (!user) return null;
+  // Falha não é "nenhum aparelho": quem perdeu o celular achava que ele já
+  // tinha saído da conta.
+  if (failed) {
+    return (
+      <div className="border-mist mt-6 border-t pt-5">
+        <p className="mb-3 text-[15px] font-semibold text-ink">Entrar com a digital ou o rosto</p>
+        <LoadFailed
+          what="os seus aparelhos"
+          onRetry={() => {
+            setFailed(false);
+            setAttempt(n => n + 1);
+          }}
+        />
+      </div>
+    );
+  }
   // Enquanto a lista carrega, o bloco já ocupa o lugar (antes surgia do
   // nada e empurrava o resto do cartão para baixo).
   if (list === null) {

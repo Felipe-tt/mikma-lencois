@@ -25,6 +25,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconExchange } from '@/components/ui/Icon';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
+import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { notifyStock } from '@/lib/inventory/notifyStock';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { callApi } from '@/lib/platform/callApi';
@@ -78,7 +79,7 @@ export default function ReturnsPage() {
       query(collection(db, 'returns'), where('status', 'in', OPEN_STATUSES)),
       snap => {
         setOpen(snap.docs.map(d => ({ id: d.id, ...d.data() }) as ReturnRequest));
-        setLoadError(false);
+        if (!snap.metadata.fromCache) setLoadError(false);
       },
       () => {
         setLoading(false);
@@ -87,9 +88,16 @@ export default function ReturnsPage() {
     );
   }, []);
   useEffect(() => {
-    return onSnapshot(
+    const gate = emptyGate(() => {
+      setLoading(false);
+      setLoadingMore(false);
+      setLoadError(true);
+    });
+    const stop = onSnapshot(
       query(collection(db, 'returns'), orderBy('createdAt', 'desc'), limit(pageSize)),
+      WAIT_FOR_SERVER,
       snap => {
+        if (gate.holds(snap.empty, snap)) return;
         setHistory(snap.docs.map(d => ({ id: d.id, ...d.data() }) as ReturnRequest));
         setHasMore(snap.size >= pageSize);
         setLoading(false);
@@ -102,6 +110,10 @@ export default function ReturnsPage() {
         setLoadError(true);
       },
     );
+    return () => {
+      gate.stop();
+      stop();
+    };
   }, [pageSize]);
   const requests = useMemo(() => {
     const byId = new Map<string, ReturnRequest>();

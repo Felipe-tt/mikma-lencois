@@ -2,6 +2,7 @@ import { doc, onSnapshot, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
 import { db } from '@/lib/firebase/db';
+import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
 import type { InternalCosts } from '@/lib/orders/types';
 import { fetchCustomerPii } from '@/lib/platform/pii.client';
@@ -26,9 +27,16 @@ export function useOrderData({
       router.push('/entrar');
       return;
     }
-    return onSnapshot(
+    const gate = emptyGate(() => {
+      setLoadError(true);
+      setLoading(false);
+    });
+    const stop = onSnapshot(
       doc(db, 'orders', id),
+      WAIT_FOR_SERVER,
       snap => {
+        if (gate.holds(!snap.exists(), snap)) return;
+        setLoadError(false);
         if (snap.exists()) {
           const raw = snap.data();
 
@@ -79,6 +87,10 @@ export function useOrderData({
         setLoading(false);
       },
     );
+    return () => {
+      gate.stop();
+      stop();
+    };
   }, [id, user, router, setLoadError, setLoading, setOrder]);
 
   useEffect(() => {

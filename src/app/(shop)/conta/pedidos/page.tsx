@@ -19,6 +19,7 @@ import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { db } from '@/lib/firebase/db';
+import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { forgetOrdersList, peekOrdersList, rememberOrdersList } from '@/lib/orders/listMemory';
 import { statusLabel } from '@/lib/orders/pickupSteps';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
@@ -68,9 +69,16 @@ export default function OrdersPage() {
       pedirLogin(router);
       return;
     }
-    return onSnapshot(
+    const gate = emptyGate(() => {
+      setOL(false);
+      setListError(true);
+      setMoreLoading(false);
+    });
+    const stop = onSnapshot(
       query(collection(db, 'orders'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'), limit(pageSize)),
+      WAIT_FOR_SERVER,
       snap => {
+        if (gate.holds(snap.empty, snap)) return;
         setOrders(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order));
         setOL(false);
         setListError(false);
@@ -82,6 +90,10 @@ export default function OrdersPage() {
         setMoreLoading(false);
       },
     );
+    return () => {
+      gate.stop();
+      stop();
+    };
   }, [user, loading, router, pageSize]);
 
   // Mesma rolagem de antes de abrir o pedido. Lida aqui, e não só na

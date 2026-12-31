@@ -9,6 +9,7 @@ import { useFlash } from '@/lib/hooks/useFlash';
 import { loadStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { callApi } from '@/lib/platform/callApi';
+import { QUEUED_TEXT, savedOrQueued } from '@/lib/platform/queuedWrite';
 import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/settings/storeSettings';
 import { isValidCnpj, isValidPhone, isValidCep, onlyDigits } from '@/lib/shared/masks';
@@ -205,9 +206,18 @@ export function useSettingsForm() {
     setSaving(true);
     try {
       if (Object.keys(changed).length > 0) {
-        await setDoc(doc(db, 'settings', 'store'), changed, { merge: true });
+        // Marcado antes de gravar: app fechado no meio deixava o acréscimo
+        // novo com os preços antigos, sem aviso.
+        if (surchargeChanged) writeLocal(PRICES_KEY, '1');
+        const how = await savedOrQueued(setDoc(doc(db, 'settings', 'store'), changed, { merge: true }));
         savedRef.current = toSave;
         setSavedSnapshot(toSave);
+        if (how === 'queued') {
+          if (surchargeChanged) setPricesPending(true);
+          setSaving(false);
+          setSaveError(QUEUED_TEXT);
+          return;
+        }
       }
       // Acréscimo mudou: refaz o preço do site de todos os produtos. Se
       // falhar, o próximo "Salvar" tenta de novo: antes o acréscimo já
@@ -229,6 +239,7 @@ export function useSettingsForm() {
       }
     } catch (err) {
       console.error('[configuracoes] falha ao salvar', err);
+      if (surchargeChanged && !pricesPending) writeLocal(PRICES_KEY, '');
       setSaving(false);
       const denied = (err as { code?: string })?.code === 'permission-denied';
       setSaveError(

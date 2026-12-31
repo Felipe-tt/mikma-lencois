@@ -7,6 +7,7 @@ import { openPayment } from './openPayment';
 const verifyIdToken = vi.fn();
 const rateLimit = vi.fn(async () => true);
 const getPauseNoticeNow = vi.fn(async () => null as string | null);
+const storeClosed = vi.fn(() => false);
 const abacatePayKey = vi.fn((_sandbox: boolean) => 'key' as string | undefined);
 
 vi.mock('@/lib/firebase/admin', () => ({
@@ -23,6 +24,10 @@ vi.mock('@/lib/settings/settings', () => ({
 vi.mock('@/lib/auth/guestGuard', () => ({ guardGuestPayment: async () => null }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
 vi.mock('@/lib/payments/abacatepayApi', () => ({ abacatePayKey: (s: boolean) => abacatePayKey(s) }));
+vi.mock('@/lib/platform/maintenanceAccess.server', () => ({
+  MAINTENANCE_PAY_ERROR: 'Fechada.',
+  storeClosedFor: async () => storeClosed(),
+}));
 vi.mock('@/lib/platform/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
 
 const LIMITS = { name: 'pix', perIpPerHour: 20, perUserPerHour: 5 } as const;
@@ -60,6 +65,13 @@ describe('openPayment', () => {
     getPauseNoticeNow.mockResolvedValueOnce('Voltamos segunda.');
     const res = await openPayment(req('Bearer x'), '1.2.3.4', LIMITS);
     expect((res as NextResponse).status).toBe(503);
+  });
+
+  it('site fechado para manutenção responde 503: ninguém é cobrado', async () => {
+    storeClosed.mockReturnValueOnce(true);
+    const res = (await openPayment(req('Bearer x'), '1.2.3.4', LIMITS)) as NextResponse;
+    expect(res.status).toBe(503);
+    expect((await res.json()).code).toBe('maintenance');
   });
 
   it('sem chave da AbacatePay responde 500', async () => {

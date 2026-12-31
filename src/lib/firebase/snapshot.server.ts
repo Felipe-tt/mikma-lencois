@@ -13,3 +13,25 @@ export const WAIT_FOR_SERVER: SnapshotListenOptions = { includeMetadataChanges: 
 export function awaitsServer(empty: boolean, s: { metadata: { fromCache: boolean } }): boolean {
   return empty && s.metadata.fromCache;
 }
+
+/**
+ * Lista ou pedido que chega vazio só do aparelho: espera o servidor um pouco
+ * e, sem resposta, avisa que não carregou. Antes a tela dizia "nenhum ainda"
+ * ou "não encontrado" com o sinal ruim. Se a resposta vier depois, ela entra.
+ */
+export function emptyGate(onFail: () => void, waitMs = 6_000) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let answered = false;
+  return {
+    /** Verdadeiro: este vazio ainda não é resposta, ignore. */
+    holds(empty: boolean, s: { metadata: { fromCache: boolean } }): boolean {
+      clearTimeout(timer);
+      // Já respondeu uma vez: a internet que cai depois não apaga a tela.
+      if (!s.metadata.fromCache) answered = true;
+      if (answered || !awaitsServer(empty, s)) return false;
+      timer = setTimeout(onFail, navigator.onLine === false ? Math.min(waitMs, 500) : waitMs);
+      return true;
+    },
+    stop: () => clearTimeout(timer),
+  };
+}

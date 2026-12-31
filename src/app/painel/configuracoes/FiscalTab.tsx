@@ -2,12 +2,11 @@ import React from 'react';
 
 import { NfeAccounting } from '@/components/panel/NfeAccounting';
 import { NfeCertificate } from '@/components/panel/NfeCertificate';
-import { Row, Divider, Info, F, TA, Toggle } from '@/components/panel/settings/SettingsFields';
+import { Row, Divider, Info, F, Num, TA, Toggle } from '@/components/panel/settings/SettingsFields';
 import { Card } from '@/components/ui/Card';
 import { IconShield } from '@/components/ui/Icon';
 import { NFE_DEFAULTS } from '@/lib/nfe/config';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
-import { onlyDigits } from '@/lib/shared/masks';
 
 import type { SetSetting } from './settingsForm';
 
@@ -74,12 +73,12 @@ export function FiscalTab({
           hint="Como está no cartão CNPJ"
         />
         <Row>
-          <F
+          <Num
             label="Regime (CRT)"
-            value={String(settings.nfeCrt ?? NFE_DEFAULTS.crt)}
-            onChange={v => set('nfeCrt', Number(onlyDigits(v)) || 1)}
-            inputMode="numeric"
-            maxLength={1}
+            value={settings.nfeCrt ?? NFE_DEFAULTS.crt}
+            onChange={v => set('nfeCrt', Math.trunc(v))}
+            min={1}
+            max={4}
             hint="1 = Simples Nacional, 4 = MEI (o site só emite nesses dois)"
           />
           <F
@@ -92,20 +91,20 @@ export function FiscalTab({
           />
         </Row>
         <Row>
-          <F
+          <Num
             label="Série"
-            value={String(settings.nfeSerie ?? NFE_DEFAULTS.serie)}
-            onChange={v => set('nfeSerie', Number(onlyDigits(v)) || 1)}
-            inputMode="numeric"
-            maxLength={3}
+            value={settings.nfeSerie ?? NFE_DEFAULTS.serie}
+            onChange={v => set('nfeSerie', Math.trunc(v))}
+            min={1}
+            max={999}
             hint="Só do site: nunca a mesma série de outro sistema que emite nota pela empresa"
           />
-          <F
+          <Num
             label="Próximo número da nota"
-            value={String(settings.nfeProximoNumero ?? NFE_DEFAULTS.proximoNumero)}
-            onChange={v => set('nfeProximoNumero', Number(onlyDigits(v)) || 1)}
-            inputMode="numeric"
-            maxLength={9}
+            value={settings.nfeProximoNumero ?? NFE_DEFAULTS.proximoNumero}
+            onChange={v => set('nfeProximoNumero', Math.trunc(v))}
+            min={1}
+            max={999999999}
             hint="Nesta série. Se ela já teve notas, continue da última + 1"
           />
         </Row>

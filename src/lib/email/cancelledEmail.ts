@@ -78,6 +78,9 @@ export async function notifyOrderCancelled(
   }
 }
 
+/** Por onde o dinheiro voltou: estorno do pagamento, PIX na chave CPF ou direto pela loja. */
+export type RefundHow = 'estorno' | 'cpf' | 'fora';
+
 /**
  * Avisa o cliente que o estorno foi concluído (pelo painel, por fora ou
  * direto na AbacatePay). Antes ele só recebia "será devolvido" no
@@ -86,15 +89,16 @@ export async function notifyOrderCancelled(
 export async function notifyOrderRefunded(
   orderId: string,
   order: { userId?: string; totalCents?: number; payment?: { method?: string } },
-  viaGateway: boolean,
+  how: RefundHow,
 ): Promise<void> {
   if (!emailEnabled() || !order.userId) return;
   try {
     const contact = await customerContact(order.userId);
     if (!contact) return;
     const { email, firstName } = contact;
-    let method: 'pix' | 'card' | 'outro' = order.payment?.method === 'card' ? 'card' : 'pix';
-    if (!viaGateway) method = 'outro';
+    let method: 'pix' | 'card' | 'cpf' | 'outro' = order.payment?.method === 'card' ? 'card' : 'pix';
+    if (how === 'cpf') method = 'cpf';
+    else if (how === 'fora') method = 'outro';
     const payload = buildRefunded(
       { id: orderId, totalCents: order.totalCents ?? 0 },
       firstName,
