@@ -74,6 +74,13 @@ export function useShippingEstimate({
     }
   }
 
+  function dropQuote() {
+    shipSeqRef.current++;
+    quotedCepRef.current = '';
+    setShipLoading(false);
+    setShipOptions(null);
+  }
+
   // Quantidade mudou depois de cotar: o prazo e o valor podem mudar (mais
   // peças, caixa maior). Espera os toques no +/− pararem antes de cotar.
   useEffect(() => {
@@ -90,7 +97,7 @@ export function useShippingEstimate({
   const cepMasked = maskCep(cepValue);
   const busy = adding || buyingNow;
 
-  return { shipListRef, revealShipRef, calcShipping, shownCartCount, cepMasked, busy };
+  return { shipListRef, revealShipRef, calcShipping, dropQuote, shownCartCount, cepMasked, busy };
 }
 
 export type ShippingEstimate = ReturnType<typeof useShippingEstimate>;

@@ -49,6 +49,7 @@
    pouco mais rápido, acelerando (sai do caminho). Só transform e opacity
    se movem; cor e sombra só trocam de valor. */
 :root {
+  --shop-top: 60px; /* onde param as barras fixas da loja, abaixo do cabeçalho */
   --motion-press: 90ms; /* afundar o botão no toque */
   --motion-micro: 150ms; /* hover, cor, foco, ícone girando */
   --motion-enter: 260ms; /* modal, gaveta, menu entrando */
@@ -57,6 +58,12 @@
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1); /* chega desacelerando */
   --ease-exit: cubic-bezier(0.4, 0, 1, 1); /* sai acelerando */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* troca de estado no lugar */
+}
+
+/* Com a barra do frete grátis (28 px) o cabeçalho cresce: as abas do catálogo
+   ficavam atrás dele. */
+:root:has([data-frete-gratis]) {
+  --shop-top: 88px;
 }
 
 /* Campos de formulário com menos de 16px fazem o Safari/iOS dar zoom

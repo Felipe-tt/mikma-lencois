@@ -274,7 +274,11 @@ function usePixStatusPolling(orderId: string | undefined) {
       setHint(null);
     }
     try {
-      const { data } = await callApi<{ status: string }>(`/api/orders/${orderId}/check-payment`, { method: 'POST' });
+      const { res, data } = await callApi<{ status: string }>(`/api/orders/${orderId}/check-payment`, {
+        method: 'POST',
+      });
+      // Consulta que falhou não é "não pagou": quem acabou de pagar se assustava.
+      if (!res.ok) throw new Error(`check-payment ${res.status}`);
       if (manual && data.status !== 'paid') {
         setHint(
           data.status === 'expired'

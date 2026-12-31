@@ -20,6 +20,25 @@ interface Quote {
 const when = (o: ShippingOption) =>
   o.whenLabel ?? (o.estimatedDays === 0 ? 'Chega hoje' : `Chega até ${estimatedDate(o.estimatedDays)}`);
 
+function noPriceText(failed: boolean, quote: Quote | null) {
+  if (failed) return 'Calculado no checkout';
+  return quote?.pickup ? 'Só retirada na loja, grátis' : 'Sem entrega para esse CEP';
+}
+
+/** Região que nasce vazia e recebe o texto depois: assim o leitor de tela lê. */
+function Spoken({ text }: { text: string }) {
+  const [shown, setShown] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setShown(text), 150);
+    return () => clearTimeout(t);
+  }, [text]);
+  return (
+    <span role="status" className="sr-only">
+      {shown}
+    </span>
+  );
+}
+
 /**
  * Frete no resumo do carrinho, antes do checkout. Com o CEP da conta (ou o
  * último digitado aqui), mostra a entrega mais barata, a mesma que o
@@ -45,6 +64,8 @@ export function CartShipping({
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState(false);
+  // CEP confirmado aqui: o foco vai para o "trocar", no lugar do campo que some.
+  const [submitted, setSubmitted] = useState(false);
   // Cotação por CEP e carrinho ('erro' = não deu para cotar agora).
   const [quotes, setQuotes] = useState<Record<string, Quote | 'erro'>>({});
 
@@ -109,6 +130,7 @@ export function CartShipping({
     if (d.length !== 8) return;
     saveTypedCep(d);
     setEditing(false);
+    setSubmitted(true);
     setCep(d);
   }
 
@@ -189,8 +211,16 @@ export function CartShipping({
   }
 
   const option = quote?.option;
+  const noPrice = noPriceText(failed, quote);
+  let spoken = noPrice;
+  if (loading) spoken = 'Calculando o frete';
+  else if (option) {
+    spoken = `Frete ${option.priceCents === 0 ? 'grátis' : formatCurrency(option.priceCents)}, ${option.label}. ${when(option)}`;
+  }
   return (
-    <div className="flex flex-col gap-1" aria-live="polite">
+    <div className="flex flex-col gap-1">
+      {/* Vazio no primeiro quadro: a região que já nasce com texto não é lida. */}
+      <Spoken text={spoken} />
       <div className="flex items-baseline justify-between text-sm">
         {label}
         {loading ? (
@@ -200,13 +230,7 @@ export function CartShipping({
             {option.priceCents === 0 ? 'Grátis' : formatCurrency(option.priceCents)}
           </span>
         ) : (
-          <span className="text-xs text-faint">
-            {failed
-              ? 'Calculado no checkout'
-              : quote?.pickup
-                ? 'Só retirada na loja, grátis'
-                : 'Sem entrega para esse CEP'}
-          </span>
+          <span className="text-xs text-faint">{noPrice}</span>
         )}
       </div>
       {!loading && option && (
@@ -221,6 +245,7 @@ export function CartShipping({
         CEP {maskCep(cep)} ·{' '}
         <button
           type="button"
+          autoFocus={submitted}
           onClick={() => openForm(cep)}
           className="relative underline decoration-mist-d underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink"
         >

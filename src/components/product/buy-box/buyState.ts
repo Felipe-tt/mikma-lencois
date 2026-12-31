@@ -7,6 +7,7 @@ import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { readTypedCep } from '@/lib/cart/cartCep';
 import { formatColorName } from '@/lib/catalog/colorNameMatch';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
+import { useBuyNowChoice } from '@/lib/hooks/useBuyNowChoice';
 import { useCartCount } from '@/lib/hooks/useCartCount';
 import { getStockUrgency } from '@/lib/inventory/stockUrgency';
 import { defaultVariantId, restockVariants, variantStock } from '@/lib/inventory/variantStock';
@@ -34,15 +35,21 @@ export function useBuyState({
   const router = useRouter();
   // Começa no primeiro tamanho com estoque: se o primeiro estivesse
   // esgotado, a página inteira parecia "Fora de estoque".
-  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() =>
-    defaultVariantId(product.id, product.variants, inventory),
+  // Voltou do "Comprar agora": vale o que tinha escolhido, até mexer.
+  const saved = useBuyNowChoice(product.id);
+  const savedVariant = product.variants.find(
+    v => v.id === saved?.variantId && variantStock(product.id, v.id, inventory) > 0,
   );
+  const [pickedVariantId, setSelectedVariantId] = useState<string | null>(null);
+  const selectedVariantId =
+    pickedVariantId ?? savedVariant?.id ?? defaultVariantId(product.id, product.variants, inventory);
   const [addedQty, setAddedQty] = useState(0);
   // Contagem do carrinho antes e depois do último "Adicionar": o aviso abre
   // assim que a gravação termina, mas o número do carrinho só chega depois
   // (pelo listener) e o "Ver carrinho (N itens)" piscava o valor antigo.
   const [addedCount, setAddedCount] = useState<{ before: number; after: number } | null>(null);
-  const [qtyState, setQty] = useState(1);
+  const [pickedQty, setQty] = useState<number | null>(null);
+  const qtyState = pickedQty ?? (savedVariant?.id === selectedVariantId ? saved?.qty : undefined) ?? 1;
   const [adding, setAdding] = useState(false);
   const [buyingNow, setBuyingNow] = useState(false);
   const [addedOpen, setAddedOpen] = useState(false);

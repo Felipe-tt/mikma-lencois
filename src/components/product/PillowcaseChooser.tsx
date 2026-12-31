@@ -284,7 +284,7 @@ function Tile({
           type="button"
           onClick={onZoom}
           aria-label={`Ver a estampa ${label} de perto`}
-          className="absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-paper/90 text-ink shadow-sm hover:bg-paper"
+          className="absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-paper/90 text-ink shadow-sm before:absolute before:-inset-2 before:content-[''] hover:bg-paper"
         >
           <svg
             aria-hidden="true"

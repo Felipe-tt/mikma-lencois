@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { pillowcaseDisplayName, getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/pillowcaseSwap';
+import { useBuyNowChoice } from '@/lib/hooks/useBuyNowChoice';
 import type { PublicCardFees } from '@/lib/payments/gatewayFees';
 import type { PackageLine } from '@/lib/shipping/packageContents';
 import type { Product, InventoryItem } from '@/types';
@@ -47,7 +48,8 @@ export function BeddingSetBuyBox({
   packageLines,
   packageNote,
 }: Props) {
-  const [swapSku, setSwapSku] = useState<string | null>(null);
+  const saved = useBuyNowChoice(product.id);
+  const [picked, setSwapSku] = useState<string | null>();
 
   const pillowcaseCount = getPillowcaseCount({
     fronhaCount: product.fronhaCount,
@@ -62,6 +64,8 @@ export function BeddingSetBuyBox({
     return Math.max(0, inv.quantity - inv.reserved);
   }
 
+  const savedSwap = saved?.swapSku && freeStock(saved.swapSku) >= pairsPerUnit ? saved.swapSku : null;
+  const swapSku = picked === undefined ? savedSwap : picked;
   const options = pillowcaseOptionsFrom(fronhaOptions, freeStock, pairsPerUnit);
   const chosenPillowcase = swapSku ? fronhaOptions.find(f => swapSku.startsWith(`${f.id}_`)) : undefined;
   // note e swapSku sempre juntos ou nenhum dos dois.

@@ -143,7 +143,7 @@ export function CartItemList({ f }: { f: CartModel }) {
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <Link
                   href={`/produtos/${item.productId}`}
-                  className="line-clamp-2 pr-10 text-sm leading-snug font-semibold text-ink transition-colors hover:text-clay sm:pr-0"
+                  className="line-clamp-2 pr-10 text-sm leading-snug font-semibold text-ink transition-colors hover:text-clay sm:pr-0 md:pr-10 lg:pr-0"
                 >
                   {item.productName}
                 </Link>
@@ -240,8 +240,10 @@ export function CartItemList({ f }: { f: CartModel }) {
                       </p>
                     )}
                   </div>
-                  {/* Celular: quantidade ao lado do preço, liberando a largura do nome */}
-                  <div className="sm:hidden">{stepper}</div>
+                  {/* Celular: quantidade ao lado do preço, liberando a largura do nome.
+                      No tablet em pé (md) também: com o resumo ao lado, a
+                      coluna dela deixava o nome da fronha sem largura. */}
+                  <div className="sm:hidden md:block lg:hidden">{stepper}</div>
                 </div>
               </div>
 
@@ -250,11 +252,11 @@ export function CartItemList({ f }: { f: CartModel }) {
                 onClick={() => removeItem(item.sku, item.note)}
                 aria-label={`Remover ${item.productName}`}
                 data-remove-index={index}
-                className="absolute top-3.5 -right-2 flex h-11 w-11 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-red-600 sm:hidden"
+                className="absolute top-3.5 -right-2 flex h-11 w-11 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-red-600 sm:hidden md:flex lg:hidden"
               >
                 <IconClose size={13} strokeWidth={2} strokeLinejoin="miter" />
               </button>
-              <div className="hidden shrink-0 flex-col items-end justify-between sm:flex">
+              <div className="hidden shrink-0 flex-col items-end justify-between sm:flex md:hidden lg:flex">
                 <button
                   onClick={() => removeItem(item.sku, item.note)}
                   aria-label={`Remover ${item.productName}`}
