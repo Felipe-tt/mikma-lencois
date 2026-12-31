@@ -12,9 +12,7 @@ export default function PanelMessages() {
   const { loadError, loading, readError, selected, closeConversation, deleteConversation, deletingId } = f;
 
   if (loadError) {
-    return (
-      <PanelErrorState message="Não foi possível carregar as mensagens." onRetry={() => window.location.reload()} />
-    );
+    return <PanelErrorState message="Não foi possível carregar as mensagens." />;
   }
   if (loading) return <MessagesSkeleton />;
 

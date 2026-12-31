@@ -9,7 +9,6 @@ import { PanelToast } from '@/components/panel/PanelToast';
 import { useSearchShortcut } from '@/components/panel/SearchShortcut';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert } from '@/components/ui/Icon';
-import { LoadFailed } from '@/components/ui/LoadFailed';
 import { db } from '@/lib/firebase/db';
 import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
@@ -407,9 +406,7 @@ export default function PanelOrders() {
         className={`border border-mist divide-y divide-mist overflow-hidden rounded-xl transition-opacity duration-150 ${stale ? 'opacity-55' : ''}`}
       >
         {rows.length === 0 && unanswered === filter ? (
-          <div className="p-5">
-            <LoadFailed what="estes pedidos" onRetry={() => window.location.reload()} />
-          </div>
+          <PanelErrorState message="Não foi possível carregar estes pedidos." />
         ) : rows.length === 0 ? (
           <OrdersEmpty search={search} setSearch={setSearch} filter={filter} setFilter={setFilter} />
         ) : (

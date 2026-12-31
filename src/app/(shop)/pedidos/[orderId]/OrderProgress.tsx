@@ -13,6 +13,7 @@ import { whatsLink } from './whatsLink';
 // Cancelado (motivo e reembolso) ou a barra de progresso do pedido.
 export function OrderProgress({ f }: { f: CustomerOrderModel }) {
   const { order, isCancelled, steps, currentStep } = f;
+  const refundedOpen = order.payment.refundStatus === 'done' && ['paid', 'preparing', 'shipped'].includes(order.status);
   return (
     <>
       {/* ── Cancelado: motivo e reembolso (antes só um selo vermelho) ── */}
@@ -42,8 +43,20 @@ export function OrderProgress({ f }: { f: CustomerOrderModel }) {
           );
         })()}
 
+      {/* ── Dinheiro já devolvido com o pedido ainda aberto ── */}
+      {refundedOpen && (
+        <div className="border mb-8 rounded-3xl border-amber-200 bg-amber-50/50 p-5 sm:p-6">
+          <p className="font-display text-[1.3rem] leading-tight text-ink">O pagamento deste pedido foi devolvido</p>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-mid">
+            {formatCurrency(order.totalCents)}
+            {order.payment.refundedAt ? `, em ${formatTs(order.payment.refundedAt)}` : ''}. Se ficou alguma dúvida, fale
+            com a loja.
+          </p>
+        </div>
+      )}
+
       {/* ── Progress bar ─────────────────────────────────────────── */}
-      {!isCancelled && (
+      {!isCancelled && !(refundedOpen && order.status !== 'shipped') && (
         <div className="mb-10">
           {/* Steps */}
           <ol className="flex items-start" aria-label="Andamento do pedido">

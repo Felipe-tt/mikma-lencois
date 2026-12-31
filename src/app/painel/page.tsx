@@ -103,9 +103,7 @@ export default function PanelDashboard() {
   // Sem isso, uma falha de rede/permissão mostrava a tela zerada como se
   // não houvesse nenhuma venda.
   if (failed) {
-    return (
-      <PanelErrorState message="Não foi possível carregar o resumo da loja." onRetry={() => window.location.reload()} />
-    );
+    return <PanelErrorState message="Não foi possível carregar o resumo da loja." />;
   }
   if (recent === null || monthly === null || pending === null || refunds === null) return <HomeSkeleton />;
 

@@ -54,6 +54,7 @@ const IDS = [
   'e2e-pagina-pago',
   'e2e-pagina-atrasado',
   'e2e-pagina-tardio',
+  'e2e-pagina-devolvido',
 ];
 test.afterAll(async () => {
   await Promise.all(IDS.map(id => db().collection('orders').doc(id).delete()));
@@ -126,4 +127,14 @@ test('pedido cancelado e pago depois: a página não nega a cobrança', async ({
   await expect(page.getByText('Este pedido foi cancelado')).toBeVisible();
   await expect(page.getByText(/O reembolso de R\$\s221,90 será feito/)).toBeVisible();
   await expect(page.getByText('Nenhuma cobrança foi feita.')).toHaveCount(0);
+});
+
+test('pedido aberto com o dinheiro já devolvido: a página diz e não oferece desistir', async ({ page }) => {
+  const id = 'e2e-pagina-devolvido';
+  await saveOrder(id, 'paid');
+  await db().doc(`orders/${id}`).update({ 'payment.refundStatus': 'done', 'payment.refundedAt': Timestamp.now() });
+  await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+  await page.goto(`/pedidos/${id}`);
+  await expect(page.getByText('O pagamento deste pedido foi devolvido')).toBeVisible();
+  await expect(page.getByText('Mudou de ideia?')).toHaveCount(0);
 });

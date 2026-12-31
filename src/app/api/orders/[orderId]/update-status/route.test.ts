@@ -209,6 +209,12 @@ describe('POST /api/orders/[orderId]/update-status', () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
+  it('cliente pediu para desistir: não começa a separar', async () => {
+    orders['order-1'] = { status: 'paid', userId: 'user-1', items: [], delivery: {}, cancelRequest: { at: 'x' } };
+    expect((await POST(req({ fromStatus: 'paid' }), { params })).status).toBe(409);
+    expect(orders['order-1'].status).toBe('paid');
+  });
+
   it('não deixa avançar status fora da ordem permitida (ex: paid -> delivered)', async () => {
     orders['order-1'] = { status: 'paid', userId: 'user-1', delivery: {} };
     // ALLOWED só mapeia paid -> preparing; simula tentar pular direto pulando

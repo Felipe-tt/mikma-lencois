@@ -43,10 +43,11 @@ export function buildCancelled(
   name: string,
   {
     refund,
+    refunded = false,
     byCustomer = false,
     reason,
     emTransito = false,
-  }: { refund: boolean; byCustomer?: boolean; reason?: string; emTransito?: boolean },
+  }: { refund: boolean; refunded?: boolean; byCustomer?: boolean; reason?: string; emTransito?: boolean },
   /** Convidado: link que já abre o pedido (lib/auth/guestAccess.ts). */
   link?: string,
 ): EmailPayload {
@@ -61,9 +62,10 @@ export function buildCancelled(
   if (refund) {
     // Troca sem diferença a pagar: este pedido não cobrou nada.
     const charged = order.totalCents > 0 || !credit;
-    moneyText = [charged ? `O valor de ${total} será devolvido pelo mesmo meio de pagamento.` : '', credit]
-      .filter(Boolean)
-      .join(' ');
+    const charge = refunded
+      ? `O valor de ${total} já foi devolvido.`
+      : `O valor de ${total} será devolvido pelo mesmo meio de pagamento.`;
+    moneyText = [charged ? charge : '', credit].filter(Boolean).join(' ');
   }
   const money = moneyText.replace(total, `<strong>${total}</strong>`);
   const html = emailLayout(

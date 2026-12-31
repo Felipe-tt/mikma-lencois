@@ -83,6 +83,33 @@ describe('POST /api/orders/[orderId]/admin-cancel', () => {
     expect(handleNfeOnOrderCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('dinheiro já devolvido: continua devolvido, e o e-mail não promete outro estorno', async () => {
+    seed('orders/pedido1', { ...paid, status: 'preparing', payment: { ...paid.payment, refundStatus: 'done' } });
+    expect((await cancel()).status).toBe(200);
+    expect(order()).toMatchObject({ status: 'cancelled', payment: { refundStatus: 'done' } });
+    expect(notifyOrderCancelled.mock.calls[0][2]).toMatchObject({ refund: true, refunded: true });
+  });
+
+  it('pagou com o PIX vencido: o e-mail fala do dinheiro', async () => {
+    seed('orders/pedido1', {
+      ...paid,
+      status: 'payment_expired',
+      payment: { method: 'pix', txId: 'pix_1', lateCaptureTxId: 'pix_1' },
+    });
+    expect((await cancel()).status).toBe(200);
+    expect(notifyOrderCancelled.mock.calls[0][2]).toMatchObject({ refund: true, refunded: false });
+
+    // Estornado antes de cancelar: o e-mail diz que já voltou.
+    notifyOrderCancelled.mockClear();
+    seed('orders/pedido1', {
+      ...paid,
+      status: 'payment_expired',
+      payment: { method: 'pix', txId: 'pix_1', lateCaptureTxId: 'pix_1', refundStatus: 'done' },
+    });
+    expect((await cancel()).status).toBe(200);
+    expect(notifyOrderCancelled.mock.calls[0][2]).toMatchObject({ refund: true, refunded: true });
+  });
+
   it('já cancelado: 400 e o estoque não volta duas vezes', async () => {
     expect((await cancel()).status).toBe(200);
     expect((await cancel()).status).toBe(400);

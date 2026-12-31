@@ -166,6 +166,7 @@ export async function GET(req: NextRequest) {
               couponDiscountCents: order.couponDiscountCents as number | undefined,
               discountCents: order.discountCents as number | undefined,
               couponCode: order.couponCode as string | undefined,
+              payment: order.payment as { method?: string; cardFeeCents?: number } | undefined,
             },
             customerName.split(' ')[0] || 'cliente',
             {
@@ -210,6 +211,7 @@ export async function GET(req: NextRequest) {
               couponDiscountCents: order.couponDiscountCents as number | undefined,
               discountCents: order.discountCents as number | undefined,
               couponCode: order.couponCode as string | undefined,
+              payment: order.payment as { method?: string; cardFeeCents?: number } | undefined,
             },
             customerName.split(' ')[0] || 'cliente',
             guestOrderLink(orderId, order.userId as string, userData),

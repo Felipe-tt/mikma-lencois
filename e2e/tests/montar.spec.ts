@@ -68,6 +68,7 @@ test('montar junto: quem abre o link vê o carrinho, e o link trocado corta quem
   // carrinho (nem o token novo que está nele).
   await panel(page).getByRole('button', { name: 'desligar link' }).click();
   await expect(panel(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Criar link' })).toBeFocused();
   const newOrder = await createLink(page);
   expect(newOrder).not.toBe(path);
   expect(await readCart(session!, uid)).toBe(403);

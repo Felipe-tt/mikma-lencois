@@ -2,9 +2,11 @@ import 'server-only';
 
 import { FieldValue } from 'firebase-admin/firestore';
 
+import type { EmailMoney } from '@/lib/email/layout';
 import { adminDb } from '@/lib/firebase/admin';
 import { orderStockLines } from '@/lib/inventory/orderStockLines';
 import { orderStockLog } from '@/lib/inventory/stockHistory';
+import { latePaymentWaiting } from '@/lib/orders/latePayment';
 import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { isManualDispatch, type CarrierKey } from '@/lib/shipping/carriers';
 
@@ -20,7 +22,7 @@ const PENDING_STATUSES = new Set(['pending_payment']);
 // Statuses sem reserva nem débito ativo (PIX expirou, reserva já liberada)
 const NO_STOCK_STATUSES = new Set(['payment_expired']);
 
-interface CancelledByStaff {
+type CancelledByStaff = {
   userId?: string;
   items?: unknown;
   totalCents?: number;
@@ -28,7 +30,12 @@ interface CancelledByStaff {
   wasPaid: boolean;
   emTransito?: boolean;
   byCustomer?: boolean;
-}
+  /** O dinheiro já voltou antes (estorno direto na AbacatePay, contestação perdida). */
+  refunded: boolean;
+  /** Pagou com o PIX vencido: o dinheiro entrou, mesmo sem o pedido ter virado pago. */
+  latePaid: boolean;
+  payment?: { method?: string; cardFeeCents?: number };
+} & EmailMoney;
 
 export interface StaffCancelResult {
   unpaidCouponCode?: string;
@@ -83,6 +90,7 @@ export async function cancelOrderByStaff(orderId: string, reason: string, now: s
     if (PENDING_STATUSES.has(order.status)) mode = 'release';
     else if (NO_STOCK_STATUSES.has(order.status)) mode = 'none';
     const paid = mode === 'restock' || mode === 'await_return';
+    const refunded = (order.payment as { refundStatus?: string } | undefined)?.refundStatus === 'done';
     out.pecasDeVolta = mode === 'restock';
 
     // Corrida da Uber em andamento: cancela depois do commit. Sem isso o
@@ -106,6 +114,15 @@ export async function cancelOrderByStaff(orderId: string, reason: string, now: s
       wasPaid: paid,
       emTransito: order.status === 'shipped',
       byCustomer,
+      refunded,
+      latePaid: latePaymentWaiting(order.payment),
+      payment: order.payment as CancelledByStaff['payment'],
+      productsCents: order.productsCents as number | undefined,
+      shippingCents: order.shippingCents as number | undefined,
+      pixDiscountCents: order.pixDiscountCents as number | undefined,
+      couponDiscountCents: order.couponDiscountCents as number | undefined,
+      discountCents: order.discountCents as number | undefined,
+      couponCode: order.couponCode as string | undefined,
     };
 
     // Pedido que nunca foi pago devolve o uso do cupom (fora da transação).
@@ -122,8 +139,9 @@ export async function cancelOrderByStaff(orderId: string, reason: string, now: s
       cancelledAt: now,
       updatedAt: FieldValue.serverTimestamp(),
       // Pedido pago: fica marcado como estorno pendente até o lojista
-      // confirmar no painel que devolveu o dinheiro.
-      ...(paid ? { 'payment.refundStatus': 'pending' } : {}),
+      // confirmar no painel que devolveu o dinheiro. Já devolvido continua
+      // devolvido: voltar para pendente fazia a loja pagar duas vezes.
+      ...(paid && !refunded ? { 'payment.refundStatus': 'pending' } : {}),
       ...(mode === 'await_return' ? { restockPending: true } : {}),
       ...timelineOnOrder(
         tx,

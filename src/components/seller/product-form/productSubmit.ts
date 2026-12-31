@@ -17,7 +17,6 @@ import { FABRICS } from '@/lib/catalog/productOptions';
 import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { db } from '@/lib/firebase/db';
 import { loadStoreSettings } from '@/lib/hooks/useStoreSettings';
-import { callApi } from '@/lib/platform/callApi';
 import { vibrate } from '@/lib/shared/haptics';
 import { parseBRL } from '@/lib/shared/parseBRL';
 import { formatProductName } from '@/lib/shared/textFormat';
@@ -31,11 +30,12 @@ import type { FormNavigation } from './formNavigation';
 import type { FormStatus } from './formStatus';
 import type { ProductBasics } from './productBasics';
 import { checkProductEdit } from './productEditCheck';
-import { deletePhotos, uploadPhotos } from './productPhotos';
+import { uploadPhotos } from './productPhotos';
 import type { ProductSpecs } from './productSpecs';
 import type { ProductVariants } from './productVariants';
 import type { ProductWeight } from './productWeight';
 import { rememberSaved } from './savedNotice';
+import { settleSave } from './settleSave';
 import { colorFieldKey, parseDecimal } from './shared';
 import type { StartAnother } from './startAnother';
 
@@ -185,8 +185,6 @@ export function useProductSubmit({
       // Antes a exclusão começava junto com o upload: se o salvamento
       // falhasse (ou o vendedor cancelasse a confirmação acima), o produto
       // ficava apontando pra fotos que já não existiam.
-      const deleteOldPhotos = () => deletePhotos(removedUrls);
-
       const uploaded = await uploadPhotos(images, (done, total) => setPhotoProgress({ done, total }));
       setPhotoProgress(null);
       const uploadedUrls: string[] = uploaded.filter((u): u is string => !!u);
@@ -232,6 +230,7 @@ export function useProductSubmit({
         ...(category === 'Jogos de cama' ? { fronhaCount } : {}),
       };
 
+      let work: Promise<unknown>;
       if (isEdit) {
         const productId = initial!.id!;
         // skusSalvos vem da leitura feita antes da confirmação: a lista
@@ -247,7 +246,7 @@ export function useProductSubmit({
         const priceBatch = writeBatch(db);
         priceBatch.update(doc(db, 'products', productId), { ...data, storePrice: deleteField() });
         priceBatch.set(doc(db, productInternalPath(productId)), internalData, { merge: true });
-        await Promise.all([
+        work = Promise.all([
           priceBatch.commit(),
           ...removedNow.map(sku =>
             deleteDoc(doc(db, 'inventory', sku)).catch(err => {
@@ -339,16 +338,9 @@ export function useProductSubmit({
             updatedAt: serverTimestamp(),
           });
         }
-        await createBatch.commit();
+        work = createBatch.commit();
       }
-      await deleteOldPhotos();
-      // A loja mostra o produto atualizado na hora (sem esperar o ISR).
-      const savedId = isEdit ? initial!.id! : pendingNewRef.current?.id;
-      if (savedId) {
-        callApi('/api/painel/revalidate-store', { method: 'POST', body: { productId: savedId } }).catch(() => {
-          /* best-effort */
-        });
-      }
+      await settleSave(work, isEdit ? initial!.id! : pendingNewRef.current!.id, removedUrls);
       pendingCreatedIdRef.current = pendingNewRef.current?.id ?? '';
       pendingNewRef.current = null;
       clearDraft();

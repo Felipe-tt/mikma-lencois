@@ -161,6 +161,7 @@ test('convidado abre o pedido em outro aparelho pelo link do e-mail', async ({ p
   await expect(phone.getByText('Abra o seu pedido')).toBeVisible();
   await phone.getByRole('button', { name: 'Receber link por e-mail' }).click();
   await expect(phone.getByText(/o link chegou no e-mail da compra/)).toBeVisible();
+  await expect(phone.getByRole('button', { name: 'Enviar de novo' })).toBeEnabled();
 
   // O link do e-mail (assinado com a chave de teste) abre o pedido ali.
   await phone.goto(`/pedidos/${orderId}?acesso=${guestLink(orderId, uid)}`);

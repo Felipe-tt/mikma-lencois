@@ -1,5 +1,6 @@
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { paidOutside } from '@/lib/orders/internalCosts';
+import { latePaymentWaiting } from '@/lib/orders/latePayment';
 import { callApi } from '@/lib/platform/callApi';
 import { carrierNameVendor, isManualDispatch } from '@/lib/shipping/carriers';
 import { formatCurrency } from '@/lib/utils/format';
@@ -151,14 +152,22 @@ export function useOrderShipping({
     const willReturnStock = order.status !== 'pending_payment' && order.status !== 'payment_expired' && !inTransit;
     // Pago pela AbacatePay: confirmar o cancelamento já devolve o dinheiro.
     const paid = !!order.payment.paidAt;
-    const refundsHere = paid && !paidOutside(order.payment);
+    // Já devolvido (direto na AbacatePay ou contestação): não estorna de novo.
+    const refunded = order.payment.refundStatus === 'done';
+    // PIX pago depois de vencer: o dinheiro entrou, também volta agora.
+    const late = latePaymentWaiting(order.payment) && order.payment.refundStatus !== 'processing';
+    const refundsHere = !refunded && (late || (paid && !paidOutside(order.payment)));
     const total = formatCurrency(order.totalCents);
     let refundText = '';
-    if (refundsHere) refundText = `Os ${total} voltam para o cliente pela AbacatePay, no mesmo meio do pagamento. `;
-    else if (paid) refundText = `O cliente pagou ${total} por fora: devolva pelo mesmo meio e marque como devolvido. `;
+    if (refunded) refundText = 'O dinheiro já foi devolvido ao cliente. ';
+    else if (refundsHere) {
+      refundText = `Os ${total} voltam para o cliente pela AbacatePay, no mesmo meio do pagamento. `;
+    } else if (paid) {
+      refundText = `O cliente pagou ${total} por fora: devolva pelo mesmo meio e marque como devolvido. `;
+    }
     const { confirmed, value: reason } = await confirmDialog({
       message: refundsHere ? `Cancelar e estornar ${total}?` : 'Cancelar este pedido?',
-      detail: `${willReturnStock ? 'O estoque será devolvido. ' : ''}${inTransit ? 'O pacote já está com a transportadora: as peças voltam ao estoque quando você marcar que ele chegou de volta. ' : ''}${refundText}${paid ? 'O cliente recebe um e-mail avisando. ' : ''}Esta ação não tem como desfazer.`,
+      detail: `${willReturnStock ? 'O estoque será devolvido. ' : ''}${inTransit ? 'O pacote já está com a transportadora: as peças voltam ao estoque quando você marcar que ele chegou de volta. ' : ''}${refundText}${paid || late ? 'O cliente recebe um e-mail avisando. ' : ''}Esta ação não tem como desfazer.`,
       withInput: true,
       inputPlaceholder: 'Motivo, o cliente vai ver (opcional)',
       confirmLabel: refundsHere ? 'Cancelar e estornar' : 'Cancelar pedido',

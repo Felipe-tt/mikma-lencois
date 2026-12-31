@@ -97,9 +97,7 @@ export default function ReviewsPage() {
   }
 
   if (loadError) {
-    return (
-      <PanelErrorState message="Não foi possível carregar as avaliações." onRetry={() => window.location.reload()} />
-    );
+    return <PanelErrorState message="Não foi possível carregar as avaliações." />;
   }
   if (reviews === null) return <PanelSkeleton rows={4} />;
 

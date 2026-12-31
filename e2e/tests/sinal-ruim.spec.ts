@@ -168,3 +168,19 @@ test('painel: Início sem internet mostra os pedidos guardados no aparelho', asy
     await db().doc(`orders/${id}`).delete();
   }
 });
+
+test('painel: "Tentar de novo" sem internet não tira a pessoa do painel', async ({ page, context }) => {
+  await staffLogin(page, 'equipe7@e2e.mikma', 'senha-e2e-123');
+  await withoutDatabase(page);
+  await page.goto('/painel/cupons');
+  const retry = page.getByRole('button', { name: 'Tentar de novo' });
+  await expect(retry).toBeVisible({ timeout: 30_000 });
+  await context.setOffline(true);
+  await retry.click();
+  await expect(page.getByText('Ainda sem internet.', { exact: false })).toBeVisible();
+  await expect(page).toHaveURL(/\/painel\/cupons$/);
+  await context.setOffline(false);
+  await page.unroute(/:8080\//);
+  await retry.click();
+  await expect(page.getByRole('button', { name: 'Criar cupom' }).first()).toBeVisible({ timeout: 30_000 });
+});

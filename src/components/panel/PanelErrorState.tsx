@@ -1,6 +1,7 @@
 'use client';
 
 import { IconAlert } from '@/components/ui/Icon';
+import { useSafeReload } from '@/lib/hooks/useSafeReload';
 
 /**
  * Mostrado quando uma consulta em tempo real falha (sem internet, sessão
@@ -18,13 +19,14 @@ import { IconAlert } from '@/components/ui/Icon';
  */
 export function PanelErrorState({
   message = 'Não foi possível carregar agora.',
-  hint = 'Verifique sua conexão. Se continuar, recarregue a página.',
+  hint = 'Verifique sua conexão e tente de novo.',
   onRetry,
 }: {
   message?: string;
   hint?: string;
   onRetry?: () => void;
 }) {
+  const { reload, checking, offline } = useSafeReload();
   return (
     <div className="panel-card panel-empty" role="alert">
       <span className="panel-empty-icon bg-amber-50 text-amber-600 dark:bg-amber-500/10">
@@ -33,11 +35,17 @@ export function PanelErrorState({
       <p className="text-[15px] font-medium text-ink sm:text-[13px]">{message}</p>
       <p className="mt-1 max-w-[42ch] text-[15px] text-faint sm:text-[12px]">{hint}</p>
       <button
-        onClick={onRetry ?? (() => window.location.reload())}
+        onClick={onRetry ?? reload}
+        aria-busy={checking || undefined}
         className="btn-outline mt-4 px-4 py-2 text-[15px] sm:text-[12px]"
       >
-        {onRetry ? 'Tentar de novo' : 'Recarregar página'}
+        {checking ? 'Tentando…' : 'Tentar de novo'}
       </button>
+      {offline && (
+        <p role="status" className="mt-3 text-[15px] text-ink sm:text-[13px]">
+          Ainda sem internet. Espere o sinal voltar e toque de novo.
+        </p>
+      )}
     </div>
   );
 }

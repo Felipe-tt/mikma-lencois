@@ -66,8 +66,10 @@ export function OrderAlerts({ f }: { f: OrderPageModel }) {
         <div role="alert" className="rounded-2xl border-2 border-red-400 bg-red-50 px-5 py-4">
           <p className="mb-1 text-[15px] font-bold text-ink sm:text-[14px]">O cliente pediu para desistir da compra</p>
           <p className="text-[15px] leading-relaxed text-ink/80 sm:text-[13px]">
-            Pedido feito pelo site em {formatDateTime(order.cancelRequest.at)}. É direito dele: cancele e devolva todo o
-            valor, frete incluso.
+            Pedido feito pelo site em {formatDateTime(order.cancelRequest.at)}. É direito dele: cancele
+            {order.payment.refundStatus === 'done'
+              ? '. O dinheiro já foi devolvido.'
+              : ' e devolva todo o valor, frete incluso.'}
             {order.status === 'shipped'
               ? ' O pedido já saiu: o cliente pode recusar a entrega, e as peças voltam ao estoque quando o pacote chegar.'
               : ' Não envie.'}
@@ -80,7 +82,7 @@ export function OrderAlerts({ f }: { f: OrderPageModel }) {
             >
               {cancellingOrder
                 ? 'Cancelando…'
-                : order.payment.paidAt && !paidOutside(order.payment)
+                : order.payment.paidAt && order.payment.refundStatus !== 'done' && !paidOutside(order.payment)
                   ? 'Cancelar e estornar'
                   : 'Cancelar pedido'}
             </button>

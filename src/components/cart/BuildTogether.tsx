@@ -30,14 +30,21 @@ export function BuildTogether({
   const [error, setError] = useState('');
   const [copied, flashCopied] = useFlash(2000);
   const [copyFailed, setCopyFailed] = useState(false);
-  // Abriu o painel: o foco vai para "Criar link" (o botão que abriu some).
+  // Abriu, criou ou desligou: o bloco inteiro troca e o botão tocado some.
+  // O foco vai para o que entrou no lugar.
+  const headRef = useRef<HTMLHeadingElement>(null);
+  const focusNext = useRef<'link' | 'criar' | null>(null);
   const createRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (open) createRef.current?.focus();
-  }, [open]);
   const [openedAt] = useState(() => Date.now());
   const share = cart?.share;
   const active = !!share && !share.paidAt && share.expiresAt.toMillis() > openedAt;
+  useEffect(() => {
+    // Marcado antes da chamada: o carrinho pode mudar antes da resposta dela.
+    const el = active ? headRef.current : createRef.current;
+    if (focusNext.current !== (active ? 'link' : 'criar') || !el) return;
+    focusNext.current = null;
+    el.focus();
+  }, [open, active]);
   const url = active ? `${window.location.origin}/montar/${share.token}` : '';
 
   // Aviso discreto quando alguém mexe pelo link ("Ana adicionou ...").
@@ -101,12 +108,19 @@ export function BuildTogether({
   async function call(method: 'POST' | 'DELETE' | 'PATCH') {
     setBusy(true);
     setError('');
+    let ok = false;
+    if (method !== 'PATCH') {
+      focusNext.current = method === 'POST' ? 'link' : 'criar';
+      setOpen(true);
+    }
     try {
       const { res, data } = await callApi('/api/cart/share', { method });
       if (!res.ok) setError(data.error ?? 'Não deu certo. Tente de novo.');
+      else ok = true;
     } catch {
       setError('Sem conexão. Tente de novo.');
     } finally {
+      if (!ok) focusNext.current = null;
       setBusy(false);
     }
   }
@@ -133,7 +147,7 @@ export function BuildTogether({
         className="border border-mist mt-6 overflow-hidden rounded-2xl bg-warm/30 text-left"
       >
         <div className="border-mist flex items-center justify-between gap-3 border-b px-5 py-4">
-          <h2 id="montar-junto-titulo" className={eyebrow}>
+          <h2 ref={headRef} id="montar-junto-titulo" tabIndex={-1} className={`${eyebrow} outline-none`}>
             Montar junto
           </h2>
           <OnlineStack people={online} />
@@ -227,7 +241,10 @@ export function BuildTogether({
       {!open ? (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            focusNext.current = 'criar';
+            setOpen(true);
+          }}
           className="-my-3.5 inline-block py-3.5 text-xs text-faint transition-colors hover:text-clay"
         >
           Montar junto com alguém

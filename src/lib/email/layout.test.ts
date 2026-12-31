@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { emailCta, emailHref, emailLayout, emailSection } from './layout';
+import { emailCta, emailHref, emailItemsTable, emailLayout, emailSection } from './layout';
 
 const XSS = '<script>alert(1)</script><a href="https://golpe.example">clique</a>';
 
@@ -35,5 +35,21 @@ describe('layout dos e-mails escapa o que é texto', () => {
     }
     expect(emailHref('https://mikma.com.br/a?x=1&y="2"')).toBe('https://mikma.com.br/a?x=1&amp;y=&quot;2&quot;');
     expect(emailHref('mailto:contato@mikma.com.br')).toBe('mailto:contato@mikma.com.br');
+  });
+});
+
+describe('conta do e-mail', () => {
+  const order = { items: [{ productName: 'Fronha', unitPrice: 10_000, quantity: 1 }], totalCents: 12_600 };
+  const money = { productsCents: 10_000, shippingCents: 2_000 };
+
+  it('cartão: a taxa aparece e a conta fecha com o total', () => {
+    const html = emailItemsTable({ ...order, ...money, payment: { method: 'card', cardFeeCents: 600 } });
+    expect(html).toContain('Taxa do cartão');
+    expect(html).toMatch(/R\$\s6,00/);
+  });
+
+  it('PIX: sem linha de taxa', () => {
+    const html = emailItemsTable({ ...order, ...money, totalCents: 12_000, payment: { method: 'pix' } });
+    expect(html).not.toContain('Taxa do cartão');
   });
 });

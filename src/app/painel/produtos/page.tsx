@@ -258,7 +258,7 @@ export default function PanelProductsPage() {
   if (loadError) {
     return (
       <div className="mx-auto max-w-6xl">
-        <PanelErrorState onRetry={() => window.location.reload()} />
+        <PanelErrorState />
       </div>
     );
   }
