@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { disablePush, pushOffAfterLogout, PUSH_OFF_KEY } from './messaging.client';
+import { disablePush, keepPush, pushOffAfterLogout, PUSH_OFF_KEY } from './messaging.client';
 
 const fcm = vi.hoisted(() => ({
   getToken: vi.fn(async () => 'tok_aparelho_compartilhado_123456'),
@@ -19,8 +19,10 @@ let fetchMock: ReturnType<typeof vi.fn>;
 
 function browser(permission: NotificationPermission, scriptURL = 'https://loja.test/firebase-messaging-sw.js') {
   vi.stubGlobal('window', { Notification: { permission } });
-  vi.stubGlobal('Notification', { permission });
-  vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ active: { scriptURL } }) } });
+  vi.stubGlobal('Notification', { permission, requestPermission: async () => permission });
+  vi.stubGlobal('navigator', {
+    serviceWorker: { getRegistration: async () => ({ active: { scriptURL } }), register: async () => ({}) },
+  });
 }
 
 beforeEach(() => {
@@ -76,5 +78,41 @@ describe('disablePush (saída da conta da equipe)', () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'));
     await disablePush(async () => 'id-token');
     expect(fcm.deleteToken).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('keepPush (aviso de pedido deste aparelho)', () => {
+  const bodies = () => fetchMock.mock.calls.map(c => JSON.parse((c[1] as RequestInit).body as string));
+  const id = async () => 'id-token';
+
+  it('aparelho conhecido: só confere, sem trocar o token', async () => {
+    browser('granted');
+    fetchMock.mockResolvedValue(Response.json({ known: true }));
+    expect(await keepPush(id)).toBe('on');
+    expect(bodies()).toEqual([{ token: 'tok_aparelho_compartilhado_123456', check: true }]);
+    expect(fcm.deleteToken).not.toHaveBeenCalled();
+  });
+
+  it('servidor não conhece mais: descarta o token e cadastra um novo', async () => {
+    browser('granted');
+    fetchMock.mockResolvedValueOnce(Response.json({ known: false })).mockResolvedValueOnce(Response.json({ ok: true }));
+    expect(await keepPush(id)).toBe('on');
+    expect(fcm.deleteToken).toHaveBeenCalledTimes(1);
+    expect(bodies()[1]).toEqual({ token: 'tok_aparelho_compartilhado_123456' });
+  });
+
+  it('sem conexão não diz que está ligado', async () => {
+    browser('granted');
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    expect(await keepPush(id)).toBe('failed');
+  });
+
+  it('sem permissão, ou desligado ao sair da conta, não liga sozinho', async () => {
+    browser('default');
+    expect(await keepPush(id)).toBe('off');
+    browser('granted');
+    store.set(PUSH_OFF_KEY, '1');
+    expect(await keepPush(id)).toBe('off');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

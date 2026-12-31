@@ -1,17 +1,12 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
-import { storeIdentity } from '@/lib/content/legal';
-import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { buildReadyForPickup } from '@/lib/email/orderStatusEmails';
-import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { StatusError } from '@/lib/orders/advanceStatus';
+import { sendOrderEmail } from '@/lib/orders/orderEmail.server';
 import { isPickup } from '@/lib/orders/pickupSteps';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { timelineOnOrder } from '@/lib/orders/writeTimeline';
-import { getSettings } from '@/lib/settings/settings';
-import type { Order, User } from '@/types';
+import type { Order } from '@/types';
 
 /**
  * Retirada na loja: marca o pedido separado como pronto e avisa o cliente.
@@ -39,19 +34,7 @@ export async function markReadyForPickup(orderId: string): Promise<{ emailed: bo
     return current;
   });
 
-  try {
-    const user = (await adminDb.collection('users').doc(order.userId).get()).data() as User | undefined;
-    if (!user?.email) return { emailed: false };
-    const payload = buildReadyForPickup(
-      order,
-      (user.name ?? '').split(' ')[0] || 'cliente',
-      storeIdentity(await getSettings()).address,
-      guestOrderLink(order.id, order.userId, user, GUEST_EMAIL_LINK_TTL_MS),
-    );
-    await sendEmail({ to: user.email, ...payload, from: 'noreply', replyTo: CONTACT_EMAIL });
-    return { emailed: true };
-  } catch (err) {
-    console.error('[pickup-ready] e-mail não enviado:', err instanceof Error ? err.message : err);
-    return { emailed: false };
-  }
+  // O cliente lê a data de "pronto" no pedido; o e-mail que falhar sai depois.
+  const ready = { ...order, delivery: { ...order.delivery, readyAt: now } } as Order;
+  return { emailed: (await sendOrderEmail(ready, 'ready')).sent };
 }

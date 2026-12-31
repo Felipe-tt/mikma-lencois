@@ -1,21 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Card } from '@/components/ui/Card';
 import { IconBell } from '@/components/ui/Icon';
-import { enablePush, getPushPermissionState, pushOffAfterLogout } from '@/lib/firebase/messaging.client';
+import { enablePush, getPushPermissionState, keepPush, pushOffAfterLogout } from '@/lib/firebase/messaging.client';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 
-type PushState = 'on' | 'off' | 'blocked' | 'unsupported' | 'unknown';
+type PushState = 'on' | 'checking' | 'failed' | 'off' | 'blocked' | 'unsupported' | 'unknown';
 
 function readPushState(): PushState {
   const p = getPushPermissionState();
   if (p === 'unsupported') return 'unsupported';
   if (p === 'denied') return 'blocked';
-  if (p === 'granted' && !pushOffAfterLogout()) return 'on';
+  if (p === 'granted' && !pushOffAfterLogout()) return 'checking';
   return 'off';
 }
 
@@ -31,6 +31,20 @@ export function NotificationsCard() {
   const [error, setError] = useState('');
   const now = state ?? initial;
 
+  // "Ligado" só depois de o servidor confirmar: com a permissão dada e o
+  // cadastro perdido, a tela dizia ligado e nenhum aviso chegava.
+  const getIdToken = user?.getIdToken;
+  useEffect(() => {
+    if (initial !== 'checking' || !getIdToken) return;
+    let alive = true;
+    void keepPush(getIdToken).then(health => {
+      if (alive) setState(s => s ?? health);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [initial, getIdToken]);
+
   async function turnOn() {
     if (!user || busy) return;
     setBusy(true);
@@ -38,13 +52,15 @@ export function NotificationsCard() {
     const result = await enablePush(() => user.getIdToken());
     setBusy(false);
     if (result.ok) setState('on');
-    else if (result.reason === 'permission_denied') setState(readPushState() === 'blocked' ? 'blocked' : 'off');
+    else if (result.reason === 'permission_denied') setState(getPushPermissionState() === 'denied' ? 'blocked' : 'off');
     else if (result.reason === 'unsupported') setState('unsupported');
     else setError('Não deu para ligar agora. Confira a internet e tente de novo.');
   }
 
   const text: Record<PushState, string> = {
     on: 'Ligado: este aparelho avisa quando chega pedido novo.',
+    checking: 'Conferindo se este aparelho está avisando…',
+    failed: 'Este aparelho não está recebendo os avisos agora. Confira a internet e ligue de novo.',
     off: 'Desligado neste aparelho. Ligue para saber de cada pedido novo sem abrir o painel.',
     blocked:
       'O navegador está bloqueando os avisos do site. Para ligar, toque no símbolo ao lado do endereço do site, entre em Permissões e permita as notificações.',
@@ -70,7 +86,7 @@ export function NotificationsCard() {
           {error}
         </p>
       )}
-      {now === 'off' && (
+      {(now === 'off' || now === 'failed') && (
         <button
           type="button"
           onClick={turnOn}

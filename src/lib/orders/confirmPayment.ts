@@ -1,17 +1,14 @@
 import * as Sentry from '@sentry/nextjs';
 import { FieldValue } from 'firebase-admin/firestore';
 
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
-import { CONTACT_EMAIL, type EmailItem } from '@/lib/email/layout';
-import { buildConfirmed } from '@/lib/email/orderStatusEmails';
-import { sendEmail } from '@/lib/email/send';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
 import { orderStockLines } from '@/lib/inventory/orderStockLines';
 import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { orderStockLog } from '@/lib/inventory/stockHistory';
 import { autoIssueNfe } from '@/lib/nfe/service';
 import { cpfOwnerRef, writeOwnerInTx } from '@/lib/orders/cpfOwner';
 import { costsRef, paidOutside } from '@/lib/orders/internalCosts';
+import { sendOrderEmail } from '@/lib/orders/orderEmail.server';
 import { cancelOrdersReplacedBy } from '@/lib/orders/replacedOrder';
 import { storeOrderRisk } from '@/lib/orders/risk';
 import { timelineOnOrder } from '@/lib/orders/writeTimeline';
@@ -20,6 +17,7 @@ import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { recordShippingCollected } from '@/lib/shipping/shippingLedger';
 import { formatCurrency } from '@/lib/utils/format';
+import type { Order } from '@/types';
 
 /**
  * Confirmação manual de um PIX expirado sem estoque livre pra cobrir: a
@@ -409,65 +407,8 @@ export async function confirmOrderPaid(
     data: { orderId, event: 'payment_confirmed' },
   });
 
-  // ── Email de confirmação ao cliente ───────────────────────────────────
-  // Fora do batch (best-effort, falha de email não reverte o pedido)
-  try {
-    const userSnap = await adminDb
-      .collection('users')
-      .doc(order.userId as string)
-      .get();
-    const userData = userSnap.data() ?? {};
-    // Primeiro nome, como nos outros e-mails ("Olá, Maria!", não o nome inteiro).
-    const customerName = String(userData.name ?? userData.displayName ?? '').split(' ')[0] || 'cliente';
-
-    let customerEmail = userData.email as string | undefined;
-    if (!customerEmail) {
-      try {
-        const authUser = await adminAuth.getUser(order.userId as string);
-        customerEmail = authUser.email;
-      } catch {
-        console.warn(`[confirm-order-paid] não foi possível obter email do Auth para uid=${order.userId}`);
-      }
-    }
-
-    if (customerEmail) {
-      // Layout único dos e-mails de pedido; nomes de produto escapados pelo
-      // template (antes entravam crus no HTML). replyTo: o e-mail convida a
-      // responder, e antes a resposta ia pro noreply e se perdia.
-      const payload = buildConfirmed(
-        {
-          id: orderId,
-          items: order.items as EmailItem[],
-          totalCents: order.totalCents as number,
-          payment: order.payment as { method: string },
-          productsCents: order.productsCents as number | undefined,
-          shippingCents: order.shippingCents as number | undefined,
-          pixDiscountCents: order.pixDiscountCents as number | undefined,
-          couponDiscountCents: order.couponDiscountCents as number | undefined,
-          discountCents: order.discountCents as number | undefined,
-          couponCode: order.couponCode as string | undefined,
-          delivery: order.delivery as { label?: string; estimatedDays?: number; carrier?: string | null } | undefined,
-        },
-        customerName,
-        new Date(),
-        guestOrderLink(orderId, order.userId as string, userData, GUEST_EMAIL_LINK_TTL_MS),
-      );
-      await sendEmail({
-        to: customerEmail,
-        subject: payload.subject,
-        text: payload.text,
-        html: payload.html,
-        from: 'noreply',
-        replyTo: CONTACT_EMAIL,
-      });
-
-      // Sem o e-mail do cliente no log (dado pessoal desnecessário).
-      logInfo('[confirm-order-paid] e-mail de confirmação enviado, pedido %s', orderId);
-    }
-  } catch (emailErr) {
-    // Falha de email não deve quebrar a confirmação, pedido já foi confirmado
-    console.error('[confirm-order-paid] falha ao enviar email de confirmação:', emailErr);
-  }
+  // E-mail de confirmação: o que falhar sai depois (lib/orders/orderEmail.server.ts).
+  await sendOrderEmail({ ...order, id: orderId, status: 'paid' } as unknown as Order, 'paid');
 
   // Detector de golpe: risco alto segura o envio e a nota até a equipe conferir.
   await Promise.race([storeOrderRisk(orderId), new Promise(r => setTimeout(r, 5_000))]);

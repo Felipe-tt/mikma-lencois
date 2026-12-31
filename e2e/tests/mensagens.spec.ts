@@ -101,3 +101,37 @@ test('e-mail recebido aparece sem rodar script no painel', async ({ page }) => {
   expect(new URL(tab.url()).pathname).toBe('/sobre');
   expect(new URL(page.url()).pathname).toBe('/painel/mensagens');
 });
+
+test('aviso no sino abre a conversa mesmo já estando em Mensagens, e mesmo antiga', async ({ page }) => {
+  // Mais antiga que as 30 da primeira página.
+  const conversation = db().collection('conversations').doc(CONVERSATION_ID);
+  const others = Array.from({ length: 31 }, (_, i) => db().collection('conversations').doc(`e2e-recente-${i}`));
+  const base = { customerEmail: 'antiga@e2e.mikma', unread: false, messageCount: 1, lastMessagePreview: 'Oi' };
+  const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+  const notice = db().collection('notifications').doc('seller').collection('items').doc('e2e-aviso-conversa');
+  await conversation.set({ ...base, customerName: 'Cliente Antiga', lastMessageAt: at(9000), createdAt: at(9000) });
+  await Promise.all(
+    others.map((ref, i) => ref.set({ ...base, customerName: `Recente ${i}`, lastMessageAt: at(i), createdAt: at(i) })),
+  );
+  await notice.set({
+    type: 'new_message',
+    message: 'Mensagem da Cliente Antiga',
+    url: `/painel/mensagens?c=${CONVERSATION_ID}`,
+    read: false,
+    createdAt: new Date(),
+  });
+  try {
+    await staffLogin(page, 'vendedor@e2e.mikma', 'senha-e2e-123');
+    await page.goto('/painel/mensagens');
+    await expect(page.getByText('Recente 0')).toBeVisible();
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: /^Notificações/ })
+      .click();
+    await page.getByText('Mensagem da Cliente Antiga').click();
+    await expect(page.getByText('Cliente Antiga').filter({ visible: true }).first()).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`c=${CONVERSATION_ID}`));
+  } finally {
+    await Promise.all([notice.delete(), ...others.map(ref => ref.delete())]);
+  }
+});

@@ -11,12 +11,9 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { getUserSnap } from '@/lib/auth/repository.server';
-import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { buildDelivered } from '@/lib/email/orderStatusEmails';
-import { sendEmail } from '@/lib/email/send';
 import { withInternalCosts } from '@/lib/orders/internalCosts';
+import { sendOrderEmail } from '@/lib/orders/orderEmail.server';
 import { getOrderSnap } from '@/lib/orders/repository.server';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import type { InternalCosts } from '@/lib/orders/types';
@@ -107,29 +104,7 @@ export async function POST(req: NextRequest) {
       }
       if (ok !== true) return NextResponse.json({ error: ok }, { status: 409 });
 
-      // E-mail de entregue (best-effort, o pedido já foi atualizado).
-      try {
-        const uSnap = await getUserSnap(order.userId);
-        const userData = uSnap.data() as { email?: string; name?: string; guest?: boolean } | undefined;
-        if (userData?.email) {
-          const firstName = (userData.name ?? '').split(' ')[0] || 'cliente';
-          const payload = buildDelivered(
-            { ...order, status: 'delivered' },
-            firstName,
-            guestOrderLink(orderId, order.userId, userData, GUEST_EMAIL_LINK_TTL_MS),
-          );
-          await sendEmail({
-            to: userData.email,
-            subject: payload.subject,
-            html: payload.html,
-            text: payload.text,
-            from: 'noreply',
-            replyTo: CONTACT_EMAIL,
-          });
-        }
-      } catch (err) {
-        console.error('[delivery] e-mail de retirada falhou:', err);
-      }
+      await sendOrderEmail({ ...order, id: orderId, status: 'delivered' }, 'delivered');
       return NextResponse.json({ carrier: 'pickup', trackingCode: null, labelUrl: null, status: 'delivered' });
     }
 

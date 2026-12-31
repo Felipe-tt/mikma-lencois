@@ -47,6 +47,7 @@ const NOTIF_STYLE: Record<string, { Icon: React.FC<{ size?: number; className?: 
   uber_problem: { Icon: IconAlert, tone: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
   new_review: { Icon: IconStar, tone: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' },
   cancel_request: { Icon: IconAlert, tone: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
+  email_failed: { Icon: IconAlert, tone: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
   new_message: { Icon: IconMail, tone: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' },
 };
 const NOTIF_STYLE_DEFAULT = { Icon: IconBell, tone: 'bg-warm text-faint' };
@@ -167,7 +168,15 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
       updateDoc(doc(db, 'notifications', 'seller', 'items', n.id), { read: true }).catch(() => {});
     }
     setOpen(false);
-    if (n.url) router.push(n.url);
+    if (!n.url) return;
+    if (n.url.split('?')[0] !== window.location.pathname) {
+      router.push(n.url);
+      return;
+    }
+    // Já está na tela do aviso (Mensagens com outra conversa): ela relê o
+    // endereço no popstate. O router não dispara esse evento, e nada mudava.
+    window.history.pushState(null, '', n.url);
+    window.dispatchEvent(new PopStateEvent('popstate'));
   }
 
   async function markAllRead() {

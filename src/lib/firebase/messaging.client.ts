@@ -65,6 +65,47 @@ export async function enablePush(getIdToken: () => Promise<string>): Promise<Pus
   }
 }
 
+/** 'on': o servidor conhece este aparelho. 'off': desligado aqui. 'failed': deveria estar ligado e não está. */
+export type PushHealth = 'on' | 'off' | 'failed';
+
+let keeping: Promise<PushHealth> | null = null;
+
+/**
+ * Permissão dada não é aviso ligado: o cadastro pode ter falhado, ou vencido
+ * e sido apagado. Confere no servidor e cadastra de novo (com um token novo)
+ * se ele não conhecer o aparelho. Quem chama junto divide a mesma conferência.
+ */
+export function keepPush(getIdToken: () => Promise<string>): Promise<PushHealth> {
+  keeping ??= checkPush(getIdToken).finally(() => {
+    keeping = null;
+  });
+  return keeping;
+}
+
+async function checkPush(getIdToken: () => Promise<string>): Promise<PushHealth> {
+  if (getPushPermissionState() !== 'granted' || pushOffAfterLogout()) return 'off';
+  try {
+    if (!(await isSupported())) return 'off';
+    const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+    const token = await getToken(getMessaging(app), {
+      vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+      serviceWorkerRegistration: registration,
+    }).catch(() => null);
+    if (token) {
+      const res = await fetch('/api/painel/push-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getIdToken()}` },
+        body: JSON.stringify({ token, check: true }),
+      });
+      if (!res.ok) return 'failed';
+      if ((await res.json()).known) return 'on';
+    }
+    return (await enablePush(getIdToken)).ok ? 'on' : 'failed';
+  } catch {
+    return 'failed';
+  }
+}
+
 /** Verifica se o vendor já concedeu permissão de notificação neste navegador. */
 export function getPushPermissionState(): NotificationPermission | 'unsupported' {
   if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';

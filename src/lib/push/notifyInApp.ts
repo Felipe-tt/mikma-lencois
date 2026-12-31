@@ -11,7 +11,8 @@ type InAppNotificationType =
   | 'low_stock'
   | 'correios_pickup'
   | 'refund_done'
-  | 'new_review';
+  | 'new_review'
+  | 'email_failed';
 
 interface InAppNotificationInput {
   type: InAppNotificationType;

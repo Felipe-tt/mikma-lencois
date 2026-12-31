@@ -9,5 +9,9 @@ const tokenSchema = z
   .regex(/^[A-Za-z0-9_:-]{20,1024}$/)
   .refine(isDocId);
 
-/** POST e DELETE /api/painel/push-token */
-export const pushTokenSchema = z.object({ token: tokenSchema });
+/**
+ * POST e DELETE /api/painel/push-token. `check`: só pergunta se o token está
+ * cadastrado para a pessoa. Um token apagado por estar morto não volta por
+ * aqui: o aparelho pede um novo e cadastra.
+ */
+export const pushTokenSchema = z.object({ token: tokenSchema, check: z.boolean().optional() });

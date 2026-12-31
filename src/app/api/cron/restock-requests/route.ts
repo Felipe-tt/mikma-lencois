@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { notifyRestockRequests } from '@/lib/inventory/restockRequests';
+import { retryOrderEmails } from '@/lib/orders/orderEmail.server';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { confirmPendingReturns } from '@/lib/returns/notifyCustomer';
 import { checkRecentPixRefunds } from '@/lib/returns/pixRefundCheck';
@@ -29,6 +30,11 @@ export async function GET(req: NextRequest) {
     console.error('[cron] PIX das devoluções', err);
     return null;
   });
+  // E-mail de pedido (confirmação, rastreio…) que não saiu na hora.
+  const emails = await retryOrderEmails().catch(err => {
+    console.error('[cron] e-mails de pedido', err);
+    return null;
+  });
   if (!result) return NextResponse.json({ ok: false, trocas }, { status: 500 });
-  return NextResponse.json({ ok: true, ...result, trocas, estornos });
+  return NextResponse.json({ ok: true, ...result, trocas, estornos, emails });
 }

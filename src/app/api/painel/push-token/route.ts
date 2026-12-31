@@ -5,7 +5,13 @@ import { isDeviceId } from '@/lib/auth/userDevices';
 import { readJson } from '@/lib/platform/body';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 import { pushDeviceKey, tokensToReplace } from '@/lib/push/pushTokens';
-import { claimPushToken, deleteOwnPushToken, deletePushTokens, listPushTokensOf } from '@/lib/push/repository.server';
+import {
+  claimPushToken,
+  deleteOwnPushToken,
+  deletePushTokens,
+  listPushTokensOf,
+  ownsPushToken,
+} from '@/lib/push/repository.server';
 import { pushTokenSchema } from '@/lib/push/schema';
 import { DEVICE_COOKIE } from '@/lib/staff/staffDevices';
 
@@ -32,6 +38,8 @@ export async function POST(req: NextRequest) {
 
   const { token } = parsed.data;
   const uid = auth.decoded.uid;
+
+  if (parsed.data.check) return NextResponse.json({ known: await ownsPushToken(token, uid) });
 
   const deviceCookie = req.cookies.get(DEVICE_COOKIE)?.value;
   const device = isDeviceId(deviceCookie) ? pushDeviceKey(deviceCookie) : null;

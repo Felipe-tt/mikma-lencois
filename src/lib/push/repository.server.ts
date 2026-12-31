@@ -61,6 +61,11 @@ export async function deletePushTokens(ids: string[]) {
   await batch.commit();
 }
 
+/** O token está cadastrado para esta pessoa. */
+export async function ownsPushToken(token: string, uid: string): Promise<boolean> {
+  return (await pushTokenDoc(token).get()).data()?.uid === uid;
+}
+
 /** Apaga o token só se for da própria pessoa. */
 export async function deleteOwnPushToken(token: string, uid: string) {
   const doc = await pushTokenDoc(token).get();

@@ -10,6 +10,7 @@ import { PanelSidebarWrapper } from '@/components/panel/PanelSidebarWrapper';
 import { StaffMfaGate } from '@/components/panel/StaffMfaGate';
 import { useAuth } from '@/components/providers/AuthContext';
 import { auth } from '@/lib/firebase/client';
+import { useKeepPush } from '@/lib/hooks/useKeepPush';
 import { callApi } from '@/lib/platform/callApi';
 import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staff/staffMfa';
 
@@ -58,6 +59,8 @@ export function PanelGuard({ children }: { children: React.ReactNode }) {
       }),
     [],
   );
+
+  useKeepPush(secondFactor === true && !!user && user.role !== 'buyer', user?.getIdToken);
 
   useEffect(() => {
     if (loading) return;
