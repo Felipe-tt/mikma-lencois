@@ -37,12 +37,15 @@ export function addToCartLine(
   amount: number,
   stock: number,
   tapId: string,
+  /** Completa até `amount` em vez de somar (o mesmo "Comprar agora" tocado de novo). */
+  upTo = false,
 ): { added: number; items?: CartItem[] } {
   if (tapSaved(saved, tapId)) return { added: saved?.tap?.added ?? 0 };
   const items = saved?.items ?? [];
   const existing = items.find(i => keyOf(i) === keyOf(line));
-  const quantity = Math.min(stock, (existing?.quantity ?? 0) + amount);
-  const added = quantity - (existing?.quantity ?? 0);
+  const had = existing?.quantity ?? 0;
+  const quantity = Math.min(stock, upTo ? Math.max(had, amount) : had + amount);
+  const added = quantity - had;
   if (added <= 0) return { added: 0 };
   const next: CartItem = { ...line, quantity };
   return {

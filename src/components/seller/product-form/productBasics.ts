@@ -35,7 +35,8 @@ export function useProductBasics(initial: Props['initial']) {
   const [description, setDescription] = useState(initial?.description ?? '');
   const [price, setPrice] = useState(initial?.price ? centsToInput(initial.storePrice ?? initial.price) : '');
   // Acréscimo do site (Configurações): o campo é o preço da loja física.
-  const { data: storeSettings } = useStoreSettings();
+  const { data: storeSettings, status: settingsStatus } = useStoreSettings();
+  const priceRuleReady = settingsStatus === 'ready';
   const priceRule: SitePriceRule = storeSettings ? siteRuleFrom(storeSettings) : NO_SITE_MARKUP;
   const [category, setCategory] = useState(initial?.category ?? CATEGORIES[0]);
   const [tags, setTags] = useState(initial?.tags?.join(', ') ?? '');
@@ -78,6 +79,7 @@ export function useProductBasics(initial: Props['initial']) {
     setPrice,
     storeSettings,
     priceRule,
+    priceRuleReady,
     category,
     setCategory,
     tags,

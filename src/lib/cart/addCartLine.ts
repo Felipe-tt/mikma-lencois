@@ -17,6 +17,7 @@ export async function addCartLine({
   stock,
   note,
   swap,
+  upTo,
 }: {
   uid: string;
   product: Pick<Product, 'id' | 'name' | 'price' | 'images'>;
@@ -25,6 +26,8 @@ export async function addCartLine({
   stock: number;
   note?: string;
   swap?: Pick<CartItem, 'swapSku' | 'swapQtyPerUnit' | 'swapImage'>;
+  /** Completa até `qty` em vez de somar. */
+  upTo?: boolean;
 }): Promise<number> {
   const sku = `${product.id}_${variant.id}`;
   // Uma escolha de fronha diferente vira uma linha separada no carrinho,
@@ -56,7 +59,7 @@ export async function addCartLine({
   const delta = await runTransaction(db, async tx => {
     const cartSnap = await tx.get(cartRef);
     const saved = cartSnap.exists() ? (cartSnap.data() as Partial<Cart>) : undefined;
-    const { added, items } = addToCartLine(saved, line, qty, stock, tapId);
+    const { added, items } = addToCartLine(saved, line, qty, stock, tapId, upTo);
     if (items) {
       tx.set(cartRef, { userId: uid, items, tap: { id: tapId, added }, updatedAt: serverTimestamp() }, { merge: true });
     }

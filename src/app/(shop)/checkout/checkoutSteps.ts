@@ -1,10 +1,11 @@
 import { doc, setDoc, collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { db } from '@/lib/firebase/db';
 import { findPendingPayments } from '@/lib/orders/pendingPayment';
 import { saveMyPii } from '@/lib/platform/pii.client';
 import { onlyDigits, isValidCpf, isValidPhone, isValidCep } from '@/lib/shared/masks';
+import { addressForCep, cepNote, type CepAnswer } from '@/lib/shipping/addressForCep';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
 import type { Order } from '@/types';
 
@@ -26,7 +27,7 @@ export function useCheckoutSteps({
   setAddr,
   customer,
   setCepL,
-  setCepMiss,
+  setCepNote,
   errors,
   setErrors,
   setOpenPix,
@@ -34,37 +35,45 @@ export function useCheckoutSteps({
   pendingTick,
   quoteShipping,
 }: CheckoutState & PaymentState & ShippingQuote) {
+  // CEP no campo agora, e o CEP de que é o endereço preenchido.
+  const cepRef = useRef('');
+  const addressCepRef = useRef('');
+  /** Campo do CEP: guarda de qual CEP é o endereço da tela antes de ele mudar. */
+  function changeCep(masked: string) {
+    const before = onlyDigits(addr.cep);
+    if (before.length === 8 && addr.street.trim() && !addressCepRef.current) addressCepRef.current = before;
+    cepRef.current = onlyDigits(masked);
+    setAddr(a => ({ ...a, cep: masked }));
+    setCepNote(null);
+    if (cepRef.current.length === 8) lookupCep(masked);
+  }
   async function lookupCep(raw: string) {
     const c = onlyDigits(raw);
     if (c.length !== 8) return;
     setCepL(true);
     try {
-      const d = await fetchViaCep(c);
+      // ViaCEP fora do ar ou sem internet: a pessoa preenche o endereço à mão.
+      const answer: CepAnswer = await fetchViaCep(c).then(
+        d => d ?? 'miss',
+        () => 'offline' as const,
+      );
       // Só aplica se o CEP no campo ainda é este: a resposta de um CEP
       // digitado antes não sobrescreve o endereço do atual.
-      if (d) {
-        setAddr(a =>
-          onlyDigits(a.cep) !== c
-            ? a
-            : {
-                ...a,
-                street: d.street,
-                neighborhood: d.neighborhood,
-                city: d.city || a.city,
-                state: d.state || a.state,
-              },
-        );
-      } else setCepMiss(c);
+      if (cepRef.current !== c) return;
+      const moved = !!addressCepRef.current && addressCepRef.current !== c;
+      const found = typeof answer === 'object';
+      setAddr(a => addressForCep(a, answer, moved));
+      const kind = cepNote(answer);
+      setCepNote(kind && { cep: c, kind });
+      if (found || moved) addressCepRef.current = c;
       // Rua achada: o foco segue para o número, que é o que falta, se a
       // pessoa ainda está no CEP (não puxa quem já foi para outro campo).
-      if (d?.street) {
+      if (found && answer.street) {
         requestAnimationFrame(() => {
           const num = document.getElementById('co-number') as HTMLInputElement | null;
           if (num && !num.value && document.activeElement?.id === 'co-cep') num.focus();
         });
       }
-    } catch {
-      // ViaCEP fora do ar ou sem internet: a pessoa preenche o endereço à mão.
     } finally {
       setCepL(false);
     }
@@ -202,7 +211,7 @@ export function useCheckoutSteps({
   }, [user, pendingTick, setOpenCard, setOpenPix]);
 
   return {
-    lookupCep,
+    changeCep,
     fieldError,
     shownErrors,
     runValidation,

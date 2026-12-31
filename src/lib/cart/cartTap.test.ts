@@ -49,3 +49,15 @@ describe('newTapId e tapSaved', () => {
     expect(tapSaved(undefined, 'a')).toBe(false);
   });
 });
+
+describe('"Comprar agora" tocado de novo depois de voltar', () => {
+  const line = { productId: 'p1', productName: 'Lençol', sku: 'p1_v1', unitPrice: 100, image: '' } as never;
+  const cart = (quantity: number) => ({ items: [{ ...(line as object), quantity }] }) as never;
+
+  it('completa até a quantidade pedida, sem somar outra vez', () => {
+    expect(addToCartLine(cart(1), line, 1, 10, 't', true)).toEqual({ added: 0 });
+    expect(addToCartLine(cart(1), line, 3, 10, 't', true).items?.[0].quantity).toBe(3);
+    expect(addToCartLine(cart(3), line, 1, 10, 't', true)).toEqual({ added: 0 });
+    expect(addToCartLine(undefined, line, 1, 10, 't', true).added).toBe(1);
+  });
+});

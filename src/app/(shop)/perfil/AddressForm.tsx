@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Select } from '@/components/ui/Select';
 import { maskInput } from '@/lib/shared/maskInput';
 import { maskCep, onlyDigits, isValidCep, BR_STATES } from '@/lib/shared/masks';
+import { addressForCep, CEP_NOTE, cepNote, type CepAnswer } from '@/lib/shipping/addressForCep';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
 import type { Address } from '@/types';
 
@@ -36,6 +37,8 @@ export function AddressForm({
   // Só a resposta do último CEP digitado vale: corrigir o CEP rápido não
   // deixa a resposta atrasada do anterior sobrescrever o endereço.
   const lastCep = useRef('');
+  // CEP de que é o endereço da tela.
+  const addressCep = useRef(initial.street.trim() ? onlyDigits(initial.cep) : '');
   async function lookupCep(masked: string) {
     const c = onlyDigits(masked);
     if (c.length !== 8) return;
@@ -43,27 +46,21 @@ export function AddressForm({
     setCepLoading(true);
     setCepMsg('');
     try {
-      const d = await fetchViaCep(c);
+      const answer: CepAnswer = await fetchViaCep(c).then(
+        d => d ?? 'miss',
+        () => 'offline' as const,
+      );
       if (lastCep.current !== c) return;
-      if (!d) {
-        setCepMsg('CEP não encontrado. Confira ou preencha o endereço à mão.');
-        return;
-      }
-      // CEP de cidade inteira vem sem rua e bairro: limpa os antigos em vez
-      // de manter a rua de outra cidade.
-      setAddr(a => ({
-        ...a,
-        street: d.street,
-        neighborhood: d.neighborhood,
-        city: d.city || a.city,
-        state: d.state || a.state,
-      }));
-      if (!d.street) setCepMsg('Esse CEP é da cidade toda. Preencha a rua e o bairro.');
+      const moved = !!addressCep.current && addressCep.current !== c;
+      const found = typeof answer === 'object';
+      setAddr(a => addressForCep(a, answer, moved));
+      const note = cepNote(answer);
+      if (note) setCepMsg(CEP_NOTE[note]);
+      addressCep.current = c;
+      if (!found) return;
       setErrors({});
       // Rua veio do CEP: o próximo campo útil é o número.
-      if (d.street) document.getElementById('perfil-number')?.focus();
-    } catch {
-      if (lastCep.current === c) setCepMsg('Não deu para buscar o CEP agora. Preencha o endereço à mão.');
+      if (!note) document.getElementById('perfil-number')?.focus();
     } finally {
       if (lastCep.current === c) setCepLoading(false);
     }

@@ -2,6 +2,7 @@ import { Field } from '@/components/ui/Field';
 import { Select } from '@/components/ui/Select';
 import { maskCep, onlyDigits, isValidCep, BR_STATES } from '@/lib/shared/masks';
 import { streetLine, cityLine } from '@/lib/shipping/address';
+import { CEP_NOTE } from '@/lib/shipping/addressForCep';
 
 import { Input } from './CheckoutInput';
 import type { CheckoutModel } from './checkoutModel';
@@ -15,14 +16,14 @@ export function AddressStep({ f }: { f: CheckoutModel }) {
     addr,
     setAddr,
     cepLoading,
-    cepMiss,
-    setCepMiss,
+    cepNote,
     shippingLoading,
-    lookupCep,
+    changeCep,
     shownErrors,
     goToStep,
     advanceToStep3,
   } = f;
+  const note = cepNote?.cep === onlyDigits(addr.cep) ? cepNote.kind : null;
   return (
     <>
       {/* ── Seção 2: Endereço ── */}
@@ -42,9 +43,9 @@ export function AddressStep({ f }: { f: CheckoutModel }) {
             label="CEP"
             error={shownErrors.cep}
             extra={
-              !shownErrors.cep && cepMiss && cepMiss === onlyDigits(addr.cep) ? (
+              !shownErrors.cep && note ? (
                 <p role="status" className="mt-1.5 animate-fade-in text-[12px] text-mid">
-                  Não achamos esse CEP. Confira os números ou preencha o endereço abaixo.
+                  {CEP_NOTE[note]}
                 </p>
               ) : (
                 !isValidCep(addr.cep) && (
@@ -66,19 +67,14 @@ export function AddressStep({ f }: { f: CheckoutModel }) {
                 <Input
                   {...f}
                   value={addr.cep}
-                  onChange={v => {
-                    const masked = maskCep(v);
-                    setAddr(a => ({ ...a, cep: masked }));
-                    setCepMiss('');
-                    if (onlyDigits(masked).length === 8) lookupCep(masked);
-                  }}
+                  onChange={v => changeCep(maskCep(v))}
                   inputMode="numeric"
                   placeholder="00000-000"
                   mask={maskCep}
                   required
                   hasError={!!shownErrors.cep}
                   // CEP que não existe: sem o ✓ verde ao lado do "Não achamos".
-                  isValid={isValidCep(addr.cep) && cepMiss !== onlyDigits(addr.cep)}
+                  isValid={isValidCep(addr.cep) && note !== 'miss'}
                   autoComplete="postal-code"
                 />
                 {(cepLoading || shippingLoading) && (

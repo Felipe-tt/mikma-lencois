@@ -18,3 +18,20 @@ export function writeLocal(key: string, value: string): void {
     /* sem storage */
   }
 }
+
+/** O mesmo para a sessionStorage (vale só nesta aba). */
+export function readSession(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeSession(key: string, value: string): void {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    /* sem storage */
+  }
+}

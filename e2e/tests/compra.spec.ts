@@ -379,3 +379,68 @@ test('dois toques rápidos no + do carrinho somam dois, e o − no 1 vira remove
   await expect(page.getByRole('button', { name: /^Diminuir quantidade/ })).toHaveCount(0);
   await emptyCart(email);
 });
+
+test('checkout: trocar o CEP não deixa sobra do endereço antigo', async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = 'cliente@e2e.mikma';
+  await emptyCart(email);
+  await login(page, email, 'senha-e2e-123');
+  await addToCart(page, 'p4');
+  // CEP com rua, CEP da cidade toda e serviço fora do ar.
+  await page.route('https://viacep.com.br/**', r => {
+    const cep = r.request().url().match(/\d{8}/)?.[0];
+    if (cep === '01310100') {
+      return r.fulfill({
+        json: { logradouro: 'Avenida Paulista', bairro: 'Bela Vista', localidade: 'São Paulo', uf: 'SP' },
+      });
+    }
+    if (cep === '89107000') {
+      return r.fulfill({ json: { logradouro: '', bairro: '', localidade: 'Pomerode', uf: 'SC' } });
+    }
+    return r.abort();
+  });
+  await page.goto('/checkout');
+  await page.getByRole('heading', { name: 'Finalizar compra' }).waitFor();
+  const cep = page.locator('#co-cep');
+  const edit = page.getByRole('button', { name: /Endereço.*Editar$/ });
+  const next = page.getByRole('button', { name: /^Continuar para/ }).first();
+  await expect(async () => {
+    if (await cep.isVisible()) return;
+    await ((await edit.isVisible()) ? edit : next).click({ timeout: 1_500 });
+    await expect(cep).toBeVisible({ timeout: 1_500 });
+  }).toPass();
+  await cep.fill('01310-100');
+  await expect(page.locator('#co-street')).toHaveValue('Avenida Paulista');
+  await page.fill('#co-number', '900');
+  await page.fill('#co-complement', 'Apto 12');
+
+  await cep.fill('89107-000');
+  await expect(page.getByText('Esse CEP é da cidade toda. Preencha a rua e o bairro.')).toBeVisible();
+  for (const field of ['street', 'number', 'complement', 'neighborhood']) {
+    await expect(page.locator(`#co-${field}`)).toHaveValue('');
+  }
+  await expect(page.locator('#co-city')).toHaveValue('Pomerode');
+
+  await cep.fill('88000-000');
+  await expect(page.getByText('Não deu para buscar o CEP agora. Preencha o endereço abaixo.')).toBeVisible();
+  await expect(page.locator('#co-city')).toHaveValue('');
+  await emptyCart(email);
+});
+
+test('"Comprar agora", voltar e tocar de novo não vira duas unidades', async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = 'cliente@e2e.mikma';
+  await emptyCart(email);
+  await login(page, email, 'senha-e2e-123');
+  for (let i = 0; i < 2; i++) {
+    await page.goto('/produtos/p4');
+    await page
+      .getByRole('button', { name: /^Comprar agora/ })
+      .filter({ visible: true })
+      .first()
+      .click();
+    await page.waitForURL(/\/checkout$/);
+  }
+  expect((await cartOf(email)).find(l => l.sku === 'p4_v1')?.quantity).toBe(1);
+  await emptyCart(email);
+});

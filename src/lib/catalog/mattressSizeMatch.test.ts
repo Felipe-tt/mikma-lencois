@@ -64,9 +64,16 @@ describe('matchMattressSize', () => {
   });
 
   it('classifica como "próxima" quando a diferença é moderada', () => {
-    const r = matchMattressSize(widths, 148); // entre Casal(138) e Queen(158), mais perto de Casal
-    expect(r.size).toBe('casal');
-    expect(r.confidence).toBe('proxima');
+    const r = matchMattressSize(widths, 148); // no meio de Casal(138) e Queen(158): só o Queen cobre
+    expect(r).toMatchObject({ size: 'queen', confidence: 'proxima', tooNarrow: false, runnerUp: 'casal' });
+  });
+
+  it('não indica lençol mais estreito que o colchão como se servisse', () => {
+    expect(matchMattressSize(widths, 96)).toMatchObject({ size: 'solteiro', tooNarrow: true });
+    expect(matchMattressSize(widths, 145)).toMatchObject({ size: 'casal', tooNarrow: true });
+    expect(matchMattressSize(widths, 210)).toMatchObject({ size: 'king', tooNarrow: true });
+    expect(matchMattressSize(widths, 128)).toMatchObject({ size: 'casal', tooNarrow: false });
+    expect(matchMattressSize(widths, 91)).toMatchObject({ size: 'solteiro', tooNarrow: false });
   });
 
   it('classifica como "incerta" quando a medida é muito diferente de tudo', () => {
@@ -112,11 +119,11 @@ describe('altura do colchão', () => {
 
 describe('lookupAlias', () => {
   it('reconhece "viúva" com acento', () => {
-    expect(lookupAlias('viúva')?.closest).toBe('solteiro');
+    expect(lookupAlias('viúva')?.closest).toBe('casal');
   });
 
   it('reconhece "viuva" sem acento e com espaços', () => {
-    expect(lookupAlias('  Viuva  ')?.closest).toBe('solteiro');
+    expect(lookupAlias('  Viuva  ')?.closest).toBe('casal');
   });
 
   it('reconhece "solteirão"', () => {

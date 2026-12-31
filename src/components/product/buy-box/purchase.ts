@@ -4,11 +4,14 @@ import { startNavigation } from '@/components/ui/NavigationProgress';
 import { addCartLine } from '@/lib/cart/addCartLine';
 import { readPendingPurchase, clearPendingPurchase } from '@/lib/cart/pendingPurchase';
 import { interestFreeHint } from '@/lib/payments/orderPricing';
+import { readSession, writeSession } from '@/lib/platform/safeStorage';
 import type { ProductVariant } from '@/types';
 
 import type { BuyState } from './buyState';
 import type { GuestPurchase } from './guestPurchase';
 
+/** Última linha posta por "Comprar agora" nesta aba. */
+const BUY_NOW_KEY = 'mikma_buy_now';
 const OFFLINE_ADD = 'Sem internet no momento. Toque de novo quando a conexão voltar.';
 
 // Preço, parcelas e PIX; adicionar ao carrinho, comprar agora e retomar a compra do visitante.
@@ -60,7 +63,7 @@ export function usePurchase({
   const pixMissing = Math.max(0, pixDiscountThresholdCents - lineTotal);
 
   /** Devolve quantas unidades entraram de fato (0 se já estava no limite do estoque). */
-  async function addItemToCart(variant: ProductVariant, finalQty: number): Promise<number> {
+  async function addItemToCart(variant: ProductVariant, finalQty: number, upTo = false): Promise<number> {
     if (!user) return 0;
     return addCartLine({
       uid: user.uid,
@@ -70,6 +73,7 @@ export function usePurchase({
       stock: Math.min(getStock(variant), maxQty ?? Infinity),
       note,
       swap: { swapSku, swapQtyPerUnit, swapImage },
+      upTo,
     });
   }
 
@@ -121,7 +125,11 @@ export function usePurchase({
     setBuyingNow(true);
     setCartError(null);
     try {
-      await addItemToCart(variant, amount);
+      // Voltou do checkout e tocou de novo: é a mesma compra. Somava outra
+      // vez e a pessoa pagava 2 sem perceber.
+      const line = `${product.id}_${variant.id}|${note ?? ''}`;
+      await addItemToCart(variant, amount, readSession(BUY_NOW_KEY) === line);
+      writeSession(BUY_NOW_KEY, line);
       startNavigation('/checkout');
       // Página inteira: a política de segurança do checkout (formulário do
       // cartão) só vale quando o documento abre nele.
@@ -133,6 +141,15 @@ export function usePurchase({
       setBuyingNow(false);
     }
   }
+
+  // Voltou pelo navegador (página do cache): o botão ficava em "Preparando…".
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setBuyingNow(false);
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, [setBuyingNow]);
 
   // Celular: o 8º número já cota. O teclado numérico e a barra de compra
   // cobriam a resposta logo abaixo do campo, e a pessoa não via que tinha

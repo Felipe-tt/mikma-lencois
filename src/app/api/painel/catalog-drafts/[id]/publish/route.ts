@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { isDraftReadyToPublish, isSizeless, type CatalogDraftInput } from '@/lib/catalog/catalogDraft';
 import type { SIZES } from '@/lib/catalog/productOptions';
 import { catalogDraftDoc, newProductId, publishCatalogDraft } from '@/lib/catalog/repository.server';
+import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
 import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
@@ -69,6 +70,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             id: variantId,
             size,
             color: draft.colorHex || '',
+            ...(draft.colorName ? { colorName: draft.colorName } : {}),
             fabric: draft.fabric || '',
           },
         ],
@@ -82,7 +84,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       inventory: {
         sku: `${productId}_${variantId}`,
         productId,
-        variant: { id: variantId, size, color: draft.colorHex || '', fabric: draft.fabric || '' },
+        variant: {
+          id: variantId,
+          size,
+          color: draft.colorHex || '',
+          ...(draft.colorName ? { colorName: draft.colorName } : {}),
+          fabric: draft.fabric || '',
+        },
         quantity: 0,
         reserved: 0,
         lowStockThreshold: 5,
@@ -97,5 +105,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     throw err;
   }
 
+  // Sem isto o produto só aparecia na loja quando a página em cache vencia.
+  revalidateProduct(productId);
   return NextResponse.json({ productId }, { status: 201 });
 }
