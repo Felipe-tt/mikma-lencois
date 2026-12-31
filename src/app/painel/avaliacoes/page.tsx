@@ -1,17 +1,18 @@
 'use client';
 
 import { collection, onSnapshot, orderBy, query, limit } from 'firebase/firestore';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { PanelSkeleton } from '@/components/panel/PanelSkeleton';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconStar } from '@/components/ui/Icon';
+import { loadCatalog } from '@/lib/catalog/catalog.client';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
-import { formatDateTime } from '@/lib/utils/format';
 import type { Review } from '@/types';
+
+import { ReviewCard } from './ReviewCard';
 
 const PAGE = 50;
 
@@ -37,6 +38,29 @@ export default function ReviewsPage() {
       },
     );
   }, [pageSize]);
+
+  // De qual produto é cada avaliação. Sem o catálogo, a lista abre igual.
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    loadCatalog()
+      .then(all => setNames(Object.fromEntries(all.map(p => [p.id, p.name]))))
+      .catch(() => {});
+  }, []);
+
+  async function reply(r: Review, text: string): Promise<string | undefined> {
+    setNotice('');
+    try {
+      const { res, data } = await callApi(`/api/reviews?id=${encodeURIComponent(r.id)}`, {
+        method: 'PATCH',
+        body: { text },
+      });
+      if (!res.ok) return data.error || 'Não foi possível salvar. Tente de novo.';
+      setNotice(text ? 'Resposta publicada na página do produto.' : 'Resposta apagada.');
+      return undefined;
+    } catch {
+      return 'Não foi possível salvar. Verifique a internet e tente de novo.';
+    }
+  }
 
   async function remove(r: Review) {
     const { confirmed } = await confirmDialog({
@@ -74,7 +98,8 @@ export default function ReviewsPage() {
       <div className="mb-6">
         <h1 className="font-display text-2xl font-normal text-ink">Avaliações</h1>
         <p className="mt-1 text-[15px] text-faint sm:text-[13px]">
-          O que os clientes escreveram nos produtos. Apague só o que for ofensivo ou spam.
+          O que os clientes escreveram nos produtos. Responder ajuda quem está em dúvida. Apague só o que for ofensivo
+          ou spam.
         </p>
       </div>
 
@@ -113,42 +138,14 @@ export default function ReviewsPage() {
       ) : (
         <ul className="panel-card divide-y divide-mist/70 overflow-hidden">
           {reviews.map(r => (
-            <li key={r.id} className="flex items-start gap-4 px-5 py-4">
-              <div className="min-w-0 flex-1">
-                <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <span
-                    role="img"
-                    className="text-[15px] tracking-[0.1em] text-amber-500 sm:text-[13px]"
-                    aria-label={`${r.rating} de 5 estrelas`}
-                  >
-                    {'★'.repeat(r.rating)}
-                    <span className="text-mist">{'★'.repeat(5 - r.rating)}</span>
-                  </span>
-                  <span className="text-[15px] font-semibold text-ink sm:text-[12px]">{r.userName}</span>
-                  <span className="text-sm text-faint sm:text-[12px]">{formatDateTime(r.createdAt)}</span>
-                </div>
-                {r.comment ? (
-                  <p className="text-[15px] leading-relaxed break-words text-mid sm:text-[13px]">{r.comment}</p>
-                ) : (
-                  <p className="text-[15px] text-faint italic sm:text-[12px]">Sem comentário</p>
-                )}
-                <Link
-                  href={`/produtos/${r.productId}`}
-                  target="_blank"
-                  className="-my-1 inline-flex min-h-12 items-center text-[15px] font-semibold text-clay-d hover:text-clay sm:text-[13px] dark:text-clay"
-                >
-                  Ver o produto na loja
-                </Link>
-              </div>
-              <button
-                type="button"
-                onClick={() => remove(r)}
-                disabled={busyId === r.id}
-                className="min-h-12 shrink-0 rounded-lg px-3 text-[15px] font-semibold text-red-700 transition-[background-color,color,transform] duration-150 hover:bg-red-50 hover:text-red-700 active:scale-[0.97] disabled:opacity-50 sm:text-[13px]"
-              >
-                {busyId === r.id ? 'Apagando…' : 'Apagar'}
-              </button>
-            </li>
+            <ReviewCard
+              key={r.id}
+              review={r}
+              productName={names[r.productId]}
+              deleting={busyId === r.id}
+              onDelete={() => remove(r)}
+              onReply={text => reply(r, text)}
+            />
           ))}
         </ul>
       )}

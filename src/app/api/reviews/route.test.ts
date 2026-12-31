@@ -5,7 +5,7 @@ import { publicReviewId } from '@/lib/catalog/reviews';
 import { rateLimit } from '@/lib/platform/rateLimit';
 import { apiReq, read, resetDb, seed, paths } from '@/test/fakeFirestore';
 
-import { DELETE, POST } from './route';
+import { DELETE, PATCH, POST } from './route';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
@@ -116,6 +116,53 @@ describe('POST /api/reviews', () => {
     vi.mocked(rateLimit).mockResolvedValue(false);
     expect((await post(valid)).status).toBe(429);
     expect(paths('reviews/')).toEqual([]);
+  });
+});
+
+describe('PATCH /api/reviews', () => {
+  const patch = (text: unknown, token: string | null = 'vendedor', id = 'pedido1_lencol1') =>
+    PATCH(apiReq(`/api/reviews?id=${id}`, { method: 'PATCH', token, body: { text } }));
+  const saved = () => read('reviews/pedido1_lencol1') as { reply?: { text: string; at: string }; rating: number };
+
+  beforeEach(() => {
+    resetDb();
+    revalidateTag.mockClear();
+    seed('reviews/pedido1_lencol1', { productId: 'lencol1', rating: 2, comment: 'Encolheu' });
+  });
+
+  it.each([
+    [null, 401],
+    ['cliente', 403],
+    ['vendedor-sem-2fa', 403],
+  ])('só a equipe com a segunda etapa responde (%s): %i', async (token, status) => {
+    expect((await patch('Oi', token)).status).toBe(status);
+    expect(saved().reply).toBeUndefined();
+  });
+
+  it('grava a resposta sem mexer na avaliação e revalida a página do produto', async () => {
+    expect((await patch('  Fale com a gente pelo WhatsApp.  ')).status).toBe(200);
+    expect(saved()).toMatchObject({
+      rating: 2,
+      comment: 'Encolheu',
+      reply: { text: 'Fale com a gente pelo WhatsApp.' },
+    });
+    expect(revalidateTag).toHaveBeenCalledWith('avaliacoes-lencol1', { expire: 0 });
+  });
+
+  it('texto vazio apaga a resposta', async () => {
+    await patch('Obrigada!');
+    expect((await patch('   ')).status).toBe(200);
+    expect(saved().reply).toBeUndefined();
+  });
+
+  it('texto grande demais ou que não é texto: 400', async () => {
+    expect((await patch('x'.repeat(601))).status).toBe(400);
+    expect((await patch({ a: 1 })).status).toBe(400);
+    expect(saved().reply).toBeUndefined();
+  });
+
+  it('avaliação que não existe: 404', async () => {
+    expect((await patch('Oi', 'vendedor', 'outra')).status).toBe(404);
   });
 });
 

@@ -25,3 +25,6 @@ export function addToSummary(s: ReviewSummary, rating: number): ReviewSummary {
   if (n >= 1 && n <= 5) distribution[n - 1]++;
   return { count, average: (s.average * s.count + rating) / count, distribution };
 }
+
+/** Resposta da loja numa avaliação: tamanho máximo. */
+export const REPLY_MAX = 600;

@@ -22,6 +22,12 @@ describe('avaliação pública', () => {
     expect(pub).toMatchObject({ productId: 'p1', userName: 'Maria S.', rating: 5, comment: 'Macio.' });
   });
 
+  it('leva a resposta da loja, só texto e data', () => {
+    const reply = { text: 'Obrigada, Maria!', at: '2026-11-02T10:00:00.000Z', by: 'uid-da-equipe' };
+    expect(toPublicReview({ ...review, reply }).reply).toEqual({ text: reply.text, at: reply.at });
+    expect(toPublicReview(review)).not.toHaveProperty('reply');
+  });
+
   it('o id público é estável e diferente para cada avaliação', () => {
     expect(publicReviewId(review.id)).toBe(toPublicReview(review).id);
     expect(publicReviewId(review.id)).not.toBe(publicReviewId('ord_0123456789abcdef_p2'));

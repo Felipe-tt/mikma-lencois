@@ -9,9 +9,9 @@ import type { PublicReview } from '@/lib/catalog/types';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
 import { callApi } from '@/lib/platform/callApi';
 import { userMessage } from '@/lib/platform/userMessage';
-import { formatDate } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
+import { ReviewItem } from './ReviewItem';
 import { StarRating } from './StarRating';
 
 const PAGE = 6;
@@ -377,26 +377,7 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
             {count > 0 && (
               <ul className="border-mist flex flex-col divide-y divide-mist border-t">
                 {sorted.slice(0, visible).map(r => (
-                  <li key={r.id} className="flex gap-4 py-6">
-                    <span
-                      aria-hidden="true"
-                      className="font-display flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-clay/10 text-[1.05rem] text-clay"
-                    >
-                      {(r.userName || '?').trim().charAt(0).toUpperCase()}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-4">
-                        <p className="text-[14px] font-semibold text-ink">{r.userName}</p>
-                        <p className="tabular-nums shrink-0 text-[11px] text-faint">
-                          {r.createdAt ? formatDate(r.createdAt) : ''}
-                        </p>
-                      </div>
-                      <StarRating value={r.rating} size={13} className="mt-1" />
-                      {r.comment && (
-                        <p className="mt-2.5 max-w-[65ch] text-[14px] leading-relaxed text-ink/80">{r.comment}</p>
-                      )}
-                    </div>
-                  </li>
+                  <ReviewItem key={r.id} review={r} />
                 ))}
               </ul>
             )}

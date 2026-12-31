@@ -3,9 +3,10 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { getUserSnap } from '@/lib/auth/repository.server';
-import { createReview, deleteReview, findReview, getReviewSnap } from '@/lib/catalog/repository.server';
+import { createReview, deleteReview, findReview, getReviewSnap, setReviewReply } from '@/lib/catalog/repository.server';
 import { publicReviewId, shortReviewerName } from '@/lib/catalog/reviews';
-import { reviewSchema } from '@/lib/catalog/schema';
+import { REPLY_MAX } from '@/lib/catalog/reviewSummary';
+import { reviewReplySchema, reviewSchema } from '@/lib/catalog/schema';
 import { getOrderSnap } from '@/lib/orders/repository.server';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/platform/security';
@@ -93,11 +94,7 @@ export async function POST(req: NextRequest) {
 
     // Sem isso a página do produto (cache de 5 min) não mostrava a avaliação
     // nova pra quem acabou de avaliar e recarregou.
-    try {
-      revalidateTag(`avaliacoes-${productId}`, { expire: 0 });
-    } catch {
-      /* best-effort */
-    }
+    refreshProductReviews(productId);
 
     return NextResponse.json({ id: publicReviewId(reviewId), userName: shortReviewerName(name) }, { status: 201 });
   } catch (err) {
@@ -110,10 +107,8 @@ function isValidDocId(id: string): boolean {
   return !id.includes('/') && id !== '.' && id !== '..' && !/^__.*__$/.test(id);
 }
 
-// ── DELETE /api/reviews?id=xxx, moderação pela equipe ──────────────────────
-// Antes não havia tela nem rota: avaliação ofensiva só saía pelo console
-// do Firebase. Revalida a página do produto pra sumir na hora.
-export async function DELETE(req: NextRequest) {
+/** Só a equipe, com id que existe: devolve a avaliação ou a resposta de erro. */
+async function reviewForStaff(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
 
@@ -125,14 +120,42 @@ export async function DELETE(req: NextRequest) {
 
   const snap = await getReviewSnap(id);
   if (!snap.exists) return NextResponse.json({ error: 'Avaliação não encontrada' }, { status: 404 });
-  const productId = snap.data()?.productId as string | undefined;
-  await deleteReview(id);
-  if (productId) {
-    try {
-      revalidateTag(`avaliacoes-${productId}`, { expire: 0 });
-    } catch {
-      /* best-effort */
-    }
+  return { id, productId: snap.data()?.productId as string | undefined };
+}
+
+/** A página do produto (em cache) mostra a mudança na próxima visita. */
+function refreshProductReviews(productId: string | undefined) {
+  if (!productId) return;
+  try {
+    revalidateTag(`avaliacoes-${productId}`, { expire: 0 });
+  } catch {
+    /* best-effort */
   }
+}
+
+// ── PATCH /api/reviews?id=xxx, resposta da loja (texto vazio apaga) ────────
+export async function PATCH(req: NextRequest) {
+  const review = await reviewForStaff(req);
+  if (review instanceof NextResponse) return review;
+  const body = await safeJson(req, 4096);
+  if (!body.ok) return body.response;
+  const parsed = reviewReplySchema.safeParse(body.data);
+  if (!parsed.success) {
+    return NextResponse.json({ error: `A resposta pode ter até ${REPLY_MAX} letras.` }, { status: 400 });
+  }
+  const { text } = parsed.data;
+  await setReviewReply(review.id, text ? { text, at: new Date().toISOString() } : null);
+  refreshProductReviews(review.productId);
+  return NextResponse.json({ ok: true });
+}
+
+// ── DELETE /api/reviews?id=xxx, moderação pela equipe ──────────────────────
+// Antes não havia tela nem rota: avaliação ofensiva só saía pelo console
+// do Firebase. Revalida a página do produto pra sumir na hora.
+export async function DELETE(req: NextRequest) {
+  const review = await reviewForStaff(req);
+  if (review instanceof NextResponse) return review;
+  await deleteReview(review.id);
+  refreshProductReviews(review.productId);
   return NextResponse.json({ ok: true });
 }
