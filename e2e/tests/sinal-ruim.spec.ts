@@ -139,3 +139,32 @@ test('configurações: apagar o número todo volta ao valor de antes, não ao ú
   await field.fill('0');
   await expect(page.getByText('Agora: sem frete grátis.')).toBeVisible();
 });
+
+test('painel: Início sem internet mostra os pedidos guardados no aparelho', async ({ page, context }) => {
+  await staffLogin(page, 'equipe7@e2e.mikma', 'senha-e2e-123');
+  const id = `ord_inicio_${Date.now()}`;
+  await db()
+    .doc(`orders/${id}`)
+    .set({
+      userId: 'inicio-e2e',
+      customerName: 'Cliente Guardado',
+      status: 'paid',
+      createdAt: new Date().toISOString(),
+      items: [],
+      totalCents: 1_000,
+      payment: { method: 'pix', status: 'paid', paidAt: new Date() },
+      delivery: { method: 'pickup' },
+      timeline: [],
+    });
+  try {
+    await page.goto('/painel');
+    await expect(page.getByText('Cliente Guardado').first()).toBeVisible();
+    await page.goto('/painel/produtos');
+    await context.route(/:8080\//, route => route.abort());
+    await page.goto('/painel');
+    await expect(page.getByText('Cliente Guardado').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Não foi possível carregar o resumo da loja.')).toHaveCount(0);
+  } finally {
+    await db().doc(`orders/${id}`).delete();
+  }
+});

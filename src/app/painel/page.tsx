@@ -97,7 +97,7 @@ export default function PanelDashboard() {
   // As vendas do quadro saem junto com as consultas daqui, não depois delas.
   useEffect(() => prefetchPeriodSales(currentMonth), [currentMonth]);
 
-  const { recent, monthly, pending, refunds, awaitingReturn, returnsToAnswer, lowStock, failed } =
+  const { recent, monthly, pending, refunds, awaitingReturn, returnsToAnswer, lowStock, failed, unconfirmed } =
     useHomeOrders(currentMonth);
 
   // Sem isso, uma falha de rede/permissão mostrava a tela zerada como se
@@ -245,7 +245,9 @@ export default function PanelDashboard() {
             Antes era uma frase genérica com um ponto piscando sem parar. */}
         <p className="mt-1 text-[15px] text-mid">
           {actionCount === 0
-            ? 'Tudo em dia. Nenhum pedido esperando por você agora.'
+            ? unconfirmed
+              ? 'Sem resposta da internet agora: pedidos novos podem não aparecer aqui.'
+              : 'Tudo em dia. Nenhum pedido esperando por você agora.'
             : actionCount === 1
               ? 'Tem 1 coisa esperando por você.'
               : `Tem ${actionCount} coisas esperando por você.`}

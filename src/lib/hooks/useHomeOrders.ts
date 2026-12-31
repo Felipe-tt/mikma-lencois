@@ -50,6 +50,7 @@ export function useHomeOrders(currentMonth: string) {
   const [loadError, setLoadError] = useState(false);
   // Só o aparelho respondeu, e vazio: não é "tudo em dia".
   const [noAnswer, setNoAnswer] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
 
   useEffect(() => {
     const unsubMonthly = onSnapshot(
@@ -74,10 +75,25 @@ export function useHomeOrders(currentMonth: string) {
   }, [currentMonth]);
 
   useEffect(() => {
-    const gates = [0, 1, 2].map(() => emptyGate(() => setNoAnswer(true)));
+    // Sem nenhum pedido no aparelho, a tela diz que não carregou. Com pedidos
+    // guardados, eles aparecem, e o que veio vazio só fica sem confirmação.
+    const gates = [
+      emptyGate(() => setNoAnswer(true)),
+      emptyGate(() => {
+        setPending(list => list ?? []);
+        setUnconfirmed(true);
+      }),
+      emptyGate(() => {
+        setRefunds(list => list ?? []);
+        setUnconfirmed(true);
+      }),
+    ];
     const waits = (gate: number, snap: QuerySnapshot) => {
       if (gates[gate].holds(snap.empty, snap)) return true;
-      if (!snap.metadata.fromCache) setNoAnswer(false);
+      if (!snap.metadata.fromCache) {
+        setNoAnswer(false);
+        setUnconfirmed(false);
+      }
       return false;
     };
     const unsubRecent = onSnapshot(
@@ -157,6 +173,7 @@ export function useHomeOrders(currentMonth: string) {
     awaitingReturn,
     returnsToAnswer,
     lowStock,
+    unconfirmed,
     failed: loadError || noAnswer,
   };
 }
