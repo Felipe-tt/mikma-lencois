@@ -130,6 +130,13 @@ export function OrderSearch({
   );
 }
 
+function emptyText(search: string, filter: string) {
+  if (search) return `Nenhum pedido encontrado para "${search}".`;
+  return filter === 'todos'
+    ? 'Nenhum pedido ainda. Quando alguém comprar, ele aparece aqui.'
+    : 'Nenhum pedido aqui agora.';
+}
+
 export function OrdersEmpty({
   search,
   setSearch,
@@ -144,9 +151,7 @@ export function OrdersEmpty({
   return (
     <div className="px-6 py-16 text-center">
       <IconSearch size={32} className="mx-auto mb-3 text-mist" />
-      <p className="text-[15px] text-faint sm:text-sm">
-        {search ? `Nenhum pedido encontrado para "${search}".` : 'Nenhum pedido nessa categoria.'}
-      </p>
+      <p className="text-[15px] text-faint sm:text-sm">{emptyText(search, filter)}</p>
       {search ? (
         <button
           type="button"

@@ -89,12 +89,13 @@ export function ShippedActions({ f }: { f: OrderPageModel }) {
 
           {/* Código de rastreio (Correios / Jadlog) */}
           {order.delivery?.trackingCode && (
-            <div className="flex items-center justify-between rounded-xl bg-warm px-3 py-2.5">
-              <div>
+            // No celular o código fica numa linha e os botões embaixo: lado a lado, "Código de rastreio" quebrava ao meio.
+            <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl bg-warm px-3 pt-2.5 pb-1 sm:pb-2.5">
+              <div className="shrink-0">
                 <p className="mb-0.5 text-[15px] text-mid sm:text-[13px]">Código de rastreio</p>
                 <p className="font-mono text-[15px] font-bold text-ink">{order.delivery.trackingCode}</p>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="-ml-2.5 flex items-center gap-1 sm:ml-0">
                 <button
                   onClick={fixTrackingCode}
                   className="min-h-12 rounded-lg px-2.5 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:text-[14px]"

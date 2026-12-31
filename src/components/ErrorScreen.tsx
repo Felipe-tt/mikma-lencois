@@ -29,10 +29,13 @@ export function ErrorScreen({
   error,
   reset,
   className = 'min-h-screen',
+  painel = false,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
   className?: string;
+  /** No painel quem lê é a própria loja: nada de "fale com a loja", e a volta é para o Início do painel. */
+  painel?: boolean;
 }) {
   const isChunk = isChunkError(error?.message);
   const online = useSyncExternalStore(
@@ -102,7 +105,9 @@ export function ErrorScreen({
         <>
           <h1 className={title}>Algo deu errado</h1>
           <p className="mb-10 max-w-[36ch] text-[15px] leading-relaxed text-mid">
-            Já fomos avisados do erro. Tente de novo e, se continuar, fale com a loja.
+            {painel
+              ? 'O erro já foi registrado. Toque em Tentar de novo. Se continuar, volte ao Início e abra a tela outra vez.'
+              : 'Já fomos avisados do erro. Tente de novo e, se continuar, fale com a loja.'}
           </p>
           <div className="flex flex-col items-center gap-5 sm:flex-row">
             <button
@@ -124,8 +129,8 @@ export function ErrorScreen({
                 </span>
               </span>
             </button>
-            <Link href="/" className={linkCls}>
-              Voltar ao início
+            <Link href={painel ? '/painel' : '/'} className={linkCls}>
+              {painel ? 'Voltar ao Início do painel' : 'Voltar ao início'}
             </Link>
           </div>
         </>

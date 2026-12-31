@@ -6,6 +6,14 @@ import { formatCurrency, formatWhen as quando } from '@/lib/utils/format';
 
 import type { OrderPageModel } from './orderModel';
 
+/** Pedido pago e depois cancelado: "Pago" sozinho escondia que falta devolver (ou que já foi). */
+function paidLabel(refund: 'pending' | 'processing' | 'done' | undefined) {
+  if (refund === 'done') return 'Devolvido ao cliente';
+  if (refund === 'processing') return 'Devolução em andamento';
+  if (refund === 'pending') return 'Pago, falta devolver';
+  return 'Pago';
+}
+
 // Pagamento: situação, forma, valores e cobrança.
 export function PaymentCard({ f }: { f: OrderPageModel }) {
   const {
@@ -33,7 +41,7 @@ export function PaymentCard({ f }: { f: OrderPageModel }) {
         label="Situação"
         value={
           order.payment.paidAt
-            ? 'Pago'
+            ? paidLabel(order.payment.refundStatus)
             : order.payment.lateCaptureTxId
               ? 'Recebido depois do cancelamento'
               : order.status === 'payment_expired'
@@ -44,7 +52,7 @@ export function PaymentCard({ f }: { f: OrderPageModel }) {
         }
       />
       <InfoRow
-        label="Como pagou"
+        label={order.payment.paidAt ? 'Como pagou' : 'Forma escolhida'}
         value={
           order.payment.method === 'card'
             ? (order.payment.installments ?? 1) > 1

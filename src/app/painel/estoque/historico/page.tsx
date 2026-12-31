@@ -139,7 +139,7 @@ export default function StockHistoryPage() {
           <input
             type="search"
             aria-label="Buscar no histórico"
-            placeholder="Buscar peça ou motivo"
+            placeholder="Buscar"
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="border border-mist bg-paper min-h-12 w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:min-h-0 sm:text-sm"

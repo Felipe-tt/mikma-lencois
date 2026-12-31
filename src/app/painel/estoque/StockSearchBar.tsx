@@ -19,7 +19,7 @@ export function StockSearchBar({ f }: { f: StockModel }) {
             <input
               ref={searchRef}
               type="search"
-              placeholder="Buscar produto…"
+              placeholder="Buscar"
               aria-label="Buscar produto"
               value={search}
               onChange={e => setSearch(e.target.value)}
