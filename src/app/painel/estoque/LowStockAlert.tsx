@@ -1,6 +1,7 @@
 import { IconAlert } from '@/components/ui/Icon';
 
 import type { StockModel } from './stockModel';
+import { waitingLabel } from './waiting';
 
 /** "1 item acabou e 2 estão quase acabando". */
 export function lowStockHeadline(lowCount: number, soldOut: number): string {
@@ -15,7 +16,7 @@ export function lowStockHeadline(lowCount: number, soldOut: number): string {
 // com os números desta tela, ao vivo: o aviso do Início é refeito uma vez
 // por dia e pode estar atrasado.
 export function LowStockAlert({ f }: { f: StockModel }) {
-  const { mode, subview, setSubview, onlyLow, setOnlyLow, lowCount, soldOutCount, lowNames } = f;
+  const { mode, subview, setSubview, onlyLow, setOnlyLow, lowCount, soldOutCount, lowNames, waitingTotal } = f;
   return (
     <>
       {/* Aviso de estoque baixo ANTES da grade, com os nomes e um atalho pra
@@ -26,6 +27,9 @@ export function LowStockAlert({ f }: { f: StockModel }) {
           <IconAlert size={18} className="mt-0.5 shrink-0 text-amber-600 sm:mt-0" />
           <p className="min-w-0 flex-1 text-[15px] text-amber-800 sm:text-[13px]">
             <strong>{lowStockHeadline(lowCount, soldOutCount)}:</strong> {lowNames}
+            {waitingTotal > 0 && (
+              <span className="mt-0.5 block font-semibold">{waitingLabel(waitingTotal)} uma peça voltar</span>
+            )}
           </p>
           {!(subview === 'lista' && onlyLow) && (
             <button

@@ -10,6 +10,7 @@ import { foldText } from '@/lib/shared/text';
 
 import type { StockActionKind } from './stockQty';
 import { type InventoryItem, VIEW_KEY, type MainView, readView } from './stockShared';
+import { useWaiting } from './waiting';
 
 // Itens, busca, visão escolhida, filtros, aviso de baixo e grupos por produto.
 export function useStockState() {
@@ -55,6 +56,11 @@ export function useStockState() {
 
   const available = (item: InventoryItem) => item.quantity - item.reserved;
   const isLow = (item: InventoryItem) => available(item) <= item.lowStockThreshold;
+  // Quem pediu "Avise-me" só importa enquanto a peça está em falta: quando
+  // chega, o aviso sai sozinho na hora seguinte.
+  const requests = useWaiting(user?.uid);
+  const waitingFor = (item: InventoryItem) => (available(item) <= 0 ? (requests[item.id] ?? 0) : 0);
+  const waitingTotal = items.reduce((sum, i) => sum + waitingFor(i), 0);
   const filtered = items
     .filter(i => {
       if (!search) return true;
@@ -68,7 +74,10 @@ export function useStockState() {
     .filter(i => !onlyLow || isLow(i));
   const lowCount = items.filter(isLow).length;
   // Os que acabaram vêm primeiro nos nomes do aviso.
-  const lowItems = items.filter(isLow).sort((a, b) => Number(available(a) > 0) - Number(available(b) > 0));
+  // Entre eles, primeiro o que mais gente está esperando.
+  const lowItems = items
+    .filter(isLow)
+    .sort((a, b) => Number(available(a) > 0) - Number(available(b) > 0) || waitingFor(b) - waitingFor(a));
   const soldOutCount = lowItems.filter(i => available(i) <= 0).length;
   const lowProductNames = Array.from(new Set(lowItems.map(i => i.productName || i.productId)));
   const lowNames =
@@ -125,6 +134,8 @@ export function useStockState() {
     showToast,
     available,
     isLow,
+    waitingFor,
+    waitingTotal,
     filtered,
     lowCount,
     soldOutCount,
