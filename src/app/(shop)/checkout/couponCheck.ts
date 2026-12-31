@@ -7,6 +7,7 @@ import type { CheckoutTotals } from './checkoutTotals';
 export function useCouponCheck({
   user,
   setCouponApplied,
+  setCouponDropped,
   refreshTick,
   subtotal,
   cartCoupon,
@@ -26,10 +27,15 @@ export function useCouponCheck({
       .then(async res => {
         if (cancelled) return;
         const data = await res.json().catch(() => ({}));
-        if (res.ok) setCouponApplied({ code: cartCoupon, discount: data.discountCents ?? 0 });
+        if (res.ok) {
+          setCouponApplied({ code: cartCoupon, discount: data.discountCents ?? 0 });
+          setCouponDropped(null);
+        }
         // Limite de tentativas ou falha do servidor não dizem que o cupom caiu.
-        else if (res.status === 400 || res.status === 404) setCouponApplied(null);
-        else setCouponApplied(c => (c?.code === cartCoupon ? c : null));
+        else if (res.status === 400 || res.status === 404) {
+          setCouponApplied(null);
+          setCouponDropped({ code: cartCoupon, reason: data.error ?? 'Não vale mais' });
+        } else setCouponApplied(c => (c?.code === cartCoupon ? c : null));
       })
       .catch(() => {
         if (!cancelled) setCouponApplied(c => (c?.code === cartCoupon ? c : null));
@@ -37,5 +43,5 @@ export function useCouponCheck({
     return () => {
       cancelled = true;
     };
-  }, [user, cartCoupon, subtotal, refreshTick, setCouponApplied]);
+  }, [user, cartCoupon, subtotal, refreshTick, setCouponApplied, setCouponDropped]);
 }

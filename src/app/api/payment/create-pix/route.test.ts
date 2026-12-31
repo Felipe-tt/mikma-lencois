@@ -159,6 +159,39 @@ describe('POST /api/payment/create-pix', () => {
     expect(payload.data).toMatchObject({ amount: 27000, externalId: json.orderId, customer: { taxId: '52998224725' } });
   });
 
+  it('total maior do que a tela mostrou: não cobra e diz o valor novo; confirmado, cobra', async () => {
+    const res = await createPix('cliente', { ...BODY, expectedTotalCents: 24500 });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'AMOUNT_CHANGED', totalCents: 27000 });
+    expect(orders()).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await createPix('cliente', { ...BODY, expectedTotalCents: 27000 })).status).toBe(200);
+  });
+
+  it('cupom vencido no meio da compra: a recusa diz o motivo', async () => {
+    seed('coupons/NATAL10', {
+      code: 'NATAL10',
+      type: 'percent',
+      value: 10,
+      minOrderCents: 0,
+      maxUses: 10,
+      usedCount: 0,
+      active: true,
+      expiresAt: '2020-01-01T00:00:00Z',
+    });
+    seed('carts/cliente1', {
+      items: [{ sku: 'prod1_casal', productId: 'prod1', quantity: 1 }],
+      couponCode: 'NATAL10',
+    });
+    const res = await createPix('cliente', { ...BODY, expectedTotalCents: 24500 });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/^Cupom expirado\. O total agora é R\$\s270,00/);
+  });
+
+  it('total menor do que a tela mostrou: segue', async () => {
+    expect((await createPix('cliente', { ...BODY, expectedTotalCents: 30000 })).status).toBe(200);
+  });
+
   it('clique duplo: o segundo devolve o mesmo PIX, sem outra cobrança nem outra reserva', async () => {
     const first = await (await createPix()).json();
     const second = await (await createPix()).json();

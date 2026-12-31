@@ -1,4 +1,5 @@
 import { doc, setDoc } from 'firebase/firestore';
+import { useRef } from 'react';
 
 import { cardFieldsErrorMessage } from '@/components/checkout/CardFields';
 import { auth } from '@/lib/firebase/client';
@@ -68,7 +69,20 @@ export function useCheckoutSubmit({
   pixDiscount,
   savedChosen,
   creditTotal,
+  total,
 }: CheckoutState & PaymentState & ShippingQuote & CheckoutSteps & CheckoutTotals) {
+  // Total novo que o servidor avisou, para a mesma tela: o toque seguinte vai
+  // com ele, mesmo que o resumo não tenha conseguido se atualizar.
+  const toldRef = useRef<{ shown: number; total: number } | null>(null);
+  const expectedTotal = () => (toldRef.current?.shown === total ? toldRef.current.total : total);
+
+  /** Valor do servidor diferente do da tela: guarda e atualiza o resumo. */
+  function amountChanged(serverTotal?: number) {
+    if (serverTotal) toldRef.current = { shown: total, total: serverTotal };
+    setRefreshTick(t => t + 1);
+    void quoteShipping(addr.cep, { force: true, keep: selectedShipping?.carrier });
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (submittingRef.current || pausedNotice || !selectedShipping || !user || !cart) return;
@@ -117,9 +131,15 @@ export function useCheckoutSubmit({
         const res = await fetch('/api/payment/create-pix', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ address: addr, shipping: selectedShipping, pixDiscount }),
+          body: JSON.stringify({
+            address: addr,
+            shipping: selectedShipping,
+            pixDiscount,
+            expectedTotalCents: expectedTotal(),
+          }),
         });
         const data = await res.json().catch(() => ({}));
+        if (data.code === 'AMOUNT_CHANGED') amountChanged(data.totalCents);
         if (!res.ok) throw new Error(data.error ?? PIX_FAIL);
         pixShownRef.current = true;
         setPixData(data);
@@ -133,9 +153,15 @@ export function useCheckoutSubmit({
         const res = await fetch('/api/payment/create-checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ address: addr, shipping: selectedShipping, installments }),
+          body: JSON.stringify({
+            address: addr,
+            shipping: selectedShipping,
+            installments,
+            expectedTotalCents: expectedTotal(),
+          }),
         });
         const d = await res.json().catch(() => ({}));
+        if (d.code === 'AMOUNT_CHANGED') amountChanged(d.totalCents);
         if (!res.ok) throw new Error(d.error ?? PAY_FAIL);
         // Fica "enviando" até a página do pagamento abrir: antes o botão
         // voltava a ficar clicável durante o redirecionamento e um segundo
@@ -211,10 +237,7 @@ export function useCheckoutSubmit({
     if (d.code === 'UNAVAILABLE') setCardKey(null);
     // Valor do servidor diferente do da tela: sem atualizar a tela, cada
     // nova tentativa ia com o mesmo total errado e voltava com o mesmo erro.
-    if (d.code === 'AMOUNT_CHANGED') {
-      setRefreshTick(t => t + 1);
-      void quoteShipping(addr.cep, { force: true, keep: selectedShipping?.carrier });
-    }
+    if (d.code === 'AMOUNT_CHANGED') amountChanged();
     throw new Error(d.error ?? PAY_FAIL);
   }
 
