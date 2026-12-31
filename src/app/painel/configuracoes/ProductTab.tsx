@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { PreviewButton } from '@/components/panel/PreviewModal';
 import { GatewayFeesCard } from '@/components/panel/settings/GatewayFeesCard';
 import { TableEditor } from '@/components/panel/settings/SettingsEditors';
@@ -124,28 +126,7 @@ export function ProductTab({
             Nomes das colunas (só mexa se souber)
           </summary>
           <div className="px-3 pt-2 pb-3">
-            <F
-              label="Peças (separadas por vírgula; a primeira é o nome do tamanho)"
-              value={(() => {
-                try {
-                  return JSON.parse(settings.sizeGuideColumns || '[]').join(', ');
-                } catch {
-                  return '';
-                }
-              })()}
-              onChange={v =>
-                set(
-                  'sizeGuideColumns',
-                  JSON.stringify(
-                    v
-                      .split(',')
-                      .map((s: string) => s.trim())
-                      .filter(Boolean),
-                  ),
-                )
-              }
-              placeholder="Tamanho, Lençol, Fronha"
-            />
+            <ColumnsField value={settings.sizeGuideColumns} onChange={v => set('sizeGuideColumns', v)} />
           </div>
         </details>
       </Card>
@@ -194,5 +175,39 @@ export function ProductTab({
         />
       </MoreOptions>
     </div>
+  );
+}
+
+const columnsJson = (text: string) =>
+  JSON.stringify(
+    text
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean),
+  );
+
+/**
+ * O que a pessoa digita fica como está enquanto valer pelas colunas salvas:
+ * refeito a cada letra, a vírgula e o espaço do fim sumiam na hora e não dava
+ * para acrescentar coluna.
+ */
+function ColumnsField({ value, onChange }: { value: string | undefined; onChange: (v: string) => void }) {
+  const [typed, setTyped] = useState('');
+  let saved = '';
+  try {
+    saved = JSON.parse(value || '[]').join(', ');
+  } catch {
+    /* tabela antiga ilegível: campo vazio */
+  }
+  return (
+    <F
+      label="Peças (separadas por vírgula; a primeira é o nome do tamanho)"
+      value={columnsJson(typed) === columnsJson(saved) ? typed : saved}
+      onChange={v => {
+        setTyped(v);
+        onChange(columnsJson(v));
+      }}
+      placeholder="Tamanho, Lençol, Fronha"
+    />
   );
 }

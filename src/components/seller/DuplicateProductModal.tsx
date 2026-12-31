@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react';
 import { Overlay } from '@/components/ui/Overlay';
 import { Thumb } from '@/components/ui/Thumb';
 import { withStorePrice } from '@/lib/catalog/productInternal';
-import { loadInternalStorePrices } from '@/lib/catalog/productInternal.client';
+import { loadInternalStorePrice } from '@/lib/catalog/productInternal.client';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { db } from '@/lib/firebase/db';
 import { formatCurrency } from '@/lib/utils/format';
@@ -93,7 +93,11 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
                   type="button"
                   // Com o preço da loja física, que fica no interno (lib/catalog/productInternal).
                   onClick={() => {
-                    void loadInternalStorePrices([p.id]).then(m => onPick(withStorePrice(p, m.get(p.id))));
+                    setLoadError('');
+                    loadInternalStorePrice(p.id).then(
+                      internal => onPick(withStorePrice(p, internal)),
+                      () => setLoadError('Não deu para copiar este produto. Confira a internet e tente de novo.'),
+                    );
                   }}
                   className="flex w-full items-center gap-3 border-b border-mist/50 px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-warm"
                 >

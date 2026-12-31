@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { connection } from 'next/server';
 
 import { getAgentCatalog, brl, SITE_URL } from '@/lib/catalog/agentCatalog';
+import { emptyCatalogResponse } from '@/lib/catalog/emptyCatalog';
 import { feedDescription, feedTitle } from '@/lib/catalog/feedText';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
 import { listedPriceCents } from '@/lib/payments/orderPricing';
@@ -54,6 +55,7 @@ function contentsLine(
 export async function GET() {
   await connection(); // na hora, não no build (o build não lê o banco)
   const [products, s, paused] = await Promise.all([getAgentCatalog(), getSettings(), getPauseNoticeNow()]);
+  if (products.length === 0) return emptyCatalogResponse();
   // O que vem no pacote de cada tamanho (tabela das Configurações), para a descrição.
   const { columns, rows } = parseTable(s.sizeGuideColumns, s.sizeGuideRows);
   const lines = packageContents(columns, rows);

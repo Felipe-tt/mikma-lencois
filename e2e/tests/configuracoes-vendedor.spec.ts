@@ -34,7 +34,7 @@ test('painel: vendedor salva Configurações e Pesos padrão, mas não o descont
     await expect(page.getByText(/Só o administrador pode mudar desconto PIX/)).toBeVisible();
     expect((await store.get()).get('pixDiscountPct')).toBe(before.pixDiscountPct);
 
-    // Pesos padrão do cadastro de produto: grava o documento inteiro de volta.
+    // Pesos padrão do cadastro de produto: grava só eles.
     await page.goto('/painel/produtos/p1');
     await page.getByRole('button', { name: /Mais campos/ }).click();
     await page.getByRole('button', { name: 'Editar padrões' }).click();

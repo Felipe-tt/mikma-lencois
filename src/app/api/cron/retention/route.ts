@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { archiveInventoryHistory } from '@/lib/inventory/inventoryHistoryArchive';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
+import { saveOpsRun } from '@/lib/platform/repository.server';
 import { runRetention } from '@/lib/platform/retention';
 import { storageFiles } from '@/lib/platform/storageFiles';
 import { recomputeShippingLedger } from '@/lib/shipping/shippingLedger';
@@ -19,6 +20,7 @@ export async function GET(req: NextRequest) {
   // Falha na retenção não pula as tarefas seguintes (cada uma é à parte);
   // a resposta sai 500 no fim para o agendador acusar.
   let retentionError = false;
+  let taskError = false;
   const result = await runRetention(adminDb, adminAuth, now, storageFiles()).catch(err => {
     console.error('[retention] prazos da LGPD', err);
     retentionError = true;
@@ -29,6 +31,7 @@ export async function GET(req: NextRequest) {
   try {
     inventoryHistoryArchived = await archiveInventoryHistory(adminDb, now);
   } catch (err) {
+    taskError = true;
     console.error('[retention] arquivo do histórico de estoque', err);
   }
   // Comprovantes de entrega Uber que não foram copiados na hora.
@@ -36,6 +39,7 @@ export async function GET(req: NextRequest) {
   try {
     uberProofsSaved = await retryPendingUberProofs(adminDb);
   } catch (err) {
+    taskError = true;
     console.error('[retention] comprovantes da Uber', err);
   }
   // Caixa de frete refeito dos pedidos: o painel lê o saldo gravado, e
@@ -45,7 +49,15 @@ export async function GET(req: NextRequest) {
     await recomputeShippingLedger();
     shippingLedgerRecomputed = true;
   } catch (err) {
+    taskError = true;
     console.error('[retention] caixa de frete', err);
+  }
+  // Rodada completa: a conferência diária (scripts/correios-site-check.mjs)
+  // acusa quando passa de dois dias sem uma. Antes ela podia parar calada.
+  if (!retentionError && !taskError) {
+    await saveOpsRun('retention-run', { lastRunAt: now.toISOString() }).catch(err =>
+      console.error('[retention] registro da rodada', err),
+    );
   }
   return NextResponse.json(
     { ok: !retentionError, ...result, inventoryHistoryArchived, uberProofsSaved, shippingLedgerRecomputed },

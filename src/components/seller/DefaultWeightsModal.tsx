@@ -15,7 +15,7 @@
  * os tamanhos não alterados.
  */
 
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { useState } from 'react';
 
 import { Overlay } from '@/components/ui/Overlay';
@@ -62,12 +62,9 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
     setSaving(true);
     setError('');
     try {
-      // Le o doc atual pra so sobrescrever a chave defaultWeightsBySize sem
-      // apagar o resto das configuracoes da loja (o doc settings/store tem
-      // dezenas de outros campos nao relacionados a isso).
-      const ref = doc(db, 'settings', 'store');
-      const snap = await getDoc(ref);
-      await setDoc(ref, { ...(snap.exists() ? snap.data() : {}), defaultWeightsBySize: next }, { merge: true });
+      // Só esta chave (merge): regravar o documento inteiro, com a cópia velha
+      // do aparelho, desfazia o que foi mudado em outro.
+      await setDoc(doc(db, 'settings', 'store'), { defaultWeightsBySize: next }, { merge: true });
       onSaved(next as StoreSettings['defaultWeightsBySize']);
       close();
     } catch (e) {

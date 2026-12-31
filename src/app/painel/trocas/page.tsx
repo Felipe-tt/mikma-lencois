@@ -296,10 +296,13 @@ export default function ReturnsPage() {
       // do total, ou PIX no CPF do cliente quando é só uma parte).
       if (r.type === 'devolucao') {
         const err = await requestRefund(r.id, 'abacatepay');
-        if (!err) {
-          showToast('Concluída. O dinheiro está voltando para o cliente.');
-          return;
-        }
+        // Antes a recusa caía no aviso de sucesso, e a loja achava que pagou.
+        showToast(
+          err
+            ? `Concluída, mas o dinheiro ainda não voltou: ${err} Tente de novo em "Dinheiro a devolver".`
+            : 'Concluída. O dinheiro está voltando para o cliente.',
+        );
+        return;
       }
       showToast(
         restock

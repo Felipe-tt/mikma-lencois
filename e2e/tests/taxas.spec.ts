@@ -45,6 +45,13 @@ test('painel: taxas da AbacatePay nas Configurações', async ({ page }) => {
     .getByRole('button', { name: /Produtos/ })
     .first()
     .click();
+  // Nomes das colunas: dá para acrescentar uma digitando (a vírgula sumia na hora).
+  await page.locator('summary', { hasText: 'Nomes das colunas' }).click();
+  const columns = page.getByLabel(/Peças \(separadas por vírgula/);
+  await columns.fill('Tamanho, Lençol');
+  await columns.press('End');
+  await columns.pressSequentially(', Fronha de corpo');
+  await expect(columns).toHaveValue('Tamanho, Lençol, Fronha de corpo');
   // Taxas ficam recolhidas em "Mais opções" (uso raro).
   await page.locator('summary', { hasText: 'Mais opções' }).filter({ visible: true }).first().click();
   await expect(page.getByText('Taxas da AbacatePay')).toBeVisible();

@@ -43,6 +43,8 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
   const settings: StoreSettings = { ...STORE_DEFAULTS, ...store.data };
   const [loadingOrder, setLoadingOrder] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [piiFailed, setPiiFailed] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -54,10 +56,16 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
         }
         const o = { id: snap.id, ...snap.data() } as Order;
         setOrder(o);
-        const uSnap = await getDoc(doc(db, 'users', o.userId));
+        // Sem resposta do cadastro, o nome sai do próprio pedido.
+        const uSnap = await getDoc(doc(db, 'users', o.userId)).catch(() => null);
         // CPF e telefone vêm da API (criptografados no banco, ver lib/platform/piiCrypto.ts).
         const pii = auth.currentUser ? await fetchCustomerPii(auth.currentUser, o.userId).catch(() => null) : null;
-        if (uSnap.exists()) setCustomer({ ...uSnap.data(), ...(pii ?? {}) } as User);
+        setPiiFailed(!pii);
+        setCustomer({ ...uSnap?.data(), ...(pii ?? {}) } as User);
+      } catch (err) {
+        // Sinal ruim: dizia "Pedido não encontrado. Pode ter sido apagado".
+        console.error('[painel/etiqueta]', err);
+        setFailed(true);
       } finally {
         setLoadingOrder(false);
       }
@@ -84,6 +92,21 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
       </div>
     );
   }
+  if (failed) {
+    return (
+      <div role="alert" className="panel-card panel-empty max-w-2xl">
+        <p className="text-[15px] font-medium text-ink">Não deu para abrir esta folha.</p>
+        <p className="mt-1 text-[15px] text-mid">Confira a internet e tente de novo.</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="btn-primary mt-4 min-h-12 px-5 text-[15px]"
+        >
+          Tentar de novo
+        </button>
+      </div>
+    );
+  }
   if (notFound || !order) {
     return (
       <div className="panel-card panel-empty max-w-2xl">
@@ -96,6 +119,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
     );
   }
 
+  const customerName = customer?.name || order.customerName || 'Cliente';
   const totalItems = order.items.reduce((s, it) => s + it.quantity, 0);
   // Etiqueta oficial dos Correios gerada no pedido (contrato), se houver.
   const prePosting = (order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined)
@@ -115,6 +139,16 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
           <IconPrint size={16} /> Imprimir
         </button>
       </div>
+
+      {piiFailed && isCorreios(order.delivery.carrier ?? '') && (
+        <p
+          data-no-print
+          role="status"
+          className="border mb-4 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-[15px] text-amber-900"
+        >
+          O CPF do cliente não carregou e a declaração está sem ele. Recarregue a página antes de imprimir.
+        </p>
+      )}
 
       {/* ── Conteúdo impresso ── */}
       {/* Nota de separação: rótulos em letra normal, como o resto do painel.
@@ -136,7 +170,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
         <div className="mb-6 grid grid-cols-2 gap-6">
           <div>
             <p className="mb-1.5 text-[12px] font-semibold text-neutral-500">Destinatário</p>
-            <p className="text-[14px] font-bold">{customer?.name || 'Cliente'}</p>
+            <p className="text-[14px] font-bold">{customerName}</p>
             <p className="mt-0.5 text-[13px]">
               {order.address.street}, {order.address.number}
               {order.address.complement ? `, ${order.address.complement}` : ''}
@@ -221,7 +255,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
                 </div>
                 <div className="border-t-2 border-black pt-4">
                   <p className="mb-1 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">Destinatário</p>
-                  <p className="text-[20px] font-bold">{customer?.name || 'Cliente'}</p>
+                  <p className="text-[20px] font-bold">{customerName}</p>
                   <p className="mt-1 text-[16px]">
                     {order.address.street}, {order.address.number}
                     {order.address.complement ? `, ${order.address.complement}` : ''}
@@ -249,7 +283,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
               </div>
               <div>
                 <p className="mb-1 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">Destinatário</p>
-                <p className="text-[13px] font-semibold">{customer?.name || 'Cliente'}</p>
+                <p className="text-[13px] font-semibold">{customerName}</p>
                 <p className="text-[12px]">
                   {order.address.street}, {order.address.number} - {order.address.neighborhood}
                 </p>

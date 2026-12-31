@@ -1,6 +1,7 @@
 import { connection } from 'next/server';
 
 import { getAgentCatalog, SITE_URL } from '@/lib/catalog/agentCatalog';
+import { emptyCatalogResponse } from '@/lib/catalog/emptyCatalog';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
 import { computePixDiscountCents, listedPriceCents } from '@/lib/payments/orderPricing';
 import { getSettings, getPauseNoticeNow } from '@/lib/settings/settings';
@@ -13,6 +14,7 @@ import { formatCurrency } from '@/lib/utils/format';
 export async function GET() {
   await connection(); // na hora, não no build (o build não lê o banco)
   const [products, s, paused] = await Promise.all([getAgentCatalog(), getSettings(), getPauseNoticeNow()]);
+  if (products.length === 0) return emptyCatalogResponse();
   // Os mesmos preços da página do produto: cartão em destaque, PIX ao lado.
   const cardFees = publicCardFees(s);
   const prices = (cents: number) =>
