@@ -12,6 +12,7 @@ vi.mock('@/lib/orders/couponUsage', () => ({
   customerCouponKeys: async () => state.keys,
   couponCustomerUsage: async () => ({ uses: 0, hasPaidOrder: false }),
   consumeCouponUse: () => {},
+  explainUsedCoupon: async (_c: string, _u: string, reason: string) => reason,
 }));
 vi.mock('@/lib/inventory/revalidateStock', () => ({ revalidateStock: () => {} }));
 

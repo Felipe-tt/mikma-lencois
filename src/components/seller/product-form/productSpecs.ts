@@ -6,12 +6,22 @@ import { getStaffPrefs } from '@/lib/staff/staffPrefs';
 import type { ProductBasics } from './productBasics';
 
 // Especificações (fios, composição, gramatura) e o último tipo usado.
-export function useProductSpecs({ initial, user, isEdit, setCategory, setSize }: ProductBasics) {
+export function useProductSpecs({
+  initial,
+  user,
+  isEdit,
+  setCategoryState,
+  setSizeState,
+  typeChosenRef,
+}: ProductBasics) {
   const [yarnCount, setYarnCount] = useState(initial?.yarnCount ?? '');
   useEffect(() => {
     if (isEdit || !user) return;
     getStaffPrefs(user.uid)
       .then(prefs => {
+        // Uma vez só: ao voltar para esta tela o Next refaz o efeito.
+        if (typeChosenRef.current) return;
+        typeChosenRef.current = true;
         if (prefs.lastYarnCount) setYarnCount(prefs.lastYarnCount);
         // Pré-carrega categoria, tamanho e tecidos do último produto
         // cadastrado por essa pessoa — não só dentro do mesmo lote (isso já
@@ -21,14 +31,14 @@ export function useProductSpecs({ initial, user, isEdit, setCategory, setSize }:
         // que a pessoa provavelmente quer poupa a repetição inteira dessas
         // escolhas — só ajusta o que muda (foto, nome, preço, cor).
         if (prefs.lastCategory && (CATEGORIES as readonly string[]).includes(prefs.lastCategory)) {
-          setCategory(prefs.lastCategory as (typeof CATEGORIES)[number]);
+          setCategoryState(prefs.lastCategory as (typeof CATEGORIES)[number]);
         }
         if (prefs.lastSize && (SIZES as readonly string[]).includes(prefs.lastSize)) {
-          setSize(prefs.lastSize as Size);
+          setSizeState(prefs.lastSize as Size);
         }
       })
       .catch(() => {});
-  }, [isEdit, user, setCategory, setSize]);
+  }, [isEdit, user, setCategoryState, setSizeState, typeChosenRef]);
 
   // Produto novo já sai com a composição (todo produto é malha 100% algodão).
   const [composition, setComposition] = useState(initial?.composition ?? (isEdit ? '' : DEFAULT_COMPOSITION));

@@ -15,6 +15,11 @@ describe('pauseNotice', () => {
       'No momento não estamos atendendo, voltamos em 15/01. Seu carrinho fica salvo para quando voltarmos.',
     );
   });
+  it('volta marcada que já passou: não promete a data', () => {
+    const s = { salesPaused: true, salesPausedUntil: '2027-01-15' };
+    expect(pauseNotice(s, '2027-01-15')).toContain('voltamos em 15/01');
+    expect(pauseNotice(s, '2027-01-16')).not.toContain('voltamos em');
+  });
   it('pausada com texto próprio: usa o texto da loja', () => {
     expect(pauseNotice({ salesPaused: true, salesPausedMessage: '  Férias coletivas!  ' })).toBe('Férias coletivas!');
   });

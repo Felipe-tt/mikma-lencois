@@ -1,5 +1,5 @@
 import { useRouter } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { CATEGORIES, SIZES, type Size } from '@/lib/catalog/productOptions';
@@ -38,7 +38,14 @@ export function useProductBasics(initial: Props['initial']) {
   const { data: storeSettings, status: settingsStatus } = useStoreSettings();
   const priceRuleReady = settingsStatus === 'ready';
   const priceRule: SitePriceRule = storeSettings ? siteRuleFrom(storeSettings) : NO_SITE_MARKUP;
-  const [category, setCategory] = useState(initial?.category ?? CATEGORIES[0]);
+  const [category, setCategoryState] = useState(initial?.category ?? CATEGORIES[0]);
+  // Tipo ou tamanho já escolhidos (na tela, no rascunho ou na cópia): o último
+  // tipo usado, que chega depois pela rede, não troca mais a escolha.
+  const typeChosenRef = useRef(false);
+  const setCategory = (c: (typeof CATEGORIES)[number]) => {
+    typeChosenRef.current = true;
+    setCategoryState(c);
+  };
   const [tags, setTags] = useState(initial?.tags?.join(', ') ?? '');
   const [active, setActive] = useState(initial?.active ?? true);
 
@@ -48,7 +55,11 @@ export function useProductBasics(initial: Props['initial']) {
   // por algum motivo, avisa que salvar vai unificar tudo pro tamanho
   // escolhido abaixo).
   const initialSizes = new Set((initial?.variants ?? []).map(v => v.size));
-  const [size, setSize] = useState<Size>((initial?.variants?.[0]?.size as Size) ?? SIZES[0]);
+  const [size, setSizeState] = useState<Size>((initial?.variants?.[0]?.size as Size) ?? SIZES[0]);
+  const setSize = (s: Size) => {
+    typeChosenRef.current = true;
+    setSizeState(s);
+  };
   const hasMixedLegacySizes = isEdit && initialSizes.size > 1;
 
   // Fronhas do Jogo de Cama: segue o tamanho (berço e solteiro vêm com 1,
@@ -82,6 +93,9 @@ export function useProductBasics(initial: Props['initial']) {
     priceRuleReady,
     category,
     setCategory,
+    setCategoryState,
+    setSizeState,
+    typeChosenRef,
     tags,
     setTags,
     active,

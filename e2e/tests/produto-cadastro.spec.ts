@@ -1,0 +1,83 @@
+import { test, expect } from '@playwright/test';
+
+import { db } from './db';
+import { prepare, staffLogin } from './helpers';
+
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
+
+test('painel: produto novo com foto sai publicado, no iPhone também, com o tipo escolhido', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  // O Safari não gera WebP: pede WebP e recebe PNG, que as regras recusam.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (done, type, quality) {
+      original.call(this, done, type === 'image/webp' ? 'image/png' : type, quality);
+    };
+  });
+  await staffLogin(page, 'equipe5@e2e.mikma', 'senha-e2e-123');
+  const staff = await db().collection('users').where('email', '==', 'equipe5@e2e.mikma').limit(1).get();
+  // O último tipo cadastrado vem pronto, mas não troca a escolha já feita.
+  await staff.docs[0].ref.set(
+    { 'staffPrefs.lastCategory': 'Fronhas', 'staffPrefs.lastSize': 'queen' },
+    { merge: true },
+  );
+
+  await page.goto('/painel/produtos/novo');
+  await page.getByRole('button', { name: /foto/i }).first().click();
+  await page
+    .locator('input[type=file]')
+    .last()
+    .setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: await page.screenshot() });
+  await page.getByRole('button', { name: 'Fechar', exact: true }).first().click();
+  const next = page.getByRole('button', { name: 'Continuar', exact: true });
+  await next.click();
+  await expect(page.getByRole('button', { name: 'Fronhas' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Lençóis' }).click();
+  await page.getByRole('button', { name: 'Solteiro', exact: true }).click();
+
+  // Vai ver os pedidos e volta: a escolha continua.
+  await page.getByRole('link', { name: 'Pedidos' }).filter({ visible: true }).last().click();
+  await page.waitForURL(/\/painel\/pedidos/);
+  await page.goBack();
+  await page.waitForURL(/\/painel\/produtos\/novo/);
+  await page.waitForTimeout(1_000);
+  await expect(page.getByRole('button', { name: 'Lençóis' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Solteiro', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  await next.click();
+  await page.getByLabel(/Nome/).first().fill('Lençol Cadastro Teste');
+  await page.getByLabel(/Preço/).first().fill('89,90');
+  await page.getByLabel('Nome da cor').fill('Branco');
+  await next.click();
+  await page.getByRole('button', { name: 'Publicar na loja' }).click();
+  await expect(page.getByRole('heading', { name: 'Produto publicado!' })).toBeVisible();
+
+  const saved = await db().collection('products').where('name', '==', 'Lençol Cadastro Teste').get();
+  expect(saved.size).toBe(1);
+  expect(saved.docs[0].get('images')[0]).toContain('.jpg');
+  expect(saved.docs[0].get('variants')[0].size).toBe('solteiro');
+  await saved.docs[0].ref.delete();
+});
+
+test('painel: reabrir a edição mostra o preço de agora, não o da tela guardada', async ({ page }) => {
+  await staffLogin(page, 'equipe2@e2e.mikma', 'senha-e2e-123');
+  const internal = db().doc('products/m1/interno/loja');
+  const before = (await internal.get()).data();
+  await page.goto('/painel/produtos');
+  const edit = page.locator('a[href="/painel/produtos/m1"]').filter({ visible: true }).first();
+  await edit.click();
+  const price = page.getByLabel(/Preço/).filter({ visible: true }).first();
+  await expect(price).toBeVisible();
+  await page.getByRole('button', { name: 'Cancelar' }).first().click();
+  await page.waitForURL(/\/painel\/produtos$/);
+
+  await internal.set({ storePrice: 7_700 }, { merge: true });
+  await edit.click();
+  await page.waitForURL(/\/painel\/produtos\/m1$/);
+  await expect(price).toHaveValue(/^77(,00)?$/);
+  if (before) await internal.set(before);
+  else await internal.delete();
+});
