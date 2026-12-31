@@ -269,3 +269,24 @@ test('link do convidado adulterado, vencido ou de pedido que está numa conta n�
   // Assinatura certa e no prazo, mas o pedido é de uma conta com e-mail: entra com a senha.
   await openWith(guestLink(orderRef.id, account.id), /Este pedido agora está numa conta/);
 });
+
+test('só lençol no carrinho: oferece a fronha, que entra dali mesmo', async ({ page }) => {
+  await page.goto('/produtos/p2');
+  await page
+    .getByRole('button', { name: /^Adicionar ao carrinho$/ })
+    .first()
+    .click();
+  await expect(page.getByText(/adicionado|no carrinho/i).first()).toBeVisible();
+
+  await page.goto('/carrinho');
+  const offer = page.getByRole('region', { name: 'Fronha para combinar' });
+  await offer.getByRole('button', { name: 'Adicionar Fronha Avulsa Malha Azul' }).click();
+  // Entra na lista, e a oferta fica no lugar com o foco no mesmo botão.
+  await expect(page.getByRole('button', { name: 'Aumentar quantidade de Fronha Avulsa Malha Azul' })).toBeVisible();
+  await expect(offer.getByRole('button', { name: 'Fronha Avulsa Malha Azul no carrinho' })).toBeFocused();
+
+  // Com fronha no carrinho, quem volta não vê a oferta.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Aumentar quantidade de Fronha Avulsa Malha Azul' })).toBeVisible();
+  await expect(offer).toHaveCount(0);
+});
