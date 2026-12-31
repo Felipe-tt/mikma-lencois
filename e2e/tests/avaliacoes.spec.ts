@@ -88,3 +88,46 @@ test('o cliente muda a própria avaliação e a página do produto mostra a nova
     await review.delete();
   }
 });
+
+test('produto que saiu do site não ganha "Avaliar" no pedido entregue', async ({ context, page }) => {
+  test.setTimeout(90_000);
+  const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
+  const now = new Date().toISOString();
+  const hidden = db().collection('products').doc('e2e_fora_do_site');
+  const order = db().collection('orders').doc('ped_e2e_fora_do_site');
+  const item = {
+    sku: 'p4_v1',
+    variant: { id: 'v1', size: 'queen', fabric: 'Malha', colorName: 'Azul' },
+    quantity: 1,
+    unitPrice: 12990,
+  };
+  await hidden.set({ name: 'Lençol Fora do Site', active: false, price: 12990 });
+  await order.set({
+    userId: user.id,
+    status: 'delivered',
+    customerName: 'Gabriela Torres',
+    customerEmail: 'devolve@e2e.mikma',
+    items: [
+      { ...item, productId: hidden.id, productName: 'Lençol Fora do Site' },
+      { ...item, productId: 'p4', productName: 'Fronha Avulsa Malha Azul' },
+    ],
+    address: user.get('address'),
+    totalCents: 25980,
+    delivery: { carrier: 'correios_pac', priceCents: 0, deliveredAt: now },
+    payment: { method: 'pix', txId: 'pix_fora_do_site', paidAt: now },
+    createdAt: now,
+    timeline: [],
+  });
+  try {
+    await prepare(context);
+    await login(page, 'devolve@e2e.mikma', 'senha-e2e-123');
+    await page.goto(`/pedidos/${order.id}`);
+    // Sobrou um só para avaliar.
+    await expect(page.getByRole('link', { name: 'Avaliar o produto' })).toHaveAttribute('href', '/produtos/p4#avaliar');
+    await page.goto('/conta/pedidos');
+    await expect(page.getByRole('link', { name: 'Avaliar Fronha Avulsa Malha Azul' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Avaliar Lençol Fora do Site' })).toHaveCount(0);
+  } finally {
+    await Promise.all([order.delete(), hidden.delete()]);
+  }
+});

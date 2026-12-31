@@ -5,6 +5,7 @@ import { CancelCard } from '@/components/order/CancelCard';
 import { ReturnRequestCard } from '@/components/order/ReturnRequestCard';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconArrowRight, IconArrowRightShort } from '@/components/ui/Icon';
+import { useHiddenProducts } from '@/lib/hooks/useHiddenProducts';
 import { nfeDocUrl } from '@/lib/nfe/links';
 import { maskCep } from '@/lib/shared/masks';
 import { carrierName } from '@/lib/shipping/carriers';
@@ -30,6 +31,10 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
     rastreioUrl,
     trackingOnTop,
   } = f;
+  const hidden = useHiddenProducts(
+    order.items.map(i => i.productId),
+    order.status === 'delivered',
+  );
   return (
     <>
       {/* Troca ou devolução pelo próprio pedido (prazo da política) */}
@@ -71,7 +76,7 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
               {order.status === 'delivered' &&
                 (() => {
                   const products = order.items.filter(
-                    (it, i, all) => all.findIndex(o => o.productId === it.productId) === i,
+                    (it, i, all) => !hidden.has(it.productId) && all.findIndex(o => o.productId === it.productId) === i,
                   );
                   return products.map(it => (
                     <li key={it.productId}>

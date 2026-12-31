@@ -7,6 +7,7 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { focusField, retypePassword } from '@/lib/auth/formFocus';
 import { loginError } from '@/lib/auth/loginError';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
+import { requestPasswordReset } from '@/lib/auth/requestPasswordReset';
 import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
 import { useSeguir } from '@/lib/hooks/useSeguir';
 import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
@@ -295,24 +296,26 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
     });
   };
 
-  // Resposta neutra: avança sempre, tenha o e-mail conta ou não.
-  async function mandarReset() {
+  // Só avança com o pedido aceito; a recusa (rede, muitos pedidos) aparece.
+  async function mandarReset(): Promise<boolean> {
+    setErro('');
     try {
-      const recaptchaToken = await getRecaptchaToken('send_reset');
-      await post('/api/auth/send-reset', { email: email.trim().toLowerCase(), recaptchaToken });
-    } catch {
-      /* mesma resposta */
+      await requestPasswordReset(email);
+      setEspera(60);
+      return true;
+    } catch (err: unknown) {
+      setErro(userMessage(err, 'Não foi possível enviar o link. Tente de novo.'));
+      return false;
     }
-    setEspera(60);
   }
   const pedirReset = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
     return acao(async () => {
       setOcupado(true);
-      await mandarReset();
+      const mandou = await mandarReset();
       setOcupado(false);
-      ir('esqueci-enviado');
+      if (mandou) ir('esqueci-enviado');
     });
   };
   const reenviarReset = () => {
@@ -320,9 +323,9 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
     return acao(async () => {
       setOcupado(true);
       limparReenvio();
-      await mandarReset();
+      const mandou = await mandarReset();
       setOcupado(false);
-      avisarReenvio();
+      if (mandou) avisarReenvio();
     });
   };
   const sairDoEsqueci = () => {

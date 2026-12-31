@@ -277,6 +277,13 @@ describe('convidado: avaliar e pós-venda pelo link de acesso', () => {
     expect(buildDelivered(one, 'Ana').text).toContain('/produtos/p1#avaliar');
     expect(buildDelivered(two, 'Ana').text).toContain('/conta/pedidos');
   });
+  it('entregue: produto que saiu do site não ganha "Avaliar"', () => {
+    const none = buildDelivered(one, 'Ana', undefined, ['p1']);
+    expect(none.html).not.toContain('Avaliar');
+    expect(none.text).not.toContain('#avaliar');
+    // De dois, sobrou um: vai direto a ele.
+    expect(buildDelivered(two, 'Ana', undefined, ['p1']).text).toContain('/produtos/p2#avaliar');
+  });
   it('retirada na loja: fala em retirado, não em "chegou"', () => {
     const pickedUp = { ...one, delivery: { carrier: 'pickup' } } as unknown as Parameters<typeof buildDelivered>[0];
     const e = buildDelivered(pickedUp, 'Ana');

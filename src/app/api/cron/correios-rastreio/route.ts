@@ -1,4 +1,4 @@
-import { FieldPath } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
@@ -139,7 +139,9 @@ export async function GET(req: NextRequest) {
       await updateReturn(r.id, {
         'reversa.entregueEm': arrived,
         ...(r.reversa!.postadoEm || posted ? {} : { 'reversa.postadoEm': arrived }),
-        updatedAt: new Date().toISOString(),
+        // Data do banco, não texto: a rotina que reenvia o e-mail que falhou
+        // procura por ela.
+        updatedAt: FieldValue.serverTimestamp(),
       });
       result.returned++;
       const short = r.orderId.slice(-8).toUpperCase();

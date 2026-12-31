@@ -68,6 +68,9 @@ export function AddressForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // CEP novo ainda sem resposta: salvar agora gravava o CEP novo com a rua
+    // antiga. O Enter também passa por aqui.
+    if (cepLoading) return;
     const errs: Partial<Record<AddrKey, string>> = {};
     if (!isValidCep(addr.cep)) errs.cep = 'Confira o CEP (8 dígitos)';
     if (!addr.street.trim()) errs.street = 'Informe o logradouro';
@@ -200,7 +203,7 @@ export function AddressForm({
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3 pt-1">
-        <button type="submit" disabled={saving} className="btn-primary">
+        <button type="submit" disabled={saving || cepLoading} className="btn-primary">
           {saving ? (
             <>
               <span className="spinner h-3.5 w-3.5" /> Salvando…

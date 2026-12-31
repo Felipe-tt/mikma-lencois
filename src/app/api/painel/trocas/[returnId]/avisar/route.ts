@@ -22,7 +22,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
   const snap = await getReturnSnap(returnId);
   if (!snap.exists) return NextResponse.json({ error: 'Troca não encontrada' }, { status: 404 });
-  const kind = statusNotice({ status: snap.get('status'), recebidaEm: snap.get('recebidaEm') });
+  const kind = statusNotice({
+    status: snap.get('status'),
+    recebidaEm: snap.get('recebidaEm'),
+    reversa: snap.get('reversa'),
+  });
   if (!kind) return NextResponse.json({ result: 'nada-a-avisar' });
   const result = await notifyCustomer(returnId, kind);
   return NextResponse.json({ result }, { status: result === 'erro' ? 502 : 200 });

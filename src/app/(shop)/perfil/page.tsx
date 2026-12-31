@@ -10,16 +10,16 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { Card } from '@/components/ui/Card';
 import { IconLock, IconLogOut } from '@/components/ui/Icon';
 import { ProfileSkeleton } from '@/components/ui/Skeleton';
+import { requestPasswordReset } from '@/lib/auth/requestPasswordReset';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { callApi } from '@/lib/platform/callApi';
 import { fetchMyPii, saveMyPii } from '@/lib/platform/pii.client';
-import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
 import { userMessage } from '@/lib/platform/userMessage';
 import { maskInput } from '@/lib/shared/maskInput';
-import { maskCpf, maskPhone, onlyDigits, isValidPhone } from '@/lib/shared/masks';
+import { maskCpf, maskPhone, onlyDigits, isValidPhone, phoneMask } from '@/lib/shared/masks';
 import { EMPTY_ADDRESS, toAddress } from '@/lib/shipping/address';
 import type { Address } from '@/types';
 
@@ -198,14 +198,7 @@ export default function ProfilePage() {
     setSendingReset(true);
     setError('');
     try {
-      const recaptchaToken = await getRecaptchaToken('send_reset');
-      const res = await fetch('/api/auth/send-reset', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: user.email.toLowerCase(), recaptchaToken }),
-      });
-      // Recusado (muitos pedidos, servidor fora): dizia "Enviamos um link".
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
+      await requestPasswordReset(user.email);
       setResetSent(true);
     } catch (err) {
       const refused = err instanceof Error && err.name === 'Error' && err.message;
@@ -290,14 +283,13 @@ export default function ProfilePage() {
                     value={phone}
                     onChange={e => {
                       phoneTouched.current = true;
-                      setPhone(maskInput(e, phone, maskPhone));
+                      setPhone(maskInput(e, phone, phoneMask));
                       clearSaved();
                       setPhoneErr('');
                     }}
                     type="tel"
-                    maxLength={15}
                     placeholder="(47) 99999-0000"
-                    autoComplete="tel"
+                    autoComplete="tel-national"
                     aria-invalid={!!phoneErr}
                     aria-describedby={phoneErr ? 'perfil-phone-err' : 'perfil-phone-dica'}
                     className={`input ${phoneErr ? '!border-red-400' : ''}`}

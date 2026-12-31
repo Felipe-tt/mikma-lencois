@@ -271,6 +271,7 @@ export function ForgotForm({
   forgotEmail,
   setForgotEmail,
   forgotLoading,
+  forgotError,
   sendForgotLink,
 }: {
   setMode: (m: 'login' | 'signup' | 'forgot') => void;
@@ -278,6 +279,7 @@ export function ForgotForm({
   forgotEmail: string;
   setForgotEmail: (v: string) => void;
   forgotLoading: boolean;
+  forgotError: string;
   sendForgotLink: (e?: React.FormEvent) => void;
 }) {
   return (
@@ -305,6 +307,11 @@ export function ForgotForm({
             autoFocus={finePointer}
           />
         </div>
+        {forgotError && (
+          <p role="alert" className="text-[12.5px] text-red-600">
+            {forgotError}
+          </p>
+        )}
         <button
           type="submit"
           aria-disabled={forgotLoading || undefined}
@@ -335,6 +342,7 @@ export function ForgotSent({
   setMode,
   forgotEmail,
   forgotLoading,
+  forgotError,
   forgotResendCooldown,
   forgotResent,
   handleForgotResend,
@@ -342,6 +350,7 @@ export function ForgotSent({
   setMode: (m: 'login' | 'signup' | 'forgot') => void;
   forgotEmail: string;
   forgotLoading: boolean;
+  forgotError: string;
   forgotResendCooldown: number;
   forgotResent: boolean;
   handleForgotResend: () => void;
@@ -377,6 +386,11 @@ export function ForgotSent({
               ? `Reenviar em ${forgotResendCooldown}s`
               : 'Reenviar link'}
         </button>
+        {forgotError && (
+          <p role="alert" className="text-[12.5px] text-red-600">
+            {forgotError}
+          </p>
+        )}
         {forgotResent && (
           <p role="status" className="animate-fade-in text-xs text-green-700">
             E-mail reenviado.

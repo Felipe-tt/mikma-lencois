@@ -2,7 +2,7 @@
 import { focusOnMount } from '@/lib/auth/formFocus';
 import { EMAIL_MAX } from '@/lib/validation/signup';
 
-import { BotaoPrincipal, EmailDito } from './Campos';
+import { BotaoPrincipal, EmailDito, RecadoDeErro } from './Campos';
 import { textoReenvio, useFluxo } from './fluxo';
 
 /**
@@ -20,7 +20,7 @@ export function PassoEsqueci({
   onVoltar: () => void;
   textoVoltar: string;
 }) {
-  const { email, setEmail, ocupado } = useFluxo();
+  const { email, setEmail, erro, setErro, ocupado } = useFluxo();
   return (
     <>
       <h1 className="aut-titulo">
@@ -40,7 +40,10 @@ export function PassoEsqueci({
           required
           autoFocus
           value={email}
-          onChange={e => setEmail(e.target.value.replace(/\s/g, ''))}
+          onChange={e => {
+            setEmail(e.target.value.replace(/\s/g, ''));
+            if (erro.msg) setErro('');
+          }}
           className="aut-campo"
           placeholder="nome@exemplo.com"
           autoComplete="email"
@@ -54,6 +57,11 @@ export function PassoEsqueci({
           Enviar link
         </BotaoPrincipal>
       </form>
+      {erro.msg && (
+        <div className="mt-4">
+          <RecadoDeErro>{erro.msg}</RecadoDeErro>
+        </div>
+      )}
       <button type="button" onClick={onVoltar} className="aut-link mt-5">
         {textoVoltar}
       </button>
@@ -62,7 +70,7 @@ export function PassoEsqueci({
 }
 
 export function PassoEsqueciEnviado({ onReenviar, onVoltar }: { onReenviar: () => void; onVoltar: () => void }) {
-  const { email, ocupado, espera, reenviado } = useFluxo();
+  const { email, erro, ocupado, espera, reenviado } = useFluxo();
   return (
     <div role="status">
       {/* O formulário some com o foco dentro: o foco vem para o título. */}
@@ -88,6 +96,11 @@ export function PassoEsqueciEnviado({ onReenviar, onVoltar }: { onReenviar: () =
           Voltar para entrar
         </button>
       </div>
+      {erro.msg && (
+        <div className="mt-4">
+          <RecadoDeErro>{erro.msg}</RecadoDeErro>
+        </div>
+      )}
       {reenviado && <p className="aut-dica">E-mail reenviado.</p>}
     </div>
   );
