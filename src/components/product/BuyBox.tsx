@@ -1,5 +1,7 @@
 'use client';
 
+import { loadFirestore } from '@/lib/firebase/lazyDb';
+
 import { AddedModal } from './buy-box/AddedModal';
 import type { BuyBoxModel } from './buy-box/buyBoxModel';
 import type { Props } from './buy-box/buyBoxShared';
@@ -16,6 +18,8 @@ import { StockStatus } from './buy-box/StockStatus';
 import { TrustList } from './buy-box/TrustList';
 import { VariantPicker } from './buy-box/VariantPicker';
 
+const warmCart = () => void loadFirestore().catch(() => {});
+
 export function BuyBox(props: Props) {
   const state = useBuyState(props);
   const guest = useGuestPurchase(state);
@@ -31,7 +35,12 @@ export function BuyBox(props: Props) {
   return (
     <>
       {/* ── Buy box: cartão único, estilo Amazon/ML, com tudo que decide a compra ── */}
-      <div className="flex flex-col gap-5 md:rounded-2xl md:border md:border-mist md:bg-paper md:p-7">
+      {/* Escolheu tamanho ou quantidade: o SDK do banco já vem, antes do
+          "Adicionar". No clique, não no toque: rolar a página não baixa nada. */}
+      <div
+        onClickCapture={warmCart}
+        className="flex flex-col gap-5 md:rounded-2xl md:border md:border-mist md:bg-paper md:p-7"
+      >
         <BuyPrice f={f} />
 
         <StockStatus f={f} />

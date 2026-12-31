@@ -13,6 +13,7 @@ import { startNavigation } from '@/components/ui/NavigationProgress';
 import { NavLink } from '@/components/ui/NavLink';
 import { WithPathname } from '@/components/ui/Pathname';
 import { setReturnTo } from '@/lib/auth/returnTo';
+import { warmCatalog } from '@/lib/catalog/catalog.client';
 import { useCartCount } from '@/lib/hooks/useCartCount';
 import { useCartTotal } from '@/lib/hooks/useCartTotal';
 import { useNow } from '@/lib/hooks/useClientOnly';
@@ -224,6 +225,7 @@ function HeaderView({
                 <IconSearch size={14} strokeLinejoin="miter" className="shrink-0 text-faint" />
                 <input
                   ref={searchRef}
+                  onFocus={warmCatalog}
                   type="search"
                   value={query}
                   onChange={e => setQuery(e.target.value)}

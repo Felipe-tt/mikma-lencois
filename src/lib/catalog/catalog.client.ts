@@ -23,6 +23,11 @@ export function loadCatalog(fetcher: typeof fetch = fetch): Promise<Product[]> {
   return cache;
 }
 
+/** Campo de busca aberto: o catálogo vem antes da primeira letra. */
+export function warmCatalog(): void {
+  loadCatalog().catch(() => {});
+}
+
 /** Só para os testes. */
 export function resetCatalogCache(): void {
   cache = null;
