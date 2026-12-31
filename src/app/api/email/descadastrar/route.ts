@@ -49,7 +49,9 @@ export async function GET(req: NextRequest) {
   if (!readUnsubscribeToken(token)) return invalid();
   return page(
     'Parar de receber e-mails',
-    P('Você não vai mais receber lembretes de avaliação nem avisos de produto que voltou ao estoque.') +
+    P(
+      'Falta um toque: confirme abaixo para parar de receber lembretes de avaliação e avisos de produto que voltou ao estoque.',
+    ) +
       P('E-mails sobre os seus pedidos, pagamentos e a segurança da sua conta continuam chegando.') +
       `<form method="post" action="${UNSUBSCRIBE_PATH}?t=${encodeURIComponent(token)}" style="margin:20px 0 0;">
 <button type="submit" style="padding:14px 28px;border:0;border-radius:999px;background:#1E1208;color:#fff;font-size:15px;font-weight:bold;cursor:pointer;">Não quero mais receber</button>

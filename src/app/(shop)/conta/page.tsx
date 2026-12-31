@@ -8,6 +8,7 @@ import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconLogOut, IconUser, IconArrowRightShort } from '@/components/ui/Icon';
+import { LoadFailed } from '@/components/ui/LoadFailed';
 import { Thumb } from '@/components/ui/Thumb';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { auth } from '@/lib/firebase/client';
@@ -129,11 +130,12 @@ export default function AccountPage() {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const { productIds, loading: wishLoading } = useWishlist();
-  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [orders, setOrders] = useState<Order[] | null | 'erro'>(null);
+  const [attempt, setAttempt] = useState(0);
   // Pedidos feitos (sem cancelados e PIX vencidos), contados no servidor:
   // antes a conta saía dos 20 últimos e travava em 20.
   const [placed, setPlaced] = useState<number | null | undefined>(undefined);
-  const [address, setAddress] = useState<Address | null | undefined>(undefined);
+  const [address, setAddress] = useState<Address | null | undefined | 'erro'>(undefined);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -143,16 +145,19 @@ export default function AccountPage() {
   }, [user, loading, router]);
 
   // Últimos pedidos (pro cartão do pedido em andamento e a contagem) e o
-  // endereço salvo. Falha silenciosa: a página continua útil sem eles.
+  // endereço salvo. Sem o endereço ou a contagem, fica o texto padrão.
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
     getDocs(query(collection(db, 'orders'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'), limit(20)))
       .then(snap => {
-        if (!cancelled) setOrders(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order));
+        if (cancelled) return;
+        // Sem sinal, a cópia do aparelho responde vazia: também é falha.
+        const unknown = snap.empty && snap.metadata.fromCache;
+        setOrders(unknown ? 'erro' : snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order));
       })
       .catch(() => {
-        if (!cancelled) setOrders([]);
+        if (!cancelled) setOrders('erro');
       });
     getCountFromServer(query(collection(db, 'orders'), where('userId', '==', user.uid), where('status', 'in', PLACED)))
       .then(snap => {
@@ -166,20 +171,21 @@ export default function AccountPage() {
         if (!cancelled) setAddress(toAddress(snap.data()?.address));
       })
       .catch(() => {
-        if (!cancelled) setAddress(null);
+        if (!cancelled) setAddress('erro');
       });
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, attempt]);
 
   if (loading || !user) return <AccountSkeleton />;
 
   const firstName = user.displayName?.split(' ')[0] || 'cliente';
   const initial = (user.displayName || user.email || '?').trim().charAt(0).toUpperCase();
   const since = memberSince(auth.currentUser?.metadata.creationTime);
-  const current = orders?.find(o => ACTIVE.includes(o.status));
-  const hasPlaced = !!placed || !!orders?.some(o => PLACED.includes(o.status));
+  const list = orders === 'erro' ? null : orders;
+  const current = list?.find(o => ACTIVE.includes(o.status));
+  const hasPlaced = !!placed || !!list?.some(o => PLACED.includes(o.status));
 
   return (
     <div>
@@ -223,6 +229,14 @@ export default function AccountPage() {
           </h2>
           {orders === null ? (
             <div className="skeleton h-[148px] !rounded-3xl" />
+          ) : orders === 'erro' ? (
+            <LoadFailed
+              what="seus pedidos"
+              onRetry={() => {
+                setOrders(null);
+                setAttempt(n => n + 1);
+              }}
+            />
           ) : current ? (
             <CurrentOrderCard order={current} />
           ) : (
@@ -261,7 +275,7 @@ export default function AccountPage() {
                 ? `${placed} ${placed === 1 ? 'pedido' : 'pedidos'} · status e rastreio`
                 : href === '/favoritos' && productIds.length > 0
                   ? `${productIds.length} ${productIds.length === 1 ? 'produto salvo' : 'produtos salvos'}`
-                  : href === '/perfil' && address !== undefined
+                  : href === '/perfil' && address !== undefined && address !== 'erro'
                     ? address
                       ? [streetLine(address), cityLine(address)].filter(Boolean).join(' · ')
                       : 'Nenhum endereço salvo'

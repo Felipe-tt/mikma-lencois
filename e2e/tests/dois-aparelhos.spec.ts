@@ -23,8 +23,13 @@ test('contagem: a venda do balcão feita no meio dela não volta para o estoque'
   await page.getByRole('button', { name: /contagem/i }).click();
   const name = (await db().collection('products').doc('p1').get()).get('name') as string;
   const field = page.getByLabel(new RegExp(`Quantidade em mãos de ${name}`)).first();
+  // Peça de pedido pago ainda está na prateleira: quem conta na mão conta junto.
+  const paid = await db().collection('orders').where('status', 'in', ['paid', 'preparing']).get();
+  const sold = paid.docs
+    .flatMap(d => (d.get('items') ?? []) as Array<{ sku: string; quantity: number }>)
+    .reduce((sum, i) => sum + (i.sku === 'p1_v1' ? i.quantity : 0), 0);
   // Conta uma peça a mais do que o sistema tinha.
-  await field.fill(String(before + 1));
+  await field.fill(String(before + sold + 1));
   await move('out', 'Venda presencial (loja física)');
   await expect(page.getByText(`Antes: ${before - 1}`)).toBeVisible();
   await page.getByRole('button', { name: /Salvar contagem/ }).click();
@@ -71,7 +76,7 @@ test('painel sem internet: a venda solta a tela e avisa que ficou guardada', asy
     const row = page.locator('li, div.border', { hasText: 'SEMSINALE2E' }).last();
     await expect(row).toBeVisible();
     await context.setOffline(true);
-    await expect(page.getByText(/Sem internet\. O que você salvar fica guardado neste aparelho/)).toBeVisible();
+    await expect(page.getByText(/Sem internet\. Venda e estoque ficam guardados neste aparelho/)).toBeVisible();
     await page
       .getByRole('button', { name: /SEMSINALE2E/ })
       .or(row.getByRole('switch'))
@@ -79,7 +84,7 @@ test('painel sem internet: a venda solta a tela e avisa que ficou guardada', asy
       .click();
     await expect(page.getByText(/Sem sinal agora\. Ficou guardado neste aparelho/)).toBeVisible();
     await context.setOffline(false);
-    await expect(page.getByText(/Sem internet\. O que você salvar/)).toHaveCount(0);
+    await expect(page.getByText(/Sem internet\. Venda e estoque/)).toHaveCount(0);
     await expect.poll(async () => (await coupon.get()).get('active'), { timeout: 40_000 }).toBe(false);
   } finally {
     await context.setOffline(false);

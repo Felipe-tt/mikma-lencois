@@ -2,16 +2,68 @@
 import type { RefObject } from 'react';
 
 import { PasskeyManager } from '@/components/auth/PasskeyManager';
+import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 import { BackLink } from '@/components/ui/BackLink';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Card } from '@/components/ui/Card';
-import { IconCheck, IconPin } from '@/components/ui/Icon';
+import { IconCheck, IconLock, IconPin } from '@/components/ui/Icon';
 import { maskCep } from '@/lib/shared/masks';
 import { streetLine } from '@/lib/shipping/address';
 import type { Address } from '@/types';
 
 // Partes do perfil (page.tsx): cabeçalho, endereço salvo, acesso e segurança,
 // privacidade e dados.
+
+export function EmailField({ email }: { email: string | null }) {
+  return (
+    <div>
+      <label htmlFor="perfil-email" className="label">
+        E-mail
+      </label>
+      <div className="relative">
+        <input
+          id="perfil-email"
+          value={email ?? ''}
+          readOnly
+          aria-describedby="perfil-email-dica"
+          className="input cursor-default !bg-warm/60 pr-10 text-mid"
+        />
+        <IconLock size={14} strokeLinejoin="miter" className="absolute top-1/2 right-4 -translate-y-1/2 text-faint" />
+      </div>
+      <p id="perfil-email-dica" className="mt-1.5 text-[11.5px] text-faint">
+        É o e-mail de login, não dá pra trocar por aqui.
+      </p>
+    </div>
+  );
+}
+
+export function CpfField({ cpf, locked }: { cpf: string; locked: boolean }) {
+  return (
+    <div>
+      <span className="label">CPF</span>
+      <p className="input tabular-nums flex cursor-default items-center justify-between !bg-warm/60 text-mid">
+        {/* Só os dígitos do meio, como em nota fiscal. */}
+        {`***.${cpf.slice(4, 7)}.${cpf.slice(8, 11)}-**`}
+        <IconLock size={14} strokeLinejoin="miter" className="shrink-0 text-faint" />
+      </p>
+      {locked ? (
+        <CpfLockedHint />
+      ) : (
+        <p className="mt-1.5 text-[11.5px] text-faint">Para corrigir o CPF, fale com a gente.</p>
+      )}
+    </div>
+  );
+}
+
+/** Erro da ação, logo abaixo do botão dela. */
+export function ActionError({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <p role="alert" className="mt-3 animate-fade-in text-[13px] leading-relaxed text-red-700">
+      {text}
+    </p>
+  );
+}
 
 function AccessRow({ label }: { label: string }) {
   return (
@@ -32,6 +84,7 @@ export function AccessCard({
   email,
   sendingReset,
   onSendReset,
+  error,
 }: {
   usesPassword: boolean;
   usesGoogle: boolean;
@@ -39,6 +92,7 @@ export function AccessCard({
   email: string | null;
   sendingReset: boolean;
   onSendReset: () => void;
+  error: string;
 }) {
   return (
     <Card variant="loja" title="Acesso e segurança" desc="Como você entra na sua conta.">
@@ -65,6 +119,7 @@ export function AccessCard({
           Sua senha é a da sua conta Google. Pra trocar, use as configurações do Google.
         </p>
       )}
+      <ActionError text={error} />
       <PasskeyManager />
     </Card>
   );
@@ -72,6 +127,7 @@ export function AccessCard({
 
 export function PrivacyCard({
   exporting,
+  error,
   onExport,
   confirmDelete,
   setConfirmDelete,
@@ -81,6 +137,7 @@ export function PrivacyCard({
   onDelete,
 }: {
   exporting: boolean;
+  error: string;
   onExport: () => void;
   confirmDelete: boolean;
   setConfirmDelete: (v: boolean) => void;
@@ -123,6 +180,7 @@ export function PrivacyCard({
           )}
         </button>
       </div>
+      <ActionError text={error} />
 
       <div className="border-mist mt-6 border-t pt-5">
         {!confirmDelete ? (

@@ -77,10 +77,11 @@ export function BuildToasts({
 }) {
   return (
     <>
+      {/* No celular, abaixo das abas: em cima delas o toque não pegava. */}
       <Toast
         open={!!toast}
         from="above"
-        className="fixed top-16 left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2"
+        className="pointer-events-none fixed top-32 left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:top-16"
       >
         {toast && (
           <div className="flex items-center gap-3 rounded-full bg-ink py-2 pr-5 pl-2 text-paper shadow-lg">

@@ -4,11 +4,12 @@ import { deleteField, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 import { pedirLogin } from '@/components/layout/EntradaNoLogin';
 import { useAuth } from '@/components/providers/AuthContext';
 import { Card } from '@/components/ui/Card';
-import { IconLock, IconLogOut } from '@/components/ui/Icon';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconLogOut } from '@/components/ui/Icon';
+import { LoadFailed } from '@/components/ui/LoadFailed';
 import { ProfileSkeleton } from '@/components/ui/Skeleton';
 import { requestPasswordReset } from '@/lib/auth/requestPasswordReset';
 import { setReturnTo } from '@/lib/auth/returnTo';
@@ -25,7 +26,17 @@ import type { Address } from '@/types';
 
 import { AddressForm } from './AddressForm';
 import { downloadMyData } from './downloadMyData';
-import { AccessCard, NoAddress, PrivacyCard, ProfileHeader, SavedAddress, SavedMark } from './ProfileCards';
+import {
+  AccessCard,
+  ActionError,
+  NoAddress,
+  PrivacyCard,
+  ProfileHeader,
+  SavedAddress,
+  SavedMark,
+  CpfField,
+  EmailField,
+} from './ProfileCards';
 
 export default function ProfilePage() {
   const { user, userData, loading, logout } = useAuth();
@@ -37,7 +48,16 @@ export default function ProfilePage() {
   const name = nameTouched ? typedName : (userData?.name ?? user?.displayName ?? '');
   const [saving, setSaving] = useState(false);
   const [saved, flashSaved, clearSaved] = useFlash(2000);
-  const [error, setError] = useState('');
+  // O erro sai no cartão da ação: num aviso no topo, quem estava lá embaixo
+  // no celular só via o botão girar e voltar.
+  const [error, setErrorAt] = useState<{ at: 'dados' | 'endereco' | 'senha' | 'privacidade'; text: string } | null>(
+    null,
+  );
+  const clearError = () => setErrorAt(null);
+  const errorAt = (at: string) => (error?.at === at ? error.text : '');
+  // Leitura que falhou não é "não tem": diz e deixa tentar de novo.
+  const [failed, setFailed] = useState({ address: false, pii: false });
+  const [attempt, setAttempt] = useState(0);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Erro da exclusão aparece na própria caixa (o aviso geral fica no topo).
@@ -73,14 +93,13 @@ export default function ProfilePage() {
     if (!user) return;
     let cancelled = false;
     // CPF e telefone vêm da API (criptografados no banco, ver lib/platform/piiCrypto.ts).
-    Promise.all([
-      getDoc(doc(db, 'users', user.uid)),
-      fetchMyPii(user).catch(() => ({ cpf: '', phone: '', cpfLocked: false })),
-    ])
+    Promise.all([getDoc(doc(db, 'users', user.uid)), fetchMyPii(user).catch(() => null)])
       .then(([snap, pii]) => {
         if (cancelled) return;
         const d = snap.data();
         setAddress(toAddress(d?.address));
+        setFailed({ address: false, pii: !pii });
+        if (!pii) return;
         const ph = pii.phone ? maskPhone(pii.phone) : '';
         const cp = pii.cpf ? maskCpf(pii.cpf) : '';
         // Não apaga o que a pessoa já começou a digitar (rede lenta).
@@ -90,25 +109,30 @@ export default function ProfilePage() {
         setCpfLocked(!!cp && !!pii.cpfLocked);
       })
       .catch(() => {
-        if (!cancelled) setAddress(null);
+        if (!cancelled) setFailed({ address: true, pii: true });
       });
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, attempt]);
+
+  const retry = () => {
+    setFailed({ address: false, pii: false });
+    setAttempt(n => n + 1);
+  };
 
   if (loading || !user) return <ProfileSkeleton />;
 
   const handleSave = async () => {
     const clean = name.trim();
     if (!clean) {
-      setError('Digite seu nome.');
+      setErrorAt({ at: 'dados', text: 'Digite seu nome.' });
       return;
     }
     // Mesmas regras do Firestore: sem isso a gravação era recusada e a
     // mensagem falava em conexão.
     if (clean.length > 100 || /[<>]/.test(clean)) {
-      setError('O nome pode ter até 100 caracteres, sem < ou >.');
+      setErrorAt({ at: 'dados', text: 'O nome pode ter até 100 caracteres, sem < ou >.' });
       return;
     }
     if (phone && !isValidPhone(phone)) {
@@ -117,14 +141,14 @@ export default function ProfilePage() {
     }
     setPhoneErr('');
     setSaving(true);
-    setError('');
+    clearError();
     try {
       await setDoc(doc(db, 'users', user.uid), { name: clean }, { merge: true });
       setSavedName(clean);
       // Atualiza também o nome do login, que é o que aparece em "Olá, X".
       if (auth.currentUser) await updateProfile(auth.currentUser, { displayName: clean }).catch(() => {});
     } catch {
-      setError('Não foi possível salvar. Verifique sua conexão e tente de novo.');
+      setErrorAt({ at: 'dados', text: 'Não foi possível salvar. Verifique sua conexão e tente de novo.' });
       setSaving(false);
       return;
     }
@@ -146,15 +170,17 @@ export default function ProfilePage() {
   };
 
   const handleExport = async () => {
-    setError('');
+    clearError();
     setExporting(true);
     try {
       await downloadMyData(await user.getIdToken());
     } catch (err) {
-      setError(
-        (err instanceof Error && err.message) ||
+      setErrorAt({
+        at: 'privacidade',
+        text:
+          (err instanceof Error && err.message) ||
           'Não foi possível exportar seus dados agora. Tente de novo em alguns minutos.',
-      );
+      });
     } finally {
       setExporting(false);
     }
@@ -180,13 +206,22 @@ export default function ProfilePage() {
   };
 
   const handleRemoveAddress = async () => {
+    const { confirmed } = await confirmDialog({
+      message: 'Remover o endereço?',
+      detail: 'Na próxima compra você digita de novo. Os pedidos já feitos não mudam.',
+      confirmLabel: 'Remover',
+      cancelLabel: 'Manter o endereço',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     setRemovingAddress(true);
-    setError('');
+    clearError();
     try {
       await updateDoc(doc(db, 'users', user.uid), { address: deleteField() });
       setAddress(null);
+      requestAnimationFrame(() => editAddrBtn.current?.focus());
     } catch {
-      setError('Não foi possível remover o endereço agora. Tente de novo.');
+      setErrorAt({ at: 'endereco', text: 'Não foi possível remover o endereço agora. Tente de novo.' });
     } finally {
       setRemovingAddress(false);
     }
@@ -196,13 +231,16 @@ export default function ProfilePage() {
   const handleSendReset = async () => {
     if (!user.email) return;
     setSendingReset(true);
-    setError('');
+    clearError();
     try {
       await requestPasswordReset(user.email);
       setResetSent(true);
     } catch (err) {
       const refused = err instanceof Error && err.name === 'Error' && err.message;
-      setError(refused || 'Não foi possível enviar o link agora. Tente de novo em alguns minutos.');
+      setErrorAt({
+        at: 'senha',
+        text: refused || 'Não foi possível enviar o link agora. Tente de novo em alguns minutos.',
+      });
     } finally {
       setSendingReset(false);
     }
@@ -219,15 +257,6 @@ export default function ProfilePage() {
       <ProfileHeader initial={initial} email={user.email} />
 
       <div className="container-shop py-6 pb-20 sm:py-8">
-        {error && (
-          <p
-            role="alert"
-            className="border mb-6 animate-fade-in rounded-2xl border-red-200 bg-red-50 px-5 py-3.5 text-[13px] text-red-700"
-          >
-            {error}
-          </p>
-        )}
-
         {/* Duas colunas soltas no computador: em linhas, o cartão curto ao lado
             do comprido deixava um vão no meio da página. */}
         <div className="flex flex-col items-stretch gap-4 sm:gap-5 lg:flex-row lg:items-start">
@@ -252,28 +281,7 @@ export default function ProfilePage() {
                     className="input"
                   />
                 </div>
-                <div>
-                  <label htmlFor="perfil-email" className="label">
-                    E-mail
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="perfil-email"
-                      value={user.email ?? ''}
-                      readOnly
-                      aria-describedby="perfil-email-dica"
-                      className="input cursor-default !bg-warm/60 pr-10 text-mid"
-                    />
-                    <IconLock
-                      size={14}
-                      strokeLinejoin="miter"
-                      className="absolute top-1/2 right-4 -translate-y-1/2 text-faint"
-                    />
-                  </div>
-                  <p id="perfil-email-dica" className="mt-1.5 text-[11.5px] text-faint">
-                    É o e-mail de login, não dá pra trocar por aqui.
-                  </p>
-                </div>
+                <EmailField email={user.email} />
                 <div>
                   <label htmlFor="perfil-phone" className="label">
                     Celular / WhatsApp
@@ -304,21 +312,8 @@ export default function ProfilePage() {
                     </p>
                   )}
                 </div>
-                {cpf && (
-                  <div>
-                    <span className="label">CPF</span>
-                    <p className="input tabular-nums flex cursor-default items-center justify-between !bg-warm/60 text-mid">
-                      {/* Só os dígitos do meio, como em nota fiscal. */}
-                      {`***.${cpf.slice(4, 7)}.${cpf.slice(8, 11)}-**`}
-                      <IconLock size={14} strokeLinejoin="miter" className="shrink-0 text-faint" />
-                    </p>
-                    {cpfLocked ? (
-                      <CpfLockedHint />
-                    ) : (
-                      <p className="mt-1.5 text-[11.5px] text-faint">Para corrigir o CPF, fale com a gente.</p>
-                    )}
-                  </div>
-                )}
+                {failed.pii && !failed.address && <LoadFailed what="seu celular e CPF" onRetry={retry} />}
+                {cpf && <CpfField cpf={cpf} locked={cpfLocked} />}
                 <div className="flex min-h-[44px] items-center gap-3 pt-1">
                   <button onClick={handleSave} disabled={saving || !dirty} className="btn-primary">
                     {saving ? (
@@ -331,6 +326,7 @@ export default function ProfilePage() {
                   </button>
                   {saved && <SavedMark />}
                 </div>
+                <ActionError text={errorAt('dados')} />
               </div>
             </Card>
 
@@ -340,7 +336,9 @@ export default function ProfilePage() {
               title="Endereço de entrega"
               desc="Sugerido no próximo checkout. Pode trocar quando quiser."
             >
-              {address === undefined ? (
+              {failed.address ? (
+                <LoadFailed what="o endereço" onRetry={retry} />
+              ) : address === undefined ? (
                 <div className="flex flex-col gap-2">
                   <span className="skeleton h-4 w-3/4" />
                   <span className="skeleton h-4 w-1/2" />
@@ -375,6 +373,7 @@ export default function ProfilePage() {
               ) : (
                 <NoAddress editAddrBtn={editAddrBtn} onEdit={() => setEditingAddress(true)} />
               )}
+              <ActionError text={errorAt('endereco')} />
             </Card>
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5">
@@ -386,11 +385,13 @@ export default function ProfilePage() {
               email={user.email}
               sendingReset={sendingReset}
               onSendReset={handleSendReset}
+              error={errorAt('senha')}
             />
 
             {/* ── Privacidade ── */}
             <PrivacyCard
               exporting={exporting}
+              error={errorAt('privacidade')}
               onExport={handleExport}
               confirmDelete={confirmDelete}
               setConfirmDelete={setConfirmDelete}
