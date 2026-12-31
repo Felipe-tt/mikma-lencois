@@ -16,6 +16,7 @@ import { setReturnTo } from '@/lib/auth/returnTo';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { db } from '@/lib/firebase/db';
 import { awaitsServer, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
+import { useSafeReload } from '@/lib/hooks/useSafeReload';
 import { returnWindow } from '@/lib/returns/returnRequest';
 import type { StepId } from '@/lib/returns/returnSteps';
 import { daysToPost, returnSteps } from '@/lib/returns/returnSteps';
@@ -51,6 +52,7 @@ export default function ReturnPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [returns, setReturns] = useState<ReturnWithDetails[] | null>(null);
   const [error, setError] = useState(false);
+  const { reload, offline } = useSafeReload();
   const [whats, setWhats] = useState<string | null>(null);
   const [store, setStore] = useState<StoreInfo | null>(null);
 
@@ -171,9 +173,13 @@ export default function ReturnPage() {
       <ReturnFrame orderId={orderId} title="Troca ou devolução">
         <EmptyState
           title="Não conseguimos carregar a troca"
-          description="Verifique a conexão e tente de novo."
+          description={
+            offline
+              ? 'Ainda sem internet. Espere o sinal voltar e toque de novo.'
+              : 'Verifique a conexão e tente de novo.'
+          }
           actions={[
-            { label: 'Tentar de novo', onClick: () => window.location.reload(), variant: 'primary' },
+            { label: 'Tentar de novo', onClick: reload, variant: 'primary' },
             { label: 'Ir para o pedido', href: `/pedidos/${orderId}`, variant: 'outline' },
           ]}
         />

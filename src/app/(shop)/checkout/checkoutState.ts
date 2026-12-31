@@ -4,7 +4,7 @@ import { useState, useCallback, useRef } from 'react';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useAuthModal } from '@/components/providers/AuthModalContext';
 import type { PriceChange } from '@/lib/cart/cartPrices';
-import type { CepNote } from '@/lib/shipping/addressForCep';
+import type { CepNote, CepPlace } from '@/lib/shipping/addressForCep';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
 import type { Cart, Address } from '@/types';
 
@@ -54,6 +54,8 @@ export function useCheckoutState() {
   const [cepLoading, setCepL] = useState(false);
   // O que faltou na busca deste CEP (aviso logo abaixo do campo).
   const [cepNote, setCepNote] = useState<{ cep: string; kind: CepNote } | null>(null);
+  // De onde é o CEP procurado (cepStateError).
+  const [cepPlace, setCepPlace] = useState<CepPlace | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -114,6 +116,8 @@ export function useCheckoutState() {
     setCepL,
     cepNote,
     setCepNote,
+    cepPlace,
+    setCepPlace,
     errors,
     setErrors,
     apiError,

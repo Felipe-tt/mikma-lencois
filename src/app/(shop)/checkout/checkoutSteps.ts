@@ -5,7 +5,7 @@ import { db } from '@/lib/firebase/db';
 import { findPendingPayments } from '@/lib/orders/pendingPayment';
 import { saveMyPii } from '@/lib/platform/pii.client';
 import { onlyDigits, isValidCpf, isValidPhone, isValidCep } from '@/lib/shared/masks';
-import { addressForCep, cepNote, type CepAnswer } from '@/lib/shipping/addressForCep';
+import { addressForCep, cepNote, cepStateError, type CepAnswer } from '@/lib/shipping/addressForCep';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
 import type { Order } from '@/types';
 
@@ -28,6 +28,8 @@ export function useCheckoutSteps({
   customer,
   setCepL,
   setCepNote,
+  cepPlace,
+  setCepPlace,
   errors,
   setErrors,
   setOpenPix,
@@ -62,6 +64,7 @@ export function useCheckoutSteps({
       if (cepRef.current !== c) return;
       const moved = !!addressCepRef.current && addressCepRef.current !== c;
       const found = typeof answer === 'object';
+      setCepPlace(found ? { cep: c, city: answer.city, state: answer.state } : null);
       setAddr(a => addressForCep(a, answer, moved));
       const kind = cepNote(answer);
       setCepNote(kind && { cep: c, kind });
@@ -94,7 +97,7 @@ export function useCheckoutSteps({
       case 'phone':
         return isValidPhone(customer.phone) ? undefined : 'Informe o celular com DDD';
       case 'cep':
-        return isValidCep(addr.cep) ? undefined : 'Confira o CEP (8 dígitos)';
+        return isValidCep(addr.cep) ? cepStateError(cepPlace, addr) : 'Confira o CEP (8 dígitos)';
       case 'street':
         return addr.street.trim() ? undefined : 'Informe o logradouro';
       case 'number':

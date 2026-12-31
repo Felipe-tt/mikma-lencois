@@ -5,9 +5,10 @@ import { useRef, useState, Suspense } from 'react';
 
 import { userMessage } from '@/lib/platform/userMessage';
 
-import { BotaoPrincipal, EmailDito } from '../_conta/Campos';
+import { BotaoPrincipal, EmailDito, RecadoDeErro } from '../_conta/Campos';
 import { Carregando } from '../_conta/Carregando';
 import { Moldura } from '../_conta/Moldura';
+import { chamaLink, TenteDeNovo } from '../_conta/tenteDeNovo';
 
 type Action = 'confirm' | 'deny';
 
@@ -45,9 +46,10 @@ function ConfirmContent() {
     if (sending.current) return;
     sending.current = true;
     acted.current = true;
+    setError('');
     setBusy(action);
     try {
-      const res = await fetch(
+      const d = await chamaLink(
         action === 'confirm' ? '/api/auth/login-confirm-challenge' : '/api/auth/login-deny-challenge',
         {
           method: 'POST',
@@ -55,8 +57,6 @@ function ConfirmContent() {
           body: JSON.stringify({ email, token }),
         },
       );
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error);
       if (action === 'deny') {
         setResetUrl(typeof d.reset === 'string' && d.reset.startsWith('/redefinir-senha?') ? d.reset : '');
         setState('denied');
@@ -64,7 +64,8 @@ function ConfirmContent() {
         setState('ok');
       }
     } catch (err: unknown) {
-      setState('error');
+      // Sem resposta não é link ruim: a pergunta fica, com os botões.
+      if (!(err instanceof TenteDeNovo)) setState('error');
       setError(
         userMessage(
           err,
@@ -141,6 +142,7 @@ function ConfirmContent() {
               </button>
             </>
           )}
+          {error && <RecadoDeErro>{error}</RecadoDeErro>}
         </div>
       </Moldura>
     );

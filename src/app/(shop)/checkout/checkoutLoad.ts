@@ -39,6 +39,7 @@ export function useCheckoutLoad({
   setS2Done,
   addr,
   setAddr,
+  setCepPlace,
   setCustomer,
   setApiErr,
   refreshTick,
@@ -114,6 +115,7 @@ export function useCheckoutLoad({
           fetchViaCep(typed)
             .then(v => {
               if (v) {
+                setCepPlace({ cep: typed, city: v.city, state: v.state });
                 setAddr(a =>
                   onlyDigits(a.cep) !== typed
                     ? a
@@ -200,6 +202,7 @@ export function useCheckoutLoad({
     formTouchedRef,
     pixShownRef,
     setAddr,
+    setCepPlace,
     setApiErr,
     setCL,
     setCardFees,

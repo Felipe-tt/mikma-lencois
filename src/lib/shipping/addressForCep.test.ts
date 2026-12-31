@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { addressForCep, cepNote } from './addressForCep';
+import { addressForCep, cepNote, cepStateError } from './addressForCep';
 
 const saved = {
   cep: '89010-000',
@@ -45,4 +45,14 @@ describe('endereço depois de trocar o CEP', () => {
     expect(cepNote(paulista)).toBeNull();
     expect(cepNote('miss')).toBe('miss');
   });
+});
+
+it('CEP de um estado com a UF de outro: avisa, e cidade diferente passa', () => {
+  const place = { cep: '01310100', city: 'São Paulo', state: 'SP' };
+  const a = { street: 'x', number: '1', neighborhood: 'y', city: 'Blumenau', cep: '01310-100' };
+  expect(cepStateError(place, { ...a, state: 'SC' })).toBe('Esse CEP é de São Paulo, SP. Confira o CEP ou a UF.');
+  expect(cepStateError(place, { ...a, state: 'SP' })).toBeUndefined();
+  // Sem busca, ou busca de outro CEP: não inventa erro.
+  expect(cepStateError(null, { ...a, state: 'SC' })).toBeUndefined();
+  expect(cepStateError(place, { ...a, cep: '89010-000', state: 'SC' })).toBeUndefined();
 });

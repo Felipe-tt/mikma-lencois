@@ -222,7 +222,7 @@ export function AuthModal() {
     try {
       // Guarda onde a pessoa estava, o link do e-mail leva pra uma página
       // cheia (fora do modal), então é lá que usamos isso pra voltar aqui.
-      setReturnTo(window.location.pathname + window.location.hash);
+      setReturnTo(window.location.pathname + window.location.search + window.location.hash);
       await postVerification(signupName(), signupEmail);
       setSignupStep('awaiting');
       setResendCooldown(60);
@@ -298,7 +298,7 @@ export function AuthModal() {
           <IconX size={20} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
         </button>
 
-        <Link href="/" className="mb-6 flex">
+        <Link href="/" onClick={close} className="mb-6 flex">
           <BrandLogo alt="Mikma Lençóis – início" className="h-7 w-auto object-contain" />
         </Link>
 

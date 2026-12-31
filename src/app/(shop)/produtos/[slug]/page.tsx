@@ -234,7 +234,10 @@ export default async function ProductPage({ params }: Props) {
             />
           </div>
 
-          <div className="flex flex-col gap-5 md:sticky md:top-24 md:col-start-2 md:row-span-2 md:row-start-1 imenso:col-start-3">
+          {/* Tela baixa (tablet deitado, notebook): a compra é mais alta que a
+              janela. Presa por baixo, ela rola até os botões e para ali; presa
+              por cima, eles só apareciam no fim da página. */}
+          <div className="flex flex-col gap-5 md:sticky md:top-24 md:col-start-2 md:row-span-2 md:row-start-1 imenso:col-start-3 md:[@media(max-height:860px)]:top-auto md:[@media(max-height:860px)]:bottom-4 md:[@media(max-height:860px)]:min-h-[calc(100dvh-7rem)] md:[@media(max-height:860px)]:self-end">
             <div>
               {product.category && (
                 <Link

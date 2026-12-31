@@ -13,8 +13,8 @@ export default function Loading() {
           </h1>
         </div>
       </div>
-      <div className="container-shop py-6 pb-20 sm:py-8 lg:max-w-none">
-        <div className="lg:mr-[348px]">
+      <div className="container-shop grid items-start gap-8 py-6 pb-20 sm:py-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12 imenso:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="min-w-0">
           <OrdersListSkeleton />
         </div>
       </div>

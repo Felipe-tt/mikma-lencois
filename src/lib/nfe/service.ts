@@ -83,7 +83,9 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
     transient && current?.status === 'pendente_dados' && current.passageira ? (current.retentativas ?? 0) + 1 : 0;
   const shouldRetry = transient && attempts < MAX_NFE_RETRIES;
   if (failure === 'invalido') {
-    problems.push('o CEP do cliente não foi encontrado ou não é do estado informado (corrija o endereço)');
+    problems.push(
+      'o CEP do cliente não foi encontrado ou não é do estado informado (confirme o endereço com o cliente; se estiver errado, cancele e refaça o pedido)',
+    );
   }
   if (problems.length > 0 || transient) {
     let message = `Faltam dados: ${problems.join('; ')}`;

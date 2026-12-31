@@ -216,3 +216,35 @@ test('meus dados: não salva o CEP novo com a rua antiga enquanto busca o endere
   await page.fill('#perfil-phone', '+55 47 99999-0000');
   await expect(page.locator('#perfil-phone')).toHaveValue('(47) 99999-0000');
 });
+
+test('link do e-mail aberto sem sinal não vira "não vale": tenta o mesmo de novo', async ({ page }) => {
+  await page.route('**/api/auth/reset-password?**', route => route.abort());
+  await page.goto('/redefinir-senha?email=nina%40e2e.mikma&token=t');
+  await expect(page.getByRole('heading', { name: 'Sem resposta.' })).toBeVisible();
+  await expect(page.getByText('Este link já não')).toHaveCount(0);
+  await page.unroute('**/api/auth/reset-password?**');
+  await page.route('**/api/auth/reset-password?**', route => route.fulfill({ json: { ok: true } }));
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByLabel('Nova senha', { exact: true })).toBeVisible();
+});
+
+test('meus dados sem sinal: salvar solta o botão e avisa', async ({ page }) => {
+  await login(page, 'devolve@e2e.mikma', PASSWORD);
+  await page.goto('/perfil');
+  await expect(page.getByRole('button', { name: 'Editar endereço' })).toBeVisible();
+  await page.route(/:8080\//, route => route.abort());
+  const name = page.getByLabel('Nome completo');
+  const before = await name.inputValue();
+  await name.fill(`${before} Teste`);
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(page.getByText('Salvamos sozinhos quando o sinal voltar', { exact: false })).toBeVisible({
+    timeout: 20_000,
+  });
+  // Descarta a gravação que ficou na fila: a conta é usada por outros testes.
+  await page.goto('/produtos');
+  await page.evaluate(async () => {
+    for (const { name } of await indexedDB.databases()) {
+      if (name?.startsWith('firestore')) indexedDB.deleteDatabase(name);
+    }
+  });
+});

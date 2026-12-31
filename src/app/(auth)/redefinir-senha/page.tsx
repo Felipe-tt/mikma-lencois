@@ -14,8 +14,10 @@ import { Carregando } from '../_conta/Carregando';
 import { ForcaSenha } from '../_conta/ForcaSenha';
 import { LinkParaLoja } from '../_conta/LinkParaLoja';
 import { Moldura } from '../_conta/Moldura';
+import { SemResposta } from '../_conta/SemResposta';
+import { chamaLink, TenteDeNovo } from '../_conta/tenteDeNovo';
 
-type Estado = 'conferindo' | 'pronto-para-digitar' | 'invalido' | 'salva';
+type Estado = 'conferindo' | 'sem-resposta' | 'pronto-para-digitar' | 'invalido' | 'salva';
 
 /**
  * Senha nova pelo link do e-mail. Confere o link ao abrir (sem a pessoa
@@ -29,6 +31,7 @@ function Redefinir() {
 
   const [estado, setEstado] = useState<Estado>('conferindo');
   const [motivo, setMotivo] = useState('');
+  const [vez, setVez] = useState(0);
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState('');
   // Erro do campo (senha recusada): vai no aria-describedby e leva o foco.
@@ -37,6 +40,8 @@ function Redefinir() {
   const [ocupado, setOcupado] = useState(false);
   const [entrou, setEntrou] = useState(false);
   const enviando = useRef(false);
+  // Um envio sem resposta pode ter salvado a senha e gasto o link.
+  const semResposta = useRef(false);
 
   // Sem os parâmetros (acesso direto): volta para entrar. Navegação inteira,
   // como antes: com router.replace na carga ficavam dois <title> no <head>.
@@ -47,21 +52,19 @@ function Redefinir() {
   useEffect(() => {
     if (!email || !token) return;
     let vivo = true;
-    fetch(`/api/auth/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`)
-      .then(async res => {
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(d.error);
+    chamaLink(`/api/auth/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`)
+      .then(() => {
         if (vivo) setEstado('pronto-para-digitar');
       })
       .catch((err: unknown) => {
         if (!vivo) return;
         setMotivo(userMessage(err, 'Link inválido ou expirado.'));
-        setEstado('invalido');
+        setEstado(err instanceof TenteDeNovo ? 'sem-resposta' : 'invalido');
       });
     return () => {
       vivo = false;
     };
-  }, [email, token]);
+  }, [email, token, vez]);
 
   function erroNoCampo(msg: string) {
     setErro(msg);
@@ -85,6 +88,9 @@ function Redefinir() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, token, newPassword: senha }),
+      }).catch((err: unknown) => {
+        semResposta.current = true;
+        throw err;
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -94,6 +100,18 @@ function Redefinir() {
         if (res.status === 400 && !/link|dados/i.test(msg)) {
           erroNoCampo(msg);
           return;
+        }
+        if (res.status === 400 && semResposta.current) {
+          const jaValia = await entrarComSenha(email, senha).then(
+            () => true,
+            () => false,
+          );
+          if (jaValia) {
+            setEntrou(true);
+            setEstado('salva');
+            return;
+          }
+          throw new Error('A senha nova pode já estar salva. Tente entrar com ela ou peça outro link.');
         }
         throw new Error(msg);
       }
@@ -122,6 +140,20 @@ function Redefinir() {
           <Aguarda />
           Conferindo o link…
         </div>
+      </Moldura>
+    );
+  }
+
+  if (estado === 'sem-resposta') {
+    return (
+      <Moldura passo={estado}>
+        <SemResposta
+          texto={motivo}
+          onTentar={() => {
+            setEstado('conferindo');
+            setVez(n => n + 1);
+          }}
+        />
       </Moldura>
     );
   }
