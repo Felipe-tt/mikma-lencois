@@ -35,9 +35,11 @@ const createCardCharge = vi.fn(async (..._a: unknown[]): Promise<Charge> => ({
   ok: true,
   data: { id: 'char_card_1', status: 'APPROVED', lastFour: '4242' },
 }));
+const checkPixStatus = vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ ok: false, status: 500 }));
 vi.mock('@/lib/payments/abacatepayApi', async () => ({
   ...(await vi.importActual<object>('@/lib/payments/abacatepayApi')),
   createCardCharge,
+  checkPixStatus,
 }));
 const { POST } = await import('./route');
 
@@ -295,6 +297,41 @@ describe('POST /api/payment/create-checkout', () => {
     const again = await checkout({ ...ON_SITE, expectedTotalCents: TOTAL - 2000 });
     expect(await again.json()).toEqual({ orderId: first.orderId, status: 'pending' });
     expect(createCardCharge).toHaveBeenCalledTimes(1);
+  });
+
+  // PIX aberto da mesma compra: nasce do próprio pedido do cartão, trocando a cobrança.
+  async function pixAberto() {
+    createCardCharge.mockResolvedValueOnce({ ok: false, status: 0, error: 'timeout' });
+    const { orderId } = await (await checkout(ON_SITE)).json();
+    seed(`orders/${orderId}`, { ...read(`orders/${orderId}`), payment: { method: 'pix', txId: 'pix_char_1' } });
+    createCardCharge.mockClear();
+    return orderId as string;
+  }
+
+  it('PIX aberto e a pessoa paga no cartão: o PIX solta a peça e o cartão é cobrado', async () => {
+    const pix = await pixAberto();
+    seed('inventory/prod1_casal', { quantity: 1, reserved: 1 });
+    checkPixStatus.mockResolvedValue({ ok: true, data: { status: 'PENDING' } });
+    const res = await checkout(ON_SITE);
+    expect(await res.json()).toMatchObject({ status: 'paid' });
+    expect(read(`orders/${pix}`)?.status).toBe('cancelled');
+    expect(createCardCharge).toHaveBeenCalledTimes(1);
+  });
+
+  it('PIX já pago e a confirmação atrasada: abre o pedido do PIX sem cobrar o cartão', async () => {
+    const pix = await pixAberto();
+    checkPixStatus.mockResolvedValue({ ok: true, data: { status: 'PAID' } });
+    expect(await (await checkout(ON_SITE)).json()).toEqual({ orderId: pix, status: 'paid' });
+    expect(createCardCharge).not.toHaveBeenCalled();
+  });
+
+  it('sem conseguir conferir o PIX: não cobra o cartão', async () => {
+    await pixAberto();
+    checkPixStatus.mockResolvedValue({ ok: false, status: 500 });
+    const res = await checkout(ON_SITE);
+    expect(res.status).toBe(409);
+    expect((await res.json()).code).toBe('PIX_UNKNOWN');
+    expect(createCardCharge).not.toHaveBeenCalled();
   });
 
   it('dois envios do mesmo toque ao mesmo tempo: uma cobrança e um pedido', async () => {

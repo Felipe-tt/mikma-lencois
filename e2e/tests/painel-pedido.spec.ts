@@ -152,3 +152,30 @@ test('retirada na loja: a equipe avisa que está pronto e o cliente vê no pedid
     await Promise.all([staff.close(), customer.close(), pickup.delete()]);
   }
 });
+
+test('painel: a busca acha o nome sem acento e, se for de outra aba, oferece procurar em todos', async ({
+  context,
+  page,
+}) => {
+  const now = new Date().toISOString();
+  const sent = db().collection('orders').doc('ord_e2epainelbusca0001');
+  await sent.set(
+    order(sent.id, {
+      customerName: 'Antônia Conceição',
+      status: 'delivered',
+      createdAt: now,
+      payment: { method: 'pix', txId: 'pix_e2e_painel_3', paidAt: now },
+    }),
+  );
+  try {
+    await prepare(context);
+    await staffLogin(page, 'vendedor@e2e.mikma', 'senha-e2e-123');
+    await page.goto('/painel/pedidos?status=cancelled');
+    await page.getByPlaceholder('Nome do cliente ou nº do pedido').fill('antonia conceicao');
+    await expect(page.getByText('Nenhum pedido nesta aba')).toBeVisible();
+    await page.getByRole('button', { name: 'Procurar em todos os pedidos' }).click();
+    await expect(page.getByText('Antônia Conceição').filter({ visible: true }).first()).toBeVisible();
+  } finally {
+    await sent.delete();
+  }
+});

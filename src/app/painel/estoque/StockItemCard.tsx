@@ -144,8 +144,8 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
                   }
                 }}
                 aria-label={`Avisar quando restar, ${item.productName}, ${variantLabel(item.variant)}`}
-                onChange={ev => setThresholdDraft(d => ({ ...d, [item.id]: Number(ev.target.value) }))}
-                onBlur={ev => saveThreshold(item, Number(ev.target.value))}
+                onChange={ev => setThresholdDraft(d => ({ ...d, [item.id]: ev.target.value }))}
+                onBlur={ev => saveThreshold(item, ev.target.value)}
                 className="w-full rounded-xl border-none bg-transparent py-0 text-center text-lg font-bold text-mid focus:outline-none"
               />
             </div>

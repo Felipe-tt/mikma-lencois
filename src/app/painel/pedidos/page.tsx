@@ -13,6 +13,7 @@ import { db } from '@/lib/firebase/db';
 import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { callApi } from '@/lib/platform/callApi';
+import { foldText } from '@/lib/shared/text';
 import type { Order } from '@/types';
 
 import { confirmDispatch } from './confirmDispatch';
@@ -305,7 +306,7 @@ export default function PanelOrders() {
   const filtered = useMemo(() => {
     let list = orders;
     if (search.trim()) {
-      const q = search.trim().toLowerCase();
+      const q = foldText(search.trim());
       // O número aparece na lista como "#AB12CD34": quem copia com o "#"
       // também acha o pedido (antes a busca não achava nada).
       const num = q.replace(/^#\s*/, '');
@@ -314,9 +315,9 @@ export default function PanelOrders() {
         const c = own.customerName ? { name: own.customerName, email: own.customerEmail } : customers[o.userId];
         return (
           (num !== '' && o.id.toLowerCase().includes(num)) ||
-          (c?.name ?? '').toLowerCase().includes(q) ||
-          (c?.email ?? '').toLowerCase().includes(q) ||
-          (o.address?.city ?? '').toLowerCase().includes(q)
+          foldText(c?.name ?? '').includes(q) ||
+          foldText(c?.email ?? '').includes(q) ||
+          foldText(o.address?.city ?? '').includes(q)
         );
       });
     }

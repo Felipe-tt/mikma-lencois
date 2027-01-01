@@ -39,7 +39,7 @@ export function useStockState() {
   const [actionFor, setActionFor] = useState<{ id: string; kind: StockActionKind } | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [thresholdDraft, setThresholdDraft] = useState<Record<string, number>>({});
+  const [thresholdDraft, setThresholdDraft] = useState<Record<string, string>>({});
   const [onlyLow, setOnlyLow] = useState(false);
 
   // Modo contagem geral

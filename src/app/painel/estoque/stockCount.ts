@@ -29,8 +29,17 @@ export function useStockCount({
   setThresholdSaved,
 }: StockState & StockMovements) {
   const thresholdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  async function saveThreshold(item: InventoryItem, value: number) {
-    if (!Number.isFinite(value) || value < 0 || value === item.lowStockThreshold) return;
+  const dropDraft = (id: string) =>
+    setThresholdDraft(d => {
+      const { [id]: _, ...rest } = d;
+      return rest;
+    });
+  async function saveThreshold(item: InventoryItem, typed: string) {
+    const value = Number(typed);
+    // Campo vazio (ou inválido) volta ao valor de antes: salvava zero, e a peça
+    // só avisava quando já tinha acabado.
+    if (!typed.trim() || !Number.isInteger(value) || value < 0) return dropDraft(item.id);
+    if (value === item.lowStockThreshold) return;
     try {
       await updateDoc(doc(db, 'inventory', item.id), { lowStockThreshold: value });
       clearTimeout(thresholdTimer.current);
@@ -38,10 +47,7 @@ export function useStockCount({
       thresholdTimer.current = setTimeout(() => setThresholdSaved(null), 1600);
     } catch (err) {
       console.error('[estoque] aviso de estoque baixo', err);
-      setThresholdDraft(d => {
-        const { [item.id]: _, ...rest } = d;
-        return rest;
-      });
+      dropDraft(item.id);
       showToast('Não deu pra salvar o aviso. Tenta de novo.');
     }
   }

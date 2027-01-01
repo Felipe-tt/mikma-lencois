@@ -163,12 +163,14 @@ describe('POST /api/payment/webhook', () => {
     expect(read('webhook_deliveries/msg_f')).toBeUndefined();
   });
 
-  it('pedido que não existe: 200 sem confirmar', async () => {
+  it('pedido que não existe: 200 sem confirmar, e a loja fica sabendo', async () => {
     expect(
       (await hook({ event: 'transparent.completed', data: { transparent: { id: 'pix_x', externalId: 'naoexiste' } } }))
         .status,
     ).toBe(200);
     expect(confirmOrderPaid).not.toHaveBeenCalled();
+    const notes = paths('notifications/seller/items/').map(p => read(p)?.message);
+    expect(notes).toEqual([expect.stringContaining('não existe mais na loja')]);
   });
 
   it('PIX pago sem o id da cobrança: 200 ignorado, sem 500 nem reenvio eterno', async () => {

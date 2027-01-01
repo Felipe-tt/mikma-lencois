@@ -10,12 +10,12 @@ import {
   attemptOr,
   newOrderId,
   onSiteFields,
-  openCardOrder,
   orderOfAttempt,
   pendingLimitResponse,
   recentPendingOrder,
 } from '@/lib/orders/pendingOrders';
 import { quoteOrder, deliveryFields, shippingCosts, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
+import { quoteCardOrder } from '@/lib/orders/quoteCardOrder';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
@@ -114,18 +114,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const quote = await quoteOrder(uid, decoded, settings, address.cep, shipping.carrier);
+    // Cota o pedido e resolve antes o que a pessoa já tem em aberto desta mesma
+    // compra (cartão em análise, PIX gerado). Antes de conferir o valor: o
+    // pedido em curso já gastou o cupom, e sem ele parecia outra compra.
+    const quote = await quoteCardOrder(uid, onSite, address, () =>
+      quoteOrder(uid, decoded, settings, address.cep, shipping.carrier),
+    );
     if (quote instanceof NextResponse) return quote;
     const { cart, coupon, shippingChoice } = quote;
     const { verifiedItems, productsCents } = cart;
     const { couponDiscountCents, couponCode } = coupon;
     const { matchedShipping } = shippingChoice;
     const shippingCents = matchedShipping.priceCents;
-
-    // Antes de conferir o valor: o pedido em curso já gastou o cupom, e o
-    // total recalculado sem ele parecia outra compra.
-    const open = await openCardOrder(uid, onSite, { items: verifiedItems, address, carrier: matchedShipping.carrier });
-    if (open) return NextResponse.json(open);
 
     // ── Mínimo do cartão e parcelas: mesma regra do checkout (lib/payments/orderPricing),
     // sobre o valor à vista. Antes o servidor usava R$ 100 fixo sobre os
