@@ -5,7 +5,7 @@ import { callApi } from '@/lib/platform/callApi';
 import { carrierNameVendor, isManualDispatch } from '@/lib/shipping/carriers';
 import { formatCurrency } from '@/lib/utils/format';
 
-import { confirmDispatch } from '../confirmDispatch';
+import { confirmDispatch, packageReturning } from '../confirmDispatch';
 import { sendPickupReady } from '../pickupReady';
 import type { OrderRefunds } from './orderRefunds';
 import type { OrderState } from './orderState';
@@ -29,7 +29,7 @@ export function useOrderShipping({
   async function dispatchDelivery(forceOverspend = false) {
     if (!order) return;
     const chosen = (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
-    if (!forceOverspend && !(await confirmDispatch(chosen ?? 'correios_pac'))) return;
+    if (!forceOverspend && !(await confirmDispatch(chosen ?? 'correios_pac', packageReturning(order)))) return;
     setUpdating(true);
     setDispatchError(null);
     try {

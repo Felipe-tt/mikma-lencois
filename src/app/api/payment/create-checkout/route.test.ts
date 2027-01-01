@@ -318,6 +318,15 @@ describe('POST /api/payment/create-checkout', () => {
     expect(createCardCharge).toHaveBeenCalledTimes(1);
   });
 
+  it('PIX cancelado e o cartão recusado: avisa para não pagar o código antigo', async () => {
+    await pixAberto();
+    checkPixStatus.mockResolvedValue({ ok: true, data: { status: 'PENDING' } });
+    createCardCharge.mockResolvedValueOnce({ ok: false, status: 402, error: 'CARD_DECLINED' });
+    const res = await checkout(ON_SITE);
+    expect(res.ok).toBe(false);
+    expect((await res.json()).error).toContain('não pague aquele código');
+  });
+
   it('PIX já pago e a confirmação atrasada: abre o pedido do PIX sem cobrar o cartão', async () => {
     const pix = await pixAberto();
     checkPixStatus.mockResolvedValue({ ok: true, data: { status: 'PAID' } });

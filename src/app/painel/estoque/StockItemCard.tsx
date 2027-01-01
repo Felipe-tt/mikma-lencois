@@ -47,7 +47,7 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
   const expanded = expandedId === item.id;
   const busy = submittingId === item.id;
   return (
-    <div className={`border ${low ? 'border-amber-200 bg-amber-50' : 'border-mist bg-paper'}`}>
+    <div data-peca={item.id} className={`border ${low ? 'border-amber-200 bg-amber-50' : 'border-mist bg-paper'}`}>
       {/* Linha compacta -- sempre visível, pensada pra polegar */}
       <button
         onClick={() => setExpandedId(e => (e === item.id ? null : item.id))}

@@ -7,6 +7,7 @@ import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { notifyStock } from '@/lib/inventory/notifyStock';
 import { loadSoldOnShelf } from '@/lib/inventory/soldOnShelf';
 import { QUEUED_TEXT, savedOrQueued } from '@/lib/platform/queuedWrite';
+import { plural } from '@/lib/shared/plural';
 
 import type { StockMovements } from './stockMovements';
 import { freeFromShelf, movedSince } from './stockQty';
@@ -22,6 +23,8 @@ export function useStockCount({
   setThresholdDraft,
   countDraft,
   setCountDraft,
+  salePending,
+  setSubview,
   savingCount,
   setSavingCount,
   showToast,
@@ -89,7 +92,17 @@ export function useStockCount({
     setCountDraft(d => ({ ...d, [id]: qty }));
   }
 
-  function enterCountMode() {
+  async function enterCountMode() {
+    // Contar com venda marcada e não confirmada descontava a mesma peça duas vezes.
+    if (salePending > 0) {
+      setSubview('grade');
+      await confirmDialog({
+        message: 'Confirme as peças marcadas antes de contar',
+        detail: `Você marcou ${plural(salePending, 'peça', 'peças')} em Vender / Chegou e ainda não confirmou. Confirme ou limpe e depois abra a contagem.`,
+        alertOnly: true,
+      });
+      return;
+    }
     setActionFor(null);
     countedAt.current = {};
     setCountDraft({});

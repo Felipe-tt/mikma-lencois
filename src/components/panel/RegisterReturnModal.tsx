@@ -114,6 +114,8 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
       onClose={onClose}
       variant="responsive"
       labelledBy="return-title"
+      // Um toque fora do quadro não joga fora o que já foi preenchido.
+      dismissible={!reason.trim() && Object.keys(selected).length === 0}
       className="bg-paper flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl sm:max-w-md sm:rounded-2xl sm:border sm:border-mist"
     >
       {close => (
@@ -174,17 +176,35 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
                       </p>
                     </div>
                     {i in selected && it.quantity > 1 && (
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={it.quantity}
-                        value={selected[i]}
-                        aria-label={`Quantidade de ${it.productName}`}
-                        onChange={e => setQty(i, Number(e.target.value), it.quantity)}
-                        onClick={e => e.stopPropagation()}
-                        className="border border-mist w-14 shrink-0 rounded-xl px-1.5 py-1 text-center text-sm sm:text-[12px]"
-                      />
+                      // Botões em vez de campo: digitar "2" com o "1" ali virava 12, que
+                      // caía no máximo e devolvia peça a mais.
+                      <div
+                        className="flex shrink-0 items-center"
+                        // Dentro do rótulo da peça: tocar no número desmarcava a peça.
+                        onClick={e => e.preventDefault()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setQty(i, selected[i] - 1, it.quantity)}
+                          disabled={selected[i] <= 1}
+                          aria-label={`Diminuir ${it.productName}`}
+                          className="border border-mist flex size-11 items-center justify-center rounded-full text-lg text-ink transition-colors hover:bg-warm disabled:opacity-40"
+                        >
+                          −
+                        </button>
+                        <span aria-live="polite" className="w-8 text-center text-[15px] font-bold text-ink">
+                          {selected[i]}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setQty(i, selected[i] + 1, it.quantity)}
+                          disabled={selected[i] >= it.quantity}
+                          aria-label={`Aumentar ${it.productName}`}
+                          className="border border-mist flex size-11 items-center justify-center rounded-full text-lg text-ink transition-colors hover:bg-warm disabled:opacity-40"
+                        >
+                          +
+                        </button>
+                      </div>
                     )}
                   </label>
                 ))}

@@ -38,7 +38,7 @@ interface CardOrderAnswer {
   status: 'paid' | 'pending';
 }
 
-const PAID_STATUSES = new Set(['paid', 'preparing', 'shipped', 'delivered']);
+export const PAID_STATUSES = new Set(['paid', 'preparing', 'shipped', 'delivered']);
 
 /**
  * Pedido daquele toque em Pagar. A resposta da cobrança pode se perder no

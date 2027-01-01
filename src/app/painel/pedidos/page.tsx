@@ -16,7 +16,7 @@ import { callApi } from '@/lib/platform/callApi';
 import { foldText } from '@/lib/shared/text';
 import type { Order } from '@/types';
 
-import { confirmDispatch } from './confirmDispatch';
+import { confirmDispatch, packageReturning } from './confirmDispatch';
 import {
   ACTIVE_STATUSES,
   CancelledBar,
@@ -231,7 +231,9 @@ export default function PanelOrders() {
   // do código de rastreio, que é informado no detalhe do pedido.
   async function dispatch(orderId: string, forceOverspend = false) {
     const carrier = orders.find(o => o.id === orderId)?.delivery?.carrier;
-    if (!forceOverspend && !(await confirmDispatch(carrier))) return;
+    if (!forceOverspend && !(await confirmDispatch(carrier, packageReturning(orders.find(o => o.id === orderId))))) {
+      return;
+    }
     setDispatching(orderId);
     try {
       const { res, data: err } = await callApi<{ message: string; status?: string }>('/api/delivery', {

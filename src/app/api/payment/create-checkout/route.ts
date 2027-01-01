@@ -15,7 +15,7 @@ import {
   recentPendingOrder,
 } from '@/lib/orders/pendingOrders';
 import { quoteOrder, deliveryFields, shippingCosts, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
-import { quoteCardOrder } from '@/lib/orders/quoteCardOrder';
+import { quoteCardOrder, warnPixDropped } from '@/lib/orders/quoteCardOrder';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
@@ -60,6 +60,12 @@ function checkoutLabel(
 }
 
 export async function POST(req: NextRequest) {
+  const seen = { pixDropped: false };
+  const res = await createCheckout(req, seen);
+  return seen.pixDropped && !res.ok ? warnPixDropped(res) : res;
+}
+
+async function createCheckout(req: NextRequest, seen: { pixDropped: boolean }): Promise<NextResponse> {
   const ip = getClientIp(req);
   // Cartão salvo travado por esta chamada: solta se algo der errado antes de cobrar.
   let lockedCard: string | null = null;
@@ -117,7 +123,7 @@ export async function POST(req: NextRequest) {
     // Cota o pedido e resolve antes o que a pessoa já tem em aberto desta mesma
     // compra (cartão em análise, PIX gerado). Antes de conferir o valor: o
     // pedido em curso já gastou o cupom, e sem ele parecia outra compra.
-    const quote = await quoteCardOrder(uid, onSite, address, () =>
+    const quote = await quoteCardOrder(uid, onSite, address, seen, () =>
       quoteOrder(uid, decoded, settings, address.cep, shipping.carrier),
     );
     if (quote instanceof NextResponse) return quote;

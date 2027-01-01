@@ -7,6 +7,8 @@ import { isPickup, isReadyForPickup, statusLabel } from '@/lib/orders/pickupStep
 import { dayBr, formatCurrency, formatWhen } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
+import { packageReturning } from './confirmDispatch';
+
 // Linha da lista de pedidos do painel, com o próximo passo de cada um.
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -54,6 +56,9 @@ function preparingText(order: Order, correios: boolean): string {
   if (correios) return 'Falta gerar a etiqueta dos Correios.';
   if (isReadyForPickup(order)) return 'Quando o cliente buscar, toque em Cliente retirou.';
   if (isPickup(order)) return 'Embalou? Avise o cliente que já pode buscar.';
+  if (packageReturning(order)) {
+    return 'O pacote está voltando para a loja. Espere chegar antes de chamar outro motoboy.';
+  }
   if (order.delivery?.carrier === 'uber_direct') return 'Embalou? Chame o motoboy.';
   return 'Quando postar, informe o código de rastreio.';
 }

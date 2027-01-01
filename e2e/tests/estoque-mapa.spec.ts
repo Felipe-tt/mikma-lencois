@@ -136,3 +136,28 @@ test('painel: corrigir o número não devolve à venda a peça vendida que ainda
     await Promise.all([product.delete(), stock.delete(), order.delete()]);
   }
 });
+
+test('painel: peça marcada e não confirmada continua lá depois de trocar de tela', async ({ page }) => {
+  await staffLogin(page, 'equipe5@e2e.mikma', 'senha-e2e-123');
+  await page.goto('/painel/estoque');
+  await page.getByRole('tab', { name: 'Vender / Chegou' }).click();
+  await page
+    .getByRole('button', { name: /Lençol Casal/ })
+    .first()
+    .click();
+  await page.getByRole('tab', { name: 'Ver estoque' }).click();
+  await expect(page.getByText(/1 peça marcada em Vender \/ Chegou/)).toBeVisible();
+
+  // Corrigir número abre a lista já na peça tocada no mapa.
+  await page.getByRole('tablist', { name: 'Tamanho' }).getByRole('tab', { name: /Casal/ }).click();
+  await page
+    .getByRole('tabpanel', { name: 'Casal' })
+    .getByRole('button', { name: /^\d+ peças? Branco( Acabando)?\. Ver foto$/ })
+    .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Corrigir número' }).click();
+  await expect(page.locator('[data-peca="p1_v1"] button[aria-expanded="true"]')).toBeInViewport();
+
+  await page.getByRole('button', { name: 'Voltar e confirmar' }).click();
+  await expect(page.getByRole('tab', { name: 'Vender / Chegou' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: /Confirmar/ }).first()).toBeVisible();
+});
