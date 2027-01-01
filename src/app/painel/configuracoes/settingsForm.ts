@@ -150,6 +150,10 @@ export function useSettingsForm() {
       setSaveError('CEP da loja incompleto, confira antes de salvar.');
       return;
     }
+    if (settings.originCep && !isValidCep(settings.originCep)) {
+      setSaveError('CEP de onde saem os pedidos (em Entrega) incompleto, confira antes de salvar.');
+      return;
+    }
     if (settings.storePhone && !isValidPhone(settings.storePhone)) {
       setSaveError('Telefone/WhatsApp incompleto, confira antes de salvar.');
       return;

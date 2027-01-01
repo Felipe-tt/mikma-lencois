@@ -209,22 +209,24 @@ export function NewPieceSection({ t }: { t: ReturnWithDetails & { novos: NonNull
           </li>
         ))}
       </ul>
-      <p className="text-[13.5px] leading-relaxed text-mid">
-        {(t.saldoCents ?? 0) > 0 ? (
-          <>
-            Diferença e frete do novo envio: <strong className="text-ink">{formatCurrency(t.saldoCents!)}</strong>.{' '}
-            <ReplacementPayment t={t} replacement={replacement} />
-          </>
-        ) : (t.saldoCents ?? 0) < 0 ? (
-          <>
-            A peça nova sai mais barata: devolvemos{' '}
-            <strong className="text-ink">{formatCurrency(-t.saldoCents!)}</strong> por PIX quando as peças chegarem.
-          </>
-        ) : (
-          'Sem custo para você.'
-        )}{' '}
-        {whenItShips(t.status === 'concluida', replacement)}
-      </p>
+      {t.status !== 'recusada' && (
+        <p className="text-[13.5px] leading-relaxed text-mid">
+          {(t.saldoCents ?? 0) > 0 ? (
+            <>
+              Diferença e frete do novo envio: <strong className="text-ink">{formatCurrency(t.saldoCents!)}</strong>.{' '}
+              <ReplacementPayment t={t} replacement={replacement} />
+            </>
+          ) : (t.saldoCents ?? 0) < 0 ? (
+            <>
+              A peça nova sai mais barata: devolvemos{' '}
+              <strong className="text-ink">{formatCurrency(-t.saldoCents!)}</strong> por PIX quando as peças chegarem.
+            </>
+          ) : (
+            'Sem custo para você.'
+          )}{' '}
+          {whenItShips(t.status === 'concluida', replacement)}
+        </p>
+      )}
     </section>
   );
 }

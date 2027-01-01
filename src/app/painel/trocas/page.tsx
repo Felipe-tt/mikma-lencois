@@ -21,7 +21,6 @@ import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { PanelToast } from '@/components/panel/PanelToast';
 import { requestRefund } from '@/components/panel/RefundCard';
 import { useAuth } from '@/components/providers/AuthContext';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconExchange } from '@/components/ui/Icon';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
@@ -36,6 +35,7 @@ import { plural } from '@/lib/shared/plural';
 import { staffActor } from '@/lib/staff/staffActor';
 import type { ReturnRequest, ReturnStatus } from '@/types';
 
+import { askCloseReturn, confirmConclude, rejectionFields } from './closeReturn';
 import { markReceived } from './markReceived';
 import { ReturnCard, STATUS_LABEL, extras } from './ReturnCard';
 
@@ -152,21 +152,19 @@ export default function ReturnsPage() {
     }
   }
 
-  async function setStatus(r: ReturnRequest, status: ReturnStatus, rejectionReason?: string) {
+  async function setStatus(r: ReturnRequest, status: ReturnStatus, rejectionReason?: string, closing = false) {
     setBusyId(r.id);
     try {
       // Relê na transação: outro aparelho pode ter respondido antes.
       const blockReason = await runTransaction(db, async tx => {
         const ref = doc(db, 'returns', r.id);
         const currentSnap = await tx.get(ref);
-        const reason = returnStatusBlock(currentSnap.data()?.status as ReturnStatus | undefined, status);
+        const reason = returnStatusBlock(currentSnap.data()?.status as ReturnStatus | undefined, status, closing);
         if (reason) return reason;
         tx.update(ref, {
           status,
           updatedAt: serverTimestamp(),
-          ...(status === 'recusada' && rejectionReason
-            ? { motivoRecusa: rejectionReason, recusadaEm: new Date().toISOString() }
-            : {}),
+          ...(status === 'recusada' && rejectionReason ? rejectionFields(rejectionReason, closing) : {}),
         });
         return null;
       });
@@ -179,7 +177,7 @@ export default function ReturnsPage() {
         status === 'aprovada'
           ? 'Aprovada. O cliente recebe um e-mail.'
           : status === 'recusada'
-            ? 'Recusada. O cliente recebe um e-mail.'
+            ? `${closing ? 'Encerrada' : 'Recusada'}. O cliente recebe um e-mail.`
             : 'Atualizado.',
       );
       // Troca com peça nova: cria o pedido dela (com o PIX da diferença, se houver).
@@ -193,6 +191,17 @@ export default function ReturnsPage() {
       showToast('Não deu pra atualizar agora.');
     } finally {
       setBusyId(null);
+    }
+  }
+
+  /** Aprovada, mas as peças não vêm mais (ver askCloseReturn). */
+  async function closeReturn(r: ReturnRequest) {
+    try {
+      const reason = await askCloseReturn(r);
+      if (reason) await setStatus(r, 'recusada', reason, true);
+    } catch (err) {
+      console.error('[trocas] falha ao encerrar', err);
+      showToast('Não deu pra encerrar agora.');
     }
   }
 
@@ -239,20 +248,7 @@ export default function ReturnsPage() {
    *  Item que não existir mais no catálogo é ignorado silenciosamente
    *  ali, mas avisa no final. */
   async function concludeAndRestock(r: ReturnRequest, restock: boolean) {
-    // Concluir já manda o dinheiro de volta (devolução, ou sobra de uma
-    // troca por peça mais barata), e isso não tem como desfazer: pede
-    // confirmação. Antes um toque sem querer já estornava.
-    const refundsMoney = r.type === 'devolucao' || (!!extras(r).reenvioOrderId && (extras(r).saldoCents ?? 0) < 0);
-    if (refundsMoney) {
-      const { confirmed } = await confirmDialog({
-        message: 'Conferiu as peças?',
-        detail: `Ao concluir, o dinheiro volta para o cliente na hora${restock ? ' e as peças voltam ao estoque' : ''}. Não tem como desfazer.`,
-        confirmLabel: 'Concluir e devolver o dinheiro',
-        cancelLabel: 'Ainda não',
-        variant: 'danger',
-      });
-      if (!confirmed) return;
-    }
+    if (!(await confirmConclude(r, restock))) return;
     setBusyId(r.id);
     try {
       // Tudo numa transação que relê a troca: antes a reposição e o
@@ -419,6 +415,7 @@ export default function ReturnsPage() {
               }
               onReceive={() => receiveInStore(r)}
               onConclude={restock => concludeAndRestock(r, restock)}
+              onClose={() => void closeReturn(r)}
               onCreateReplacement={() => void createReplacement(r)}
             />
           ))}

@@ -42,3 +42,18 @@ test('PIX vencido na tela: confere o pagamento antes de oferecer outro código',
   await expect(modal.getByRole('button', { name: 'Gerar novo PIX' })).toBeVisible();
   expect(checks).toBeGreaterThan(0);
 });
+
+test('compra no cartão ainda com o banco: o PIX leva ao pedido em vez de cobrar de novo', async ({ page }) => {
+  await emptyCart(EMAIL);
+  await login(page, EMAIL, 'senha-e2e-123');
+  await addToCart(page, 'p1');
+  await goToPayment(page);
+  await page.route('**/api/payment/create-pix', route =>
+    route.fulfill({ status: 409, json: { error: 'x', code: 'CARD_PENDING', orderId: 'ord_e2eemanalise' } }),
+  );
+  await page
+    .getByRole('button', { name: /Pagar .*PIX|Gerar PIX/i })
+    .first()
+    .click();
+  await page.waitForURL(/\/pedidos\/ord_e2eemanalise$/);
+});

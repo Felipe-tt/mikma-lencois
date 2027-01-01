@@ -1,5 +1,3 @@
-import { randomBytes } from 'crypto';
-
 import * as Sentry from '@sentry/nextjs';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
@@ -9,13 +7,15 @@ import { adminDb } from '@/lib/firebase/admin';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { payerFromProfile } from '@/lib/orders/payer';
 import {
+  attemptOr,
+  newOrderId,
   onSiteFields,
-  openCardOrder,
   orderOfAttempt,
   pendingLimitResponse,
   recentPendingOrder,
 } from '@/lib/orders/pendingOrders';
 import { quoteOrder, deliveryFields, shippingCosts, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
+import { quoteCardOrder, warnPixDropped } from '@/lib/orders/quoteCardOrder';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
@@ -60,6 +60,12 @@ function checkoutLabel(
 }
 
 export async function POST(req: NextRequest) {
+  const seen = { pixDropped: false };
+  const res = await createCheckout(req, seen);
+  return seen.pixDropped && !res.ok ? warnPixDropped(res) : res;
+}
+
+async function createCheckout(req: NextRequest, seen: { pixDropped: boolean }): Promise<NextResponse> {
   const ip = getClientIp(req);
   // Cartão salvo travado por esta chamada: solta se algo der errado antes de cobrar.
   let lockedCard: string | null = null;
@@ -114,18 +120,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const quote = await quoteOrder(uid, decoded, settings, address.cep, shipping.carrier);
+    // Cota o pedido e resolve antes o que a pessoa já tem em aberto desta mesma
+    // compra (cartão em análise, PIX gerado). Antes de conferir o valor: o
+    // pedido em curso já gastou o cupom, e sem ele parecia outra compra.
+    const quote = await quoteCardOrder(uid, onSite, address, seen, () =>
+      quoteOrder(uid, decoded, settings, address.cep, shipping.carrier),
+    );
     if (quote instanceof NextResponse) return quote;
     const { cart, coupon, shippingChoice } = quote;
     const { verifiedItems, productsCents } = cart;
     const { couponDiscountCents, couponCode } = coupon;
     const { matchedShipping } = shippingChoice;
     const shippingCents = matchedShipping.priceCents;
-
-    // Antes de conferir o valor: o pedido em curso já gastou o cupom, e o
-    // total recalculado sem ele parecia outra compra.
-    const open = await openCardOrder(uid, onSite, { items: verifiedItems, address, carrier: matchedShipping.carrier });
-    if (open) return NextResponse.json(open);
 
     // ── Mínimo do cartão e parcelas: mesma regra do checkout (lib/payments/orderPricing),
     // sobre o valor à vista. Antes o servidor usava R$ 100 fixo sobre os
@@ -223,7 +229,7 @@ export async function POST(req: NextRequest) {
       lockedCard = savedCardId!;
     }
 
-    const orderId = `ord_${randomBytes(8).toString('hex')}`;
+    const orderId = newOrderId(uid, attemptId);
     const orderRef = orderDoc(orderId);
     const now = new Date().toISOString();
     const reserveError = await reserveStockAndCreateOrder({
@@ -271,7 +277,7 @@ export async function POST(req: NextRequest) {
     });
     if (reserveError) {
       if (lockedCard) await unlockSavedCard(adminDb, lockedCard);
-      return reserveError;
+      return attemptOr(uid, attemptId, reserveError);
     }
 
     // Avisa o vendor que alguém iniciou um pagamento (ainda não confirmado).

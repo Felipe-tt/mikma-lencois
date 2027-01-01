@@ -79,6 +79,13 @@ describe('buildReturnEmail', () => {
     expect(m.text).toContain('Motivo: Fora do prazo de 7 dias');
   });
 
+  it('encerrada sem as peças: não diz que foi recusada', () => {
+    const m = buildReturnEmail({ ...base, kind: 'recusada', encerrada: true, motivoRecusa: 'O cliente desistiu.' });
+    expect(m.html).toContain('Troca encerrada');
+    expect(m.html).not.toContain('não conseguimos aprovar');
+    expect(m.text).toContain('Motivo: O cliente desistiu.');
+  });
+
   it('recebida: confirma na hora que o pedido chegou (Decreto 7.962, art. 5º, § 4º)', () => {
     const exchange = buildReturnEmail({ ...base, kind: 'recebida' });
     expect(exchange.subject).toMatch(/^Recebemos sua solicitação de troca, pedido #XYZ98765/);

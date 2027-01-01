@@ -28,12 +28,18 @@ type RefundEmailOrder = {
   totalCents: number;
   /** Peça nova de uma troca: o que foi pago por ela no pedido anterior. */
   exchangeCreditCents?: number;
+  /** As peças antigas da troca ainda não voltaram para a loja. */
+  oldPiecesPending?: boolean;
 } & EmailMoney;
 
 /** O estorno do pedido da peça nova não inclui o que foi pago no pedido anterior. */
 function creditLine(order: RefundEmailOrder): string {
   const credit = order.exchangeCreditCents ?? 0;
   if (credit <= 0) return '';
+  // Com as peças antigas ainda na casa do cliente, esse valor não volta sozinho.
+  if (order.oldPiecesPending) {
+    return `Os ${formatCurrency(credit)} do pedido anterior só voltam para você se as peças antigas voltarem para a loja.`;
+  }
   return `Os ${formatCurrency(credit)} que você pagou pela peça no pedido anterior também são seus: a loja combina com você se voltam por PIX ou viram outra peça.`;
 }
 

@@ -10,8 +10,8 @@ import { formatDateTime } from './orderLabels';
 import type { OrderPageModel } from './orderModel';
 
 /** O que fazer com o pedido da peça nova de uma troca. */
-function exchangeAdvice(state: ReplacementState, waitingPieces: boolean): string {
-  if (state === 'venceu') return 'O cliente não pagou a tempo. Se ele ainda quiser, crie o pedido de novo em Trocas.';
+function exchangeAdvice(state: ReplacementState, waitingPieces: boolean, cancelled: boolean): string {
+  if (cancelled) return 'Este pedido foi cancelado. Veja como ficou a troca em Trocas.';
   if (waitingPieces) return 'Não envie ainda: espere as peças antigas chegarem e conclua a troca em Trocas.';
   if (state === 'aguardando') return 'Peças antigas conferidas. Envie só depois que o cliente pagar.';
   return state === 'pago' ? 'Peças antigas conferidas: pode enviar.' : 'Peças antigas conferidas.';
@@ -42,9 +42,10 @@ export function OrderAlerts({ f }: { f: OrderPageModel }) {
       {(() => {
         const exchange = (order as { troca?: { origemOrderId: string; aguardandoPecas?: boolean } }).troca;
         if (!exchange) return null;
+        const cancelled = order.status === 'cancelled';
         return (
           <div
-            className={`rounded-2xl px-5 py-4 ${exchange.aguardandoPecas ? 'border-2 border-amber-300 bg-amber-50' : 'border border-mist bg-warm'}`}
+            className={`rounded-2xl px-5 py-4 ${exchange.aguardandoPecas && !cancelled ? 'border-2 border-amber-300 bg-amber-50' : 'border border-mist bg-warm'}`}
           >
             <p className="text-[15px] font-semibold text-ink sm:text-[13px]">Peça nova de troca</p>
             <p className="mt-0.5 text-[15px] text-mid sm:text-[12.5px]">
@@ -55,7 +56,7 @@ export function OrderAlerts({ f }: { f: OrderPageModel }) {
               >
                 pedido #{exchange.origemOrderId.slice(-8).toUpperCase()}
               </Link>
-              . {exchangeAdvice(replacementState(order), !!exchange.aguardandoPecas)}
+              . {exchangeAdvice(replacementState(order), !!exchange.aguardandoPecas, cancelled)}
             </p>
           </div>
         );

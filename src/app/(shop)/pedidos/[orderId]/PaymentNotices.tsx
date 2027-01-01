@@ -151,7 +151,12 @@ export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
                   <>
                     <strong className="font-semibold">O banco está conferindo o pagamento.</strong>{' '}
                     <span className="text-mid">
-                      Esta página muda sozinha quando ele responder. Não precisa pagar de novo.
+                      Esta página muda sozinha quando ele responder. Não precisa pagar de novo. Para pagar de outro
+                      jeito, cancele antes em{' '}
+                      <Link href="/conta/pedidos" className="underline underline-offset-2">
+                        Meus pedidos
+                      </Link>
+                      .
                     </span>
                   </>
                 )}

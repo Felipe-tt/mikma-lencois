@@ -5,7 +5,7 @@ import { callApi } from '@/lib/platform/callApi';
 import { carrierNameVendor, isManualDispatch } from '@/lib/shipping/carriers';
 import { formatCurrency } from '@/lib/utils/format';
 
-import { confirmDispatch } from '../confirmDispatch';
+import { confirmDispatch, packageReturning } from '../confirmDispatch';
 import { sendPickupReady } from '../pickupReady';
 import type { OrderRefunds } from './orderRefunds';
 import type { OrderState } from './orderState';
@@ -29,7 +29,7 @@ export function useOrderShipping({
   async function dispatchDelivery(forceOverspend = false) {
     if (!order) return;
     const chosen = (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
-    if (!forceOverspend && !(await confirmDispatch(chosen ?? 'correios_pac'))) return;
+    if (!forceOverspend && !(await confirmDispatch(chosen ?? 'correios_pac', packageReturning(order)))) return;
     setUpdating(true);
     setDispatchError(null);
     try {
@@ -151,7 +151,7 @@ export function useOrderShipping({
     const inTransit = order.status === 'shipped' && isManualDispatch(order.delivery?.carrier ?? '');
     const willReturnStock = order.status !== 'pending_payment' && order.status !== 'payment_expired' && !inTransit;
     // Pago pela AbacatePay: confirmar o cancelamento já devolve o dinheiro.
-    const paid = !!order.payment.paidAt;
+    const paid = !!order.payment.paidAt && order.totalCents > 0;
     // Já devolvido (direto na AbacatePay ou contestação): não estorna de novo.
     const refunded = order.payment.refundStatus === 'done';
     // PIX pago depois de vencer: o dinheiro entrou, também volta agora.
@@ -199,7 +199,11 @@ export function useOrderShipping({
         );
       }
     } catch {
-      setCancelOrderError('Erro de conexão. Tente novamente.');
+      setCancelOrderError(
+        refundsHere
+          ? 'A internet falhou no meio. Se o pedido aparecer cancelado, o dinheiro ainda não voltou: use o botão Estornar desta página.'
+          : 'A internet falhou no meio. Confira se o pedido já aparece cancelado antes de tentar de novo.',
+      );
     } finally {
       setCancellingOrder(false);
     }

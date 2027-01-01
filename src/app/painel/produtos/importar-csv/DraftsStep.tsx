@@ -85,13 +85,12 @@ export function DraftsStep({ f }: { f: CsvImportModel }) {
             const err = rowError[d.id];
             return (
               <div key={d.id} className="border border-mist bg-paper rounded-xl p-4">
-                <div className="flex gap-4">
+                <div className="flex flex-col gap-4 sm:flex-row">
                   <div
                     className={
-                      'border flex shrink-0 flex-wrap gap-2 rounded-sm p-2 transition-colors ' +
+                      'border flex shrink-0 flex-wrap gap-2 rounded-sm p-2 transition-colors sm:max-w-[240px] ' +
                       (dragOverId === d.id ? 'border-ink bg-warm' : 'border-transparent')
                     }
-                    style={{ maxWidth: 240 }}
                     onDragOver={e => {
                       e.preventDefault();
                       if (!busy) setDragOverId(d.id);

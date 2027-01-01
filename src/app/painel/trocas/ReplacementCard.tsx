@@ -28,7 +28,7 @@ export function ReplacementCard({
   const balance = r.saldoCents ?? 0;
   const answered = r.status === 'aprovada' || r.status === 'concluida';
   const missing = answered && !r.reenvioOrderId;
-  const expired = replacement?.state === 'venceu';
+  const expired = answered && replacement?.state === 'venceu';
   return (
     <div className="border border-mist mb-3 flex flex-col gap-1 rounded-xl px-4 py-3 text-[15px] text-mid sm:text-[12.5px]">
       <p className="text-[15px] font-bold text-ink sm:text-[14px]">Peça nova</p>

@@ -39,8 +39,10 @@ export function useStockState() {
   const [actionFor, setActionFor] = useState<{ id: string; kind: StockActionKind } | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [thresholdDraft, setThresholdDraft] = useState<Record<string, number>>({});
+  const [thresholdDraft, setThresholdDraft] = useState<Record<string, string>>({});
   const [onlyLow, setOnlyLow] = useState(false);
+  // Peças marcadas em Vender / Chegou e ainda não confirmadas.
+  const [salePending, setSalePending] = useState(0);
 
   // Modo contagem geral
   const [countDraft, setCountDraft] = useState<Record<string, number>>({});
@@ -125,6 +127,8 @@ export function useStockState() {
     setThresholdDraft,
     onlyLow,
     setOnlyLow,
+    salePending,
+    setSalePending,
     countDraft,
     setCountDraft,
     savingCount,

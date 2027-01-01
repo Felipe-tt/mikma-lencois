@@ -230,7 +230,11 @@ function chargeOrderId(charge: Record<string, unknown> | undefined): string | un
 // própria AbacatePay. Devolve a resposta para o gateway quando não segue.
 async function gateCharge(orderId: string, chargeId: string, devMode: unknown): Promise<NextResponse | null> {
   const order = (await getOrderSnap(orderId)).data();
-  if (!order) return NextResponse.json({ ok: true });
+  if (!order) {
+    // Pedido apagado e pago depois: antes o dinheiro entrava sem ninguém saber.
+    if (devMode !== true) await alertOrphanCharge(orderId, chargeId);
+    return NextResponse.json({ ok: true });
+  }
   const sandbox = !!(order.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
   if (typeof devMode === 'boolean' && devMode !== sandbox) {
     await alertSuspicious(
@@ -273,6 +277,21 @@ async function alertSuspicious(orderId: string, reason: string) {
     type: 'payment_check',
     orderId,
     message: `Aviso de pagamento do pedido #${orderId.slice(-8).toUpperCase()} não confere com a AbacatePay (${reason}). O pedido não foi marcado como pago.`,
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+  }).catch(() => {});
+}
+
+// Pagamento de um pedido que não existe mais: só a loja pode resolver.
+async function alertOrphanCharge(orderId: string, chargeId: string) {
+  Sentry.captureMessage('payment-webhook: pagamento de pedido que não existe', {
+    level: 'error',
+    extra: { orderId, chargeId },
+  });
+  await setNewSellerNotification({
+    type: 'payment_check',
+    orderId,
+    message: `Entrou um pagamento do pedido #${orderId.slice(-8).toUpperCase()}, que não existe mais na loja. Procure a cobrança final ${chargeId.slice(-8)} na AbacatePay e devolva o valor ao cliente.`,
     read: false,
     createdAt: FieldValue.serverTimestamp(),
   }).catch(() => {});

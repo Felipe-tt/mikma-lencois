@@ -143,7 +143,7 @@ export function ProductTab({
             label="Frase 1"
             value={settings.productTrust1 ?? ''}
             onChange={v => set('productTrust1', v)}
-            placeholder="Entrega local em Blumenau em até 1h"
+            placeholder="Entrega local em Blumenau: cerca de 1h depois de sair da loja"
           />
           <F
             label="Frase 2"

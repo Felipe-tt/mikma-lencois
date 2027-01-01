@@ -14,6 +14,8 @@ vi.mock('@/lib/shipping/shippingLedger', () => ({ recomputeShippingLedger }));
 const releaseOrderPieces = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/inventory/pieces.server', () => ({ releaseOrderPieces }));
 vi.mock('@/lib/inventory/revalidateStock', () => ({ revalidateOrderStock: vi.fn() }));
+const cancelPrePosting = vi.fn(async (..._a: unknown[]) => {});
+vi.mock('@/lib/shipping/correiosPrePosting', () => ({ cancelPrePosting }));
 const { POST } = await import('./route');
 
 const ID = 'ord_00000000abcd1234';
@@ -84,11 +86,23 @@ describe('POST /api/orders/[orderId]/admin-delete', () => {
     expect(releaseOrderPieces).not.toHaveBeenCalled();
   });
 
-  it('PIX em aberto: libera a reserva', async () => {
+  it('esperando pagamento: 409 e nada muda, porque o cliente ainda pode pagar', async () => {
     seed(`orders/${ID}`, { userId: 'cliente1', status: 'pending_payment', items, couponCode: 'BEMVINDO' });
     seed('inventory/lencol1_casal', { quantity: 10, reserved: 2, history: [manual] });
-    expect((await del()).status).toBe(200);
-    expect(inv()).toMatchObject({ quantity: 10, reserved: 0 });
+    expect((await del()).status).toBe(409);
+    expect(read(`orders/${ID}`)).toBeDefined();
+    expect(inv()).toMatchObject({ quantity: 10, reserved: 2 });
+    expect(releaseCouponUse).not.toHaveBeenCalled();
+  });
+
+  it('etiqueta dos Correios gerada: cancela, e avisa se os Correios recusarem', async () => {
+    const order = { ...read(`orders/${ID}`), status: 'preparing', delivery: { prePostagem: { id: 'pre_1' } } };
+    seed(`orders/${ID}`, order);
+    expect((await (await del()).json()).prePostagemCancelFailed).toBeUndefined();
+    expect(cancelPrePosting).toHaveBeenCalledWith('pre_1');
+    seed(`orders/${ID}`, order);
+    cancelPrePosting.mockRejectedValueOnce(new Error('fora do ar'));
+    expect((await (await del()).json()).prePostagemCancelFailed).toBe(true);
   });
 
   it('cancelado sem pagamento: o cupom já foi devolvido, não devolve de novo', async () => {

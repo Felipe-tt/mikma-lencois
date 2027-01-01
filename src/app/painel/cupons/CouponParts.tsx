@@ -99,15 +99,6 @@ export function CouponForm({
           'Novo cupom'
         )}
       </h2>
-      {error && (
-        <div
-          role="alert"
-          className="border mb-4 flex items-center gap-1 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[15px] font-semibold text-red-700 sm:text-[12px]"
-        >
-          <IconAlert size={11} />
-          {error}
-        </div>
-      )}
 
       <div className="flex flex-col gap-4">
         <Field
@@ -313,6 +304,16 @@ export function CouponForm({
         )}
       </div>
 
+      {/* Junto do botão: no topo, o aviso ficava fora da tela do celular. */}
+      {error && (
+        <div
+          role="alert"
+          className="border mt-4 flex items-center gap-1 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[15px] font-semibold text-red-700 sm:text-[12px]"
+        >
+          <IconAlert size={11} />
+          {error}
+        </div>
+      )}
       <button
         type="submit"
         aria-disabled={saving || undefined}

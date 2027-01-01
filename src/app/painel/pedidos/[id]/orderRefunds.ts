@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase/db';
 import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
 import { callApi } from '@/lib/platform/callApi';
 import { savedOrQueued } from '@/lib/platform/queuedWrite';
+import { owedOnCancel, type RefundOrder } from '@/lib/returns/refund';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { hasMoneyHistory } from './orderLabels';
@@ -106,7 +107,7 @@ export function useOrderRefunds({
     if (!order) return;
     const { confirmed, value: note } = await confirmDialog({
       message: 'Marcar o estorno como feito?',
-      detail: `Confirme só depois de devolver ${formatCurrency(order.totalCents)} ao cliente. Fica registrado no histórico do pedido.`,
+      detail: `Confirme só depois de devolver ${formatCurrency(owedOnCancel(order as RefundOrder))} ao cliente. Fica registrado no histórico do pedido.`,
       withInput: true,
       inputPlaceholder: 'Como foi devolvido (opcional)',
       confirmLabel: 'Estorno feito',
@@ -156,10 +157,17 @@ export function useOrderRefunds({
 
   async function handleDelete() {
     if (!order || !canDelete) return;
+    if (order.status === 'pending_payment') {
+      await confirmDialog({
+        message: 'O cliente ainda pode pagar este pedido.',
+        detail: 'Cancele primeiro e depois apague. Assim nenhum pagamento entra sem pedido.',
+        alertOnly: true,
+      });
+      return;
+    }
     const active = order.status !== 'cancelled' && order.status !== 'delivered' && order.status !== 'payment_expired';
     const warnings = [
-      active && order.status === 'pending_payment' ? 'A reserva do estoque será liberada.' : null,
-      active && order.status !== 'pending_payment' ? 'O estoque destes itens volta para a loja.' : null,
+      active ? 'O estoque destes itens volta para a loja.' : null,
       order.status === 'shipped' && order.delivery?.carrier === 'uber_direct'
         ? 'A corrida da Uber será cancelada.'
         : null,
@@ -184,6 +192,13 @@ export function useOrderRefunds({
       if (isAdmin) {
         const { res, data } = await callApi(`/api/orders/${order.id}/admin-delete`, { method: 'POST' });
         if (!res.ok) throw new Error(data.error || 'Não foi possível apagar o pedido. Tente de novo.');
+        if (data.prePostagemCancelFailed) {
+          await confirmDialog({
+            message: 'Pedido apagado, mas a etiqueta dos Correios continua valendo.',
+            detail: 'Se a coleta passar, não entregue o pacote.',
+            alertOnly: true,
+          });
+        }
         if (data.uberCancelFailed) {
           await confirmDialog({
             message: 'Pedido apagado, mas a corrida da Uber não pôde ser cancelada. Cancele pelo app da Uber.',

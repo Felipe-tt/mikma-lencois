@@ -13,7 +13,12 @@ export function HeroPreview({ s }: { s: StoreSettings }) {
   const heroLine2 = s.heroLine2 || 'que acompanha';
   const heroLine3 = s.heroLine3 || 'seus sonhos.';
   const heroSubtitle = s.heroSubtitle || `Direto da nossa fábrica em ${city} para a sua cama, sem intermediários.`;
-  const trustItems = [s.heroTrust1, s.heroTrust2, s.heroTrust3, s.heroTrust4].filter(Boolean);
+  const trustItems = [
+    s.heroTrust1 || `Em ${city}, chega cerca de 1h depois de sair da loja`,
+    s.heroTrust2,
+    s.heroTrust3,
+    s.heroTrust4,
+  ].filter(Boolean);
 
   return (
     <div>

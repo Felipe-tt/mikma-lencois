@@ -1,5 +1,3 @@
-import { randomBytes } from 'crypto';
-
 import * as Sentry from '@sentry/nextjs';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
@@ -12,12 +10,11 @@ import { sendEmail, emailEnabled } from '@/lib/email/send';
 import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { completePayer, payerFromProfile } from '@/lib/orders/payer';
-import { recentPendingOrder, pendingLimitResponse } from '@/lib/orders/pendingOrders';
+import { newOrderId, openCardOrder, openPixOrder, pendingLimitResponse } from '@/lib/orders/pendingOrders';
 import { quoteOrder, deliveryFields, shippingCosts, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
-import { isSameOrderRequest } from '@/lib/orders/sameOrder';
 import { totalWentUp } from '@/lib/orders/totalChanged';
 import { sanitizePixDescription } from '@/lib/payments/abacatepay';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/payments/abacatepayApi';
@@ -69,51 +66,39 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Valor inválido' }, { status: 400 });
     }
 
+    // Antes de conferir o valor: quem repete o toque recebe o mesmo pedido.
+    const request = { items: verifiedItems, address, carrier: matchedShipping.carrier };
+    const samePix = await openPixOrder(
+      uid,
+      request,
+      [couponCode, cart.cartCouponCode],
+      expectedTotalCents,
+      amountCents,
+    );
+    if (samePix) return NextResponse.json(samePix);
+    // A mesma compra no cartão ainda com o banco: pagar o PIX agora e o cartão
+    // ser aprovado depois cobrava duas vezes.
+    const onCard = await openCardOrder(uid, true, request);
+    if (onCard) {
+      return NextResponse.json(
+        {
+          error: 'O banco ainda está conferindo esta compra no cartão. Espere a resposta ou cancele o pedido.',
+          code: 'CARD_PENDING',
+          orderId: onCard.orderId,
+        },
+        { status: 409 },
+      );
+    }
+
     const wentUp = totalWentUp(expectedTotalCents, amountCents, coupon);
     if (wentUp) return wentUp;
-
-    // ── Idempotência: evita pedido duplicado por duplo-clique/duas abas ──────
-    // Sem isso, dois cliques rápidos geravam dois pedidos "pending_payment"
-    // independentes, cada um reservando estoque do mesmo carrinho — o
-    // segundo só seria liberado quando o cron de expiração rodasse.
-    // Só reaproveita se: mesmo usuário, PIX, criado há pouco (evita reusar
-    // um pedido antigo esquecido) E com o MESMO valor calculado agora
-    // (evita devolver um PIX de valor desatualizado se o carrinho mudou
-    // entre as duas tentativas).
-    {
-      const recent = await recentPendingOrder(uid, 'pix');
-      const existing = recent?.data;
-      if (
-        recent &&
-        existing &&
-        isSameOrderRequest(existing, {
-          items: verifiedItems,
-          address,
-          carrier: matchedShipping.carrier,
-          couponCode,
-          totalCents: amountCents,
-        }) &&
-        existing.payment?.pixQrCode
-      ) {
-        return NextResponse.json({
-          orderId: recent.id,
-          txId: existing.payment.txId,
-          qrCode: existing.payment.pixQrCode,
-          copyPaste: existing.payment.pixCopyPaste,
-          // Gravado como Date (vira Timestamp no Firestore): mandar o objeto
-          // cru virava {_seconds,...} no JSON e o modal não contava o prazo.
-          expiresAt: existing.payment.expiresAt?.toDate?.().toISOString() ?? existing.payment.expiresAt ?? undefined,
-          totalCents: amountCents,
-        });
-      }
-    }
 
     const overLimit = await pendingLimitResponse(uid);
     if (overLimit) return overLimit;
 
     const { userData, customerName, customerEmail } = await orderCustomer(uid);
 
-    const orderId = `ord_${randomBytes(8).toString('hex')}`;
+    const orderId = newOrderId(uid);
     const orderRef = orderDoc(orderId);
     const now = new Date().toISOString();
     const reserveError = await reserveStockAndCreateOrder({

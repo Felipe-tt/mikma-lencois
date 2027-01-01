@@ -53,6 +53,13 @@ describe('pedido da peça nova de uma troca', () => {
     expect(text).toContain('O valor de R$ 20,00 será devolvido');
     expect(text).toContain('Os R$ 300,00 que você pagou pela peça no pedido anterior');
   });
+  it('peças antigas ainda com o cliente: não promete devolver o valor delas', () => {
+    const text = plain(
+      buildCancelled({ ...swap, totalCents: 0, oldPiecesPending: true }, 'Ana', { refund: true }).text,
+    );
+    expect(text).toContain('só voltam para você se as peças antigas voltarem');
+    expect(text).not.toContain('também são seus');
+  });
   it('troca sem diferença: não promete devolver R$ 0,00', () => {
     const free = { ...swap, totalCents: 0 };
     for (const { text, html } of [

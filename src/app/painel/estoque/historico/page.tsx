@@ -73,9 +73,13 @@ export default function StockHistoryPage() {
         // Sem acento e sem maiúscula: "lencol" acha "Lençol" (antes não achava).
         if (!search) return true;
         const q = foldText(search);
-        return [m.productName, m.reason, m.source ? ORDER_STOCK_SOURCE_LABEL[m.source] : '', m.by || ''].some(t =>
-          foldText(t).includes(q),
-        );
+        return [
+          m.productName,
+          m.variantLabel,
+          m.reason,
+          m.source ? ORDER_STOCK_SOURCE_LABEL[m.source] : '',
+          m.by || '',
+        ].some(t => foldText(t).includes(q));
       });
   }, [items, search, typeFilter]);
 

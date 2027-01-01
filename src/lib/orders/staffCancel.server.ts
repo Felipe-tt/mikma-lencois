@@ -8,6 +8,7 @@ import { orderStockLines } from '@/lib/inventory/orderStockLines';
 import { orderStockLog } from '@/lib/inventory/stockHistory';
 import { latePaymentWaiting } from '@/lib/orders/latePayment';
 import { timelineOnOrder } from '@/lib/orders/writeTimeline';
+import { owedOnCancel } from '@/lib/returns/refund';
 import { isManualDispatch, type CarrierKey } from '@/lib/shipping/carriers';
 
 import { inventoryDoc, orderDoc } from './repository.server';
@@ -26,7 +27,7 @@ type CancelledByStaff = {
   userId?: string;
   items?: unknown;
   totalCents?: number;
-  troca?: { creditoPagoCents?: number };
+  troca?: { creditoPagoCents?: number; aguardandoPecas?: boolean };
   wasPaid: boolean;
   emTransito?: boolean;
   byCustomer?: boolean;
@@ -110,7 +111,7 @@ export async function cancelOrderByStaff(orderId: string, reason: string, now: s
       userId: order.userId as string | undefined,
       items: order.items,
       totalCents: order.totalCents as number | undefined,
-      troca: order.troca as { creditoPagoCents?: number } | undefined,
+      troca: order.troca as CancelledByStaff['troca'],
       wasPaid: paid,
       emTransito: order.status === 'shipped',
       byCustomer,
@@ -141,7 +142,10 @@ export async function cancelOrderByStaff(orderId: string, reason: string, now: s
       // Pedido pago: fica marcado como estorno pendente até o lojista
       // confirmar no painel que devolveu o dinheiro. Já devolvido continua
       // devolvido: voltar para pendente fazia a loja pagar duas vezes.
-      ...(paid && !refunded ? { 'payment.refundStatus': 'pending' } : {}),
+      // Troca sem diferença não cobrou nada: sem isto pedia "Devolva R$ 0,00".
+      ...(paid && !refunded && (order.totalCents !== 0 || owedOnCancel(order) > 0)
+        ? { 'payment.refundStatus': 'pending' }
+        : {}),
       ...(mode === 'await_return' ? { restockPending: true } : {}),
       ...timelineOnOrder(
         tx,

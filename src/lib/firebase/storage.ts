@@ -7,6 +7,8 @@ import app from './client';
 // No client.ts o SDK de Storage ia no bundle de todo visitante da loja.
 ensureAppCheck();
 export const storage = getStorage(app);
+// O padrão insiste por 10 minutos, com o cadastro preso em "Enviando fotos".
+storage.maxUploadRetryTime = 3 * 60_000;
 
 // Testes ponta a ponta: Storage do emulador (NEXT_PUBLIC_FIREBASE_EMULATORS=1, nunca em produção).
 if (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1' && typeof window !== 'undefined') {

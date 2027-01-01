@@ -93,7 +93,7 @@ export default async function ProductPage({ params }: Props) {
     ...(s.productOrigin?.trim() ? [{ k: 'Origem', v: s.productOrigin.trim() }] : []),
   ];
   const productTrusts = [
-    s.productTrust1 || 'Entrega local em Blumenau em até 1h',
+    s.productTrust1 || 'Entrega local em Blumenau: cerca de 1h depois de sair da loja',
     s.productTrust2 || 'Frete para todo o Brasil com rastreio',
     s.productTrust3 || 'Pagamento PIX com confirmação imediata',
   ].filter(Boolean);

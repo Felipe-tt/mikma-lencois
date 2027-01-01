@@ -33,12 +33,22 @@ export interface RefundOrder {
   delivery?: { priceCents?: number } | null;
   payment?: Payment;
   /** Peça nova de uma troca: o que foi pago por ela no pedido anterior. */
-  troca?: { creditoPagoCents?: number } | null;
+  troca?: { creditoPagoCents?: number; aguardandoPecas?: boolean } | null;
 }
 
 /** Pago no pedido anterior pela peça que saiu na troca (0 em compra comum). */
 export const exchangeCredit = (order: Pick<RefundOrder, 'troca'>): number =>
   Math.max(0, order.troca?.creditoPagoCents ?? 0);
+
+/**
+ * O que a loja deve ao cliente quando este pedido é cancelado. Troca sem
+ * diferença custou R$ 0,00 aqui: o que ele pagou está no pedido anterior, e só
+ * é dele de novo depois que as peças antigas voltam para a loja.
+ */
+export const owedOnCancel = (order: { totalCents?: number; troca?: RefundOrder['troca'] }): number => {
+  if (order.totalCents !== 0) return order.totalCents ?? 0;
+  return order.troca?.aguardandoPecas ? 0 : exchangeCredit(order);
+};
 
 export interface OtherReturn {
   type?: string;

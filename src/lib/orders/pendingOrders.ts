@@ -1,8 +1,11 @@
+import { createHash, randomBytes } from 'crypto';
+
 import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
 import { CPF_KEY_PREFIX, customerCouponKeys } from '@/lib/orders/couponUsage';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
+import { pixExpiry } from '@/lib/orders/pendingPayment';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
 
 /**
@@ -35,7 +38,7 @@ interface CardOrderAnswer {
   status: 'paid' | 'pending';
 }
 
-const PAID_STATUSES = new Set(['paid', 'preparing', 'shipped', 'delivered']);
+export const PAID_STATUSES = new Set(['paid', 'preparing', 'shipped', 'delivered']);
 
 /**
  * Pedido daquele toque em Pagar. A resposta da cobrança pode se perder no
@@ -66,12 +69,66 @@ export async function openCardOrder(
   request: Omit<Parameters<typeof isSameOrderRequest>[1], 'totalCents' | 'couponCode'>,
 ): Promise<CardOrderAnswer | null> {
   if (!onSite) return null;
-  const open = await recentPendingOrder(uid, 'card', 10);
+  // Enquanto o banco não responde, por mais que demore: a página do pedido
+  // explica a espera e como cancelar.
+  const open = await recentPendingOrder(uid, 'card', 48 * 60);
   if (!open?.data.payment?.onSite) return null;
   const { totalCents, couponCode = null } = open.data;
   return isSameOrderRequest(open.data, { ...request, totalCents, couponCode })
     ? { orderId: open.id, status: 'pending' }
     : null;
+}
+
+/**
+ * Id do pedido novo. No cartão, sai do toque em Pagar: dois envios do mesmo
+ * toque que cheguem juntos disputam o mesmo documento, e só um cobra.
+ */
+export function newOrderId(uid: string, attemptId?: string): string {
+  const hex = attemptId
+    ? createHash('sha256').update(`${uid}:${attemptId}`).digest('hex').slice(0, 16)
+    : randomBytes(8).toString('hex');
+  return `ord_${hex}`;
+}
+
+/** A reserva falhou porque o outro envio do mesmo toque chegou antes? Devolve o pedido dele. */
+export async function attemptOr(uid: string, attemptId: string | undefined, error: NextResponse) {
+  const answered = await orderOfAttempt(uid, attemptId);
+  return answered ? NextResponse.json(answered) : error;
+}
+
+/**
+ * PIX da mesma compra ainda valendo: clique duplo, duas abas ou resposta que se
+ * perdeu. Devolve o mesmo código em vez de criar outro pedido, que reservaria
+ * o estoque de novo. `shownCents` é o valor que a tela mostrou e `amountCents`,
+ * o calculado agora: com cupom de uso único eles diferem, porque o primeiro pedido já
+ * gastou o cupom, e antes saía um segundo PIX sem o desconto.
+ */
+export async function openPixOrder(
+  uid: string,
+  request: Omit<Parameters<typeof isSameOrderRequest>[1], 'totalCents' | 'couponCode'>,
+  coupons: Array<string | null>,
+  shownCents: number | undefined,
+  amountCents: number,
+) {
+  const open = await recentPendingOrder(uid, 'pix', 15);
+  const payment = open?.data.payment;
+  if (!open || !payment?.pixQrCode) return null;
+  const { totalCents, couponCode = null } = open.data;
+  if (!coupons.includes(couponCode) || ![shownCents, amountCents].includes(totalCents)) return null;
+  // Mais caro do que a tela mostrou (o cupom venceu): avisa antes, como num pedido novo.
+  if (shownCents !== undefined && totalCents > shownCents) return null;
+  if (!isSameOrderRequest(open.data, { ...request, totalCents, couponCode })) return null;
+  const expires = pixExpiry(payment.expiresAt);
+  // Quase vencido: um código novo dá tempo de pagar.
+  if (expires && expires.getTime() < Date.now() + 60_000) return null;
+  return {
+    orderId: open.id,
+    txId: payment.txId,
+    qrCode: payment.pixQrCode,
+    copyPaste: payment.pixCopyPaste,
+    expiresAt: expires?.toISOString(),
+    totalCents,
+  };
 }
 
 /**

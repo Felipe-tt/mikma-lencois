@@ -85,6 +85,7 @@ test('equipe conclui a troca só depois de aprovar, e o estoque volta uma vez', 
   const restock = card.getByRole('button', { name: 'Concluir e repor estoque' });
   await expect(restock).toBeVisible();
   await restock.click();
+  await page.getByRole('button', { name: 'Sim, concluir' }).click();
   await expect.poll(async () => (await requested.retRef.get()).get('status')).toBe('concluida');
   expect((await requested.retRef.get()).get('restocked')).toBe(true);
   expect(await stockOf('p2_v1')).toBe(before + 1);
@@ -199,4 +200,41 @@ test('devolução concluída com o estorno recusado: a tela diz que o dinheiro n
   // Antes: "Concluído e devolvido ao estoque.", como se tivesse pago.
   await expect(page.getByText(/o dinheiro ainda não voltou: O cliente não tem CPF/)).toBeVisible();
   await expect(card.getByText('Dinheiro a devolver')).toBeVisible();
+});
+
+test('aprovada e as peças não vêm: a equipe encerra sem mexer no estoque nem no dinheiro', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { orderRef, retRef } = await requestedReturn();
+  // Peça nova sem diferença a pagar: o pedido dela já nasce pago.
+  const swapRef = await db()
+    .collection('orders')
+    .add({
+      ...(await orderRef.get()).data()!,
+      status: 'paid',
+      items: [{ ...item, productId: 'p3', sku: 'p3_v1' }],
+      totalCents: 0,
+      troca: { returnId: retRef.id, origemOrderId: orderRef.id, aguardandoPecas: true, creditoPagoCents: 25990 },
+    });
+  await retRef.update({ status: 'aprovada', saldoCents: 0, reenvioOrderId: swapRef.id });
+  const before = await stockOf('p2_v1');
+  await staffLogin(page, STAFF, 'senha-e2e-123');
+  await page.goto('/painel/trocas');
+  const card = page.locator('div.border', { hasText: `Pedido #${orderRef.id.slice(-8).toUpperCase()}` }).first();
+  await card.getByRole('button', { name: 'As peças não vão voltar' }).click();
+  await page.getByPlaceholder('Motivo, o cliente vai ver (opcional)').fill('O cliente resolveu ficar com a peça.');
+  await page.getByRole('button', { name: 'Encerrar troca' }).click();
+  await expect.poll(async () => (await retRef.get()).get('status')).toBe('recusada');
+  await expect(card.getByText('Encerrada', { exact: true })).toBeVisible();
+  const saved = (await retRef.get()).data()!;
+  expect(saved.motivoRecusa).toBe('O cliente resolveu ficar com a peça.');
+  expect(saved.restocked).toBe(false);
+  expect(saved.estorno).toBeUndefined();
+  expect(await stockOf('p2_v1')).toBe(before);
+  const swap = (await swapRef.get()).data()!;
+  expect(swap.status).toBe('cancelled');
+  expect(swap.payment.refundStatus).toBeUndefined();
+  // E o pedido dela não manda devolver dinheiro de peça que ficou com o cliente.
+  await page.goto(`/painel/pedidos/${swapRef.id}`);
+  await expect(page.getByText(/Este pedido foi cancelado/)).toBeVisible();
+  await expect(page.getByText(/O cliente também pagou|^Devolva/)).toHaveCount(0);
 });

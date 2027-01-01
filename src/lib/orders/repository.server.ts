@@ -49,13 +49,15 @@ export interface DeletedOrder {
   couponCode?: string;
   couponUid?: string;
   uberToCancel: { id: string; sandbox: boolean } | null;
+  /** Etiqueta dos Correios ainda não postada: cancela depois de apagar. */
+  prePostagemId?: string;
   pecasDeVolta: boolean;
   items: unknown;
 }
 
 /**
  * Apaga o pedido e desfaz no estoque o efeito das movimentações dele, numa
- * transação. Lança Error('NOT_FOUND') ou Error('DISPATCHING').
+ * transação. Lança Error('NOT_FOUND' | 'DISPATCHING' | 'PENDING_PAYMENT').
  */
 export async function deleteOrderWithStock(orderId: string): Promise<DeletedOrder> {
   const ref = orderDoc(orderId);
@@ -64,6 +66,8 @@ export async function deleteOrderWithStock(orderId: string): Promise<DeletedOrde
     const snap = await tx.get(ref);
     if (!snap.exists) throw new Error('NOT_FOUND');
     const order = snap.data()!;
+    // O PIX ou o cartão ainda pode ser pago: apagado, o dinheiro entrava sem pedido.
+    if (order.status === 'pending_payment') throw new Error('PENDING_PAYMENT');
     const lockAt = (order.delivery as { dispatchLockAt?: number } | undefined)?.dispatchLockAt ?? 0;
     if (Date.now() - lockAt < 2 * 60_000) throw new Error('DISPATCHING');
 
@@ -74,6 +78,8 @@ export async function deleteOrderWithStock(orderId: string): Promise<DeletedOrde
     const uberId = order.delivery?.uberDirectDeliveryId as string | undefined;
     out.uberToCancel =
       order.status === 'shipped' && uberId ? { id: uberId, sandbox: !!order.delivery?.uberSandbox } : null;
+    const inStore = order.status !== 'shipped' && !delivered;
+    out.prePostagemId = inStore ? (order.delivery?.prePostagem?.id as string | undefined) : undefined;
     // O uso do cupom já foi devolvido quando um pedido não pago foi
     // cancelado; nos outros casos, devolve agora.
     const couponReleased = order.status === 'cancelled' && !order.payment?.paidAt;
@@ -108,8 +114,6 @@ export async function deleteOrderWithStock(orderId: string): Promise<DeletedOrde
         if (history.some(mine)) update.history = history.filter(e => !mine(e));
         if (net) update.quantity = FieldValue.increment(net);
       }
-      // PIX em aberto: só reservado, libera a reserva.
-      if (order.status === 'pending_payment') update.reserved = FieldValue.increment(-(qtyBySku.get(skus[i]) ?? 0));
       if (Object.keys(update).length) tx.update(invRefs[i], { ...update, updatedAt: FieldValue.serverTimestamp() });
     });
 

@@ -44,11 +44,14 @@ export function NewSaleSheet({
   items,
   onClose,
   onDone,
+  onPending,
   embedded = false,
 }: {
   items: InventoryItem[];
   onClose?: () => void;
   onDone: (msg: string, onUndo?: () => void) => void;
+  /** Quantas peças estão marcadas e ainda não confirmadas. */
+  onPending?: (count: number) => void;
   /** Se true, renderiza dentro da página normal (sem tela cheia, sem X de fechar). */
   embedded?: boolean;
 }) {
@@ -142,6 +145,7 @@ export function NewSaleSheet({
   const pendingCount = pendingEntries.length;
   const pendingUnits = pendingEntries.reduce((s, [, d]) => s + Math.abs(d), 0);
   // Toques marcados e não confirmados se perdiam ao trocar de aba.
+  useEffect(() => onPending?.(pendingUnits), [onPending, pendingUnits]);
   useUnsavedGuard(embedded && pendingCount > 0 && !saving, {
     message: 'Sair sem confirmar?',
     detail: `${pendingCount} ${pendingCount === 1 ? 'produto marcado ainda não foi salvo' : 'produtos marcados ainda não foram salvos'}.`,

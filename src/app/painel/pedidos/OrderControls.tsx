@@ -131,6 +131,7 @@ export function OrderSearch({
 }
 
 function emptyText(search: string, filter: string) {
+  if (search && filter !== 'todos') return `Nenhum pedido nesta aba para "${search}".`;
   if (search) return `Nenhum pedido encontrado para "${search}".`;
   return filter === 'todos'
     ? 'Nenhum pedido ainda. Quando alguém comprar, ele aparece aqui.'
@@ -152,25 +153,27 @@ export function OrdersEmpty({
     <div className="px-6 py-16 text-center">
       <IconSearch size={32} className="mx-auto mb-3 text-mist" />
       <p className="text-[15px] text-faint sm:text-sm">{emptyText(search, filter)}</p>
-      {search ? (
-        <button
-          type="button"
-          onClick={() => setSearch('')}
-          className="border border-mist mt-4 inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
-        >
-          Limpar busca
-        </button>
-      ) : (
-        filter !== 'todos' && (
+      <div className="mt-4 flex flex-wrap justify-center gap-2 empty:hidden">
+        {/* A busca olha só a aba aberta: o pedido já enviado parecia ter sumido. */}
+        {filter !== 'todos' && (
           <button
             type="button"
             onClick={() => setFilter('todos')}
-            className="border border-mist mt-4 inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+            className="border border-mist inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
           >
-            Ver todos os pedidos
+            {search ? 'Procurar em todos os pedidos' : 'Ver todos os pedidos'}
           </button>
-        )
-      )}
+        )}
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            className="border border-mist inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+          >
+            Limpar busca
+          </button>
+        )}
+      </div>
     </div>
   );
 }

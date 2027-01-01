@@ -172,6 +172,8 @@ export interface Order {
     duplicateCents?: Record<string, number>;
     // Pedido pago e cancelado: 'pending' até o lojista marcar o estorno.
     refundStatus?: 'pending' | 'processing' | 'done';
+    /** Quando o estorno em andamento começou (ms). */
+    refundClaimAt?: number;
     refundedAt?: string;
     // Contestação aberta pelo cliente no banco/cartão (webhook *.disputed).
     // chargeId: só quando a contestação é da cobrança paga em dobro.

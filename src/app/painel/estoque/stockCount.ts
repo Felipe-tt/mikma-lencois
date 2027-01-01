@@ -7,6 +7,7 @@ import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { notifyStock } from '@/lib/inventory/notifyStock';
 import { loadSoldOnShelf } from '@/lib/inventory/soldOnShelf';
 import { QUEUED_TEXT, savedOrQueued } from '@/lib/platform/queuedWrite';
+import { plural } from '@/lib/shared/plural';
 
 import type { StockMovements } from './stockMovements';
 import { freeFromShelf, movedSince } from './stockQty';
@@ -22,6 +23,8 @@ export function useStockCount({
   setThresholdDraft,
   countDraft,
   setCountDraft,
+  salePending,
+  setSubview,
   savingCount,
   setSavingCount,
   showToast,
@@ -29,8 +32,17 @@ export function useStockCount({
   setThresholdSaved,
 }: StockState & StockMovements) {
   const thresholdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  async function saveThreshold(item: InventoryItem, value: number) {
-    if (!Number.isFinite(value) || value < 0 || value === item.lowStockThreshold) return;
+  const dropDraft = (id: string) =>
+    setThresholdDraft(d => {
+      const { [id]: _, ...rest } = d;
+      return rest;
+    });
+  async function saveThreshold(item: InventoryItem, typed: string) {
+    const value = Number(typed);
+    // Campo vazio (ou inválido) volta ao valor de antes: salvava zero, e a peça
+    // só avisava quando já tinha acabado.
+    if (!typed.trim() || !Number.isInteger(value) || value < 0) return dropDraft(item.id);
+    if (value === item.lowStockThreshold) return;
     try {
       await updateDoc(doc(db, 'inventory', item.id), { lowStockThreshold: value });
       clearTimeout(thresholdTimer.current);
@@ -38,10 +50,7 @@ export function useStockCount({
       thresholdTimer.current = setTimeout(() => setThresholdSaved(null), 1600);
     } catch (err) {
       console.error('[estoque] aviso de estoque baixo', err);
-      setThresholdDraft(d => {
-        const { [item.id]: _, ...rest } = d;
-        return rest;
-      });
+      dropDraft(item.id);
       showToast('Não deu pra salvar o aviso. Tenta de novo.');
     }
   }
@@ -83,7 +92,17 @@ export function useStockCount({
     setCountDraft(d => ({ ...d, [id]: qty }));
   }
 
-  function enterCountMode() {
+  async function enterCountMode() {
+    // Contar com venda marcada e não confirmada descontava a mesma peça duas vezes.
+    if (salePending > 0) {
+      setSubview('grade');
+      await confirmDialog({
+        message: 'Confirme as peças marcadas antes de contar',
+        detail: `Você marcou ${plural(salePending, 'peça', 'peças')} em Vender / Chegou e ainda não confirmou. Confirme ou limpe e depois abra a contagem.`,
+        alertOnly: true,
+      });
+      return;
+    }
     setActionFor(null);
     countedAt.current = {};
     setCountDraft({});

@@ -48,13 +48,21 @@ export function useThreadState(conversation: Conversation) {
   // Trocar de conversa remonta este componente (key no pai): estado e
   // rolagem já começam do zero.
   useEffect(() => {
+    let lastId: string | undefined;
     return onSnapshot(
       query(collection(db, 'conversations', conversation.id, 'messages'), orderBy('createdAt', 'asc')),
       snap => {
         const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }) as EmailMessage);
         setMessages(msgs);
         setLoading(false);
-        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 80);
+        // Só desce na primeira carga, para quem já está no fim ou na própria
+        // resposta: abrir o anexo de um e-mail antigo jogava a tela para o fim.
+        const last = msgs.at(-1);
+        const ownReply = last?.direction === 'outbound' && last.id !== lastId;
+        if (!lastId || ownReply || atBottomRef.current) {
+          setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 80);
+        }
+        lastId = last?.id;
       },
       err => {
         console.error('[mensagens] conversa:', err);

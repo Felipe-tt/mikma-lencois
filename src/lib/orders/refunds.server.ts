@@ -3,6 +3,7 @@ import 'server-only';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
+import { REFUND_CLAIM_MS } from '@/lib/orders/constants';
 import { paidOutside } from '@/lib/orders/internalCosts';
 import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 
@@ -40,7 +41,7 @@ export function claimRefund(orderId: string): Promise<RefundClaim> {
       refundClaimAt?: number;
     };
     if (p.refundStatus === 'done') return { error: 'O estorno já foi feito.', status: 409 } as const;
-    if (p.refundStatus === 'processing' && Date.now() - (p.refundClaimAt ?? 0) < 5 * 60_000) {
+    if (p.refundStatus === 'processing' && Date.now() - (p.refundClaimAt ?? 0) < REFUND_CLAIM_MS) {
       return { error: 'Já existe um estorno em andamento para este pedido.', status: 409 } as const;
     }
     const late = !!p.lateCaptureTxId && !p.paidAt;
@@ -125,7 +126,7 @@ export function claimDuplicateRefund(
     if ((p.duplicateRefundedTxIds ?? []).includes(chargeId)) {
       return { error: 'Essa cobrança já foi estornada.', status: 409 } as const;
     }
-    if (Date.now() - (p.duplicateRefundClaims?.[chargeId] ?? 0) < 5 * 60_000) {
+    if (Date.now() - (p.duplicateRefundClaims?.[chargeId] ?? 0) < REFUND_CLAIM_MS) {
       return { error: 'Já existe um estorno em andamento para essa cobrança.', status: 409 } as const;
     }
     tx.update(ref, { [claimKey]: Date.now() });

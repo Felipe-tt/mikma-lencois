@@ -20,7 +20,11 @@ if (typeof process !== 'undefined' && process.setMaxListeners) {
 }
 
 function getAdminApp(): App {
-  if (getApps().length > 0) return getApps()[0];
+  // Só o app padrão: o primeiro da lista podia ser o da sincronia do cache
+  // (platform/cacheTagSync.mjs), sem o bucket, e aí toda foto dava erro até o
+  // servidor reiniciar.
+  const ours = getApps().find(a => a.name === '[DEFAULT]');
+  if (ours) return ours;
 
   // Em produção não há chave fixa: o Cloud Run do App Hosting entrega a
   // credencial da própria conta do servidor (applicationDefault). Os custom

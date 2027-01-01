@@ -12,12 +12,21 @@ const FROM_STATUS: Partial<Record<ReturnStatus, ReturnStatus>> = {
   concluida: 'aprovada',
 };
 
+/** Marca de quem foi aprovada e depois encerrada sem as peças (o status vira "recusada"). */
+export const CLOSED_NOTE = 'encerrada';
+export const isClosedReturn = (r: { status?: ReturnStatus; note?: string }) =>
+  r.status === 'recusada' && r.note === CLOSED_NOTE;
+
 /** Mensagem para a equipe quando a mudança não vale, ou null. */
-export function returnStatusBlock(current: ReturnStatus | undefined, next: ReturnStatus): string | null {
+export function returnStatusBlock(
+  current: ReturnStatus | undefined,
+  next: ReturnStatus,
+  closing = false,
+): string | null {
   if (current === next) {
     return next === 'concluida' ? 'Essa troca já tinha sido concluída.' : 'Essa troca já estava com esse status.';
   }
-  const requiredFrom = FROM_STATUS[next];
+  const requiredFrom = closing ? 'aprovada' : FROM_STATUS[next];
   if (!requiredFrom || current === requiredFrom) return null;
   if (next === 'concluida') return 'Aprove a troca antes de concluir.';
   return 'Essa troca já foi respondida em outro aparelho. Atualize a página.';

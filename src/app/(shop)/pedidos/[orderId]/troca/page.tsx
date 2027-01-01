@@ -18,6 +18,7 @@ import { db } from '@/lib/firebase/db';
 import { awaitsServer, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { useSafeReload } from '@/lib/hooks/useSafeReload';
 import { returnWindow } from '@/lib/returns/returnRequest';
+import { isClosedReturn } from '@/lib/returns/returnStatus';
 import type { StepId } from '@/lib/returns/returnSteps';
 import { daysToPost, returnSteps } from '@/lib/returns/returnSteps';
 import { fetchPublicSettings } from '@/lib/settings/publicSettings';
@@ -252,7 +253,7 @@ export default function ReturnPage() {
         : 'As peças chegaram e foram conferidas.',
     ],
     recusada: [
-      'Não foi aprovada',
+      isClosedReturn(t) ? 'Encerrada' : 'Não foi aprovada',
       t.motivoRecusa
         ? `Motivo: ${t.motivoRecusa.replace(/[.\s]+$/, '')}. Se não concordar, fale com a gente pelo WhatsApp.`
         : 'Se tiver dúvida sobre o motivo, fale com a gente pelo WhatsApp.',

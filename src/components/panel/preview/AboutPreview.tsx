@@ -26,7 +26,7 @@ export function AboutPreview({ s }: { s: StoreSettings }) {
 
   const stats = [
     { label: s.aboutStat1Label || 'Localização', value: s.aboutStat1Value || s.storeCity || 'Blumenau, SC' },
-    { label: s.aboutStat2Label || 'Entrega local', value: s.aboutStat2Value || 'Até 1 hora' },
+    { label: s.aboutStat2Label || 'Entrega local', value: s.aboutStat2Value || 'Cerca de 1h depois de sair da loja' },
     { label: s.aboutStat3Label || 'Cobertura', value: s.aboutStat3Value || 'Todo o Brasil' },
   ];
 

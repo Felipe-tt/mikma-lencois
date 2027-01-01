@@ -11,6 +11,7 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconCheck, IconX, IconBox } from '@/components/ui/Icon';
 import { useReplacementOrder } from '@/lib/hooks/useReplacementOrder';
 import type { ReplacementState } from '@/lib/returns/replacementState';
+import { isClosedReturn } from '@/lib/returns/returnStatus';
 import { formatDateTime } from '@/lib/utils/format';
 import type { ReturnRequest, ReturnStatus } from '@/types';
 
@@ -52,6 +53,7 @@ function nextStep(r: ReturnRequest & Extras, replacement?: ReplacementState): st
     if (r.recebidaEm) return 'As peças chegaram. Confira se estão boas e conclua aqui embaixo.';
     return 'Esperando as peças voltarem. Quando chegarem, confira e conclua aqui embaixo.';
   }
+  if (isClosedReturn(r)) return 'Encerrada sem as peças voltarem. Não precisa fazer mais nada.';
   if (r.status === 'recusada') {
     return r.avisos?.recusada
       ? 'Você recusou. O cliente já foi avisado, não precisa fazer mais nada.'
@@ -108,6 +110,7 @@ export function ReturnCard({
   onChangeMethod,
   onReceive,
   onConclude,
+  onClose,
   onCreateReplacement,
 }: {
   r: ReturnRequest;
@@ -120,6 +123,7 @@ export function ReturnCard({
   onChangeMethod: (v: 'correios' | 'uber' | 'loja') => void;
   onReceive: () => void;
   onConclude: (restock: boolean) => void;
+  onClose: () => void;
   onCreateReplacement: () => void;
 }) {
   const replacement = useReplacementOrder(extras(r).reenvioOrderId);
@@ -131,7 +135,7 @@ export function ReturnCard({
             <span
               className={`border rounded-full px-2.5 py-0.5 text-[15px] font-semibold sm:text-[12px] ${STATUS_BADGE[r.status]}`}
             >
-              {STATUS_LABEL[r.status]}
+              {isClosedReturn(r) ? 'Encerrada' : STATUS_LABEL[r.status]}
             </span>
             <span className="text-[15px] font-bold text-ink sm:text-[14px]">
               {r.type === 'troca' ? 'Troca' : 'Devolução'}
@@ -216,7 +220,7 @@ export function ReturnCard({
       )}
       {r.status === 'recusada' && (r as { motivoRecusa?: string }).motivoRecusa && (
         <p className="mt-1 text-[15px] text-mid sm:text-[14px]">
-          <span className="font-semibold text-ink">Motivo da recusa:</span>{' '}
+          <span className="font-semibold text-ink">{isClosedReturn(r) ? 'Motivo:' : 'Motivo da recusa:'}</span>{' '}
           {(r as { motivoRecusa?: string }).motivoRecusa}
         </p>
       )}
@@ -306,6 +310,19 @@ export function ReturnCard({
           >
             Concluir sem repor (item com defeito)
           </button>
+          {/* Com as peças na loja ou a corrida chamada, o caminho é outro. */}
+          {!extras(r).recebidaEm &&
+            !extras(r).coletaUber &&
+            !extras(r).reversa?.postadoEm &&
+            !extras(r).reversa?.entregueEm && (
+              <button
+                onClick={onClose}
+                disabled={busy}
+                className="min-h-12 px-2 text-left text-[15px] font-semibold text-mid underline underline-offset-2 transition-colors hover:text-ink disabled:opacity-50"
+              >
+                As peças não vão voltar
+              </button>
+            )}
         </div>
       )}
     </div>

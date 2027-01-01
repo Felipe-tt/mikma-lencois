@@ -220,7 +220,7 @@ export const STORE_DEFAULTS: StoreSettings = {
   aboutStat1Label: 'Localização',
   aboutStat1Value: '',
   aboutStat2Label: 'Entrega local',
-  aboutStat2Value: 'Até 1 hora',
+  aboutStat2Value: 'Cerca de 1h depois de sair da loja',
   aboutStat3Label: 'Cobertura',
   aboutStat3Value: 'Todo o Brasil',
   aboutWhatsappLabel: 'Falar no WhatsApp',
@@ -231,7 +231,7 @@ export const STORE_DEFAULTS: StoreSettings = {
       label: 'Fundação',
       desc: 'A Mikma nasce em Blumenau com o objetivo de levar qualidade têxtil direto da fábrica para as casas.',
     },
-    { year: '2020', label: 'Entrega local', desc: 'Lançamos entrega em até 1h para toda Blumenau.' },
+    { year: '2020', label: 'Entrega local', desc: 'Lançamos a entrega local para toda Blumenau.' },
     {
       year: '2022',
       label: 'Brasil todo',
@@ -317,7 +317,7 @@ export const STORE_DEFAULTS: StoreSettings = {
     { Tamanho: 'Queen', Cama: '1,58m', Comprimento: '2,28m', Largura: '2,10m' },
     { Tamanho: 'King', Cama: '1,93m', Comprimento: '2,28m', Largura: '2,40m' },
   ]),
-  productTrust1: 'Entrega local em Blumenau em até 1h',
+  productTrust1: 'Entrega local em Blumenau: cerca de 1h depois de sair da loja',
   productTrust2: 'Frete para todo o Brasil com rastreio',
   productTrust3: 'Pagamento PIX com confirmação imediata',
 };
@@ -326,14 +326,27 @@ export const STORE_DEFAULTS: StoreSettings = {
 // salvou as configurações: a entrega local é cobrada, então o "sem custo
 // adicional" da linha do tempo da página Sobre enganava o cliente.
 const LEGACY_COPY: Array<[string, string]> = [
-  ['entrega em até 1h para toda Blumenau, sem custo adicional.', 'entrega em até 1h para toda Blumenau.'],
+  ['entrega em até 1h para toda Blumenau, sem custo adicional.', 'a entrega local para toda Blumenau.'],
+  ['entrega em até 1h para toda Blumenau.', 'a entrega local para toda Blumenau.'],
 ];
+
+// "Em até 1h" não contava o preparo nem a espera pelo entregador. Só troca o
+// que é igual ao exemplo antigo: o que a loja escreveu fica como está.
+const LEGACY_VALUES: Partial<Record<keyof StoreSettings, [old: string[], now: string]>> = {
+  heroTrust1: [['Entrega em 1h em Blumenau'], ''],
+  productTrust1: [['Entrega local em Blumenau em até 1h'], STORE_DEFAULTS.productTrust1],
+  aboutStat2Value: [['Até 1 hora'], STORE_DEFAULTS.aboutStat2Value],
+};
 
 /** Padrões + o que está salvo, com os textos antigos corrigidos. */
 export function withStoreDefaults(saved: Record<string, unknown> | undefined): StoreSettings {
   const merged = { ...STORE_DEFAULTS, ...(saved ?? {}) } as StoreSettings;
   // Origem salva vazia (antes de existir o padrão) volta para Brasil.
   if (!String(merged.productOrigin ?? '').trim()) merged.productOrigin = STORE_DEFAULTS.productOrigin;
+  const texts = merged as unknown as Record<string, unknown>;
+  for (const [key, [old, now]] of Object.entries(LEGACY_VALUES)) {
+    if (typeof texts[key] === 'string' && old.includes(texts[key].trim())) texts[key] = now;
+  }
   if (typeof merged.aboutTimeline === 'string') {
     let t = merged.aboutTimeline;
     for (const [from, to] of LEGACY_COPY) t = t.split(from).join(to);

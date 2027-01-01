@@ -15,7 +15,7 @@ function EmptyTableHint({ label }: { label: string }) {
 /** Espelha o bloco "Garantias" (trust signals) da página do produto */
 export function ProductTrustPreview({ s }: { s: StoreSettings }) {
   const items = [
-    { text: s.productTrust1 || 'Entrega local em Blumenau em até 1h', Icon: TruckIcon },
+    { text: s.productTrust1 || 'Entrega local em Blumenau: cerca de 1h depois de sair da loja', Icon: TruckIcon },
     { text: s.productTrust2 || 'Frete para todo o Brasil com rastreio', Icon: PackageIcon },
     { text: s.productTrust3 || 'Pagamento PIX com confirmação imediata', Icon: PixSealIcon },
   ];

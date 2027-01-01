@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 import { compressToWebp } from './compressToWebp';
@@ -12,10 +14,10 @@ export function useDraftActions({
   setRowBusy,
   setRowError,
   setDeletingAll,
-  setPriceTextById,
-  setWeightTextById,
   authedFetch,
 }: CsvStaging) {
+  const pendingSaves = useRef(new Map<string, Promise<boolean>>());
+
   // ── Edição / imagens / publicação dos rascunhos salvos ──
   function setBusy(id: string, v: boolean) {
     setRowBusy(p => ({ ...p, [id]: v }));
@@ -28,8 +30,15 @@ export function useDraftActions({
     setDrafts(prev => prev.map(d => (d.id === id ? { ...d, ...patch } : d)));
   }
 
-  async function saveDraftField(draft: SavedDraft) {
-    setBusy(draft.id, true);
+  // Gravar um campo não trava a linha: travada, o toque em Publicar logo
+  // depois de digitar se perdia. Uma gravação por vez em cada rascunho.
+  function saveDraftField(draft: SavedDraft): Promise<boolean> {
+    const save = (pendingSaves.current.get(draft.id) ?? Promise.resolve(true)).then(() => sendFields(draft));
+    pendingSaves.current.set(draft.id, save);
+    return save;
+  }
+
+  async function sendFields(draft: SavedDraft): Promise<boolean> {
     setErr(draft.id, '');
     try {
       await authedFetch(`/api/painel/catalog-drafts/${draft.id}`, {
@@ -48,24 +57,22 @@ export function useDraftActions({
           pieceCount: draft.pieceCount,
         }),
       });
-      // Salvou com sucesso: descarta o buffer de digitação pra voltar a
-      // exibir o valor formatado a partir do número já persistido.
-      setPriceTextById(p => {
-        const { [draft.id]: _omit, ...rest } = p;
-        return rest;
-      });
-      setWeightTextById(p => {
-        const { [draft.id]: _omit, ...rest } = p;
-        return rest;
-      });
+      return true;
     } catch (err) {
       setErr(draft.id, err instanceof Error ? err.message : 'Não salvou essa alteração.');
-    } finally {
-      setBusy(draft.id, false);
+      return false;
     }
   }
 
   async function deleteDraft(id: string) {
+    const name = drafts.find(d => d.id === id)?.name.trim();
+    const { confirmed } = await confirmDialog({
+      message: name ? `Apagar o rascunho "${name}"?` : 'Apagar este rascunho?',
+      detail: 'As fotos dele também são apagadas.',
+      confirmLabel: 'Apagar rascunho',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     setBusy(id, true);
     try {
       await authedFetch(`/api/painel/catalog-drafts/${id}`, { method: 'DELETE' });
@@ -104,6 +111,13 @@ export function useDraftActions({
 
   async function publishDraft(id: string) {
     setBusy(id, true);
+    // O último campo ainda pode estar gravando. Se falhou, grava de novo antes.
+    const draft = drafts.find(d => d.id === id);
+    const saved = await pendingSaves.current.get(id);
+    if (saved === false && !(draft && (await saveDraftField(draft)))) {
+      setBusy(id, false);
+      return;
+    }
     setErr(id, '');
     try {
       const data = await authedFetch(`/api/painel/catalog-drafts/${id}/publish`, { method: 'POST' });

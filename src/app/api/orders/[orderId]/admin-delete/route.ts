@@ -8,20 +8,21 @@ import { deleteOrderTrail, deleteOrderWithStock, type DeletedOrder } from '@/lib
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireAdmin, getClientIp, tooManyRequests } from '@/lib/platform/security';
+import { cancelPrePosting } from '@/lib/shipping/correiosPrePosting';
 import { recomputeShippingLedger } from '@/lib/shipping/shippingLedger';
 import { uberCancelDelivery } from '@/lib/shipping/uberDirect';
 
 /**
  * POST /api/orders/[orderId]/admin-delete
  *
- * Só admin: apaga qualquer pedido, em qualquer status, e o rastro dele:
+ * Só admin: apaga qualquer pedido, menos o que ainda espera pagamento, e o
+ * rastro dele:
  * - estoque: tira do histórico as movimentações do pedido e desfaz o efeito
- *   delas (venda paga volta pro estoque; reserva de PIX em aberto é
- *   liberada). Pedido entregue é exceção: as peças saíram da loja de
+ *   delas (venda paga volta pro estoque). Pedido entregue é exceção: as peças saíram da loja de
  *   verdade, então a saída continua no estoque e no histórico;
  * - cupom: devolve o uso, se ainda não foi devolvido;
  * - notificações do painel e trocas/devoluções ligadas ao pedido;
- * - corrida da Uber em andamento é cancelada.
+ * - corrida da Uber em andamento e etiqueta dos Correios são canceladas.
  * Sem e-mail pro cliente. O vendedor continua só podendo apagar cancelado
  * sem pagamento, pelo painel.
  */
@@ -46,6 +47,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado.' }, { status: 404 });
+    if (message === 'PENDING_PAYMENT') {
+      return NextResponse.json(
+        { error: 'O cliente ainda pode pagar este pedido. Cancele primeiro e depois apague.' },
+        { status: 409 },
+      );
+    }
     if (message === 'DISPATCHING') {
       return NextResponse.json(
         { error: 'O pedido está sendo despachado pela Uber agora. Aguarde alguns segundos e tente de novo.' },
@@ -83,5 +90,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     }
   }
 
-  return NextResponse.json({ ok: true, ...(uberCancelFailed ? { uberCancelFailed: true } : {}) });
+  let prePostagemCancelFailed = false;
+  if (deleted.prePostagemId) {
+    try {
+      await cancelPrePosting(deleted.prePostagemId);
+    } catch (err) {
+      prePostagemCancelFailed = true;
+      console.error('[admin-delete] cancelPrePostagem falhou:', err);
+    }
+  }
+
+  return NextResponse.json({
+    ok: true,
+    ...(uberCancelFailed ? { uberCancelFailed: true } : {}),
+    ...(prePostagemCancelFailed ? { prePostagemCancelFailed: true } : {}),
+  });
 }

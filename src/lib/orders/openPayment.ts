@@ -76,7 +76,10 @@ export async function openPayment(
   const abacateKey = abacatePayKey(abacateSandbox);
   if (!abacateKey) {
     console.error(abacateSandbox ? 'ABACATEPAY_SANDBOX_API_KEY not set' : 'ABACATEPAY_API_KEY not set');
-    return NextResponse.json({ error: 'Pagamento indisponível no momento. Tente em alguns minutos.' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Pagamento indisponível no momento. Tente em alguns minutos.', code: 'payment_off' },
+      { status: 500 },
+    );
   }
 
   return { decoded, uid, settings, abacateSandbox, abacateKey };
