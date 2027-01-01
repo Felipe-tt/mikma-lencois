@@ -44,6 +44,13 @@ test('a loja responde a avaliação e a resposta aparece na página do produto',
 
     await review.getByRole('button', { name: 'Mudar resposta' }).click();
     await review.getByRole('button', { name: 'Apagar resposta' }).click();
+    // Pergunta antes: sair da pergunta deixa a resposta no ar.
+    const ask = page.getByRole('dialog', { name: 'Apagar a resposta?' });
+    await ask.getByRole('button', { name: 'Voltar' }).click();
+    await expect(ask).toBeHidden();
+    expect((await db().collection('reviews').doc(REVIEW).get()).get('reply')).toBeTruthy();
+    await review.getByRole('button', { name: 'Apagar resposta' }).click();
+    await ask.getByRole('button', { name: 'Apagar resposta' }).click();
     await expect(page.getByText('Resposta apagada.')).toBeVisible();
     await expect(review.getByText(REPLY)).toHaveCount(0);
   } finally {
