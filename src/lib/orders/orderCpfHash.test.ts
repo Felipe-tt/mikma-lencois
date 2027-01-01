@@ -23,8 +23,9 @@ vi.mock('@/lib/firebase/admin', () => ({
     },
     runTransaction: async (fn: (tx: unknown) => Promise<void>) =>
       fn({
-        get: async () => ({
-          exists: true,
+        // O pedido novo ainda não existe; estoque e perfil, sim.
+        get: async (ref: { pedidoNovo?: boolean }) => ({
+          exists: !ref.pedidoNovo,
           docs: [],
           data: () => ({ quantity: 10, reserved: 0 }),
           get: () => undefined,
@@ -73,7 +74,7 @@ describe('cpfHash no pedido novo', () => {
       uid: 'u',
       cart,
       coupon: noCoupon,
-      orderRef: {} as DocumentReference,
+      orderRef: { pedidoNovo: true } as unknown as DocumentReference,
       order: { userId: 'u' },
       maxReservedUnits: 30,
     });
@@ -86,7 +87,7 @@ describe('cpfHash no pedido novo', () => {
       uid: 'u',
       cart,
       coupon: noCoupon,
-      orderRef: {} as DocumentReference,
+      orderRef: { pedidoNovo: true } as unknown as DocumentReference,
       order: { userId: 'u' },
       maxReservedUnits: 30,
     });
@@ -96,6 +97,7 @@ describe('cpfHash no pedido novo', () => {
   it('custo real do frete vai para os custos internos, na mesma transação', async () => {
     const costsDoc = { custos: true };
     const orderRef = {
+      pedidoNovo: true,
       collection: (c: string) => ({ doc: (d: string) => (c === 'interno' && d === 'custos' ? costsDoc : null) }),
     };
     await reserveStockAndCreateOrder({

@@ -297,6 +297,15 @@ describe('POST /api/payment/create-checkout', () => {
     expect(createCardCharge).toHaveBeenCalledTimes(1);
   });
 
+  it('dois envios do mesmo toque ao mesmo tempo: uma cobrança e um pedido', async () => {
+    const attemptId = '3f0f4a52-6a0e-4c59-9b7e-1f1d6c0a9b11';
+    const both = await Promise.all([checkout({ ...ON_SITE, attemptId }), checkout({ ...ON_SITE, attemptId })]);
+    const [a, b] = await Promise.all(both.map(r => r.json()));
+    expect(a.orderId).toBe(b.orderId);
+    expect(createCardCharge).toHaveBeenCalledTimes(1);
+    expect(orders()).toHaveLength(1);
+  });
+
   it('cartão recusado: o segundo cartão é cobrado', async () => {
     createCardCharge.mockResolvedValueOnce({ ok: false, status: 402, error: 'declined' });
     expect((await checkout(ON_SITE)).status).toBe(402);

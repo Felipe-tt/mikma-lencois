@@ -6,6 +6,9 @@
  */
 import { useEffect } from 'react';
 
+import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
+import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
+
 let sdk: Promise<
   [typeof import('firebase/auth'), typeof import('@/lib/firebase/client'), typeof import('@/lib/auth/secondFactor')]
 > | null = null;
@@ -60,9 +63,24 @@ export async function entrarComGoogle() {
   );
 }
 
-/** A tentativa anterior ficou sem resposta: a senha já vale? Entra, se sim. */
-export const jaEntra = (email: string, senha: string): Promise<boolean> =>
-  entrarComSenha(email, senha).then(
-    () => true,
-    () => false,
-  );
+/**
+ * A tentativa anterior ficou sem resposta: a senha já vale? Entra, se sim.
+ * Passa pela checagem do site como o login comum: sem o ticket dela, a loja
+ * pedia para entrar de novo logo depois.
+ */
+export async function jaEntra(email: string, senha: string): Promise<boolean> {
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: senha, recaptchaToken: await getRecaptchaToken('login') }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ticket) return false;
+    rememberLoginTicket(d.ticket);
+    await entrarComSenha(email, senha);
+    return true;
+  } catch {
+    return false;
+  }
+}

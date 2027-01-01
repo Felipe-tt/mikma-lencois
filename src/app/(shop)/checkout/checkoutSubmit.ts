@@ -158,6 +158,11 @@ export function useCheckoutSubmit({
         });
         const data = await res.json().catch(() => ({}));
         if (data.code === 'AMOUNT_CHANGED') amountChanged(data.totalCents);
+        // A mesma compra no cartão espera o banco: o pedido explica e deixa cancelar.
+        if (data.code === 'CARD_PENDING') {
+          router.replace(`/pedidos/${data.orderId}`);
+          return;
+        }
         if (!res.ok) throw new Error(data.error ?? PIX_FAIL);
         pixShownRef.current = true;
         setPixData(data);
@@ -247,12 +252,20 @@ export function useCheckoutSubmit({
     });
     // Erro antes de procurar o pedido (sessão, limite, servidor): a cobrança do
     // toque anterior continua sem resposta, e a tela segue esperando.
-    if (![401, 403, 429].includes(res.status) && res.status < 500) {
+    const d = await res.json().catch(() => ({}));
+    const unknown = res.status >= 500 && !d.code;
+    // UNAVAILABLE desfaz o pedido; loja pausada responde antes de procurá-lo.
+    const looked = res.status < 500 || d.code === 'UNAVAILABLE';
+    if (looked && ![401, 403, 429].includes(res.status)) {
       attemptRef.current = null;
       watchLost(null);
       if (!res.ok) pixShownRef.current = false;
     }
-    const d = await res.json().catch(() => ({}));
+    // O servidor caiu no meio: a cobrança pode ter entrado.
+    if (unknown) {
+      watchLost(attemptId);
+      throw new Error(NO_ANSWER);
+    }
     // Cartão salvo que não vale mais: sai da lista e o formulário aparece.
     if (d.code === 'SAVED_CARD_GONE' && 'savedCardId' in card) {
       setSavedCards(list => list.filter(c => c.id !== card.savedCardId));

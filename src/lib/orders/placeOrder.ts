@@ -441,6 +441,7 @@ export async function reserveStockAndCreateOrder(opts: {
 
   try {
     await adminDb.runTransaction(async tx => {
+      if ((await tx.get(orderRef)).exists) throw new StockError('Esta compra já está em andamento.');
       // Firestore exige todas as leituras antes de qualquer escrita.
       const invSnaps = await Promise.all(invRefs.map(ref => tx.get(ref)));
       const couponRef = couponCode ? adminDb.collection('coupons').doc(couponCode) : null;

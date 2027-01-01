@@ -199,7 +199,11 @@ export function useOrderShipping({
         );
       }
     } catch {
-      setCancelOrderError('Erro de conexão. Tente novamente.');
+      setCancelOrderError(
+        refundsHere
+          ? 'A internet falhou no meio. Se o pedido aparecer cancelado, o dinheiro ainda não voltou: use o botão Estornar desta página.'
+          : 'A internet falhou no meio. Confira se o pedido já aparece cancelado antes de tentar de novo.',
+      );
     } finally {
       setCancellingOrder(false);
     }

@@ -1,3 +1,5 @@
+import { useNow } from '@/lib/hooks/useClientOnly';
+import { REFUND_CLAIM_MS } from '@/lib/orders/constants';
 import { paidOutside } from '@/lib/orders/internalCosts';
 import { exchangeCredit, type RefundOrder } from '@/lib/returns/refund';
 import { formatCurrency } from '@/lib/utils/format';
@@ -8,6 +10,21 @@ import type { OrderPageModel } from './orderModel';
 // Pagamento depois do cancelamento, estoque esperando a volta e estorno pendente.
 export function RefundAlerts({ f }: { f: OrderPageModel }) {
   const { order, refunding, refundError, restocking, restockError, reporEstoque, refundViaAbacate, markRefunded } = f;
+  const now = useNow();
+  const processing = order.payment.refundStatus === 'processing';
+  // A AbacatePay não respondeu: passado o prazo da trava, o botão volta. Antes
+  // ficava em "Estorno em andamento…" para sempre.
+  const stuck = processing && now !== null && now - (order.payment.refundClaimAt ?? 0) > REFUND_CLAIM_MS;
+  const refundLabel = () => {
+    if (refunding) return 'Estornando…';
+    if (stuck) return 'Tentar o estorno de novo';
+    return processing ? 'Estorno em andamento…' : `Estornar ${formatCurrency(order.totalCents)} pela AbacatePay`;
+  };
+  const stuckHint = stuck && (
+    <p className="mt-2 text-[15px] leading-relaxed text-ink/80 sm:text-[13px]">
+      A AbacatePay não respondeu ao último pedido de estorno. Confira lá se o valor já voltou antes de tentar de novo.
+    </p>
+  );
   return (
     <>
       {/* ── Pagamento recebido com o pedido já cancelado/expirado ── */}
@@ -27,14 +44,10 @@ export function RefundAlerts({ f }: { f: OrderPageModel }) {
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <button
               onClick={refundViaAbacate}
-              disabled={refunding || order.payment.refundStatus === 'processing'}
+              disabled={refunding || (processing && !stuck)}
               className="w-full rounded-full bg-red-600 px-5 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50 sm:w-auto sm:text-[13px]"
             >
-              {refunding
-                ? 'Estornando…'
-                : order.payment.refundStatus === 'processing'
-                  ? 'Estorno em andamento…'
-                  : `Estornar ${formatCurrency(order.totalCents)} pela AbacatePay`}
+              {refundLabel()}
             </button>
             <button
               onClick={markRefunded}
@@ -44,6 +57,7 @@ export function RefundAlerts({ f }: { f: OrderPageModel }) {
               Já devolvi por fora
             </button>
           </div>
+          {stuckHint}
           {refundError && (
             <p role="alert" className="mt-2 text-[15px] text-red-600 sm:text-[12px]">
               {refundError}
@@ -106,14 +120,10 @@ export function RefundAlerts({ f }: { f: OrderPageModel }) {
               {!paidOutside(order.payment) && (
                 <button
                   onClick={refundViaAbacate}
-                  disabled={refunding || order.payment.refundStatus === 'processing'}
+                  disabled={refunding || (processing && !stuck)}
                   className="w-full rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:w-auto sm:text-[13px]"
                 >
-                  {refunding
-                    ? 'Estornando…'
-                    : order.payment.refundStatus === 'processing'
-                      ? 'Estorno em andamento…'
-                      : `Estornar ${formatCurrency(order.totalCents)} pela AbacatePay`}
+                  {refundLabel()}
                 </button>
               )}
               <button
@@ -124,6 +134,7 @@ export function RefundAlerts({ f }: { f: OrderPageModel }) {
                 {paidOutside(order.payment) ? 'Marcar estorno como feito' : 'Já devolvi por fora'}
               </button>
             </div>
+            {stuckHint}
             {refundError && (
               <p role="alert" className="mt-2 text-[15px] text-red-600 sm:text-[12px]">
                 {refundError}

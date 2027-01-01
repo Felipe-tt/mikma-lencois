@@ -1,5 +1,3 @@
-import { randomBytes } from 'crypto';
-
 import * as Sentry from '@sentry/nextjs';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
@@ -9,6 +7,8 @@ import { adminDb } from '@/lib/firebase/admin';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { payerFromProfile } from '@/lib/orders/payer';
 import {
+  attemptOr,
+  newOrderId,
   onSiteFields,
   openCardOrder,
   orderOfAttempt,
@@ -223,7 +223,7 @@ export async function POST(req: NextRequest) {
       lockedCard = savedCardId!;
     }
 
-    const orderId = `ord_${randomBytes(8).toString('hex')}`;
+    const orderId = newOrderId(uid, attemptId);
     const orderRef = orderDoc(orderId);
     const now = new Date().toISOString();
     const reserveError = await reserveStockAndCreateOrder({
@@ -271,7 +271,7 @@ export async function POST(req: NextRequest) {
     });
     if (reserveError) {
       if (lockedCard) await unlockSavedCard(adminDb, lockedCard);
-      return reserveError;
+      return attemptOr(uid, attemptId, reserveError);
     }
 
     // Avisa o vendor que alguém iniciou um pagamento (ainda não confirmado).

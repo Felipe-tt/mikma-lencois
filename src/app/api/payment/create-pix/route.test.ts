@@ -56,7 +56,7 @@ const fetchMock = vi.fn(async (..._a: unknown[]) => {
       id: `pix_char_${pixCount}`,
       brCode: `000201-copia-${pixCount}`,
       brCodeBase64: 'data:image/png;base64,AAA',
-      expiresAt: '2026-12-17T12:15:00Z',
+      expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
     },
   });
 });
@@ -215,6 +215,48 @@ describe('POST /api/payment/create-pix', () => {
     expect(second.orderId).not.toBe(first.orderId);
     expect(second.totalCents).toBe(28000);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('cupom gasto pelo pedido que ficou sem resposta: repetir devolve o mesmo PIX com desconto', async () => {
+    seed('coupons/UNICO', {
+      code: 'UNICO',
+      type: 'percent',
+      value: 10,
+      minOrderCents: 0,
+      maxUses: 1,
+      usedCount: 0,
+      active: true,
+    });
+    seed('carts/cliente1', {
+      items: [{ sku: 'prod1_casal', productId: 'prod1', quantity: 1 }],
+      couponCode: 'UNICO',
+    });
+    const body = { ...BODY, expectedTotalCents: 24500 };
+    const first = await (await createPix('cliente', body)).json();
+    expect(first.totalCents).toBe(24500);
+    const again = await createPix('cliente', body);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toMatchObject({ orderId: first.orderId, totalCents: 24500 });
+    expect(orders()).toHaveLength(1);
+  });
+
+  it('PIX aberto mais caro do que a tela mostrou: avisa o valor em vez de devolver calado', async () => {
+    const first = await (await createPix()).json();
+    const res = await createPix('cliente', { ...BODY, expectedTotalCents: 24500 });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'AMOUNT_CHANGED', totalCents: 27000 });
+    const again = await createPix('cliente', { ...BODY, expectedTotalCents: 27000 });
+    expect((await again.json()).orderId).toBe(first.orderId);
+  });
+
+  it('mesma compra no cartão ainda com o banco: não gera PIX e diz qual é o pedido', async () => {
+    const first = await (await createPix()).json();
+    seed(`orders/${first.orderId}`, { ...read(`orders/${first.orderId}`), payment: { method: 'card', onSite: true } });
+    fetchMock.mockClear();
+    const res = await createPix();
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'CARD_PENDING', orderId: first.orderId });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('teto de pedidos aguardando pagamento: 409 sem cobrar', async () => {
