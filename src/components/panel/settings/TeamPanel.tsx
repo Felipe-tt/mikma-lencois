@@ -89,6 +89,16 @@ export function TeamPanel() {
       setError('Escolha alguém da lista de busca.');
       return;
     }
+    const who = selected.displayName || selected.email;
+    if (selected.role === 'admin' && role === 'seller') {
+      const { confirmed } = await confirmDialog({
+        message: `${who} já é admin. Mudar para vendedor?`,
+        detail: 'A pessoa deixa de gerenciar a equipe e precisa entrar de novo.',
+        confirmLabel: 'Mudar para vendedor',
+        variant: 'danger',
+      });
+      if (!confirmed) return;
+    }
     setError('');
     setBusy(true);
     try {
@@ -149,8 +159,8 @@ export function TeamPanel() {
         desc="Busque por nome ou e-mail entre as contas que já existem no site, não precisa digitar o e-mail inteiro certinho."
       >
         <Info>
-          Só admins conseguem gerenciar a equipe. Sellers têm acesso ao painel, mas não podem adicionar ou remover
-          outras pessoas, assim uma conta de seller comprometida não vira uma porta pra criar acessos ilimitados.
+          Só admins conseguem gerenciar a equipe. Vendedores têm acesso ao painel, mas não podem adicionar ou remover
+          outras pessoas.
         </Info>
         <form onSubmit={handleAdd} className="flex flex-col gap-3">
           <div className="relative flex flex-col gap-1.5">
@@ -184,7 +194,10 @@ export function TeamPanel() {
                     <button
                       type="button"
                       key={u.uid}
-                      onClick={() => setSelected(u)}
+                      onClick={() => {
+                        setSelected(u);
+                        setRole(u.role === 'admin' ? 'admin' : 'seller');
+                      }}
                       className="flex w-full items-center justify-between gap-2 border-b border-warm px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-warm"
                     >
                       <span>
@@ -195,7 +208,7 @@ export function TeamPanel() {
                       </span>
                       {memberUids.has(u.uid) ? (
                         <span className="shrink-0 text-sm font-bold text-clay sm:text-[12px]">
-                          já é {u.role === 'admin' ? 'admin' : 'seller'}
+                          já é {u.role === 'admin' ? 'admin' : 'vendedor'}
                         </span>
                       ) : (
                         <span className="shrink-0 text-sm text-faint sm:text-[12px]">
@@ -221,7 +234,7 @@ export function TeamPanel() {
                   onClick={() => setRole(r)}
                   className={`border flex-1 py-2.5 text-[15px] font-semibold transition-colors sm:text-[12px] ${role === r ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'} rounded-xl`}
                 >
-                  {r === 'seller' ? 'Seller (gerencia loja)' : 'Admin (gerencia loja + equipe)'}
+                  {r === 'seller' ? 'Vendedor (gerencia loja)' : 'Admin (gerencia loja + equipe)'}
                 </button>
               ))}
             </div>
@@ -241,7 +254,7 @@ export function TeamPanel() {
         </form>
       </Card>
 
-      <Card variant="painel" icon={IconShield} title="Quem tem acesso hoje" desc="Sellers e admins ativos no painel">
+      <Card variant="painel" icon={IconShield} title="Quem tem acesso hoje" desc="Vendedores e admins ativos no painel">
         {loading ? (
           <div className="flex flex-col gap-2" aria-busy="true">
             <span className="sr-only">Carregando</span>

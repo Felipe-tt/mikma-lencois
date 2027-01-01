@@ -62,7 +62,7 @@ export default async function HomePage() {
   const heroLine3 = s.heroLine3 || 'seus sonhos.';
   const heroSubtitle = s.heroSubtitle || `Direto da nossa fábrica em ${city} para a sua cama, sem intermediários.`;
   const trustItems = [
-    s.heroTrust1 || `Entrega em 1h em ${city}`,
+    s.heroTrust1 || `Em ${city}, chega cerca de 1h depois de sair da loja`,
     s.heroTrust2 || 'Frete para todo o Brasil',
     s.heroTrust3 || 'PIX ou cartão',
     s.heroTrust4 || 'Qualidade direto de fábrica',

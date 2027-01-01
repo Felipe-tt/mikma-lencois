@@ -2,6 +2,7 @@ import { Row, F, Num } from '@/components/panel/settings/SettingsFields';
 import { Card } from '@/components/ui/Card';
 import { IconBell, IconBox, IconCard, IconGift, IconReceipt, IconTruck } from '@/components/ui/Icon';
 import { cardMinCents } from '@/lib/payments/orderPricing';
+import { maskCep } from '@/lib/shared/masks';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { DeliveryMoreOptions, type DeliveryMoreOptionsProps } from './DeliveryMoreOptions';
@@ -120,15 +121,17 @@ export function DeliveryTab(props: DeliveryMoreOptionsProps) {
           inputMode="numeric"
           autoComplete="postal-code"
           value={settings.originCep}
+          mask={maskCep}
+          maxLength={9}
           onChange={v => set('originCep', v)}
           placeholder="89000-000"
-          hint="CEP do seu estoque ou loja física"
+          hint={`CEP do seu estoque ou loja física.${settings.originLat && settings.originLng ? ' Mudou de endereço? Ajuste também a localização no mapa, aqui embaixo.' : ''}`}
         />
         <Num
           label="Raio de entrega rápida (km)"
           value={settings.localDeliveryRadiusKm}
           onChange={v => set('localDeliveryRadiusKm', v)}
-          hint={`Pedidos dentro de ${settings.localDeliveryRadiusKm} km recebem opção de entrega em 1h`}
+          hint={`Pedidos dentro de ${settings.localDeliveryRadiusKm} km podem receber pela entrega local, cerca de 1h depois de sair da loja`}
           min={1}
           max={100}
         />

@@ -20,8 +20,17 @@ describe('withStoreDefaults', () => {
     ]);
     const s = withStoreDefaults({ aboutTimeline: saved, storeName: 'Outra' });
     const items = JSON.parse(s.aboutTimeline);
-    expect(items[0].desc).toBe('Lançamos entrega em até 1h para toda Blumenau.');
+    expect(items[0].desc).toBe('Lançamos a entrega local para toda Blumenau.');
     expect(items[1].desc).toBe('Texto da loja.');
     expect(s.storeName).toBe('Outra');
+  });
+
+  it('troca o "em até 1h" que o painel gravou, sem mexer no texto da loja', () => {
+    const s = withStoreDefaults({
+      productTrust1: 'Entrega local em Blumenau em até 1h',
+      aboutStat2Value: 'No mesmo dia',
+    });
+    expect(s.productTrust1).toContain('cerca de 1h depois de sair da loja');
+    expect(s.aboutStat2Value).toBe('No mesmo dia');
   });
 });

@@ -31,7 +31,7 @@ export function StorefrontTab({
           label="Texto da faixa"
           value={settings.topbarText}
           onChange={v => set('topbarText', v)}
-          placeholder="Entrega grátis acima de R$ 199 · Blumenau em 1h"
+          placeholder="Entrega grátis acima de R$ 199 em Blumenau"
           hint="Aparece assim que você salvar. Para tirar a faixa do site, apague o texto e salve."
         />
       </Card>
@@ -81,7 +81,7 @@ export function StorefrontTab({
               onChange={v => set(`heroTrust${n}` as keyof StoreSettings, v)}
               placeholder={
                 [
-                  'Entrega em 1h em Blumenau',
+                  'Em Blumenau, chega cerca de 1h depois de sair da loja',
                   'Frete para todo o Brasil',
                   'PIX ou cartão',
                   'Qualidade direto de fábrica',
@@ -195,7 +195,12 @@ export function StorefrontTab({
           {(
             [
               { lf: 'aboutStat1Label', vf: 'aboutStat1Value', pl: 'Localização', pv: 'Blumenau, SC' },
-              { lf: 'aboutStat2Label', vf: 'aboutStat2Value', pl: 'Entrega local', pv: 'Até 1 hora' },
+              {
+                lf: 'aboutStat2Label',
+                vf: 'aboutStat2Value',
+                pl: 'Entrega local',
+                pv: 'Cerca de 1h depois de sair da loja',
+              },
               { lf: 'aboutStat3Label', vf: 'aboutStat3Value', pl: 'Cobertura', pv: 'Todo o Brasil' },
             ] as const
           ).map((r, i) => (
