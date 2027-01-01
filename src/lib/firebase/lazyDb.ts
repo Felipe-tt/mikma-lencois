@@ -1,3 +1,5 @@
+import { emptyGate, WAIT_FOR_SERVER } from './snapshot.server';
+
 /**
  * Firestore sob demanda, pro que roda em toda página (cabeçalho,
  * favoritos, busca): o SDK só baixa quando alguém logado precisa dele
@@ -16,12 +18,18 @@ export function loadFirestore() {
   return pending;
 }
 
-/** onSnapshot de um documento, assinado depois que o SDK carrega. Devolve o cancelamento. */
+/**
+ * onSnapshot de um documento, assinado depois que o SDK carrega. Devolve o
+ * cancelamento. `confirmEmpty`: documento que falta só no aparelho (sem
+ * sinal) não é resposta; espera o servidor e, sem ele, chama onError.
+ */
 export function watchDoc<T>(
   path: [string, string],
   onData: (data: T | undefined) => void,
   onError?: () => void,
+  confirmEmpty = false,
 ): () => void {
+  const gate = confirmEmpty ? emptyGate(() => onError?.()) : null;
   let unsub: (() => void) | undefined;
   let alive = true;
   loadFirestore()
@@ -29,7 +37,10 @@ export function watchDoc<T>(
       if (alive) {
         unsub = onSnapshot(
           doc(db, ...path),
-          snap => onData(snap.data() as T | undefined),
+          confirmEmpty ? WAIT_FOR_SERVER : {},
+          snap => {
+            if (!gate?.holds(!snap.exists(), snap)) onData(snap.data() as T | undefined);
+          },
           () => onError?.(),
         );
       }
@@ -37,6 +48,7 @@ export function watchDoc<T>(
     .catch(() => onError?.());
   return () => {
     alive = false;
+    gate?.stop();
     unsub?.();
   };
 }

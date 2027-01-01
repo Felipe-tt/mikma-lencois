@@ -1,6 +1,6 @@
 'use client';
 import { doc, getDoc } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { readTypedCep, saveTypedCep } from '@/lib/cart/cartCep';
 import { auth } from '@/lib/firebase/client';
@@ -66,6 +66,7 @@ export function CartShipping({
   const [editing, setEditing] = useState(false);
   // CEP confirmado aqui: o foco vai para o "trocar", no lugar do campo que some.
   const [submitted, setSubmitted] = useState(false);
+  const submittedRef = useRef(false);
   // Cotação por CEP e carrinho ('erro' = não deu para cotar agora).
   const [quotes, setQuotes] = useState<Record<string, Quote | 'erro'>>({});
 
@@ -78,7 +79,8 @@ export function CartShipping({
       .catch(() => '')
       .then(saved => {
         if (!alive) return;
-        setCep(saved.length === 8 ? saved : typed);
+        // Voltar ao carrinho refaz a leitura: fica o CEP que a pessoa calculou aqui.
+        if (!submittedRef.current) setCep(saved.length === 8 ? saved : typed);
         setReady(true);
       });
     return () => {
@@ -131,6 +133,7 @@ export function CartShipping({
     saveTypedCep(d);
     setEditing(false);
     setSubmitted(true);
+    submittedRef.current = true;
     setCep(d);
   }
 

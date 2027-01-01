@@ -1,6 +1,6 @@
 'use client';
 
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocsFromServer, query, where } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -74,10 +74,11 @@ export function RefundCard({
 
   useEffect(() => {
     if (estorno?.status === 'feito') return;
-    // As outras devoluções do pedido entram na conta (a última leva o frete).
+    // As outras devoluções do pedido entram na conta (a última leva o frete). Do servidor:
+    // a cópia do aparelho pode não ter a outra, e o valor sairia errado.
     Promise.all([
       getDoc(doc(db, 'orders', orderId)),
-      getDocs(query(collection(db, 'returns'), where('orderId', '==', orderId))),
+      getDocsFromServer(query(collection(db, 'returns'), where('orderId', '==', orderId))),
     ])
       .then(([o, all]) => {
         setOthers(all.docs.filter(d => d.id !== returnId).map(d => d.data() as OtherReturn));

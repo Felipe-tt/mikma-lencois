@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { clearGuestDraft, readGuestDraft, saveGuestDraft } from './checkoutHelpers';
+import { addressUntouched, clearGuestDraft, fillBlanks, readGuestDraft, saveGuestDraft } from './checkoutHelpers';
 
 function memoryStorage() {
   const m = new Map<string, string>();
@@ -43,5 +43,20 @@ describe('rascunho do convidado no checkout (e-mail e aceite)', () => {
     expect(readGuestDraft()).toEqual({});
     expect(() => saveGuestDraft({ email: 'a@b.co' })).not.toThrow();
     expect(() => clearGuestDraft()).not.toThrow();
+  });
+});
+
+describe('convidado que entra na conta no meio da compra', () => {
+  it('completa só o que está vazio', () => {
+    expect(fillBlanks({ name: 'Ana', phone: ' ' }, { name: 'Ana Souza', phone: '(44) 99999-0000' })).toEqual({
+      name: 'Ana',
+      phone: '(44) 99999-0000',
+    });
+  });
+  it('o endereço salvo entra enquanto ela não escolheu outro', () => {
+    expect(addressUntouched({ cep: '', number: '' }, '87000-000', '')).toBe(true);
+    expect(addressUntouched({ cep: '01001-000', number: '' }, '87000-000', '01001000')).toBe(true);
+    expect(addressUntouched({ cep: '01001-000', number: '' }, '87000-000', '')).toBe(false);
+    expect(addressUntouched({ cep: '87000-000', number: '10' }, '87000-000', '')).toBe(false);
   });
 });

@@ -37,6 +37,7 @@ function query(col: string, filters: Array<[string, string, unknown]> = [], page
           filters.every(([f, op, v]) => {
             const x = get(d, f);
             if (op === '==') return x === v;
+            if (op === 'in') return (v as unknown[]).includes(x);
             const t = (x as Date)?.getTime?.() ?? NaN;
             return op === '>=' ? t >= (v as Date).getTime() : t <= (v as Date).getTime();
           }),
@@ -314,5 +315,25 @@ describe('lembrete de avaliação e devolução', () => {
     expect(sent).toHaveLength(3);
     const pillowcaseMessage = sent.find(m => m.text.includes('fronha'))!;
     expect(pillowcaseMessage.text).not.toContain('/produtos/lencol');
+  });
+
+  it('troca do tamanho: um lembrete só, pela peça nova, e nenhum se já avaliou', async () => {
+    const line = { items: [{ productId: 'lencol', productName: 'Lençol', sku: 'l1', quantity: 1 }] };
+    data.orders = {
+      origem: order('ana', 12, [], line),
+      nova: order('ana', 6, [], { ...line, troca: { origemOrderId: 'origem' } }),
+    };
+    data.returns = {
+      t: { orderId: 'origem', type: 'troca', status: 'concluida', reenvioOrderId: 'nova', items: line.items },
+    };
+    await sendReviewReminders(NOW);
+    expect(sent).toHaveLength(1);
+    expect(data.orders.nova.reviewReminderResult).toBe('enviado');
+
+    sent.length = 0;
+    delete data.orders.nova.reviewReminderAt;
+    data.reviews = { r1: { orderId: 'origem', productId: 'lencol' } };
+    await sendReviewReminders(NOW);
+    expect(sent).toHaveLength(0);
   });
 });

@@ -2,6 +2,7 @@ import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
+import { notifyCustomerDeliveryStatus } from '@/lib/email/deliveryStatusEmail';
 import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
 import { ordersCollection } from '@/lib/orders/repository.server';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
@@ -11,7 +12,7 @@ import { notifySeller } from '@/lib/push/notifySeller';
 import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import { listApprovedReturns, updateReturn } from '@/lib/returns/repository.server';
 import type { ReverseShipmentInfo } from '@/lib/shipping/correiosReverse';
-import { deliveredAt, postedAt, trackObjects } from '@/lib/shipping/correiosTracking';
+import { deliveredAt, parcelIssue, postedAt, trackObjects } from '@/lib/shipping/correiosTracking';
 import type { Order, ReturnRequest } from '@/types';
 
 /**
@@ -20,10 +21,13 @@ import type { Order, ReturnRequest } from '@/types';
  * - "Separando" com etiqueta gerada no painel: quando os Correios pegam o
  *   pacote (coleta ou postagem), o pedido vira "Enviado" e o cliente recebe
  *   o e-mail com o código.
- * - "Enviado": quando o pacote é entregue, vira "Entregue".
+ * - "Enviado": quando o pacote é entregue, vira "Entregue". Esperando na
+ *   agência ou voltando para a loja, avisa uma vez quem precisa agir.
  * Chamado a cada 30 minutos pelo Worker de rotinas (workers/cron).
  */
-type CorreiosOrder = Order & { delivery: Order['delivery'] & { prePostagem?: { codigoObjeto?: string } } };
+type CorreiosOrder = Order & {
+  delivery: Order['delivery'] & { prePostagem?: { codigoObjeto?: string }; avisoCorreios?: string };
+};
 
 const CARRIERS = ['correios_pac', 'correios_sedex'];
 const PAGE = 300;
@@ -54,6 +58,30 @@ async function correiosOrders(): Promise<CorreiosOrder[]> {
   return out;
 }
 
+/** Uma vez por situação: sino e celular da loja, e e-mail ao cliente se ele precisa buscar. */
+async function warnParcelIssue(o: CorreiosOrder, issue: 'retirada' | 'devolvido'): Promise<boolean> {
+  if (o.delivery.avisoCorreios === issue) return false;
+  // Marca antes: um aviso que falha não se repete a cada 30 minutos.
+  await ordersCollection().doc(o.id).update({ 'delivery.avisoCorreios': issue });
+  const short = o.id.slice(-8).toUpperCase();
+  const waiting = issue === 'retirada';
+  await notifyInApp({
+    type: 'correios_pickup',
+    message: waiting
+      ? `O pedido ${short} está esperando o cliente na agência dos Correios. Se ele não buscar no prazo, o pacote volta.`
+      : `Os Correios estão devolvendo o pedido ${short} para a loja. Fale com o cliente para combinar um novo envio.`,
+    orderId: o.id,
+  });
+  await notifySeller({
+    title: waiting ? 'Pacote esperando na agência' : 'Pacote voltando para a loja',
+    body: waiting ? `#${short} · o cliente precisa buscar` : `#${short} · fale com o cliente`,
+    url: `/painel/pedidos/${o.id}`,
+    data: { orderId: o.id, event: 'correios_problem' },
+  });
+  if (waiting) await notifyCustomerDeliveryStatus(o.id, o, 'at_agency');
+  return true;
+}
+
 export async function GET(req: NextRequest) {
   const unauthorized = cronUnauthorized(req);
   if (unauthorized) return unauthorized;
@@ -71,7 +99,14 @@ export async function GET(req: NextRequest) {
   const returns = retSnap.docs
     .map(d => ({ id: d.id, ...d.data() }) as ReturnRequest & { reversa?: ReverseShipmentInfo })
     .filter(r => r.reversa?.codigoObjeto && !r.reversa.entregueEm);
-  const result = { checked: tracked.length + returns.length, shipped: 0, delivered: 0, returned: 0, errors: 0 };
+  const result = {
+    checked: tracked.length + returns.length,
+    shipped: 0,
+    delivered: 0,
+    returned: 0,
+    warned: 0,
+    errors: 0,
+  };
   // Registro da última rodada: a checagem diária (correios-cws.yml) avisa
   // se a rotina parar de rodar (Worker fora do ar, segredo trocado...).
   const done = async (body: typeof result & { error?: string }, status = 200) => {
@@ -111,6 +146,8 @@ export async function GET(req: NextRequest) {
           url: `/painel/pedidos/${o.id}`,
           data: { orderId: o.id, event: 'correios_pickup' },
         });
+      } else if (o.status === 'shipped' && parcelIssue(sro)) {
+        if (await warnParcelIssue(o, parcelIssue(sro)!)) result.warned++;
       } else if (o.status === 'shipped' && deliveredAt(sro)) {
         await advanceOrderStatus(o.id, { fromStatus: 'shipped', note: 'Entregue pelos Correios' });
         result.delivered++;

@@ -36,7 +36,7 @@ const nothingWrong = (s: Summary) =>
  * etiqueta. Nada muda sem a pessoa confirmar.
  */
 export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity: number) => void }) {
-  const { items } = useInventoryItems<Item>('inventario');
+  const { items, loadError } = useInventoryItems<Item>('inventario');
   // A aba abre por toque, já no navegador: o rascunho salvo entra direto.
   const [draft] = useState(readDraft);
   const [askOld, setAskOld] = useState(() => isOldDraft(draft));
@@ -393,6 +393,7 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
       </div>
 
       {notice && <Notice {...notice} />}
+      {loadError && <Notice tipo="erro" texto="Não foi possível carregar o estoque. Confira a internet." />}
 
       {codes.length > 0 && (
         <button

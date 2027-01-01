@@ -95,10 +95,16 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
     if (!user) return;
     let cancelled = false;
     (async () => {
-      const { db, collection, query, where, getDocs } = await loadFirestore();
+      // Do servidor: sem sinal, a cópia do aparelho vinha vazia, como se ele não
+      // tivesse comprado.
+      const { db, collection, query, where, getDocsFromServer } = await loadFirestore();
       const [ordersSnap, myReviewsSnap] = await Promise.all([
-        getDocs(query(collection(db, 'orders'), where('userId', '==', user.uid), where('status', '==', 'delivered'))),
-        getDocs(query(collection(db, 'reviews'), where('userId', '==', user.uid), where('productId', '==', productId))),
+        getDocsFromServer(
+          query(collection(db, 'orders'), where('userId', '==', user.uid), where('status', '==', 'delivered')),
+        ),
+        getDocsFromServer(
+          query(collection(db, 'reviews'), where('userId', '==', user.uid), where('productId', '==', productId)),
+        ),
       ]);
       if (cancelled) return;
       const alreadyReviewedOrderIds = new Set(myReviewsSnap.docs.map(d => d.data().orderId as string));

@@ -153,15 +153,21 @@ interface OrderItem {
 /**
  * Produtos que continuam com o cliente: tira os de devolução (não recusada)
  * que voltaram por inteiro. Antes o lembrete pedia avaliação do lençol que o
- * cliente já tinha devolvido. Troca não conta: ele ficou com a peça nova.
+ * cliente já tinha devolvido. A peça trocada também sai: o lembrete dela vai
+ * no pedido da peça nova (antes vinham dois do mesmo lençol).
  */
 function productsKeptByCustomer(
   items: OrderItem[],
-  returns: Array<{ type?: string; status?: string; items?: Array<{ sku?: string; quantity?: number }> }>,
+  returns: Array<{
+    status?: string;
+    type?: string;
+    reenvioOrderId?: string;
+    items?: Array<{ sku?: string; quantity?: number }>;
+  }>,
 ): Map<string, string> {
   const returned = new Map<string, number>();
   for (const d of returns) {
-    if (d.type !== 'devolucao' || d.status === 'recusada') continue;
+    if (d.status === 'recusada' || (d.type !== 'devolucao' && !d.reenvioOrderId)) continue;
     for (const i of d.items ?? []) if (i.sku) returned.set(i.sku, (returned.get(i.sku) ?? 0) + (i.quantity ?? 0));
   }
   const kept = new Map<string, string>();
@@ -223,6 +229,7 @@ export async function sendReviewReminders(
       reviewReminderAt?: unknown;
       items?: OrderItem[];
       delivery?: { deliveredAt?: unknown };
+      troca?: { origemOrderId?: string } | null;
     };
     if (order.reviewReminderAt) continue;
     const delivered = toMillis(order.delivery?.deliveredAt);
@@ -242,7 +249,9 @@ export async function sendReviewReminders(
         await mark('devolvido');
         continue;
       }
-      const reviewed = await adminDb.collection('reviews').where('orderId', '==', doc.id).get();
+      // Peça nova de uma troca: o que ele já avaliou na compra original não se pede de novo.
+      const orderIds = [doc.id, order.troca?.origemOrderId].filter((id): id is string => !!id);
+      const reviewed = await adminDb.collection('reviews').where('orderId', 'in', orderIds).get();
       for (const r of reviewed.docs) products.delete(String(r.data().productId));
       if (!products.size || !order.userId) {
         result.skipped++;

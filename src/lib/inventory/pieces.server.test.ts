@@ -69,7 +69,7 @@ function piece(code: string, sku = 'p1_v1') {
   });
 }
 const stock = (sku = 'p1_v1') =>
-  db.docs.get(`inventory/${sku}`) as { quantity: number; history?: Array<{ quantity: number }> };
+  db.docs.get(`inventory/${sku}`) as { quantity: number; history?: Array<{ quantity: number; reason?: string }> };
 
 beforeEach(() => {
   db.docs.clear();
@@ -122,6 +122,10 @@ describe('dispatchPieces', () => {
     await undoDispatch(['AAAA0001', 'AAAA0002'], 'Ana');
     expect(stock().quantity).toBe(1);
     expect(db.docs.get('pecas/AAAA0002')!.status).toBe('estoque');
+    // Guarda o motivo (as vendas do dia não mudam), e repetir não soma de novo.
+    expect(stock().history?.[1].reason).toBe('Desfeito: Peça com defeito');
+    await undoDispatch(['AAAA0001', 'AAAA0002'], 'Ana');
+    expect(stock().quantity).toBe(1);
   });
 
   it('a mesma peça não sai duas vezes', async () => {

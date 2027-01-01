@@ -2,6 +2,7 @@
 import { collection, limit, onSnapshot, orderBy, query, doc } from 'firebase/firestore';
 import { useEffect, useState, useCallback } from 'react';
 
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconCheck } from '@/components/ui/Icon';
@@ -37,7 +38,7 @@ interface Status {
 
 export default function MaintenancePage() {
   const { user } = useAuth();
-  const [status, setStatus] = useState<Status>({ active: false });
+  const [status, setStatus] = useState<Status | null>(null);
   const [queue, setQueue] = useState<QueueEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
@@ -53,7 +54,7 @@ export default function MaintenancePage() {
         setQueue(data.queue ?? []);
       }
     } catch {
-      // network error, show empty state instead of stuck skeleton
+      // Sem resposta: a tela diz que não carregou, em vez de "o site está aberto".
     } finally {
       setLoading(false);
     }
@@ -101,7 +102,7 @@ export default function MaintenancePage() {
 
   const toggle = async () => {
     // Ligar tira a loja do ar pra todo mundo: pede confirmação.
-    const turningOn = !status.active;
+    const turningOn = !status?.active;
     const { confirmed } = await confirmDialog(
       turningOn
         ? {
@@ -186,6 +187,18 @@ export default function MaintenancePage() {
           <div key={i} className="skeleton border border-mist h-12 rounded-xl" />
         ))}
       </div>
+    );
+  }
+
+  if (!status) {
+    return (
+      <PanelErrorState
+        message="Não deu para saber se o site está aberto ou fechado."
+        onRetry={() => {
+          setLoading(true);
+          void load();
+        }}
+      />
     );
   }
 

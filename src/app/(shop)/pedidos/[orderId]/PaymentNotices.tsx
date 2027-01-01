@@ -128,7 +128,7 @@ export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
           return (
             <div
               role="status"
-              className="border border-mist mb-8 flex flex-col gap-3 rounded-2xl bg-warm/50 px-5 py-4 sm:flex-row sm:items-center sm:gap-5"
+              className="border border-mist mb-8 flex flex-col gap-3 rounded-2xl bg-warm/50 px-5 py-4 sm:flex-row sm:items-center sm:gap-5 md:flex-col md:items-start lg:flex-row lg:items-center"
             >
               <p className="flex-1 text-[13.5px] leading-relaxed text-ink">
                 {open ? (
@@ -175,7 +175,7 @@ export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
             Depois da confirmação e do PIX a pagar: antes vinha em cima deles e
             era a primeira coisa vista logo depois de pagar. */}
       {isGuest && (
-        <div className="border border-mist mb-8 flex flex-col gap-3 rounded-2xl bg-warm/50 px-5 py-4 sm:flex-row sm:items-center sm:gap-5">
+        <div className="border border-mist mb-8 flex flex-col gap-3 rounded-2xl bg-warm/50 px-5 py-4 sm:flex-row sm:items-center sm:gap-5 md:flex-col md:items-start lg:flex-row lg:items-center">
           <p className="flex-1 text-[13.5px] leading-relaxed text-ink">
             <strong className="font-semibold">Acompanhe de qualquer lugar.</strong>{' '}
             <span className="text-mid">Crie sua conta com o mesmo e-mail e este pedido passa a aparecer nela.</span>

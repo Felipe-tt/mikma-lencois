@@ -70,6 +70,8 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
       setFetching(false);
       return;
     }
+    // Lista que chegou depois de uma falha: espera os produtos, sem dizer que saíram da loja.
+    if (!shownRef.current.length) setFetching(true);
     let cancelled = false;
     // Um pedido só: o catálogo ativo (em cache na CDN) em vez de um por
     // produto. Favorito que não está nele saiu de linha ou foi desativado.
@@ -132,8 +134,8 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
               {
                 label: 'Tentar de novo',
                 onClick: () => {
-                  if (listFailed) return retry();
                   setFetching(true);
+                  if (listFailed) return retry();
                   setAttempt(n => n + 1);
                 },
               },

@@ -14,7 +14,7 @@ import { SIZES } from '@/lib/catalog/productOptions';
 import { siteRuleFrom, type SitePriceRule } from '@/lib/catalog/sitePrice';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
-import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
+import { awaitsServer, emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import type { Product } from '@/types';
@@ -89,7 +89,10 @@ export default function PanelProductsPage() {
     () =>
       onSnapshot(
         collection(db, 'inventory'),
+        WAIT_FOR_SERVER,
         snap => {
+          // Vazio só do aparelho: não é "sem estoque" em todos os produtos.
+          if (awaitsServer(snap.empty, snap)) return;
           const total: Record<string, number> = {};
           for (const d of snap.docs) {
             const v = d.data() as { productId?: string; quantity?: number; reserved?: number };

@@ -8,7 +8,7 @@
  * estoque, que são específicas daquele lote/produto.
  */
 
-import { collection, getDocs, orderBy, query, limit as fbLimit } from 'firebase/firestore';
+import { collection, getDocsFromServer, orderBy, query, limit as fbLimit } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
 import { Overlay } from '@/components/ui/Overlay';
@@ -33,7 +33,7 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    getDocs(query(collection(db, 'products'), orderBy('createdAt', 'desc'), fbLimit(80)))
+    getDocsFromServer(query(collection(db, 'products'), orderBy('createdAt', 'desc'), fbLimit(80)))
       .then(snap => setProducts(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Product)))
       .catch(() => setLoadError('Não foi possível carregar os produtos. Feche e tente de novo.'))
       .finally(() => setLoading(false));

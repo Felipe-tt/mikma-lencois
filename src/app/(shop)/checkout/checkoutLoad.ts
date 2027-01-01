@@ -15,7 +15,7 @@ import { toAddress } from '@/lib/shipping/address';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
 import type { Cart, CartItem, Address } from '@/types';
 
-import { EMAIL_RE, readGuestDraft } from './checkoutHelpers';
+import { addressUntouched, EMAIL_RE, fillBlanks, readGuestDraft } from './checkoutHelpers';
 import type { CheckoutState } from './checkoutState';
 import type { PaymentState } from './paymentState';
 import type { ShippingQuote } from './shippingQuote';
@@ -137,9 +137,22 @@ export function useCheckoutLoad({
         const locked = !!pii.cpfLocked && !!pii.cpf;
         setCpfLocked(locked);
         if (locked) setCustomer(c => ({ ...c, cpf: maskCpf(pii.cpf) }));
-        // A pessoa já começou a digitar (rede lenta): não sobrescreve nem pula etapa.
-        if (formTouchedRef.current) return;
         const savedAddr: Address | null = norm ? { ...norm, cep: maskCep(norm.cep) } : null;
+        // A pessoa já começou a digitar (rede lenta, ou entrou na conta no meio
+        // da compra): não sobrescreve nem pula etapa, só completa o que falta.
+        if (formTouchedRef.current) {
+          // O e-mail é o da conta: convidado que entrou pode ter digitado outro.
+          setCustomer(c => ({
+            ...fillBlanks(c, {
+              name: d?.name ?? user.displayName ?? '',
+              cpf: pii.cpf ? maskCpf(pii.cpf) : '',
+              phone: pii.phone ? maskPhone(pii.phone) : '',
+            }),
+            email: user.email || c.email,
+          }));
+          if (savedAddr) setAddr(a => (addressUntouched(a, savedAddr.cep, readTypedCep()) ? savedAddr : a));
+          return;
+        }
         if (savedAddr) setAddr(savedAddr);
         // Convidado que recarregou a página no meio da compra: o e-mail e o
         // aceite que ele já deu nesta aba (ainda não foram ao servidor).

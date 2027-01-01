@@ -296,6 +296,8 @@ export async function undoDispatch(codes: string[], by: string, now = Date.now()
   const timestamp = new Date(now).toISOString();
   const moved = await adminDb.runTransaction(async tx => {
     const list = await readPieces(tx, codes);
+    // Segundo toque depois de a resposta se perder: já voltaram, está feito.
+    if (list.every(l => l.peca.status === 'estoque')) return [];
     for (const { peca } of list) {
       if (peca.status !== 'saida' || !peca.saida) {
         throw new PieceError(`A peça ${peca.codigo} não está numa saída que dê para desfazer.`);
@@ -314,7 +316,9 @@ export async function undoDispatch(codes: string[], by: string, now = Date.now()
     invSnaps.forEach((snap, i) => {
       if (!snap.exists) return;
       const n = skus.get(invRefs[i].id)!;
-      const reason = found ? 'Peça encontrada no inventário' : 'Desfeito: saída bipada por engano';
+      // Com o motivo da saída: desfazer um defeito não desconta das vendas do dia.
+      const reasonId = list.find(l => l.peca.sku === invRefs[i].id)?.peca.saida?.motivo ?? 'balcao';
+      const reason = found ? 'Peça encontrada no inventário' : `Desfeito: ${EXIT_REASON_LABEL[reasonId]}`;
       tx.update(invRefs[i], {
         quantity: FieldValue.increment(n),
         history: FieldValue.arrayUnion(log('in', n, reason, by, timestamp, `desfeito-${newCode()}`)),

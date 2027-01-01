@@ -20,6 +20,7 @@ export function useOpenCard({
   setPendingTick,
   setSavedCards,
   setCardChoice,
+  cardTouchedRef,
 }: CheckoutState & PaymentState) {
   async function cancelOpenCard() {
     if (!openCard) return;
@@ -51,14 +52,19 @@ export function useOpenCard({
       .then(cards => {
         if (cancelled) return;
         setSavedCards(cards);
-        // Já vem escolhido o cartão padrão, como nas lojas grandes.
-        if (cards[0]) setCardChoice(cards[0].id);
+        // Já vem escolhido o cartão padrão, como nas lojas grandes. Quem já
+        // escolheu continua com o dele: a lista que chegava depois (internet
+        // lenta, ou ao entrar de novo) fechava o cartão que estava digitando.
+        setCardChoice(c => {
+          if (cards.some(card => card.id === c)) return c;
+          return cardTouchedRef.current ? 'new' : (cards[0]?.id ?? 'new');
+        });
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [user, isGuest, setCardChoice, setSavedCards]);
+  }, [user, isGuest, setCardChoice, setSavedCards, cardTouchedRef]);
 
   // Voltar do pagamento pelo botão do navegador restaura a página do cache
   // com o botão ainda em "enviando": libera de novo.

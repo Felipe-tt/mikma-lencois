@@ -61,6 +61,20 @@ export function deliveredAt(o: SroObject | undefined): string | null {
   return e ? (sroDate(e.dtHrCriado) ?? new Date()).toISOString() : null;
 }
 
+/**
+ * Pacote que precisa de alguém: esperando o cliente na agência, ou voltando
+ * para a loja. Pela descrição do último evento, que é o que os Correios
+ * mostram; os códigos mudam de sentido conforme o tipo.
+ */
+export function parcelIssue(o: SroObject | undefined): 'retirada' | 'devolvido' | null {
+  const last = (o?.eventos ?? [])
+    .filter(e => HANDLING.has(e.codigo))
+    .sort((a, b) => (b.dtHrCriado ?? '').localeCompare(a.dtHrCriado ?? ''))[0];
+  const text = last?.descricao ?? '';
+  if (/devolvid|devolu[çc][ãa]o|ao remetente/i.test(text)) return 'devolvido';
+  return /aguardando retirada|dispon[íi]vel para retirada/i.test(text) ? 'retirada' : null;
+}
+
 /** Previsão de entrega para mostrar ao cliente: só enquanto não foi entregue. */
 export function expectedDelivery(o: SroObject | undefined): string | null {
   if (!o?.dtPrevista || deliveredAt(o)) return null;
