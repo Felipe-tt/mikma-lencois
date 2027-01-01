@@ -15,6 +15,8 @@ export function RefundAlerts({ f }: { f: OrderPageModel }) {
   // A AbacatePay não respondeu: passado o prazo da trava, o botão volta. Antes
   // ficava em "Estorno em andamento…" para sempre.
   const stuck = processing && now !== null && now - (order.payment.refundClaimAt ?? 0) > REFUND_CLAIM_MS;
+  // Peças antigas ainda com o cliente: não há valor delas para devolver.
+  const waitingPieces = !!(order as { troca?: { aguardandoPecas?: boolean } }).troca?.aguardandoPecas;
   const refundLabel = () => {
     if (refunding) return 'Estornando…';
     if (stuck) return 'Tentar o estorno de novo';
@@ -90,17 +92,38 @@ export function RefundAlerts({ f }: { f: OrderPageModel }) {
       )}
 
       {/* ── Peça nova de uma troca, cancelada: o resto foi pago no pedido anterior ── */}
-      {order.status === 'cancelled' && !!order.payment.paidAt && exchangeCredit(order as RefundOrder) > 0 && (
-        <div className="border border-mist rounded-2xl bg-warm px-5 py-3.5 text-[15px] leading-relaxed text-ink sm:text-[13px]">
-          <span className="font-semibold">Este pedido é a peça nova de uma troca.</span> O cliente também pagou{' '}
-          {formatCurrency(exchangeCredit(order as RefundOrder))} por ela no pedido anterior, e o estorno daqui não
-          inclui esse valor. Combine com ele outra peça ou devolva por PIX.
-        </div>
-      )}
+      {order.status === 'cancelled' &&
+        !!order.payment.paidAt &&
+        !waitingPieces &&
+        exchangeCredit(order as RefundOrder) > 0 && (
+          <div className="border border-mist rounded-2xl bg-warm px-5 py-3.5 text-[15px] leading-relaxed text-ink sm:text-[13px]">
+            <span className="font-semibold">Este pedido é a peça nova de uma troca.</span> O cliente também pagou{' '}
+            {formatCurrency(exchangeCredit(order as RefundOrder))} por ela no pedido anterior, e o estorno daqui não
+            inclui esse valor.{' '}
+            {order.totalCents === 0 && order.payment.refundStatus === 'done'
+              ? 'Já foi devolvido.'
+              : 'Combine com ele outra peça ou devolva por PIX.'}
+            {order.totalCents === 0 && order.payment.refundStatus !== 'done' && (
+              <button
+                onClick={markRefunded}
+                disabled={refunding}
+                className="mt-3 block w-full rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:w-auto sm:text-[13px]"
+              >
+                Já devolvi ao cliente
+              </button>
+            )}
+            {order.totalCents === 0 && refundError && (
+              <p role="alert" className="mt-2 text-[15px] text-red-600 sm:text-[12px]">
+                {refundError}
+              </p>
+            )}
+          </div>
+        )}
 
       {/* ── Pedido pago e cancelado: estorno pendente ── */}
       {order.status === 'cancelled' &&
         order.payment.paidAt &&
+        order.totalCents > 0 &&
         (order.payment.refundStatus === 'done' ? (
           <div className="border border-mist rounded-2xl bg-warm px-5 py-3.5 text-[15px] text-mid sm:text-[13px]">
             <span className="font-semibold text-ink">{formatCurrency(order.totalCents)} devolvidos ao cliente</span>

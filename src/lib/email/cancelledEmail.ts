@@ -8,7 +8,7 @@ import {
   buildWithdrawalReceived,
 } from '@/lib/email/orderStatusEmails';
 import { sendEmail, emailEnabled } from '@/lib/email/send';
-import { exchangeCredit } from '@/lib/returns/refund';
+import { exchangeCredit, owedOnCancel } from '@/lib/returns/refund';
 
 /**
  * Convidado não tem senha: o "Ver pedido" sem o link de acesso caía num
@@ -22,7 +22,7 @@ type CancelledOrder = {
   userId?: string;
   items?: unknown;
   totalCents?: number;
-  troca?: { creditoPagoCents?: number } | null;
+  troca?: { creditoPagoCents?: number; aguardandoPecas?: boolean } | null;
 } & EmailMoney;
 
 /** Itens e valores do pedido no formato dos modelos de e-mail. */
@@ -32,6 +32,7 @@ function emailOrder(orderId: string, order: CancelledOrder) {
     items: (order.items ?? []) as EmailItem[],
     totalCents: order.totalCents ?? 0,
     exchangeCreditCents: exchangeCredit(order),
+    oldPiecesPending: order.troca?.aguardandoPecas === true,
     productsCents: order.productsCents,
     shippingCents: order.shippingCents,
     pixDiscountCents: order.pixDiscountCents,
@@ -89,7 +90,7 @@ export type RefundHow = 'estorno' | 'cpf' | 'fora';
  */
 export async function notifyOrderRefunded(
   orderId: string,
-  order: { userId?: string; totalCents?: number; payment?: { method?: string } },
+  order: { userId?: string; totalCents?: number; payment?: { method?: string }; troca?: CancelledOrder['troca'] },
   how: RefundHow,
 ): Promise<void> {
   if (!emailEnabled() || !order.userId) return;
@@ -101,7 +102,7 @@ export async function notifyOrderRefunded(
     if (how === 'cpf') method = 'cpf';
     else if (how === 'fora') method = 'outro';
     const payload = buildRefunded(
-      { id: orderId, totalCents: order.totalCents ?? 0 },
+      { id: orderId, totalCents: owedOnCancel(order) },
       firstName,
       method,
       accessLink(orderId, order.userId, contact.userData),

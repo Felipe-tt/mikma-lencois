@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 
 import { REPLACEMENT_EXPIRED, useReplacementOrder } from '@/lib/hooks/useReplacementOrder';
 import type { ReturnMethod } from '@/lib/returns/returnRequest';
+import { isClosedReturn } from '@/lib/returns/returnStatus';
 import { formatCurrency, formatDayMonth } from '@/lib/utils/format';
 import type { ReturnRequest } from '@/types';
 
@@ -48,6 +49,7 @@ function statusText(
       : 'Aprovado! A loja vai gerar o código para você enviar pelos Correios sem custo.';
   }
   if (current.status === 'concluida') return 'Concluído. Obrigado pela paciência.';
+  if (isClosedReturn(current)) return `Encerrado sem as peças voltarem. Motivo: ${current.motivoRecusa}`;
   return current.motivoRecusa
     ? `Não foi aprovado. Motivo: ${current.motivoRecusa}`
     : 'Não foi aprovado. Se tiver dúvida, fale com a loja.';
@@ -85,6 +87,8 @@ export function ReturnStatus({
   const balance = current.saldoCents ?? 0;
   const r = current.reversa;
   const currentMethod = current.devolverPor ?? 'correios';
+  // Recusada ou encerrada: não há peça nova para pagar.
+  const open = current.status !== 'recusada';
   const arrived = !!(r?.entregueEm || current.coletaUber?.entregueEm || current.recebidaEm);
   const text = statusText(current, r, currentMethod, arrived);
   const money = returnMoneyText(current, { card, arrived });
@@ -104,12 +108,12 @@ export function ReturnStatus({
           <span className="font-mono text-[16px] font-bold tracking-wide text-ink">{r.codigoObjeto}</span>
         </p>
       )}
-      {balance > 0 && replacement?.state === 'venceu' && (
+      {open && balance > 0 && replacement?.state === 'venceu' && (
         <p className="mt-3 rounded-xl bg-warm px-3 py-2.5 text-[13px] leading-relaxed text-ink">
           {REPLACEMENT_EXPIRED}
         </p>
       )}
-      {balance > 0 && replacement?.state === 'aguardando' && (
+      {open && balance > 0 && replacement?.state === 'aguardando' && (
         <Link
           href={`/pedidos/${replacement.orderId}`}
           className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-warm px-3 py-2.5 text-[13px] text-ink hover:bg-warm/70"

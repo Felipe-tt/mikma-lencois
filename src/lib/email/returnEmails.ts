@@ -34,6 +34,8 @@ interface ReturnEmailInput {
   coletaUrl?: string;
   /** Recusa: o motivo que a loja escreveu. */
   motivoRecusa?: string;
+  /** Recusada depois de aprovada, porque as peças não voltaram. */
+  encerrada?: boolean;
   /** Troca com diferença: quanto falta pagar da peça nova, até quando e onde. */
   pagar?: { cents: number; ate?: string; url: string };
   /** Convidado: link que já abre a troca sem senha (lib/auth/guestAccess.ts). */
@@ -50,6 +52,7 @@ export function buildReturnEmail({
   enderecoLoja,
   coletaUrl,
   motivoRecusa,
+  encerrada,
   pagar,
   link,
 }: ReturnEmailInput) {
@@ -150,9 +153,9 @@ export function buildReturnEmail({
     },
     recusada: {
       subject: `Sobre a sua ${what}, pedido #${id}`,
-      title: `${What} não aprovada`,
-      body: `${emailParagraph(`${greeting} Analisamos a sua solicitação de ${what} e, desta vez, não conseguimos aprovar.`)}${motivoRecusa ? emailCallout(`<p style="margin:0 0 4px;font-size:12px;color:#705A48;">Motivo</p><p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;">${escapeHtml(motivoRecusa)}</p>`) : ''}${emailParagraph(`Se não concordar ou tiver alguma dúvida, é só responder este e-mail ou escrever para ${escapeHtml(CONTACT_EMAIL)}.`, { muted: true })}`,
-      text: `Olá, ${name}. Não conseguimos aprovar a ${what} do pedido #${id}.${motivoRecusa ? ` Motivo: ${motivoRecusa}` : ''} Responda este e-mail se tiver dúvida.`,
+      title: encerrada ? `${What} encerrada` : `${What} não aprovada`,
+      body: `${emailParagraph(`${greeting} ${encerrada ? `A sua ${what} foi encerrada sem as peças voltarem para a loja.` : `Analisamos a sua solicitação de ${what} e, desta vez, não conseguimos aprovar.`}`)}${motivoRecusa ? emailCallout(`<p style="margin:0 0 4px;font-size:12px;color:#705A48;">Motivo</p><p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;">${escapeHtml(motivoRecusa)}</p>`) : ''}${emailParagraph(`Se não concordar ou tiver alguma dúvida, é só responder este e-mail ou escrever para ${escapeHtml(CONTACT_EMAIL)}.`, { muted: true })}`,
+      text: `Olá, ${name}. ${encerrada ? `A ${what} do pedido #${id} foi encerrada sem as peças voltarem para a loja.` : `Não conseguimos aprovar a ${what} do pedido #${id}.`}${motivoRecusa ? ` Motivo: ${motivoRecusa}` : ''} Responda este e-mail se tiver dúvida.`,
     },
     concluida: {
       subject: `${What} concluída, pedido #${id}`,

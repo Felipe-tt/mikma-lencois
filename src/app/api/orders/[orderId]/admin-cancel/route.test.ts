@@ -83,6 +83,23 @@ describe('POST /api/orders/[orderId]/admin-cancel', () => {
     expect(handleNfeOnOrderCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('troca sem diferença a pagar (R$ 0,00): não deixa estorno pendente', async () => {
+    seed('orders/pedido1', { ...order(), totalCents: 0 });
+    expect((await cancel({ reason: 'Troca encerrada' })).status).toBe(200);
+    expect(order()).toMatchObject({ status: 'cancelled' });
+    expect((order() as { payment?: { refundStatus?: string } }).payment?.refundStatus).toBeUndefined();
+  });
+
+  it('troca sem diferença com as peças antigas já na loja: o valor do pedido anterior fica a devolver', async () => {
+    seed('orders/pedido1', {
+      ...order(),
+      totalCents: 0,
+      troca: { aguardandoPecas: false, creditoPagoCents: 18990 },
+    });
+    expect((await cancel({ reason: 'Sem tecido' })).status).toBe(200);
+    expect(order()).toMatchObject({ status: 'cancelled', payment: { refundStatus: 'pending' } });
+  });
+
   it('dinheiro já devolvido: continua devolvido, e o e-mail não promete outro estorno', async () => {
     seed('orders/pedido1', { ...paid, status: 'preparing', payment: { ...paid.payment, refundStatus: 'done' } });
     expect((await cancel()).status).toBe(200);

@@ -4,6 +4,7 @@ import { IconCheck } from '@/components/ui/Icon';
 import { CARD_REFUSED_NOTE } from '@/lib/orders/constants';
 import { customerCancelReason } from '@/lib/orders/customerTimeline';
 import { isPickup, isReadyForPickup } from '@/lib/orders/pickupSteps';
+import { owedOnCancel, type RefundOrder } from '@/lib/returns/refund';
 import { formatCurrency, formatTs } from '@/lib/utils/format';
 
 import { deliveryEstimate } from './deliveryEstimate';
@@ -23,20 +24,24 @@ export function OrderProgress({ f }: { f: CustomerOrderModel }) {
           const reason = customerCancelReason(order.timeline);
           // Pago depois de cancelado não tem paidAt: a página negava a cobrança.
           const wasPaid = !!order.payment.paidAt || !!order.payment.lateCaptureTxId;
+          const owed = owedOnCancel(order as RefundOrder);
+          const credit = order.totalCents === 0;
           const cardRefused = !wasPaid && order.timeline?.some(t => t.note === CARD_REFUSED_NOTE);
           return (
             <div className="border mb-8 rounded-3xl border-red-200 bg-red-50/60 p-5 sm:p-6 dark:border-red-500/30 dark:bg-red-500/10">
               <p className="font-display text-[1.3rem] leading-tight text-ink">Este pedido foi cancelado</p>
               {reason && <p className="mt-1.5 text-[13.5px] leading-relaxed text-mid">{reason}</p>}
               <p className="mt-3 text-[13.5px] leading-relaxed text-ink">
-                {!wasPaid
+                {!wasPaid || (credit && owed === 0)
                   ? `Nenhuma cobrança foi feita.${cardRefused ? ' O seu carrinho continua como estava.' : ''}`
                   : // Antes dizia "será feito" mesmo com o dinheiro já devolvido.
                     order.payment.refundStatus === 'done'
-                    ? `Devolvemos ${formatCurrency(order.totalCents)}${order.payment.refundedAt ? ` em ${formatTs(order.payment.refundedAt)}` : ''}, pelo mesmo meio de pagamento.${order.payment.method === 'card' ? ' No cartão, o valor pode aparecer só na próxima fatura.' : ''}`
+                    ? `Devolvemos ${formatCurrency(owed)}${order.payment.refundedAt ? ` em ${formatTs(order.payment.refundedAt)}` : ''}${credit ? '' : ', pelo mesmo meio de pagamento'}.${order.payment.method === 'card' ? ' No cartão, o valor pode aparecer só na próxima fatura.' : ''}`
                     : order.payment.refundStatus === 'processing'
                       ? `Estamos devolvendo ${formatCurrency(order.totalCents)} pelo mesmo meio de pagamento.`
-                      : `O reembolso de ${formatCurrency(order.totalCents)} será feito pelo mesmo meio de pagamento.`}
+                      : credit
+                        ? `Os ${formatCurrency(owed)} que você pagou pela peça no pedido anterior são seus: a loja combina com você se voltam por PIX ou viram outra peça.`
+                        : `O reembolso de ${formatCurrency(order.totalCents)} será feito pelo mesmo meio de pagamento.`}
               </p>
               <Link href={cardRefused ? '/checkout' : '/produtos'} className="btn-primary mt-5">
                 {cardRefused ? 'Tentar outro pagamento' : 'Ver produtos'}

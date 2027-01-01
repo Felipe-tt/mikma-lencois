@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase/db';
 import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
 import { callApi } from '@/lib/platform/callApi';
 import { savedOrQueued } from '@/lib/platform/queuedWrite';
+import { owedOnCancel, type RefundOrder } from '@/lib/returns/refund';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { hasMoneyHistory } from './orderLabels';
@@ -106,7 +107,7 @@ export function useOrderRefunds({
     if (!order) return;
     const { confirmed, value: note } = await confirmDialog({
       message: 'Marcar o estorno como feito?',
-      detail: `Confirme só depois de devolver ${formatCurrency(order.totalCents)} ao cliente. Fica registrado no histórico do pedido.`,
+      detail: `Confirme só depois de devolver ${formatCurrency(owedOnCancel(order as RefundOrder))} ao cliente. Fica registrado no histórico do pedido.`,
       withInput: true,
       inputPlaceholder: 'Como foi devolvido (opcional)',
       confirmLabel: 'Estorno feito',

@@ -24,6 +24,7 @@ import { useHomeOrders } from '@/lib/hooks/useHomeOrders';
 import { prefetchPeriodSales } from '@/lib/hooks/usePeriodSales';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { salesTodayAndMonth } from '@/lib/orders/report';
+import { owedOnCancel, type RefundOrder } from '@/lib/returns/refund';
 import { dayMonth, returnPassed } from '@/lib/settings/salesPause';
 import { dayBr, formatCurrency, formatWhen } from '@/lib/utils/format';
 import type { Order } from '@/types';
@@ -118,7 +119,7 @@ export default function PanelDashboard() {
   const needAction = pending.filter(o => o.status === 'paid').length;
   const readyToShip = pending.filter(o => o.status === 'preparing').length;
 
-  const refundTotal = refunds.reduce((s, o) => s + o.totalCents, 0);
+  const refundTotal = refunds.reduce((s, o) => s + owedOnCancel(o as RefundOrder), 0);
   // Ordem pelo que a pessoa precisa fazer primeiro: separar e despachar são
   // o dia a dia; depois dinheiro a devolver, pacote voltando, trocas,
   // mensagens e estoque. Aguardando pagamento vem por último porque não

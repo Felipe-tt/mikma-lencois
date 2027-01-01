@@ -151,7 +151,7 @@ export function useOrderShipping({
     const inTransit = order.status === 'shipped' && isManualDispatch(order.delivery?.carrier ?? '');
     const willReturnStock = order.status !== 'pending_payment' && order.status !== 'payment_expired' && !inTransit;
     // Pago pela AbacatePay: confirmar o cancelamento já devolve o dinheiro.
-    const paid = !!order.payment.paidAt;
+    const paid = !!order.payment.paidAt && order.totalCents > 0;
     // Já devolvido (direto na AbacatePay ou contestação): não estorna de novo.
     const refunded = order.payment.refundStatus === 'done';
     // PIX pago depois de vencer: o dinheiro entrou, também volta agora.

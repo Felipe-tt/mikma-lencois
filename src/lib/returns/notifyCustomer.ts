@@ -6,6 +6,7 @@ import { buildReturnEmail, type ReturnNotice } from '@/lib/email/returnEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { replacementPayBy, replacementState } from '@/lib/returns/replacementState';
+import { isClosedReturn } from '@/lib/returns/returnStatus';
 import { getSettings } from '@/lib/settings/settings';
 import type { ReturnRequest } from '@/types';
 
@@ -98,6 +99,7 @@ export async function notifyCustomer(
       enderecoLoja: storeAddress,
       coletaUrl: d.coletaUber?.trackingUrl,
       motivoRecusa: d.motivoRecusa,
+      encerrada: isClosedReturn(d),
       pagar,
       // Convidado não tem senha: o botão já abre a troca com o acesso dele.
       link: guestOrderLink(d.orderId, d.userId, user, GUEST_EMAIL_LINK_TTL_MS, '/troca'),

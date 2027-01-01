@@ -9,6 +9,12 @@ describe('returnStatusBlock', () => {
     expect(returnStatusBlock('concluida', 'recusada')).not.toBeNull();
     expect(returnStatusBlock('recusada', 'aprovada')).not.toBeNull();
   });
+  it('encerra sem as peças só a aprovada', () => {
+    expect(returnStatusBlock('aprovada', 'recusada', true)).toBeNull();
+    expect(returnStatusBlock('aprovada', 'recusada')).not.toBeNull();
+    expect(returnStatusBlock('solicitada', 'recusada', true)).not.toBeNull();
+    expect(returnStatusBlock('concluida', 'recusada', true)).not.toBeNull();
+  });
   it('conclui só a aprovada', () => {
     expect(returnStatusBlock('aprovada', 'concluida')).toBeNull();
     expect(returnStatusBlock('solicitada', 'concluida')).toBe('Aprove a troca antes de concluir.');
