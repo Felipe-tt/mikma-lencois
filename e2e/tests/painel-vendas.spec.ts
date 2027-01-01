@@ -78,7 +78,9 @@ test('Início mostra as vendas do mês, anda pelos meses e pelo ano', async ({ p
   await sales.getByRole('button', { name: 'Ano', exact: true }).click();
   await expect(sales.getByText(`${year} até agora`, { exact: true })).toBeVisible();
   await sales.getByRole('button', { name: new RegExp(`^${MONTHS[0]} de ${year}: .*Abrir o mês`, 'i') }).click();
-  await expect(sales.getByText(`Em ${MONTHS[0]} de ${year}`, { exact: true })).toBeVisible();
+  // Em janeiro, o primeiro mês do ano é o atual.
+  const january = month === 1 ? /^janeiro até agora$/i : `Em ${MONTHS[0]} de ${year}`;
+  await expect(sales.getByText(january, { exact: true })).toBeVisible();
 
   for (const theme of ['light', 'dark']) {
     await page.evaluate(t => sessionStorage.setItem('e2e-tema', t), theme);

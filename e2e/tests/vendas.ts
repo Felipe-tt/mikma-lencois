@@ -81,6 +81,10 @@ const moment = (now: Date, days: number, minutes = 0) =>
       minutes * 60_000,
   );
 
+/** Uns minutos atrás, sem passar para ontem: venda de hoje existe a qualquer hora. */
+const earlierToday = (now: Date, minutes: number) =>
+  new Date(Math.max(moment(now, 0, -539).getTime(), now.getTime() - minutes * 60_000));
+
 /** Dias atrás de cada venda do cenário. */
 function saleDays(scenario: Scenario, now: Date, random: () => number): number[] {
   const dayOfMonth = Number(now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(8, 10));
@@ -97,8 +101,9 @@ function saleDays(scenario: Scenario, now: Date, random: () => number): number[]
     ];
   }
   if (scenario === 'mesVazio') return [dayOfMonth + 9, dayOfMonth + 23, dayOfMonth + 47, dayOfMonth + 355];
-  const days: number[] = [];
-  for (let d = 0; d < 425; d++) {
+  // Hoje sempre vende: no dia 1º o mês ficava sem nenhuma venda e o teste caía.
+  const days: number[] = [0, 0];
+  for (let d = 1; d < 425; d++) {
     const month = moment(now, d).getMonth();
     const chance = month >= 10 ? 0.62 : month === 4 ? 0.5 : 0.32;
     if (random() < chance) days.push(d);
@@ -122,7 +127,8 @@ export async function seedSales(
   let inBatch = 0;
 
   for (const [n, days] of saleDays(scenario, now, random).entries()) {
-    const paidAt = moment(now, days, Math.floor(random() * 600));
+    const atRandom = moment(now, days, Math.floor(random() * 600));
+    const paidAt = days === 0 ? earlierToday(now, n + 1) : atRandom;
     if (paidAt.getTime() > now.getTime()) continue;
     const picked = PRODUCTS.filter(() => random() < 0.35);
     const chosen = picked.length ? picked.slice(0, 2) : [PRODUCTS[Math.floor(random() * 3)]];
