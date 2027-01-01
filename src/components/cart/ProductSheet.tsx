@@ -87,6 +87,7 @@ export function ProductSheet({
   );
   const shownQty = Math.min(qty, maxQty);
   const chosenLeft = variant ? left(variant.id) : undefined;
+  const soldOut = chosenLeft !== undefined && chosenLeft <= 0;
   const measures = lineForSize(packageLines, variant ? (SIZE_LABEL[variant.size] ?? variant.size) : undefined);
   const specs = [
     FABRIC_LABEL,
@@ -187,7 +188,10 @@ export function ProductSheet({
                         type="button"
                         disabled={out}
                         aria-pressed={on}
-                        onClick={() => setChosen(v.id)}
+                        onClick={() => {
+                          setChosen(v.id);
+                          setError('');
+                        }}
                         className={`border inline-flex min-h-11 items-center gap-2 rounded-full pr-3.5 pl-2.5 text-[12.5px] transition-colors disabled:line-through disabled:opacity-40 ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-ink hover:border-ink'}`}
                       >
                         {v.color && /^#/.test(v.color) && (
@@ -214,7 +218,10 @@ export function ProductSheet({
                 <PillowcaseChooser
                   options={pillowcaseOptions}
                   value={swapSku}
-                  onChange={setSwapSku}
+                  onChange={sku => {
+                    setSwapSku(sku);
+                    setError('');
+                  }}
                   fronhaCount={getPillowcaseCount(size)}
                   defaultImage={images[0]}
                 />
@@ -258,7 +265,7 @@ export function ProductSheet({
               </div>
               <button
                 type="button"
-                disabled={!chosen || adding}
+                disabled={!chosen || soldOut || adding}
                 onClick={async () => {
                   setAdding(true);
                   setError('');
@@ -271,9 +278,11 @@ export function ProductSheet({
               >
                 {adding
                   ? 'Adicionando…'
-                  : chosen
-                    ? `Adicionar · ${formatCurrency(product.price * shownQty)}`
-                    : 'Escolha uma opção'}
+                  : soldOut
+                    ? 'Esgotado'
+                    : chosen
+                      ? `Adicionar · ${formatCurrency(product.price * shownQty)}`
+                      : 'Escolha uma opção'}
               </button>
             </div>
           </div>

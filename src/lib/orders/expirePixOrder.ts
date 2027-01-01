@@ -1,6 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
-import { guestOrderLink } from '@/lib/auth/guestAccess';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { customerContact } from '@/lib/email/customerContact';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixExpired } from '@/lib/email/orderStatusEmails';
@@ -61,7 +61,7 @@ export async function expirePixOrder(orderId: string, txId: string | undefined, 
       const payload = buildPixExpired(
         { id: orderId, totalCents: order.totalCents as number, troca: order.troca },
         contact.firstName,
-        guestOrderLink(orderId, order.userId as string, contact.userData),
+        guestOrderLink(orderId, order.userId as string, contact.userData, GUEST_EMAIL_LINK_TTL_MS),
       );
       await sendEmail({
         to: contact.email,

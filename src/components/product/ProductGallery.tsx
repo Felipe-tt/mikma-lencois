@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, ViewTransition } from 'react';
 import 'photoswipe/style.css';
 import { IconChevronLeft, IconChevronRight } from '@/components/ui/Icon';
 
-import { buildLightbox } from './galleryLightbox';
+import { buildLightbox, PHOTO_WIDTH, type PhotoDims } from './galleryLightbox';
 
 // productId: liga a foto grande à foto do cartão do produto (transição).
 interface Props {
@@ -37,53 +37,43 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
     activeRef.current = i;
     setActive(i);
     setMounted(m => (m.includes(i) ? m : [...m, i]));
-    if (loaded.includes(i)) setShown(i);
-  }
-
-  function onLayerLoad(i: number) {
-    setLoaded(l => (l.includes(i) ? l : [...l, i]));
-    if (i === activeRef.current) setShown(i);
-    // Já deixa a próxima foto a caminho: o primeiro arrasto não espera a rede.
-    if (images.length > 1) {
-      const n = (i + 1) % images.length;
-      setMounted(m => (m.includes(n) ? m : [...m, n]));
+    if (loaded.includes(i)) {
+      setShown(i);
+      mountNext(i);
     }
   }
+
+  // Já deixa a próxima foto a caminho: o primeiro arrasto não espera a rede.
+  function mountNext(i: number) {
+    const n = (i + 1) % images.length;
+    setMounted(m => (m.includes(n) ? m : [...m, n]));
+  }
+
+  function onLayerLoad(i: number, img?: HTMLImageElement) {
+    // A proporção já vem da foto da página. Antes as originais eram baixadas
+    // só para isso. O visualizador acerta o tamanho exato ao abrir.
+    if (img?.naturalWidth && !dimsRef.current[images[i]]) {
+      dimsRef.current[images[i]] = {
+        w: PHOTO_WIDTH,
+        h: Math.round((PHOTO_WIDTH * img.naturalHeight) / img.naturalWidth),
+        guess: true,
+      };
+    }
+    setLoaded(l => (l.includes(i) ? l : [...l, i]));
+    if (i !== activeRef.current) return;
+    setShown(i);
+    // Só a partir da que está na tela: cada uma que chegava puxava a seguinte,
+    // e o celular baixava todas as fotos sem ninguém pedir.
+    mountNext(i);
+  }
   const lightboxRef = useRef<import('photoswipe/lightbox').default | null>(null);
-  const dimsRef = useRef<Record<string, { w: number; h: number }>>({});
+  const dimsRef = useRef<PhotoDims>({});
 
   // O visualizador é montado uma vez: lê o goTo atual por aqui.
   const goToRef = useRef(goTo);
   useEffect(() => {
     goToRef.current = goTo;
   });
-
-  // Descobre a dimensão real de cada foto em segundo plano (só um <img> na
-  // memória, não vai pra tela), o PhotoSwipe usa isso pra calcular até
-  // onde dá pra ampliar e não deixar a foto "vazando" da tela. Só depois
-  // que a página terminou de carregar: são as fotos originais, e no 4G
-  // elas disputavam a banda com a foto principal (LCP).
-  useEffect(() => {
-    const probe = () =>
-      images.forEach(src => {
-        if (dimsRef.current[src]) return;
-        const img = new window.Image();
-        img.onload = () => {
-          dimsRef.current[src] = { w: img.naturalWidth, h: img.naturalHeight };
-        };
-        img.src = src;
-      });
-    let timer = 0;
-    const start = () => {
-      timer = window.setTimeout(probe, 500);
-    };
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
-    return () => {
-      window.removeEventListener('load', start);
-      clearTimeout(timer);
-    };
-  }, [images]);
 
   // PhotoSwipe só existe no navegador (mexe com DOM/touch direto), import
   // dinâmico dentro do useEffect garante que nunca roda no servidor.
@@ -271,7 +261,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
                           priority={i === 0}
                           fetchPriority={i === 0 ? 'high' : 'low'}
                           loading={i === 0 ? undefined : 'eager'}
-                          onLoad={() => onLayerLoad(i)}
+                          onLoad={e => onLayerLoad(i, e.currentTarget)}
                           // Foto que falhou não pode prender a anterior na tela.
                           onError={() => onLayerLoad(i)}
                           sizes="(max-width: 1024px) 100vw, (max-width: 1999px) 45vw, 900px"

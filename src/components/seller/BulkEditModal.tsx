@@ -11,7 +11,14 @@ import { useEffect, useRef, useState } from 'react';
 
 import { LoadFailed } from '@/components/ui/LoadFailed';
 import { Overlay } from '@/components/ui/Overlay';
-import { applyPriceChange, currentStorePrice, type BulkChanges, type PriceChange } from '@/lib/catalog/bulkProducts';
+import {
+  applyPriceChange,
+  currentStorePrice,
+  PCT_MAX,
+  PCT_MIN,
+  type BulkChanges,
+  type PriceChange,
+} from '@/lib/catalog/bulkProducts';
 import { withStorePrice } from '@/lib/catalog/productInternal';
 import { loadInternalStorePricesOrFail } from '@/lib/catalog/productInternal.client';
 import { sitePriceCents, type SitePriceRule } from '@/lib/catalog/sitePrice';
@@ -44,6 +51,7 @@ function priceChangeFrom(mode: PriceMode, raw: string, down: boolean): PriceChan
   const amount = parseNumber(raw);
   if (amount === null || amount <= 0) return null;
   const n = down ? -amount : amount;
+  if (mode === 'pct' && (n < PCT_MIN || n > PCT_MAX)) return null;
   return mode === 'pct' ? { mode, pct: n } : { mode, cents: Math.round(n * 100) };
 }
 
@@ -103,7 +111,9 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
     action === 'preco' && priceRaw.trim() && !priceChange
       ? mode === 'set'
         ? 'Digite o preço, por exemplo 129,90.'
-        : 'Digite um número diferente de zero, por exemplo 10.'
+        : mode === 'pct' && (parseNumber(priceRaw) ?? 0) > 0
+          ? `De uma vez dá para baixar até ${-PCT_MIN}% ou aumentar até ${PCT_MAX}%.`
+          : 'Digite um número diferente de zero, por exemplo 10.'
       : '';
   const weightHint =
     action === 'peso' && weightRaw.trim() && !(weight !== null && weight > 0 && weight <= 30)

@@ -4,13 +4,18 @@ import type { RefObject } from 'react';
 // Tamanho usado como "fallback" pra abrir na hora, sem esperar carregar as
 // dimensões reais da imagem. Assim que a imagem real carrega, o PhotoSwipe
 // já reajusta sozinho, na prática o usuário nunca percebe.
-const FALLBACK_SIZE = { w: 1600, h: 1600 };
+/** Largura em que o painel grava as fotos dos produtos. */
+export const PHOTO_WIDTH = 1600;
+const FALLBACK_SIZE = { w: PHOTO_WIDTH, h: PHOTO_WIDTH };
+
+/** Medida de cada foto. `guess`: só a proporção é certa, falta ver a original. */
+export type PhotoDims = Record<string, { w: number; h: number; guess?: boolean }>;
 
 interface LightboxDeps {
   images: string[];
   name: string;
   /** Medidas reais já descobertas de cada foto (preenchido aos poucos). */
-  dims: Record<string, { w: number; h: number }>;
+  dims: PhotoDims;
   activeRef: RefObject<number>;
   layerRefs: RefObject<Array<HTMLDivElement | null>>;
   goToRef: RefObject<(i: number) => void>;
@@ -155,8 +160,12 @@ export function buildLightbox(
   lightbox.on('loadComplete', ({ content, slide }) => {
     const img = content.element as HTMLImageElement | undefined;
     const src = content.data.src;
-    if (!img?.naturalWidth || !src || known[src]) return;
+    if (!img?.naturalWidth || !src) return;
+    const before = known[src];
+    if (before && !before.guess) return;
     known[src] = { w: img.naturalWidth, h: img.naturalHeight };
+    // Mesma medida: nada a corrigir (diferença de 1px é só arredondamento).
+    if (before?.w === img.naturalWidth && Math.abs(before.h - img.naturalHeight) <= 1) return;
     lightbox.pswp?.refreshSlideContent(slide.index);
   });
   return lightbox;

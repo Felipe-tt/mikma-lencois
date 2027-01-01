@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/nextjs';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { guestOrderLink } from '@/lib/auth/guestAccess';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { isUnverifiedAccount } from '@/lib/auth/guestGuard';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixPending } from '@/lib/email/orderStatusEmails';
@@ -264,7 +264,7 @@ export async function POST(req: NextRequest) {
         },
         firstName,
         { copyPaste: pix.brCode, expiresAt: pix.expiresAt, qrCode: pix.brCodeBase64 },
-        guestOrderLink(orderId, uid, userData),
+        guestOrderLink(orderId, uid, userData, GUEST_EMAIL_LINK_TTL_MS),
       );
       await sendEmail({
         to: pendingEmailTo,
