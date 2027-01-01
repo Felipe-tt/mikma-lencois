@@ -181,6 +181,11 @@ test('painel: "Tentar de novo" sem internet não tira a pessoa do painel', async
   await expect(page).toHaveURL(/\/painel\/cupons$/);
   await context.setOffline(false);
   await page.unroute(/:8080\//);
-  await retry.click();
-  await expect(page.getByRole('button', { name: 'Criar cupom' }).first()).toBeVisible({ timeout: 30_000 });
+  // A lista às vezes volta sozinha antes do toque: o botão some, e tudo bem.
+  await expect(async () => {
+    if (await retry.isVisible()) await retry.click({ timeout: 2_000 });
+    await expect(page.locator('main .skeleton')).toHaveCount(0, { timeout: 5_000 });
+    await expect(retry).toHaveCount(0, { timeout: 5_000 });
+    await expect(page.getByRole('button', { name: 'Criar cupom' }).first()).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
 });
