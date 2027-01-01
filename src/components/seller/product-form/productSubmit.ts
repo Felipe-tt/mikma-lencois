@@ -185,6 +185,8 @@ export function useProductSubmit({
       // Antes a exclusão começava junto com o upload: se o salvamento
       // falhasse (ou o vendedor cancelasse a confirmação acima), o produto
       // ficava apontando pra fotos que já não existiam.
+      // Sem internet o envio ficava tentando por minutos, com a tela presa.
+      if (!navigator.onLine && images.some(i => i.blob && !i.url)) throw new Error('sem internet');
       const uploaded = await uploadPhotos(images, (done, total) => setPhotoProgress({ done, total }));
       setPhotoProgress(null);
       const uploadedUrls: string[] = uploaded.filter((u): u is string => !!u);

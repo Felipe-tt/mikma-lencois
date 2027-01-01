@@ -4,6 +4,7 @@ import { auth } from '@/lib/firebase/client';
 import { parseBRL } from '@/lib/shared/parseBRL';
 import { plural } from '@/lib/shared/plural';
 
+import { batchProblem, FIELD_RULES } from './batchProblem';
 import { decodeCsv, parseGenericCsv, type StagingItem, type SavedDraft } from './csvParse';
 
 // Passo 1: CSV lido no aparelho, conferido e salvo como rascunhos.
@@ -38,9 +39,9 @@ export function useCsvStaging() {
     const res = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` } });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data?.error) {
-      throw new Error(
-        typeof data?.error === 'string' ? data.error : (data?.error?.formErrors?.[0] ?? `Erro (status ${res.status})`),
-      );
+      if (typeof data?.error === 'string') throw new Error(data.error);
+      const field = Object.keys(data?.error?.fieldErrors ?? {})[0];
+      throw new Error(FIELD_RULES[field] ?? 'Não salvou. Confira os campos e a internet e tente de novo.');
     }
     return data;
   }
@@ -120,6 +121,11 @@ export function useCsvStaging() {
         pieceCount: it.pieceCountInput ? parseInt(it.pieceCountInput, 10) : null,
         sourceRaw: it.sourceRaw,
       }));
+      const problem = batchProblem(items);
+      if (problem) {
+        setCsvError(problem);
+        return;
+      }
       await authedFetch('/api/painel/catalog-drafts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

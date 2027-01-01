@@ -169,7 +169,8 @@ export async function parseGenericCsv(csvText: string): Promise<{ items: Staging
       priceInput: priceCol ? priceInputFromText(row[priceCol]) : '',
       weightInput: weightCol ? parseWeightBR(row[weightCol]) : '',
       pieceCountInput: (piecesCol ? (row[piecesCol] ?? '').trim() : '') || guessPieceCount(rawName),
-      sourceRaw: JSON.stringify(row),
+      // Só para conferência; o servidor guarda até 1000 letras.
+      sourceRaw: JSON.stringify(row).slice(0, 1000),
     });
   });
 

@@ -92,6 +92,8 @@ export function useFormNavigation({
 
   const priceInputRef = useRef<HTMLInputElement>(null);
   function handlePhotosCaptured(photos: Array<{ dataUrl: string; blob: Blob }>) {
+    // A câmera abre fora do formulário: sem isto, sair perdia a foto nova calado.
+    setTouched(true);
     const isFirstPhoto = images.length === 0;
     setImages(prev => [...prev, ...photos]);
     if (isFirstPhoto) {
