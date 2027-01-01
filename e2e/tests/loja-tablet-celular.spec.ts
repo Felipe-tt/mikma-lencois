@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { db } from './db';
 import { login, prepare } from './helpers';
 
 /** Loja no celular e no tablet: menu, login por cima da página e botões de compra à vista. */
@@ -98,4 +99,68 @@ test('senha nova salva com a resposta perdida: entra, em vez de dizer que o link
   await expect(page.locator('.aut-recado-erro')).toBeVisible();
   await save.click();
   await expect(page.getByRole('heading', { name: 'Senha nova salva.' })).toBeVisible({ timeout: 15_000 });
+});
+
+test('celular: capa nítida, e o produto baixa só as fotos perto da que está na tela', async ({ page }) => {
+  const ref = db().collection('products').doc('galeria');
+  const names = ['Bege', 'Azul'];
+  await ref.set({
+    name: 'Lençol Casal Malha Galeria',
+    category: 'Lençóis',
+    price: 15990,
+    tags: [],
+    active: true,
+    weightKg: 1,
+    description: 'Produto de teste da galeria.',
+    images: ['/hero-mikma.jpg', '/og-mikma.jpg', '/sobre-bg.jpg'],
+    variants: names.map((colorName, i) => ({
+      id: `v${i + 1}`,
+      size: 'casal',
+      fabric: 'Malha',
+      color: '#ccc',
+      colorName,
+    })),
+    createdAt: new Date(Date.now() - 90 * 86_400_000).toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  for (const id of ['v1', 'v2']) {
+    await db()
+      .collection('inventory')
+      .doc(`galeria_${id}`)
+      .set({ sku: `galeria_${id}`, productId: 'galeria', variant: { id }, quantity: 9, reserved: 0 });
+  }
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const hero = page.getByRole('img', { name: /Quarto com cama arrumada/ });
+    await expect(hero).toHaveJSProperty('complete', true);
+    expect(await hero.evaluate((img: HTMLImageElement) => img.currentSrc)).toContain('hero-mikma-celular');
+
+    const photos: string[] = [];
+    page.on('request', r => {
+      if (r.resourceType() !== 'image') return;
+      const u = new URL(r.url());
+      if (u.searchParams.get('url')?.startsWith('/logo')) return;
+      const big = u.pathname === '/_next/image' && Number(u.searchParams.get('w')) >= 375;
+      if (big) photos.push(u.searchParams.get('url')!);
+      else if (u.pathname.endsWith('.jpg')) photos.push(`original ${u.pathname}`);
+    });
+    // Link do e-mail "Voltou ao estoque": abre na cor pedida, não na primeira.
+    await page.goto('/produtos/galeria?opcao=v2');
+    await expect(page.getByRole('button', { name: 'Azul' }).first()).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => photos).toContain('/og-mikma.jpg');
+    await page.waitForTimeout(1_500);
+    expect([...new Set(photos)].sort()).toEqual(['/hero-mikma.jpg', '/og-mikma.jpg']);
+
+    // Andar na galeria prepara a seguinte; ampliar abre na foto certa.
+    await page.getByRole('button', { name: 'Próxima foto' }).click();
+    await expect.poll(() => photos).toContain('/sobre-bg.jpg');
+    await page.getByRole('button', { name: 'Ampliar foto 2 de 3' }).click();
+    await expect(page.locator('.pswp').getByText('2 de 3')).toBeVisible();
+    const size = await page.locator('.pswp__item[aria-hidden=false] img.pswp__img').last().boundingBox();
+    expect(size!.width / size!.height).toBeCloseTo(1200 / 630, 1);
+  } finally {
+    await ref.delete();
+    for (const id of ['v1', 'v2']) await db().collection('inventory').doc(`galeria_${id}`).delete();
+  }
 });

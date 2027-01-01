@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { cacheLife, cacheTag } from 'next/cache';
-import Image from 'next/image';
 import Link from 'next/link';
 
 import { SnowDrift } from '@/components/christmas/ChristmasDecor';
 import { ChristmasHero } from '@/components/christmas/ChristmasHero';
 import { YearEnd } from '@/components/christmas/YearEnd';
 import { ProductCard } from '@/components/product/ProductCard';
+import { HeroPhoto } from '@/components/storefront/HeroPhoto';
 import { IconClock, IconShield, IconTruck, IconArrowRightShort } from '@/components/ui/Icon';
 import { getCatalog } from '@/lib/catalog/catalog';
 import { pickFeatured } from '@/lib/catalog/featuredPicks';
@@ -88,18 +88,7 @@ export default async function HomePage() {
           theme-locked: o hero é sempre escuro com texto claro, nos dois temas.
       ═══════════════════════════════════════════════════════════ */}
           <section className="theme-locked relative isolate overflow-hidden bg-ink">
-            <Image
-              src="/hero-mikma.jpg"
-              alt="Quarto com cama arrumada com lençóis claros e a placa Mikma Lençóis na parede"
-              fill
-              priority
-              // É o maior elemento da primeira tela (o LCP do Google): sem isso
-              // o navegador baixava com prioridade baixa, junto das fotos dos
-              // produtos que ficam abaixo da dobra.
-              fetchPriority="high"
-              sizes="100vw"
-              className="-z-10 object-cover object-[51%_35%] sm:object-[55%_40%] amplo:object-[55%_14%]"
-            />
+            <HeroPhoto />
             {/* Escurece de baixo pra cima (e da esquerda no computador) só onde
             fica o texto; o meio da foto continua luminoso. */}
             <div

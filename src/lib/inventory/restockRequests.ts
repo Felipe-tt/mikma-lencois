@@ -211,7 +211,8 @@ async function notifySku(
       ? [v.size ? (SIZE_LABEL[v.size] ?? v.size) : '', v.colorName ?? ''].filter(Boolean).join(' · ')
       : '';
     const productName = String(p.name ?? 'Produto');
-    const productUrl = `${BASE_URL}/produtos/${productId}`;
+    // Com a variação: sem ela a página abria na primeira cor com estoque.
+    const productUrl = `${BASE_URL}/produtos/${productId}?opcao=${encodeURIComponent(variantId)}`;
 
     for (const d of group) {
       result.checked++;

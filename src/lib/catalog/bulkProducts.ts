@@ -9,6 +9,9 @@ import { sitePriceCents, type SitePriceRule } from '@/lib/catalog/sitePrice';
  */
 
 export const MAX_BULK_PRODUCTS = 300;
+/** Até onde o preço muda de uma vez, em %. */
+export const PCT_MIN = -90;
+export const PCT_MAX = 200;
 const MAX_PRICE_CENTS = 100_000_00;
 
 const priceChange = z.discriminatedUnion('mode', [
@@ -19,8 +22,8 @@ const priceChange = z.discriminatedUnion('mode', [
     mode: z.literal('pct'),
     pct: z
       .number()
-      .min(-90)
-      .max(200)
+      .min(PCT_MIN)
+      .max(PCT_MAX)
       .refine(v => v !== 0),
   }),
   // Soma ou tira um valor fixo, em centavos.

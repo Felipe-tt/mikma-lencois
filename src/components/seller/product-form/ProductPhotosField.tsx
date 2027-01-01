@@ -69,7 +69,7 @@ export function ProductPhotosField({ f }: { f: ProductFormModel }) {
         </button>
       </div>
       {fieldErr('fotos')}
-      {photosNotKept && (
+      {photosNotKept && images.length > 0 && (
         <p role="status" className="mt-2 text-[15px] leading-relaxed text-mid sm:text-[12px]">
           São muitas fotos para este aparelho guardar. Publique antes de sair, ou elas se perdem.
         </p>

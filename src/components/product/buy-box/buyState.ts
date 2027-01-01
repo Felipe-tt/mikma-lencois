@@ -15,6 +15,8 @@ import type { ProductVariant } from '@/types';
 
 import { type Props, type ShipOption, noSubscribe } from './buyBoxShared';
 
+const readLinkedVariant = () => new URLSearchParams(window.location.search).get('opcao');
+
 // Variação escolhida, quantidade, estoque, aviso de adicionado e o CEP do frete.
 export function useBuyState({
   product,
@@ -40,9 +42,15 @@ export function useBuyState({
   const savedVariant = product.variants.find(
     v => v.id === saved?.variantId && variantStock(product.id, v.id, inventory) > 0,
   );
+  // Link do e-mail "Voltou ao estoque": abre na cor que a pessoa pediu.
+  const linkedId = useSyncExternalStore(noSubscribe, readLinkedVariant, () => null);
+  const linkedVariant = product.variants.find(v => v.id === linkedId && variantStock(product.id, v.id, inventory) > 0);
   const [pickedVariantId, setPickedVariantId] = useState<string | null>(null);
   const selectedVariantId =
-    pickedVariantId ?? savedVariant?.id ?? defaultVariantId(product.id, product.variants, inventory);
+    pickedVariantId ??
+    linkedVariant?.id ??
+    savedVariant?.id ??
+    defaultVariantId(product.id, product.variants, inventory);
   const [addedQty, setAddedQty] = useState(0);
   // Contagem do carrinho antes e depois do último "Adicionar": o aviso abre
   // assim que a gravação termina, mas o número do carrinho só chega depois
@@ -54,7 +62,12 @@ export function useBuyState({
   const [buyingNow, setBuyingNow] = useState(false);
   const [addedOpen, setAddedOpen] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
-  // Trocou a cor ou a quantidade: o "acabou de esgotar" era da escolha anterior.
+  // Trocou a cor, a fronha ou a quantidade: o "acabou de esgotar" era da escolha anterior.
+  const [errorSwap, setErrorSwap] = useState(swapSku);
+  if (errorSwap !== swapSku) {
+    setErrorSwap(swapSku);
+    setCartError(null);
+  }
   const setSelectedVariantId = (id: string | null) => {
     setPickedVariantId(id);
     setCartError(null);

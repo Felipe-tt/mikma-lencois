@@ -56,6 +56,24 @@ export default async function CookiePolicyPage() {
       'Preferência',
       'Até você limpar o navegador',
     ],
+    [
+      'CEP da entrega',
+      'Lembra o CEP que você digitou para calcular o frete.',
+      'Preferência',
+      'Até você limpar o navegador',
+    ],
+    [
+      'Carrinho montado junto',
+      'Lembra o seu nome no carrinho em que você escolhe com outra pessoa.',
+      'Preferência',
+      'Até você limpar o navegador',
+    ],
+    [
+      'Compra sem cadastro',
+      'Guarda o e-mail que você digitou na compra, caso a página recarregue.',
+      'Essencial',
+      'Até fechar a aba',
+    ],
     ...(hasAnalytics
       ? [
           [

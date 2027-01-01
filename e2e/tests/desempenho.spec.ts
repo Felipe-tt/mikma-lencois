@@ -138,7 +138,28 @@ test('home pré-carrega só a foto do hero, e no celular o cartão baixa uma fot
   const preloads = [...html.matchAll(/<link[^>]+rel="preload"[^>]*>/g)]
     .map(m => m[0])
     .filter(l => /as="image"/.test(l));
-  expect(preloads, 'preloads de imagem da home').toHaveLength(1);
+  // Com a página aberta: sem ela, o celular mede como tela larga.
+  await page.goto('/');
+  // Duas versões da mesma foto (em pé no celular, deitada no resto): em cada tela vale uma só.
+  for (const [width, photo] of [
+    [390, 'hero-mikma-celular.jpg'],
+    [639, 'hero-mikma-celular.jpg'],
+    [640, 'hero-mikma.jpg'],
+    [1440, 'hero-mikma.jpg'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    const active = await page.evaluate(
+      tags =>
+        tags.filter(t => {
+          const media = /media="([^"]*)"/.exec(t)?.[1];
+          return !media || matchMedia(media).matches;
+        }),
+      preloads,
+    );
+    expect(active, `preloads de imagem da home em ${width}px`).toHaveLength(1);
+    expect(active[0]).toContain(photo);
+  }
+  await page.setViewportSize({ width: 412, height: 839 });
 
   // Pixel 7 não tem mouse: a segunda foto (que só aparece no hover) não vai para a página.
   await page.goto('/produtos');
