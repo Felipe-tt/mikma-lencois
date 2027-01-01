@@ -1,5 +1,5 @@
 import { doc, onSnapshot, getDoc, runTransaction } from 'firebase/firestore';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { readTypedCep } from '@/lib/cart/cartCep';
 import { cartProductKey, withCurrentPrices } from '@/lib/cart/cartPrices';
@@ -52,6 +52,7 @@ export function useCheckoutLoad({
   setCardFees,
   quoteShipping,
 }: CheckoutState & PaymentState & ShippingQuote) {
+  const loadedUidRef = useRef('');
   useEffect(() => {
     if (loading) return;
     // Volta pro checkout depois do login (antes caía na home).
@@ -140,7 +141,11 @@ export function useCheckoutLoad({
         const savedAddr: Address | null = norm ? { ...norm, cep: maskCep(norm.cep) } : null;
         // A pessoa já começou a digitar (rede lenta, ou entrou na conta no meio
         // da compra): não sobrescreve nem pula etapa, só completa o que falta.
+        // Uma vez por conta: reler não devolve o campo que ela apagou.
+        const firstLoad = loadedUidRef.current !== user.uid;
+        loadedUidRef.current = user.uid;
         if (formTouchedRef.current) {
+          if (!firstLoad) return;
           // O e-mail é o da conta: convidado que entrou pode ter digitado outro.
           setCustomer(c => ({
             ...fillBlanks(c, {
