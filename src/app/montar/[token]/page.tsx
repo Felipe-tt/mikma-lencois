@@ -236,7 +236,10 @@ export default function BuildTogetherPage({ params }: { params: Promise<{ token:
     if (!item) return;
     setRemoved(null);
     const r = await post(restoreOp(item));
-    if (r !== true) setError(r);
+    if (r === true) return;
+    setError(r);
+    // Não voltou: o Desfazer continua ali para tentar de novo.
+    setRemoved(item);
   }
 
   function saveName(v: string) {

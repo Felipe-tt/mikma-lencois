@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { REPLY_MAX } from '@/lib/catalog/reviewSummary';
 import { clearDraft, readDraft, writeDraft } from '@/lib/platform/replyDraft';
 import { formatDateTime } from '@/lib/utils/format';
@@ -37,6 +38,16 @@ export function ReviewCard({ review: r, productName, deleting, onDelete, onReply
     else if (returnFocus.current) openRef.current?.focus();
     returnFocus.current = open;
   }, [open]);
+
+  async function removeReply() {
+    const { confirmed } = await confirmDialog({
+      message: 'Apagar a resposta?',
+      detail: 'Ela some da página do produto na hora. A avaliação do cliente continua lá.',
+      confirmLabel: 'Apagar resposta',
+      variant: 'danger',
+    });
+    if (confirmed) await save('');
+  }
 
   async function save(value: string) {
     setSaving(true);
@@ -143,7 +154,7 @@ export function ReviewCard({ review: r, productName, deleting, onDelete, onReply
             {r.reply && (
               <button
                 type="button"
-                onClick={() => void save('')}
+                onClick={() => void removeReply()}
                 disabled={saving}
                 className={`${ACTION} text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-500/10`}
               >

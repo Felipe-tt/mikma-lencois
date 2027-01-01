@@ -22,7 +22,8 @@ export async function freshStock(
 /** O que dizer quando não há o bastante (null = há). */
 export function shortStock(left: number | undefined, wanted: number): string | null {
   if (left === undefined || left >= wanted) return null;
-  if (left === 0) return 'Este item acabou de esgotar.';
+  // A última peça pode estar guardada para o PIX que ela mesma gerou.
+  if (left === 0) return 'Este item acabou de esgotar. Se você já fez o pedido, ele está em Meus pedidos.';
   return left === 1
     ? 'Agora só resta 1 peça. Diminua a quantidade.'
     : `Agora só restam ${left} peças. Diminua a quantidade.`;

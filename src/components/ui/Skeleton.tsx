@@ -29,7 +29,7 @@ export function ProductCardSkeleton() {
 /* ─── Product Grid Skeleton ─────────────────────────────────────── */
 // A grade de cada tela passa a quatro colunas num ponto diferente (os
 // favoritos já no lg, 1024 px): o esqueleto segue a tela que vai aparecer.
-const FOUR_COLS_FROM = { lg: 'lg:grid-cols-4', xl: 'xl:grid-cols-4' } as const;
+const FOUR_COLS_FROM = { lg: 'lg:grid-cols-4 imenso:grid-cols-5', xl: 'xl:grid-cols-4' } as const;
 
 export function ProductGridSkeleton({
   count = 8,

@@ -502,7 +502,12 @@ test('"Comprar agora" de peça vendida com a página aberta avisa ali, sem ir ao
   await expect(buy).toBeEnabled();
   await page.route('**/api/stock?*', route => route.fulfill({ json: { p4_v1: 0 } }));
   await buy.click();
-  await expect(page.getByText('Este item acabou de esgotar.').filter({ visible: true }).first()).toBeVisible();
+  await expect(
+    page
+      .getByText(/Este item acabou de esgotar/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
   await expect(page).toHaveURL(/\/produtos\/p4/);
   expect(await cartOf(email)).toHaveLength(0);
 });

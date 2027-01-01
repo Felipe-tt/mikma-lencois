@@ -22,7 +22,11 @@ export function ReviewItem({ review: r }: { review: PublicReview }) {
           </p>
         </div>
         <StarRating value={r.rating} size={13} className="mt-1" />
-        {r.comment && <p className="mt-2.5 max-w-[65ch] text-[14px] leading-relaxed text-ink/80">{r.comment}</p>}
+        {r.comment && (
+          <p className="mt-2.5 max-w-[65ch] text-[14px] leading-relaxed break-words whitespace-pre-line text-ink/80">
+            {r.comment}
+          </p>
+        )}
         {r.reply && (
           <div className="mt-4 max-w-[65ch] rounded-xl bg-warm px-4 py-3">
             <p className="text-[13px] font-semibold text-ink">Resposta da Mikma</p>

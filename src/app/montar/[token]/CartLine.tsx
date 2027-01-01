@@ -96,6 +96,8 @@ export function CartLine({
         )}
         {gone ? (
           <p className="mt-0.5 text-[11px] font-semibold text-red-700">Esgotado: tire ou troque por outro</p>
+        ) : left !== undefined && left < 1 ? (
+          <p className="mt-0.5 text-[11px] font-semibold text-red-700">Sem estoque nesta combinação: tire ou troque</p>
         ) : (
           left !== undefined &&
           left <= 3 && <p className="mt-0.5 text-[11px] font-semibold text-amber-700">Só restam {Math.floor(left)}</p>

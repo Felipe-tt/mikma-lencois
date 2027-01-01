@@ -23,7 +23,7 @@ import { FavoriteActions, type StockMap } from './FavoriteActions';
 export function FavoritesView({ backLink, title }: { backLink: ReactNode; title: ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const { productIds, loading: wishlistLoading, toggle } = useWishlist();
+  const { productIds, loading: wishlistLoading, failed: listFailed, retry, toggle } = useWishlist();
   const [products, setProducts] = useState<Product[]>([]);
   const [fetching, setFetching] = useState(true);
   // Sem internet não é o mesmo que sem favoritos.
@@ -31,6 +31,7 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
   const [attempt, setAttempt] = useState(0);
   // Último tirado da lista, para o "Desfazer" (some sozinho).
   const [lastRemoved, setLastRemoved] = useState<Product | null>(null);
+  const [undoFailed, setUndoFailed] = useState(false);
   const stock = useFavoriteStock(products);
 
   useEffect(() => {
@@ -112,12 +113,17 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
       </div>
 
       <div className="container-shop py-6 pb-20 sm:py-8">
+        {undoFailed && (
+          <p role="alert" className="mb-4 text-[14px] text-red-700 dark:text-red-400">
+            Não deu para desfazer. Confira a internet e tente de novo.
+          </p>
+        )}
         {isLoading ? (
           // O mesmo esqueleto do loading.tsx: antes a espera trocava de
           // estilo (brilho para piscar) e de altura no meio do caminho.
           // Quatro colunas a partir do lg, como a grade (o padrão era o xl).
           <ProductGridSkeleton count={4} fourColsFrom="lg" />
-        ) : products.length === 0 && failed && productIds.length > 0 ? (
+        ) : products.length === 0 && (listFailed || (failed && productIds.length > 0)) ? (
           <EmptyState
             icon={<IconHeart size={40} strokeWidth={1.2} />}
             title="Não deu para carregar"
@@ -126,6 +132,7 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
               {
                 label: 'Tentar de novo',
                 onClick: () => {
+                  if (listFailed) return retry();
                   setFetching(true);
                   setAttempt(n => n + 1);
                 },
@@ -147,7 +154,7 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
             <EmptySuggestions />
           </>
         ) : (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4 imenso:grid-cols-5">
             {products.map(p => (
               <ViewTransition key={p.id} exit="fav-sai" update="fav-move" default="none">
                 <div>
@@ -181,7 +188,8 @@ export function FavoritesView({ backLink, title }: { backLink: ReactNode; title:
               onClick={() => {
                 const p = lastRemoved;
                 setLastRemoved(null);
-                void toggle(p.id);
+                setUndoFailed(false);
+                void toggle(p.id).then(r => setUndoFailed(r === 'failed'));
               }}
               className="relative h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold text-paper transition-[background-color,scale] after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-[''] hover:bg-paper/20 active:scale-[0.96]"
             >

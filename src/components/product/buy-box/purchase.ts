@@ -65,14 +65,19 @@ export function usePurchase({
   const pixMissing = Math.max(0, pixDiscountThresholdCents - lineTotal);
 
   /** Devolve quantas unidades entraram de fato (0 se já estava no limite do estoque). */
-  async function addItemToCart(variant: ProductVariant, finalQty: number, upTo = false): Promise<number> {
+  async function addItemToCart(
+    variant: ProductVariant,
+    finalQty: number,
+    upTo = false,
+    left = Infinity,
+  ): Promise<number> {
     if (!user) return 0;
     return addCartLine({
       uid: user.uid,
       product,
       variant,
       qty: finalQty,
-      stock: Math.min(getStock(variant), maxQty ?? Infinity),
+      stock: Math.min(getStock(variant), maxQty ?? Infinity, left),
       note,
       swap: { swapSku, swapQtyPerUnit, swapImage },
       upTo,
@@ -139,7 +144,7 @@ export function usePurchase({
       // Voltou do checkout e tocou de novo: é a mesma compra. Somava outra
       // vez e a pessoa pagava 2 sem perceber.
       const line = `${product.id}_${variant.id}|${note ?? ''}`;
-      await addItemToCart(variant, amount, readSession(BUY_NOW_KEY) === line);
+      await addItemToCart(variant, amount, readSession(BUY_NOW_KEY) === line, left);
       writeSession(BUY_NOW_KEY, line);
       saveBuyNowChoice(product.id, { variantId: variant.id, qty: amount, swapSku: swapSku ?? null });
       startNavigation('/checkout');
