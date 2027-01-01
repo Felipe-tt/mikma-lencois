@@ -56,6 +56,7 @@ export function ReplacementCard({
         </p>
       )}
       {replacement?.state === 'pago' && balance > 0 && <p className="font-semibold text-emerald-700">Já pagou.</p>}
+      {replacement?.state === 'cancelado' && <p className="font-semibold text-amber-700">A peça nova foi cancelada.</p>}
       {(missing || expired) && (
         <>
           <p className="font-semibold text-amber-700">

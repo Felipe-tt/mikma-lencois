@@ -118,6 +118,21 @@ describe('POST /api/painel/trocas/[returnId]/reenvio: crédito pago da troca', (
     expect(read('orders/nova')).toMatchObject({ troca: { aguardandoPecas: false }, timeline: [] });
   });
 
+  it('concluir com a peça nova já cancelada: o valor do pedido anterior fica a devolver', async () => {
+    seed('orders/nova', {
+      status: 'cancelled',
+      totalCents: 0,
+      payment: { paidAt: 'x' },
+      troca: { aguardandoPecas: true, creditoPagoCents: 18990 },
+    });
+    seed('returns/r1', { ...troca(0), status: 'concluida', reenvioOrderId: 'nova' });
+    expect(await (await release()).json()).toMatchObject({ situacao: 'cancelado' });
+    expect(read('orders/nova')).toMatchObject({
+      troca: { aguardandoPecas: false },
+      payment: { refundStatus: 'pending' },
+    });
+  });
+
   it('concluir com a peça nova vencida: diz que venceu', async () => {
     seed('orders/nova', { status: 'cancelled', troca: { aguardandoPecas: true } });
     seed('returns/r1', { ...troca(2000), status: 'concluida', reenvioOrderId: 'nova' });

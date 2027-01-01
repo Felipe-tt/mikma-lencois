@@ -118,7 +118,7 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
             <p className="mt-1 text-[15px] font-semibold text-clay sm:text-[12px]">
               {daysLeft < 0
                 ? 'Vencido: as notas não saem até importar um novo.'
-                : `Vence em ${daysLeft} dias: renove e importe o novo.`}
+                : `Vence ${daysLeft === 0 ? 'hoje' : daysLeft === 1 ? 'amanhã' : `em ${daysLeft} dias`}: renove e importe o novo.`}
             </p>
           )}
         </div>

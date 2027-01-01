@@ -146,7 +146,10 @@ export async function transmit(
       await writeRecord(
         orderId,
         env,
-        { status: 'processando', mensagem: `SEFAZ sem resposta (${result.motivo}); conferindo de novo em instantes` },
+        {
+          status: 'processando',
+          mensagem: `A SEFAZ não confirmou a nota (${result.motivo}). Conferimos de novo em instantes`,
+        },
         slot,
       );
       return 'processando';

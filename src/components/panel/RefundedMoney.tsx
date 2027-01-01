@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { db } from '@/lib/firebase/db';
+import { owedOnCancel, type RefundOrder } from '@/lib/returns/refund';
 import { formatCurrency, formatDateTime } from '@/lib/utils/format';
 
 interface Refund {
@@ -38,6 +39,7 @@ export function RefundedMoney({
   order: {
     id: string;
     totalCents: number;
+    troca?: RefundOrder['troca'];
     status: string;
     payment: { refundStatus?: string; refundedAt?: string | null; refundForReturn?: string };
   };
@@ -65,9 +67,9 @@ export function RefundedMoney({
   if (order.payment.refundStatus === 'done' && !order.payment.refundForReturn) {
     rows.push({
       key: 'cancel',
-      cents: order.totalCents,
-      titulo: 'Estorno do pedido',
-      detalhe: `estorno pela AbacatePay${order.payment.refundedAt ? ` · ${formatDateTime(order.payment.refundedAt)}` : ''}`,
+      cents: owedOnCancel(order),
+      titulo: order.totalCents === 0 ? 'Valor da troca' : 'Estorno do pedido',
+      detalhe: `${order.totalCents === 0 ? METHOD_LABEL.fora : METHOD_LABEL.abacatepay}${order.payment.refundedAt ? ` · ${formatDateTime(order.payment.refundedAt)}` : ''}`,
       tom: 'ok',
     });
   }

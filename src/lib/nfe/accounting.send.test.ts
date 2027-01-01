@@ -48,4 +48,10 @@ describe('alíquotas pela contabilidade: envio do cron', () => {
     expect(to).toEqual([email, 'dona@mikma.com.br']);
     expect(await runAccounting(config, br('2027-03-11'))).toBe('nada');
   });
+
+  it('e-mail cadastrado no dia 7: o lembrete do dia 10 já avisa os admins', async () => {
+    seed(DOC, { email, tokenMonth: '2027-03', sends: 1, lastSentAt: br('2027-03-07') });
+    expect(await runAccounting(config, br('2027-03-10'))).toBe('lembrar');
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+  });
 });

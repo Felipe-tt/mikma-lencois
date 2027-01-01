@@ -52,6 +52,7 @@ const RELEASED: Record<ReplacementState, string> = {
   aguardando: 'Concluída. Envie a peça nova só depois que o cliente pagar.',
   venceu: 'Concluída, mas o cliente não pagou a peça nova a tempo.',
   pago: 'Concluída. A peça nova já pode ser enviada.',
+  cancelado: 'Concluída. A peça nova foi cancelada: abra o pedido dela para devolver o valor ou combinar outra.',
   outro: 'Concluída.',
 };
 

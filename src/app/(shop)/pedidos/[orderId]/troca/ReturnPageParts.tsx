@@ -157,6 +157,8 @@ export function HowToSend({ r }: { r: ReturnWithDetails['reversa'] }) {
   );
 }
 
+const REPLACEMENT_CANCELLED = 'A peça nova foi cancelada. Para outra peça ou sobre o valor, fale com a loja.';
+
 /** Diferença da peça nova: pagar, já paga, vencida ou ainda sem pedido. */
 function ReplacementPayment({ t, replacement }: { t: ReturnWithDetails; replacement: Replacement | null }) {
   if (!t.reenvioOrderId) {
@@ -209,7 +211,10 @@ export function NewPieceSection({ t }: { t: ReturnWithDetails & { novos: NonNull
           </li>
         ))}
       </ul>
-      {t.status !== 'recusada' && (
+      {replacement?.state === 'cancelado' && (
+        <p className="text-[13.5px] leading-relaxed text-mid">{REPLACEMENT_CANCELLED}</p>
+      )}
+      {t.status !== 'recusada' && replacement?.state !== 'cancelado' && (
         <p className="text-[13.5px] leading-relaxed text-mid">
           {(t.saldoCents ?? 0) > 0 ? (
             <>

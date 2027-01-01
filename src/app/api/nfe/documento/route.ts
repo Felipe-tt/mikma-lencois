@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { danfePdf } from '@/lib/nfe/sefaz';
-import { checkDocToken, nfeField } from '@/lib/nfe/service';
+import { checkDocToken, nfeDevSlot, nfeField } from '@/lib/nfe/service';
 import type { NfeRecord } from '@/lib/nfe/types';
 import { getOrderSnap } from '@/lib/orders/repository.server';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
@@ -10,6 +10,7 @@ import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 
 /**
  * GET /api/nfe/documento?o=<pedido>&e=producao|homologacao&t=<assinatura>&tipo=danfe|xml
+ * Com &d=<troca>, a nota de devolução dela.
  * DANFE (PDF) ou XML da nota autorizada. Link assinado: o cliente abre pelo
  * pedido ou pelo e-mail sem precisar de login.
  */
@@ -25,8 +26,12 @@ export async function GET(req: NextRequest) {
   if (!/^[\w-]{1,80}$/.test(orderId) || !checkDocToken(orderId, env, q.get('t') ?? '')) {
     return NextResponse.json({ error: 'Link inválido' }, { status: 404 });
   }
+  const returnKey = q.get('d');
+  if (returnKey !== null && !/^[\w-]{1,80}$/.test(returnKey)) {
+    return NextResponse.json({ error: 'Link inválido' }, { status: 404 });
+  }
   const order = await getOrderSnap(orderId);
-  const rec = order.get(nfeField(env)) as NfeRecord | undefined;
+  const rec = order.get(returnKey ? nfeDevSlot(env, returnKey) : nfeField(env)) as NfeRecord | undefined;
   if (!rec?.chave || (rec.status !== 'autorizada' && rec.status !== 'cancelada')) {
     return NextResponse.json({ error: 'Nota não encontrada' }, { status: 404 });
   }

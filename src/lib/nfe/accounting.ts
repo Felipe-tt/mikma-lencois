@@ -239,8 +239,9 @@ export async function runAccounting(config: NfeConfig, now = Date.now()): Promis
   if (!claimed) return 'nada';
   const { state, action, claim } = claimed;
   await deliver(state, month, claim, action === 'lembrar');
-  // O último lembrete (3º e-mail do mês) também avisa os admins.
-  if (action === 'lembrar' && claim.sends >= SEND_DAYS.length) await warnAdminsLate(month);
+  // O último lembrete do mês também avisa os admins, pela data: com o e-mail
+  // cadastrado no meio do mês ele é só o 2º envio, e ninguém ficava sabendo.
+  if (action === 'lembrar' && brMonth(now).day >= SEND_DAYS[SEND_DAYS.length - 1]) await warnAdminsLate(month);
   return action;
 }
 

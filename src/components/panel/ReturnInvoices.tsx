@@ -4,15 +4,14 @@ import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
 import { db } from '@/lib/firebase/db';
+import { nfeDocUrl } from '@/lib/nfe/links';
+import type { NfeRecord } from '@/lib/nfe/types';
 import { callApi } from '@/lib/platform/callApi';
 
-interface Invoice {
-  status: string;
-  numero?: number;
-  chave?: string;
-  mensagem?: string | null;
-  authorizedAt?: string;
-}
+type Invoice = Pick<
+  NfeRecord,
+  'status' | 'numero' | 'mensagem' | 'authorizedAt' | 'docToken' | 'environment' | 'xmlPendente'
+>;
 interface ReturnEntry {
   id: string;
   type: 'troca' | 'devolucao';
@@ -28,6 +27,13 @@ const STATUS: Record<string, string> = {
   pendente_dados: 'Faltam dados',
   denegada: 'Denegada',
 };
+
+/** DANFE e XML da nota que já saiu (o XML pode não ter vindo da SEFAZ). */
+function docLinks(orderId: string, n: Invoice, key: string): Array<{ label: string; href: string }> {
+  const pdf = nfeDocUrl(orderId, n, 'danfe', key);
+  const xml = n.xmlPendente ? null : nfeDocUrl(orderId, n, 'xml', key);
+  return [...(pdf ? [{ label: 'PDF', href: pdf }] : []), ...(xml ? [{ label: 'XML', href: xml }] : [])];
+}
 
 /**
  * Nota de devolução (entrada) para cada troca/devolução concluída e para o
@@ -119,6 +125,21 @@ export function ReturnInvoices({ orderId }: { orderId: string }) {
                     : 'Ainda não emitida'}
                 </p>
               </div>
+              {authorized && (
+                <div className="flex shrink-0 gap-2">
+                  {docLinks(orderId, n, l.key).map(d => (
+                    <a
+                      key={d.label}
+                      href={d.href}
+                      aria-label={`${d.label} da nota de devolução`}
+                      {...(d.label === 'PDF' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      className="border border-mist inline-flex min-h-11 items-center rounded-full px-3.5 text-[15px] font-bold text-ink transition-colors hover:border-ink sm:min-h-9 sm:text-[13px]"
+                    >
+                      {d.label}
+                    </a>
+                  ))}
+                </div>
+              )}
               {!authorized && (
                 <button
                   type="button"
