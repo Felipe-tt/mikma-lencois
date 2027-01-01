@@ -3,13 +3,14 @@ import { BASE_URL, CONTACT_EMAIL, STORE_NAME } from '@/lib/email/layout';
 import { sendEmail, emailEnabled } from '@/lib/email/send';
 import { deliveryStatusEmailHtml } from '@/lib/email/templates';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { trackingUrl } from '@/lib/shipping/carriers';
 
 interface OrderLike {
   userId?: string;
   customerName?: string;
   customerEmail?: string;
   /** Código de entrega da Uber (PIN), quando a corrida pede. */
-  delivery?: { pin?: string | null };
+  delivery?: { pin?: string | null; carrier?: string | null; trackingCode?: string | null };
 }
 
 /**
@@ -21,7 +22,7 @@ interface OrderLike {
 export async function notifyCustomerDeliveryStatus(
   orderId: string,
   order: OrderLike,
-  uberStatus: 'pickup_complete' | 'delivered' | 'canceled' | 'returned',
+  uberStatus: 'pickup_complete' | 'delivered' | 'canceled' | 'returned' | 'at_agency',
 ): Promise<void> {
   if (!emailEnabled()) return;
 
@@ -55,6 +56,10 @@ export async function notifyCustomerDeliveryStatus(
       (order.userId && guestOrderLink(orderId, order.userId, profile, GUEST_EMAIL_LINK_TTL_MS)) ||
       `${BASE_URL}/pedidos/${orderId}`;
 
+    // O endereço da agência e o prazo ficam no site dos Correios, não no do pedido.
+    const code = order.delivery?.trackingCode?.trim().toUpperCase() ?? '';
+    const carrierUrl = code ? trackingUrl(order.delivery?.carrier ?? '', code) : null;
+
     const COPY: Record<typeof uberStatus, { subject: string; headline: string; body: string; button: string }> = {
       pickup_complete: {
         subject: `Pedido #${shortId} saiu para entrega | ${STORE_NAME}`,
@@ -74,6 +79,15 @@ export async function notifyCustomerDeliveryStatus(
         body: 'O entregador que ia levar seu pedido não pôde seguir com a entrega. Já estamos chamando outro, você não precisa fazer nada.',
         button: 'Ver pedido',
       },
+      at_agency: {
+        subject: `Pedido #${shortId} espera você na agência dos Correios | ${STORE_NAME}`,
+        headline: 'Seu pedido está na agência dos Correios',
+        body:
+          'Os Correios deixaram seu pedido para você buscar na agência. Leve um documento com foto' +
+          (code ? ` e o código ${code}` : '') +
+          '. Veja no site dos Correios o endereço e até quando buscar: depois do prazo, o pacote volta para a loja.',
+        button: carrierUrl ? 'Ver agência e prazo' : 'Ver pedido',
+      },
       returned: {
         subject: `Atualização do pedido #${shortId} | ${STORE_NAME}`,
         headline: 'Seu pedido voltou para a loja',
@@ -83,6 +97,7 @@ export async function notifyCustomerDeliveryStatus(
     };
 
     const copy = COPY[uberStatus];
+    const actionUrl = uberStatus === 'at_agency' && carrierUrl ? carrierUrl : orderUrl;
     // Corrida com código: sem ele o entregador não conclui a entrega.
     const pin =
       typeof order.delivery?.pin === 'string' && /^\d{4,8}$/.test(order.delivery.pin) ? order.delivery.pin : null;
@@ -99,14 +114,14 @@ export async function notifyCustomerDeliveryStatus(
           : []),
         '',
         'Veja os detalhes:',
-        orderUrl,
+        actionUrl,
       ].join('\n'),
       html: deliveryStatusEmailHtml({
         greetingName,
         headline: copy.headline,
         bodyText: copy.body,
         buttonLabel: copy.button,
-        actionUrl: orderUrl,
+        actionUrl,
         eyebrow: `Pedido #${shortId}`,
         deliveryCode,
       }),

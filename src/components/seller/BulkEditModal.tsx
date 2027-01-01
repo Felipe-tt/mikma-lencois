@@ -172,6 +172,8 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
     // polegar); do sm para cima continua diálogo no meio da tela.
     <Overlay
       onClose={onClose}
+      // Fechar no meio escondia a falha: parecia que os preços tinham mudado.
+      dismissible={!saving}
       variant="responsive"
       labelledBy="bulk-title"
       className="bg-paper flex max-h-[88dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl p-5 shadow-xl sm:rounded-2xl"

@@ -65,6 +65,8 @@ export function StockAlert({
     return (
       <div
         ref={doneRef}
+        // Mesmo id do campo: o "Avise-me" da barra do celular traz até aqui.
+        id={`alerta-${productId}`}
         tabIndex={-1}
         role="status"
         className="border flex animate-fade-in items-start gap-3 rounded-2xl border-emerald-200 bg-emerald-50/70 px-4 py-3.5 outline-none dark:border-emerald-500/30 dark:bg-emerald-500/[0.07]"

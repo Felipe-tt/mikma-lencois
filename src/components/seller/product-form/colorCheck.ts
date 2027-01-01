@@ -1,4 +1,4 @@
-import { collection, query, limit as fbLimit, getDocs } from 'firebase/firestore';
+import { collection, query, limit as fbLimit, getDocsFromServer } from 'firebase/firestore';
 import { useState, useEffect } from 'react';
 
 import { colorKey, formatColorName, matchColorName } from '@/lib/catalog/colorNameMatch';
@@ -16,7 +16,7 @@ export function useColorCheck({ initial, rows }: ProductBasics & ProductVariants
   // "Azul Marinho", "Azul marinhoo") virar cores diferentes na loja.
   const [storeColors, setStoreColors] = useState<string[] | null>(null);
   useEffect(() => {
-    getDocs(query(collection(db, 'products'), fbLimit(500)))
+    getDocsFromServer(query(collection(db, 'products'), fbLimit(500)))
       .then(snap => {
         const byKey = new Map<string, string>();
         snap.forEach(d => {

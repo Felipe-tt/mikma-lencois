@@ -267,3 +267,25 @@ test('cartão em análise: a lista não oferece PIX, e a recusa aparece com a p�
   await expect(page.getByText('O cartão não foi aprovado')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Voltar ao pagamento' })).toBeVisible();
 });
+
+test('lista de cartões que demora não fecha o cartão que a pessoa começou a digitar', async ({ page }) => {
+  await seedCards();
+  await login(page, EMAIL, PASSWORD);
+  await emptyCart(EMAIL);
+  await addToCart(page, 'p1');
+  let release = () => {};
+  const slow = new Promise<void>(resolve => (release = resolve));
+  await page.route('**/api/user/cards', async route => {
+    await slow;
+    await route.continue();
+  });
+  await goToPayment(page);
+  await page
+    .getByRole('radio', { name: /Cartão/ })
+    .first()
+    .click();
+  await expect(page.getByRole('radio', { name: /Usar outro cartão/ })).toHaveCount(0);
+  release();
+  await expect(page.getByRole('radio', { name: /4242/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Usar outro cartão/ })).toBeChecked();
+});

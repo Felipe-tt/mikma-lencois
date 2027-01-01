@@ -73,9 +73,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     return watchDoc<Wishlist>(
       ['wishlists', uid],
       data => {
-        setSnap({ uid, ids: data?.productIds ?? [] });
+        const ids = data?.productIds ?? [];
+        // A mesma lista confirmada pelo servidor não redesenha os cartões.
+        setSnap(s => (s?.uid === uid && !s.failed && s.ids.join() === ids.join() ? s : { uid, ids }));
       },
       () => setSnap(s => (s?.uid === uid && !s.failed ? s : { uid, ids: [], failed: true })),
+      true,
     );
   }, [user, wanted, attempt]);
 

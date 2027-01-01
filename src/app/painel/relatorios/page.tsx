@@ -300,7 +300,7 @@ export default function ReportsPage() {
               ...(stats.cardFeeCents > 0
                 ? [{ label: 'Taxa do cartão', value: stats.cardFeeCents, hint: 'repassada à operadora' }]
                 : []),
-              { label: 'Descontos', value: -stats.discountCents, hint: 'cupons usados' },
+              { label: 'Descontos', value: -stats.discountCents, hint: 'no PIX e em cupons' },
             ].map(r => (
               <div
                 key={r.label}

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SessionExpiredLogin } from '@/components/auth/SessionExpiredLogin';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { db } from '@/lib/firebase/db';
+import { awaitsServer, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { callApi } from '@/lib/platform/callApi';
 import { userMessage } from '@/lib/platform/userMessage';
 import { groupBySku } from '@/lib/returns/returnPieces';
@@ -155,13 +156,17 @@ export function ReturnRequestCard({
     () =>
       onSnapshot(
         query(collection(db, 'returns'), where('orderId', '==', order.id), where('userId', '==', user.uid)),
-        snap =>
+        WAIT_FOR_SERVER,
+        snap => {
+          // Sem sinal, a cópia vazia do aparelho oferecia pedir de novo a troca já pedida.
+          if (awaitsServer(snap.empty, snap)) return;
           setRequests(
             snap.docs
               .map(d => ({ id: d.id, ...d.data() }) as ReturnWithDetails)
               .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
-          ),
-        () => setRequests([]),
+          );
+        },
+        err => console.error('[pedido] trocas:', err),
       ),
     [order.id, user.uid],
   );

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/providers/AuthContext';
 import type { PriceChange } from '@/lib/cart/cartPrices';
 import { db } from '@/lib/firebase/db';
+import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { publicCardFees, type PublicCardFees } from '@/lib/payments/gatewayFees';
 import { cardMinCents } from '@/lib/payments/orderPricing';
 import { fetchPublicSettings } from '@/lib/settings/publicSettings';
@@ -106,9 +107,17 @@ export function useCartState() {
     // "continuar sem cadastro"): mostra o carrinho vazio em vez de jogar
     // direto no login, que não oferecia comprar sem cadastro.
     if (!user) return;
-    return onSnapshot(
+    // Sem sinal e sem cópia no aparelho, o vazio não é resposta: a tela dizia
+    // "carrinho vazio" a quem tinha peças guardadas na conta.
+    const gate = emptyGate(() => {
+      setCartError(true);
+      setCartLoading(false);
+    });
+    const unsub = onSnapshot(
       doc(db, 'carts', user.uid),
+      WAIT_FOR_SERVER,
       snap => {
+        if (gate.holds(!snap.exists(), snap)) return;
         const next = snap.exists() ? (snap.data() as Cart) : null;
         setCart(next);
         setQtyOverride(o => {
@@ -127,6 +136,10 @@ export function useCartState() {
         setCartLoading(false);
       },
     );
+    return () => {
+      gate.stop();
+      unsub();
+    };
   }, [user, loading, router, listenTry]);
 
   // Leitura falhou: quando a internet volta, tenta de novo sozinha.

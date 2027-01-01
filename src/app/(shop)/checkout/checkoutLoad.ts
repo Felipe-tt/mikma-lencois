@@ -1,5 +1,5 @@
 import { doc, onSnapshot, getDoc, runTransaction } from 'firebase/firestore';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { readTypedCep } from '@/lib/cart/cartCep';
 import { cartProductKey, withCurrentPrices } from '@/lib/cart/cartPrices';
@@ -15,7 +15,7 @@ import { toAddress } from '@/lib/shipping/address';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
 import type { Cart, CartItem, Address } from '@/types';
 
-import { EMAIL_RE, readGuestDraft } from './checkoutHelpers';
+import { addressUntouched, EMAIL_RE, fillBlanks, readGuestDraft } from './checkoutHelpers';
 import type { CheckoutState } from './checkoutState';
 import type { PaymentState } from './paymentState';
 import type { ShippingQuote } from './shippingQuote';
@@ -52,6 +52,7 @@ export function useCheckoutLoad({
   setCardFees,
   quoteShipping,
 }: CheckoutState & PaymentState & ShippingQuote) {
+  const loadedUidRef = useRef('');
   useEffect(() => {
     if (loading) return;
     // Volta pro checkout depois do login (antes caía na home).
@@ -137,9 +138,26 @@ export function useCheckoutLoad({
         const locked = !!pii.cpfLocked && !!pii.cpf;
         setCpfLocked(locked);
         if (locked) setCustomer(c => ({ ...c, cpf: maskCpf(pii.cpf) }));
-        // A pessoa já começou a digitar (rede lenta): não sobrescreve nem pula etapa.
-        if (formTouchedRef.current) return;
         const savedAddr: Address | null = norm ? { ...norm, cep: maskCep(norm.cep) } : null;
+        // A pessoa já começou a digitar (rede lenta, ou entrou na conta no meio
+        // da compra): não sobrescreve nem pula etapa, só completa o que falta.
+        // Uma vez por conta: reler não devolve o campo que ela apagou.
+        const firstLoad = loadedUidRef.current !== user.uid;
+        loadedUidRef.current = user.uid;
+        if (formTouchedRef.current) {
+          if (!firstLoad) return;
+          // O e-mail é o da conta: convidado que entrou pode ter digitado outro.
+          setCustomer(c => ({
+            ...fillBlanks(c, {
+              name: d?.name ?? user.displayName ?? '',
+              cpf: pii.cpf ? maskCpf(pii.cpf) : '',
+              phone: pii.phone ? maskPhone(pii.phone) : '',
+            }),
+            email: user.email || c.email,
+          }));
+          if (savedAddr) setAddr(a => (addressUntouched(a, savedAddr.cep, readTypedCep()) ? savedAddr : a));
+          return;
+        }
         if (savedAddr) setAddr(savedAddr);
         // Convidado que recarregou a página no meio da compra: o e-mail e o
         // aceite que ele já deu nesta aba (ainda não foram ao servidor).

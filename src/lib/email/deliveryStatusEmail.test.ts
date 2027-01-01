@@ -74,4 +74,18 @@ describe('e-mail de entrega Uber', () => {
     expect(sent[0].html).toContain('Seu pedido saiu para entrega');
     expect(sent[0].text).toContain('\nCódigo de entrega: 4821.');
   });
+
+  it('esperando na agência: leva o código e o site dos Correios, que tem endereço e prazo', async () => {
+    await notifyCustomerDeliveryStatus(
+      'pedido999',
+      {
+        customerEmail: 'r@x.com',
+        customerName: 'Rita',
+        delivery: { carrier: 'correios_pac', trackingCode: 'AB123456789BR' },
+      },
+      'at_agency',
+    );
+    expect(sent[0].text).toContain('e o código AB123456789BR.');
+    expect(sent[0].text).toContain('rastreamento.correios.com.br/app/index.php?objetos=AB123456789BR');
+  });
 });

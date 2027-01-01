@@ -4,6 +4,7 @@ import { resetCorreiosToken } from './correiosContract';
 import {
   deliveredAt,
   expectedDelivery,
+  parcelIssue,
   postedAt,
   sroDate,
   timelineEvents,
@@ -152,5 +153,32 @@ describe('trackObjects', () => {
       vi.fn(async (url: string) => (url.includes('/token/') ? tokenOk() : json({}, 500))),
     );
     await expect(trackObjects(['AB123456789BR'])).rejects.toThrow('HTTP 500');
+  });
+});
+
+describe('pacote que precisa de alguém', () => {
+  const at = (codigo: string, tipo: string, dtHrCriado: string, descricao: string) => ({
+    codigo,
+    tipo,
+    dtHrCriado,
+    descricao,
+  });
+  const obj = (...eventos: SroObject['eventos'] & object): SroObject => ({ codObjeto: 'AB123456789BR', eventos });
+  const waiting = at('LDI', '01', '2027-01-05T10:00:00', 'Objeto aguardando retirada no endereço indicado');
+
+  it('esperando na agência e voltando para a loja', () => {
+    expect(parcelIssue(obj(waiting))).toBe('retirada');
+    expect(parcelIssue(obj(waiting, at('BDE', '23', '2027-01-15T10:00:00', 'Objeto devolvido ao remetente')))).toBe(
+      'devolvido',
+    );
+  });
+  it('só vale o último evento, e a etiqueta sem postagem não conta', () => {
+    expect(
+      parcelIssue(obj(waiting, at('BDE', '01', '2027-01-06T10:00:00', 'Objeto entregue ao destinatário'))),
+    ).toBeNull();
+    expect(
+      parcelIssue(obj(at('FC', '82', '2027-01-01T10:00:00', 'Aguardando postagem pelo remetente, ao remetente'))),
+    ).toBeNull();
+    expect(parcelIssue(undefined)).toBeNull();
   });
 });

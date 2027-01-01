@@ -73,6 +73,8 @@ export function usePaymentState({ apiError, setPausedNotice, setUnitLimit }: Che
   // "Salvar este cartão", desmarcada por padrão.
   const [savedCards, setSavedCards] = useState<SavedCard[]>([]);
   const [cardChoice, setCardChoice] = useState<string>('new');
+  // A pessoa já escolheu (ou já tem o formulário do cartão aberto).
+  const cardTouchedRef = useRef(false);
   const [saveCard, setSaveCard] = useState(false);
 
   const [shippingOptions, setShipOpts] = useState<ShippingOption[]>([]);
@@ -119,6 +121,7 @@ export function usePaymentState({ apiError, setPausedNotice, setUnitLimit }: Che
     setSavedCards,
     cardChoice,
     setCardChoice,
+    cardTouchedRef,
     saveCard,
     setSaveCard,
     shippingOptions,

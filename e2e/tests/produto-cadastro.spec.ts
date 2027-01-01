@@ -51,9 +51,34 @@ test('painel: produto novo com foto sai publicado, no iPhone também, com o tipo
   await page.getByLabel(/Nome/).first().fill('Lençol Cadastro Teste');
   await page.getByLabel(/Preço/).first().fill('89,90');
   await page.getByLabel('Nome da cor').fill('Branco');
+
+  // Sai pelo menu e abre por "Novo produto": continua no passo 3, o Voltar
+  // da tela leva ao passo 2 e publicar mostra a confirmação.
+  const openNew = async () => {
+    await page.getByRole('button', { name: /^Menu/ }).click();
+    await page
+      .getByRole('dialog', { name: 'Menu do painel' })
+      .getByRole('link', { name: /^Produtos/ })
+      .click();
+    await page.waitForURL(/\/painel\/produtos$/);
+    await page.locator('a[href="/painel/produtos/novo"]').filter({ visible: true }).first().click();
+    await page.waitForURL(/\/painel\/produtos\/novo/);
+  };
+  // Com o teclado aberto a barra de baixo some: fecha antes.
+  await page.getByLabel('Nome da cor').blur();
+  await openNew();
+  await expect(page.getByLabel(/Nome/).first()).toHaveValue('Lençol Cadastro Teste');
+  await page.getByRole('button', { name: 'Voltar', exact: true }).filter({ visible: true }).first().click();
+  await expect(page.getByRole('button', { name: 'Lençóis' })).toBeVisible();
+  await next.click();
   await next.click();
   await page.getByRole('button', { name: 'Publicar na loja' }).click();
   await expect(page.getByRole('heading', { name: 'Produto publicado!' })).toBeVisible();
+
+  // Outro "Novo produto" começa limpo, sem a confirmação do anterior.
+  await openNew();
+  await expect(page.getByRole('heading', { name: 'Produto publicado!' })).toHaveCount(0);
+  await expect(page.getByText('Passo 1 de', { exact: false })).toBeVisible();
 
   const saved = await db().collection('products').where('name', '==', 'Lençol Cadastro Teste').get();
   expect(saved.size).toBe(1);

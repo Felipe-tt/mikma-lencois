@@ -213,6 +213,8 @@ test('convidado avalia o produto do pedido entregue', async ({ page, baseURL }) 
   await expect(pay).toBeVisible();
   const steps = page.getByRole('button', { name: /Editar$/ });
   await steps.first().click();
+  // Abrir a etapa leva o foco ao título; apagar antes disso cai fora do campo.
+  await expect(page.locator('#co-step-1')).toBeFocused();
   await page.fill('#co-phone', '');
   await steps.last().click();
   await page.getByRole('button', { name: 'Continuar para entrega' }).click();

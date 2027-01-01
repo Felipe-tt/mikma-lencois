@@ -3,6 +3,7 @@ import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
 
 import { db } from '@/lib/firebase/db';
+import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 
 interface InventoryDoc {
   id: string;
@@ -31,9 +32,16 @@ export function useInventoryItems<T extends InventoryDoc>(tag: string) {
   const categoryCache = useRef<Record<string, string>>({});
 
   useEffect(() => {
+    // Aparelho novo com sinal ruim: o vazio dele não é "nenhum produto no estoque".
+    const gate = emptyGate(() => {
+      setLoadError(true);
+      setLoading(false);
+    });
     const unsub = onSnapshot(
       collection(db, 'inventory'),
+      WAIT_FOR_SERVER,
       async snap => {
+        if (gate.holds(snap.empty, snap)) return;
         const data = snap.docs.map(d => ({ id: d.id, ...d.data() }) as T);
         try {
           const uncachedIds = Array.from(new Set(data.map(i => i.productId))).filter(id => !nameCache.current[id]);
@@ -77,7 +85,10 @@ export function useInventoryItems<T extends InventoryDoc>(tag: string) {
         setLoading(false);
       },
     );
-    return unsub;
+    return () => {
+      gate.stop();
+      unsub();
+    };
   }, [tag]);
 
   return { items, loading, loadError };

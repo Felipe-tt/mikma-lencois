@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react';
 
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { PanelSkeleton } from '@/components/panel/PanelSkeleton';
+import { PanelToast } from '@/components/panel/PanelToast';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconAlert, IconCoupons } from '@/components/ui/Icon';
+import { IconCoupons } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { emptyGate, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { couponValueToSave, parseCouponAmount } from '@/lib/payments/couponAmount';
@@ -43,6 +44,8 @@ export default function CouponsPage() {
   const [error, setError] = useState('');
   // Confirmação depois de criar: antes o formulário só fechava, sem dizer nada.
   const [notice, setNotice] = useState('');
+  // Erro de pausar ou apagar: sai no aviso fixo, não dentro do formulário.
+  const [listError, setListError] = useState('');
 
   useEffect(() => {
     const gate = emptyGate(() => {
@@ -179,7 +182,7 @@ export default function CouponsPage() {
   // Cada toque responde com uma frase: antes a pílula só trocava de cor e
   // não dava para saber se o cupom tinha parado de valer.
   const toggleActive = ({ id, active, ...rule }: Coupon) => {
-    setError('');
+    setListError('');
     setNotice('');
     savedOrQueued(updateDoc(doc(db, 'coupons', id), { active: !active }))
       .then(result => {
@@ -188,7 +191,7 @@ export default function CouponsPage() {
         else if (active) setNotice(`Cupom ${id} pausado. Ninguém consegue usar até você reativar.`);
         else setNotice(reactivatedText(id, couponStopped(rule)));
       })
-      .catch(() => setError('Não foi possível alterar o cupom. Tente de novo.'));
+      .catch(() => setListError('Não foi possível alterar o cupom. Tente de novo.'));
   };
   const remove = async (id: string) => {
     const { confirmed } = await confirmDialog({
@@ -198,11 +201,11 @@ export default function CouponsPage() {
       variant: 'danger',
     });
     if (!confirmed) return;
-    setError('');
+    setListError('');
     setNotice('');
-    deleteDoc(doc(db, 'coupons', id))
-      .then(() => setNotice(`Cupom ${id} apagado.`))
-      .catch(() => setError('Não foi possível apagar o cupom. Tente de novo.'));
+    savedOrQueued(deleteDoc(doc(db, 'coupons', id)))
+      .then(result => setNotice(result === 'queued' ? QUEUED_TEXT : `Cupom ${id} apagado.`))
+      .catch(() => setListError('Não foi possível apagar o cupom. Tente de novo.'));
   };
 
   const startEdit = (c: Coupon) => {
@@ -254,32 +257,6 @@ export default function CouponsPage() {
         </button>
       </div>
 
-      {notice && !showForm && (
-        <div
-          role="status"
-          className="border mb-4 flex items-center justify-between gap-3 rounded-lg border-emerald-200 bg-emerald-50 py-1 pr-1 pl-4 text-[15px] font-semibold text-emerald-800 motion-safe:animate-fade-down sm:text-[12.5px] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
-        >
-          {notice}
-          <button
-            type="button"
-            onClick={() => setNotice('')}
-            className="min-h-12 shrink-0 rounded-lg px-3 text-[15px] font-medium opacity-75 hover:opacity-100 sm:text-[12px]"
-          >
-            Fechar
-          </button>
-        </div>
-      )}
-
-      {!showForm && error && (
-        <div
-          role="alert"
-          className="border mb-4 flex items-center gap-1 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[15px] font-semibold text-red-700 sm:text-[12px]"
-        >
-          <IconAlert size={11} />
-          {error}
-        </div>
-      )}
-
       {showForm && (
         <CouponForm
           form={form}
@@ -324,6 +301,15 @@ export default function CouponsPage() {
           ))}
         </div>
       )}
+      {/* Aviso fixo na tela: o cupom tocado pode estar no fim da lista. */}
+      <PanelToast
+        msg={notice || listError}
+        check={!!notice && notice !== QUEUED_TEXT}
+        onDone={() => {
+          setNotice('');
+          setListError('');
+        }}
+      />
     </div>
   );
 }

@@ -24,6 +24,7 @@ export function PaymentOptions({ f }: { f: CheckoutModel }) {
     savedCards,
     cardChoice,
     setCardChoice,
+    cardTouchedRef,
     saveCard,
     setSaveCard,
     cardMin,
@@ -124,7 +125,10 @@ export function PaymentOptions({ f }: { f: CheckoutModel }) {
                 type="button"
                 role="radio"
                 aria-checked={payMethod === 'credit'}
-                onClick={() => setPayMethod('credit')}
+                onClick={() => {
+                  if (!savedChosen) cardTouchedRef.current = true;
+                  setPayMethod('credit');
+                }}
                 className={`flex w-full flex-col px-4 py-4 text-left transition-colors ${payMethod === 'credit' ? '' : 'hover:bg-paper'}`}
               >
                 <div className="flex w-full items-center gap-4">
@@ -250,7 +254,10 @@ export function PaymentOptions({ f }: { f: CheckoutModel }) {
                                 type="button"
                                 role="radio"
                                 aria-checked={selected}
-                                onClick={() => setCardChoice(id)}
+                                onClick={() => {
+                                  cardTouchedRef.current = true;
+                                  setCardChoice(id);
+                                }}
                                 className={`flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors ${selected ? 'bg-warm/70' : 'hover:bg-warm/40'}`}
                               >
                                 <span

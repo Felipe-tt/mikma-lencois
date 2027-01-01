@@ -4,7 +4,7 @@ import type { ProductFormModel } from './productForm';
 
 // Fotos do produto: miniaturas, capa e o botão de tirar foto.
 export function ProductPhotosField({ f }: { f: ProductFormModel }) {
-  const { images, setShowCamera, removeImage, makeCover, fieldErr } = f;
+  const { images, setShowCamera, removeImage, makeCover, fieldErr, photosNotKept } = f;
   return (
     <>
       {/* Celular: três por linha, com "Usar de capa" em letra de ler
@@ -69,6 +69,11 @@ export function ProductPhotosField({ f }: { f: ProductFormModel }) {
         </button>
       </div>
       {fieldErr('fotos')}
+      {photosNotKept && (
+        <p role="status" className="mt-2 text-[15px] leading-relaxed text-mid sm:text-[12px]">
+          São muitas fotos para este aparelho guardar. Publique antes de sair, ou elas se perdem.
+        </p>
+      )}
     </>
   );
 }

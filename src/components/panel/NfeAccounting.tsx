@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { callApi } from '@/lib/platform/callApi';
 import { userMessage } from '@/lib/platform/userMessage';
@@ -30,6 +30,8 @@ export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<stri
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Voltar para a tela relê o e-mail salvo: não apaga o que está sendo digitado.
+  const typing = useRef(false);
   const id = useId();
 
   async function api(body?: object) {
@@ -46,7 +48,7 @@ export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<stri
     api()
       .then(r => {
         setSummary(r);
-        setEmail(r.email);
+        if (!typing.current) setEmail(r.email);
       })
       .catch(err => setMsg({ ok: false, text: userMessage(err) }));
   }, [user, attempt]);
@@ -57,6 +59,7 @@ export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<stri
     try {
       const r = await api(body);
       setSummary(r);
+      typing.current = false;
       setEmail(r.email);
       setMsg({ ok: true, text: ok });
     } catch (err) {
@@ -77,7 +80,10 @@ export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<stri
         type="email"
         autoComplete="off"
         value={email}
-        onChange={e => setEmail(e.target.value)}
+        onChange={e => {
+          typing.current = true;
+          setEmail(e.target.value);
+        }}
         placeholder="fiscal@contabilidade.com.br"
         disabled={!summary}
         className="panel-input"

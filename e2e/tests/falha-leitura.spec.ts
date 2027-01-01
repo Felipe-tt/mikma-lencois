@@ -12,7 +12,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 test('conta, dados e cartões: a falha oferece tentar de novo, no lugar de "nenhum"', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await login(page, USER, PASSWORD);
 
   await page.route('**/api/user/cards', route => route.fulfill({ status: 500, json: { error: 'Falhou.' } }));
@@ -55,6 +55,25 @@ test('conta, dados e cartões: a falha oferece tentar de novo, no lugar de "nenh
   await page.goto('/conta');
   await expect(page.getByText('Não deu para carregar seus pedidos.')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Nenhum pedido em andamento')).toHaveCount(0);
+
+  await page.goto('/favoritos');
+  await expect(page.getByText('Seus favoritos continuam guardados.', { exact: false })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText('Nenhum favorito ainda')).toHaveCount(0);
+
+  await page.goto('/carrinho');
+  await expect(page.getByText('Não conseguimos abrir seu carrinho', { exact: false })).toBeVisible({ timeout: 30_000 });
+
+  await page.goto('/produtos/p1#avaliar');
+  await expect(page.getByText('Não deu para abrir a avaliação.', { exact: false })).toBeVisible({ timeout: 30_000 });
+
+  // O banco volta: o mesmo botão resolve, sem dizer que os favoritos saíram da loja.
+  await page.goto('/favoritos');
+  await expect(retry).toBeVisible({ timeout: 30_000 });
+  await page.unroute(/:8080\//);
+  await retry.click();
+  await expect(page.getByText('Nenhum favorito ainda')).toBeVisible({ timeout: 30_000 });
 });
 
 test('e-mail "Avaliar" sem login: a página pede para entrar', async ({ page }) => {
