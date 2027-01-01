@@ -119,6 +119,16 @@ function isNetworkError(err: unknown): boolean {
   );
 }
 
+/** O que mostrar à equipe: falha de rede vem da biblioteca em inglês, e fica só no log. */
+function failure(err: unknown): string {
+  const message = String((err as Error)?.message ?? err);
+  if (!isNetworkError(err)) return message.slice(0, 500);
+  console.warn('[nfe] sem resposta da SEFAZ:', message.slice(0, 200));
+  return /CERT_|certificate|EPROTO/i.test(message)
+    ? 'conexão recusada, confira o certificado digital'
+    : 'sem resposta agora';
+}
+
 /**
  * O logger da biblioteca jogaria no log do servidor a configuração (com o
  * certificado e a senha) e o XML (CPF, endereço). Ele é inicializado uma vez
@@ -189,7 +199,7 @@ export async function authorize(
       return rejected(cStat, reason || 'sem motivo informado');
     });
   } catch (err) {
-    if (isNetworkError(err)) return { kind: 'incerta', motivo: (err as Error).message };
+    if (isNetworkError(err)) return { kind: 'incerta', motivo: failure(err) };
     const message = String((err as Error)?.message ?? err).replace(/^NFE_\w+:\s*/, '');
     const reason = message.slice(0, 500);
     const code = rejectionCode(message);
@@ -233,7 +243,7 @@ export async function consult(
   } catch (err) {
     const message = String((err as Error)?.message ?? err);
     if (/217|n[ãa]o consta/i.test(message)) return { kind: 'inexistente' };
-    return { kind: 'erro', motivo: message.slice(0, 500) };
+    return { kind: 'erro', motivo: failure(err) };
   }
 }
 
@@ -303,7 +313,7 @@ export async function cancel(
     }
     return { ok: true };
   } catch (err) {
-    return { ok: false, motivo: String((err as Error)?.message ?? err).slice(0, 500) };
+    return { ok: false, motivo: failure(err) };
   }
 }
 
@@ -330,7 +340,7 @@ export async function voidNumberRange(
     );
     return { ok: true };
   } catch (err) {
-    return { ok: false, motivo: String((err as Error)?.message ?? err).slice(0, 500) };
+    return { ok: false, motivo: failure(err) };
   }
 }
 

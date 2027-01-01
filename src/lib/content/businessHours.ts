@@ -415,3 +415,44 @@ export function holidayTimeline(hours: BusinessHours, today: string): HolidayTil
   }
   return tiles.filter(t => (t.kind === 'day' ? t.date : t.to) >= today);
 }
+
+/** O que está errado nos horários de um dia ('' se nada). */
+export function rangesError(ranges: TimeRange[]): string {
+  if (!ranges.length) return 'Coloque pelo menos um horário.';
+  const sorted = [...ranges].sort((a, b) => a.open.localeCompare(b.open));
+  for (const r of sorted) {
+    if (!r.open || !r.close) return 'Preencha a hora de abrir e de fechar.';
+    if (r.open >= r.close) return 'A hora de fechar precisa ser depois da de abrir.';
+  }
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].open < sorted[i - 1].close) return 'Os horários estão se sobrepondo.';
+  }
+  return '';
+}
+
+const addHours = (time: string, hours: number): string => {
+  const [h, m] = time.split(':').map(Number);
+  const total = Math.min(23 * 60 + 59, ((h || 0) + hours) * 60 + (m || 0));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
+
+/** O último horário do dia passa direto pelo almoço: dá para abrir uma pausa nele. */
+export function hasLunch(ranges: TimeRange[]): boolean {
+  const last = ranges.at(-1);
+  return !!last && last.open < '12:00' && last.close > '13:00';
+}
+
+/**
+ * Abre a pausa do almoço (8h às 18h vira 8h às 12h e 13h às 18h). Antes o
+ * botão punha um horário a mais depois do fechamento, e a loja ficava aberta
+ * até as 23h. Sem almoço no meio, sugere outro horário em seguida.
+ */
+export function addPause(ranges: TimeRange[]): TimeRange[] {
+  const last = ranges.at(-1);
+  if (!last) return [{ open: '08:00', close: '18:00' }];
+  if (hasLunch(ranges)) {
+    return [...ranges.slice(0, -1), { open: last.open, close: '12:00' }, { open: '13:00', close: last.close }];
+  }
+  const open = addHours(last.close, 1);
+  return [...ranges, { open, close: addHours(open, 4) }];
+}

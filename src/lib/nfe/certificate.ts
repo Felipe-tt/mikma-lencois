@@ -66,6 +66,9 @@ export function readCertificate(pfx: Buffer, password: string): CertInfo {
     certBags[0]?.cert;
   if (!cert) throw new CertificateError('Nenhum certificado encontrado no arquivo.');
   const cn = String(cert.subject.getField('CN')?.value ?? '');
+  if (/:\d{11}\s*$/.test(cn)) {
+    throw new CertificateError('Este é um certificado de pessoa física (e-CPF). Importe o da empresa (e-CNPJ).');
+  }
   // e-CNPJ: o CN termina com ":<CNPJ>" (padrão ICP-Brasil).
   const cnpj = cn.match(/:(\d{14})\s*$/)?.[1] ?? null;
   return {

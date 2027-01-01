@@ -34,6 +34,9 @@ function exchangeDone(r: Extras, replacement?: ReplacementState): string {
   if (replacement === 'venceu') {
     return 'O cliente não pagou a peça nova a tempo. Se ele ainda quiser, crie o pedido de novo aqui embaixo.';
   }
+  if (replacement === 'cancelado') {
+    return 'A peça nova foi cancelada. Se ainda falta devolver o valor ou combinar outra peça, abra o pedido dela aqui embaixo.';
+  }
   if (replacement === 'pago') return 'Concluída. Já pode enviar a peça nova: abra o pedido dela aqui embaixo.';
   return 'Concluída. Não precisa fazer mais nada.';
 }

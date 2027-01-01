@@ -61,6 +61,9 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
   const editing = !eligibleOrderId;
   const [sort, setSort] = useState<Sort>('recentes');
   const [done, setDone] = useState('');
+  // Não deu para ver se ele comprou: quem veio avaliar pode tentar de novo.
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // Lista longa (até 100) aparecia inteira de uma vez: começa com as
   // mais recentes e cresce no "Ver mais".
   const [visible, setVisible] = useState(PAGE);
@@ -123,11 +126,13 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
         setFormOpen(true);
         setFocusTarget('form');
       }
-    })();
+    })().catch(() => {
+      if (!cancelled) setCheckFailed(true);
+    });
     return () => {
       cancelled = true;
     };
-  }, [user, productId]);
+  }, [user, productId, attempt]);
 
   function finish(message: string) {
     setFormOpen(false);
@@ -271,6 +276,23 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                   className="btn-clay min-h-11 w-full justify-center py-3 text-xs font-semibold tracking-wide"
                 >
                   Entrar para avaliar
+                </button>
+              </div>
+            )}
+
+            {cameToReview && user && checkFailed && (
+              <div className="border-mist mt-6 border-t pt-6">
+                <p role="alert" className="mb-3 text-[13px] leading-relaxed text-mid">
+                  Não deu para abrir a avaliação. Confira a internet.
+                </p>
+                <button
+                  onClick={() => {
+                    setCheckFailed(false);
+                    setAttempt(n => n + 1);
+                  }}
+                  className="btn-clay min-h-11 w-full justify-center py-3 text-xs font-semibold tracking-wide"
+                >
+                  Tentar de novo
                 </button>
               </div>
             )}

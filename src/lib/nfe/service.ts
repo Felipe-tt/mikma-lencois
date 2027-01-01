@@ -301,6 +301,6 @@ export async function autoIssueNfe(orderId: string): Promise<void> {
 }
 
 // Base, envio e devolução moram em arquivos próprios; os nomes de fora saem daqui.
-export { NfeError, checkDocToken, nfeDocToken, nfeField } from './serviceBase';
+export { NfeError, checkDocToken, nfeDevSlot, nfeDocToken, nfeField } from './serviceBase';
 export { issueReturnNfe } from './returnNfe';
 export { cancelNfe, handleNfeOnOrderCancel, voidNfeNumber } from './nfeCancel';

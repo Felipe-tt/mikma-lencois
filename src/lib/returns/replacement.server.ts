@@ -7,6 +7,7 @@ import { costsRef } from '@/lib/orders/internalCosts';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { COLLECTIONS } from '@/lib/platform/collections';
+import { owedOnCancel } from '@/lib/returns/refund';
 import { replacementState, type ReplacementState } from '@/lib/returns/replacementState';
 import { exchangePaidCredit, type ReshipShipping } from '@/lib/returns/reship';
 import type { Order, OrderItem, ReturnRequest } from '@/types';
@@ -145,6 +146,16 @@ export async function releaseReplacementShipping(replacementOrderId: string): Pr
   const state = order ? replacementState(order) : 'venceu';
   if (state === 'aguardando') {
     await ref.update({ 'troca.aguardandoPecas': false, updatedAt: FieldValue.serverTimestamp() });
+  }
+  // Peça nova cancelada antes de as antigas voltarem: agora o valor do pedido
+  // anterior é do cliente de novo, e entra no "O que fazer agora".
+  if (state === 'cancelado' && order) {
+    const owed = owedOnCancel({ ...order, troca: { ...order.troca, aguardandoPecas: false } });
+    await ref.update({
+      'troca.aguardandoPecas': false,
+      ...(owed > 0 && !order.payment?.refundStatus ? { 'payment.refundStatus': 'pending' } : {}),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
   }
   if (state !== 'pago') return state;
   const b = adminDb.batch();

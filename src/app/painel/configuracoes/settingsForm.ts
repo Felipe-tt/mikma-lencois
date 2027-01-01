@@ -14,6 +14,7 @@ import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/settings/storeSettings';
 import { isValidCnpj, isValidPhone, isValidCep, onlyDigits } from '@/lib/shared/masks';
 
+import { formProblem } from './formProblem';
 import { nfeSettingsError } from './nfeSettingsError';
 import { TABS, TEAM_TAB, FISCAL_TAB, type Tab } from './tabs';
 
@@ -150,8 +151,9 @@ export function useSettingsForm() {
       setSaveError('CEP da loja incompleto, confira antes de salvar.');
       return;
     }
-    if (settings.originCep && !isValidCep(settings.originCep)) {
-      setSaveError('CEP de onde saem os pedidos (em Entrega) incompleto, confira antes de salvar.');
+    const problem = formProblem(settings, savedSnapshot.originCep);
+    if (problem) {
+      setSaveError(problem);
       return;
     }
     if (settings.storePhone && !isValidPhone(settings.storePhone)) {

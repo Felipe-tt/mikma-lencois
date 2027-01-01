@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconClock } from '@/components/ui/Icon';
@@ -8,6 +8,9 @@ interface Props {
   orderId: string;
   /** O servidor já conferiu e venceu o PIX: não precisa perguntar de novo. */
   closed: boolean;
+  /** Já perguntou ao servidor se o PIX chegou. */
+  asked: boolean;
+  onAsked: (asked: boolean) => void;
   failed: boolean;
   /** Pago e depois cancelado (o valor volta para o cliente). */
   refunded: boolean;
@@ -21,14 +24,23 @@ interface Props {
  * do banco com o relógio zerado: confere o pagamento antes de oferecer outro
  * código, senão a pessoa pagava duas vezes. Pago, o próprio modal muda.
  */
-export function PixExpired({ orderId, closed, failed, refunded, regenerating, error, onRegenerate }: Props) {
+export function PixExpired({
+  orderId,
+  closed,
+  asked,
+  onAsked,
+  failed,
+  refunded,
+  regenerating,
+  error,
+  onRegenerate,
+}: Props) {
   const ask = !closed && !failed;
-  const [asked, setAsked] = useState(false);
   useEffect(() => {
     if (!ask) return;
     let alive = true;
     const done = () => {
-      if (alive) setAsked(true);
+      if (alive) onAsked(true);
     };
     // Sem resposta em 8 s, libera o botão: não prende quem quer pagar.
     const limit = setTimeout(done, 8000);
@@ -37,7 +49,7 @@ export function PixExpired({ orderId, closed, failed, refunded, regenerating, er
       alive = false;
       clearTimeout(limit);
     };
-  }, [ask, orderId]);
+  }, [ask, onAsked, orderId]);
   const checking = ask && !asked;
 
   return (

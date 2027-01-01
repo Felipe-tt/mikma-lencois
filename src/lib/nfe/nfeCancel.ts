@@ -47,6 +47,12 @@ export async function cancelNfe(orderId: string, env: NfeEnvironment, justificat
     await writeRecord(orderId, env, { status: 'cancelada', cancelledAt: new Date().toISOString(), mensagem: null });
     return 'cancelada';
   }
+  if (check.kind === 'erro') {
+    const unsure =
+      'A SEFAZ não respondeu. A nota pode ter sido cancelada: toque em cancelar de novo em alguns minutos para conferir.';
+    await writeRecord(orderId, env, { mensagem: unsure });
+    throw new NfeError(unsure, 502);
+  }
   await writeRecord(orderId, env, { mensagem: `Cancelamento recusado: ${res.motivo}` });
   throw new NfeError(`A SEFAZ não cancelou a nota: ${res.motivo}`, 502);
 }

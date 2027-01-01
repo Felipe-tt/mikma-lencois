@@ -5,9 +5,10 @@ import { paymentWindowMs } from '@/lib/orders/paymentWindow';
  * - aguardando: falta o cliente pagar a diferença;
  * - venceu: não pagou no prazo e o pedido foi cancelado (dá para criar outro);
  * - pago: pronto para enviar assim que as peças antigas forem conferidas;
- * - outro: já enviado, entregue ou cancelado depois de pago.
+ * - cancelado: cancelado depois de pago (a troca sem diferença já nasce paga);
+ * - outro: já enviado ou entregue.
  */
-export type ReplacementState = 'aguardando' | 'venceu' | 'pago' | 'outro';
+export type ReplacementState = 'aguardando' | 'venceu' | 'pago' | 'cancelado' | 'outro';
 
 interface ReplacementOrder {
   status?: string;
@@ -17,7 +18,7 @@ interface ReplacementOrder {
 
 export function replacementState(order: ReplacementOrder): ReplacementState {
   if (order.status === 'pending_payment' || order.status === 'payment_expired') return 'aguardando';
-  if (order.status === 'cancelled' && !order.payment?.paidAt) return 'venceu';
+  if (order.status === 'cancelled') return order.payment?.paidAt ? 'cancelado' : 'venceu';
   return order.status === 'paid' ? 'pago' : 'outro';
 }
 

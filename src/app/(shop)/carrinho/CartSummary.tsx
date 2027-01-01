@@ -26,6 +26,7 @@ export function CartSummary({ f }: { f: CartModel }) {
     goingToCheckout,
     setGoingToCheckout,
     hasUnavailableItem,
+    onlyTooMany,
     subtotal,
     coupon,
     discount,
@@ -83,11 +84,8 @@ export function CartSummary({ f }: { f: CartModel }) {
         <div className="px-5 pb-5">
           <ReservedUnitsNotice units={totalItems} limit={unitLimit} className="mb-3" />
           {hasUnavailableItem ? (
-            <div
-              className="flex h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-mist text-sm font-semibold text-faint"
-              title="Remova os itens indisponíveis pra continuar"
-            >
-              Remova os itens indisponíveis
+            <div className="flex h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-mist text-sm font-semibold text-faint">
+              {onlyTooMany ? 'Diminua a quantidade para continuar' : 'Remova os itens indisponíveis'}
             </div>
           ) : unitLimit > 0 && totalItems > unitLimit ? (
             <div className="flex h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-mist text-sm font-semibold text-faint">

@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Doc = Record<string, unknown>;
 const orders: Record<string, Doc> = {};
 const sent: string[] = [];
+/** Serviço de e-mail fora do ar. */
+let mailDown = false;
 /** Simula o webhook de pagamento chegando entre a leitura do cron e a marcação. */
 let payDuringRun: string | null = null;
 
@@ -47,7 +49,7 @@ vi.mock('@/lib/firebase/admin', () => ({
   adminAuth: { getUser: async () => ({}) },
 }));
 vi.mock('firebase-admin/firestore', () => ({
-  FieldValue: { serverTimestamp: () => 'ts', arrayUnion: (...a: unknown[]) => a },
+  FieldValue: { serverTimestamp: () => 'ts', arrayUnion: (...a: unknown[]) => a, delete: () => null },
 }));
 vi.mock('@/lib/platform/cronAuth', () => ({ cronUnauthorized: () => null }));
 vi.mock('@/lib/orders/syncPayment', () => ({ syncOrderPayment: async () => 'pending' }));
@@ -60,7 +62,9 @@ vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse: async () => {} })
 vi.mock('@/lib/payments/abacatepayApi', () => ({ archiveOrderProduct: async () => {} }));
 vi.mock('@/lib/auth/guestAccess', () => ({ GUEST_EMAIL_LINK_TTL_MS: 1, guestOrderLink: () => undefined }));
 vi.mock('@/lib/email/send', () => ({
+  emailEnabled: () => true,
   sendEmail: async (m: { to: string; subject: string }) => {
+    if (mailDown) throw new Error('fora do ar');
     sent.push(m.subject);
   },
 }));
@@ -77,6 +81,7 @@ beforeEach(() => {
   for (const k of Object.keys(orders)) delete orders[k];
   sent.length = 0;
   payDuringRun = null;
+  mailDown = false;
 });
 
 describe('cron expire-orders: lembrete de pagamento', () => {
@@ -105,6 +110,20 @@ describe('cron expire-orders: lembrete de pagamento', () => {
     orders.o1.createdAt = hoursAgo(7 * 24 + 1);
     await GET(req());
     expect(orders.o1.status).toBe('cancelled');
+  });
+
+  it('e-mail fora do ar: o lembrete tenta de novo e o cancelamento fica anotado para reenviar', async () => {
+    orders.o1 = { status: 'pending_payment', userId: 'u1', createdAt: hoursAgo(30), items: [], totalCents: 1000 };
+    mailDown = true;
+    await GET(req());
+    expect(orders.o1.cancellationWarningSentAt).toBeFalsy();
+    mailDown = false;
+    await GET(req());
+    expect(sent).toEqual(['lembrete']);
+    mailDown = true;
+    orders.o1.createdAt = hoursAgo(49);
+    await GET(req());
+    expect(orders.o1).toMatchObject({ status: 'cancelled', closingEmailPending: { kind: 'cancelled' } });
   });
 
   it('compra comum continua cancelada em 48h', async () => {

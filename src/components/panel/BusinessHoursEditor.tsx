@@ -4,6 +4,9 @@ import { useState } from 'react';
 
 import { IconAlert, IconCheck, IconClose } from '@/components/ui/Icon';
 import {
+  addPause,
+  hasLunch,
+  rangesError,
   WEEKDAYS,
   type WeekdayKey,
   type BusinessHours,
@@ -55,11 +58,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
 
   function addRange(key: WeekdayKey) {
     const day = value[key];
-    const last = day.ranges[day.ranges.length - 1];
-    // Sugere o próximo intervalo começando 1h depois do fim do último
-    const suggestedStart = last ? addHour(last.close) : '08:00';
-    const suggestedEnd = addHour(suggestedStart, 4);
-    updateDay(key, { ...day, ranges: [...day.ranges, { open: suggestedStart, close: suggestedEnd }] });
+    updateDay(key, { ...day, ranges: addPause(day.ranges) });
   }
 
   function removeRange(key: WeekdayKey, idx: number) {
@@ -123,7 +122,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
       )}
       {WEEKDAYS.map(({ key, label }) => {
         const day = value[key];
-        const hasOverlapOrInvalid = validateDay(day);
+        const hasOverlapOrInvalid = day.closed || day.ranges.length === 0 ? null : rangesError(day.ranges);
         // Um dia aberto por vez: antes os 7 dias vinham com todos os campos
         // e a página de configurações ficava enorme.
         const editing = !day.closed && (openDay === key || !!hasOverlapOrInvalid);
@@ -227,7 +226,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                     onClick={() => addRange(key)}
                     className="-mx-2 min-h-10 self-start rounded-xl px-2 text-[15px] font-semibold whitespace-nowrap text-clay transition-colors hover:bg-clay-l/10 sm:text-[12px]"
                   >
-                    {day.ranges.length > 0 ? '+ Adicionar pausa (ex.: almoço)' : '+ Adicionar horário'}
+                    {hasLunch(day.ranges) ? '+ Adicionar pausa (ex.: almoço)' : '+ Adicionar horário'}
                   </button>
                 </div>
 
@@ -281,31 +280,9 @@ function daySummary(day: DayHours): string {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]}` : parts[0];
 }
 
-/** Soma horas a um horário "HH:mm", devolvendo "HH:mm" (sem passar de 23:59) */
-function addHour(time: string, hours = 1): string {
-  const [h, m] = time.split(':').map(Number);
-  const total = Math.min(23 * 60 + 59, (h || 0) * 60 + (m || 0) + hours * 60);
-  const nh = Math.floor(total / 60);
-  const nm = total % 60;
-  return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
-}
-
 /** Diferença em minutos entre dois horários "HH:mm" */
 function timeDiffMinutes(open: string, close: string): number {
   const [oh, om] = open.split(':').map(Number);
   const [ch, cm] = close.split(':').map(Number);
   return (ch || 0) * 60 + (cm || 0) - ((oh || 0) * 60 + (om || 0));
-}
-
-/** Retorna mensagem de erro se houver intervalo inválido (fim antes do início) ou sobreposição entre intervalos do mesmo dia */
-function validateDay(day: DayHours): string | null {
-  if (day.closed || day.ranges.length === 0) return null;
-  for (const r of day.ranges) {
-    if (r.open >= r.close) return 'O horário de fim deve ser depois do início';
-  }
-  const sorted = [...day.ranges].sort((a, b) => a.open.localeCompare(b.open));
-  for (let i = 0; i < sorted.length - 1; i++) {
-    if (sorted[i].close > sorted[i + 1].open) return 'Os intervalos não podem se sobrepor';
-  }
-  return null;
 }

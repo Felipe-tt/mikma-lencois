@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
+import { retryClosingEmails } from '@/lib/email/cancelledEmail';
 import { notifyRestockRequests } from '@/lib/inventory/restockRequests';
 import { retryOrderEmails } from '@/lib/orders/orderEmail.server';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
@@ -35,6 +36,11 @@ export async function GET(req: NextRequest) {
     console.error('[cron] e-mails de pedido', err);
     return null;
   });
+  // Cancelamento e dinheiro devolvido que não saíram na hora.
+  const fechados = await retryClosingEmails().catch(err => {
+    console.error('[cron] e-mails de cancelamento', err);
+    return null;
+  });
   if (!result) return NextResponse.json({ ok: false, trocas }, { status: 500 });
-  return NextResponse.json({ ok: true, ...result, trocas, estornos, emails });
+  return NextResponse.json({ ok: true, ...result, trocas, estornos, emails, fechados });
 }

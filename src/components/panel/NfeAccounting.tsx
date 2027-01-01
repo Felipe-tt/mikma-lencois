@@ -2,6 +2,7 @@
 import { useEffect, useId, useState } from 'react';
 
 import { callApi } from '@/lib/platform/callApi';
+import { userMessage } from '@/lib/platform/userMessage';
 import { formatDate } from '@/lib/utils/format';
 
 interface Summary {
@@ -28,6 +29,7 @@ export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<stri
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const id = useId();
 
   async function api(body?: object) {
@@ -46,8 +48,8 @@ export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<stri
         setSummary(r);
         setEmail(r.email);
       })
-      .catch((err: Error) => setMsg({ ok: false, text: err.message }));
-  }, [user]);
+      .catch(err => setMsg({ ok: false, text: userMessage(err) }));
+  }, [user, attempt]);
 
   async function run(body: object, ok: string) {
     setBusy(true);
@@ -58,7 +60,7 @@ export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<stri
       setEmail(r.email);
       setMsg({ ok: true, text: ok });
     } catch (err) {
-      setMsg({ ok: false, text: (err as Error).message });
+      setMsg({ ok: false, text: userMessage(err) });
     } finally {
       setBusy(false);
     }
@@ -130,6 +132,18 @@ export function NfeAccounting({ user }: { user: { getIdToken: () => Promise<stri
         >
           {msg.text}
         </p>
+      )}
+      {!summary && msg && (
+        <button
+          type="button"
+          onClick={() => {
+            setMsg(null);
+            setAttempt(n => n + 1);
+          }}
+          className="border border-mist min-h-10 self-start rounded-full px-4 text-[15px] font-semibold text-ink sm:text-[12px]"
+        >
+          Tentar de novo
+        </button>
       )}
     </div>
   );

@@ -109,11 +109,14 @@ export function useCheckoutSubmit({
     if (!validateStep1()) {
       setS1Done(false);
       goToStep(1);
+      // De novo, com a etapa aberta: o foco fica no campo, e não no título.
+      validateStep1();
       return;
     }
     if (!validateStep2()) {
       setS2Done(false);
       goToStep(2);
+      validateStep2();
       return;
     }
     // Sem internet a gravação dos dados esperava a conexão voltar e o botão

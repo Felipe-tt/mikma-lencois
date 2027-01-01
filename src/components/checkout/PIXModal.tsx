@@ -95,6 +95,9 @@ export function PIXModal({
   const [regenError, setRegenError] = useState('');
   const [open, setOpen] = useState(true);
   const panelRef = useRef<HTMLDivElement>(null);
+  /** O código venceu e já conferimos se o pagamento chegou. */
+  const [asked, setAsked] = useState(false);
+  const [renewed, setRenewed] = useState(false);
   // Quem renderiza o modal o desmonta ao chamar onClose; espera a saída
   // terminar antes de avisar, senão ele some de uma vez.
   const finishClose = () => {
@@ -159,6 +162,10 @@ export function PIXModal({
         expiresAt: next.expiresAt,
         totalCents: next.totalCents ?? totalCents,
       });
+      setAsked(false);
+      setRenewed(true);
+      // O botão tocado sai da tela: sem isto o foco caía no começo da página.
+      panelRef.current?.focus({ preventScroll: true });
     } catch (err) {
       setRegenError(userMessage(err, 'Não foi possível gerar o PIX. Tente novamente.'));
     } finally {
@@ -220,8 +227,12 @@ export function PIXModal({
               : refunded || failed
                 ? 'Pedido cancelado.'
                 : expired
-                  ? 'Código PIX expirado.'
-                  : ''}
+                  ? paymentStatus === 'expired' || asked
+                    ? 'Código PIX expirado.'
+                    : 'O tempo do código acabou. Conferindo o pagamento.'
+                  : renewed
+                    ? 'Novo código PIX pronto.'
+                    : ''}
           </p>
           <div className="flex flex-col items-center gap-5 px-6 py-6">
             {/* ── CONFIRMADO ── */}
@@ -251,6 +262,8 @@ export function PIXModal({
               <PixExpired
                 orderId={orderId}
                 closed={paymentStatus === 'expired'}
+                asked={asked}
+                onAsked={setAsked}
                 failed={failed}
                 refunded={refunded}
                 regenerating={regenerating}

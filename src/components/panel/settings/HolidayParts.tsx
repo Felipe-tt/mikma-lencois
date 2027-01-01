@@ -3,7 +3,15 @@
 import type { Dispatch, SetStateAction } from 'react';
 
 import { IconClose } from '@/components/ui/Icon';
-import { shortTime, weekdayOf, type DayHours, type TimeRange } from '@/lib/content/businessHours';
+import {
+  addPause,
+  hasLunch,
+  rangesError,
+  shortTime,
+  weekdayOf,
+  type DayHours,
+  type TimeRange,
+} from '@/lib/content/businessHours';
 
 // Partes do editor de horário de fim de ano (HolidayHoursEditor.tsx).
 
@@ -34,19 +42,6 @@ export function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split('-').map(Number);
   const d = new Date(Date.UTC(y, m - 1 + n, 1));
   return d.toISOString().slice(0, 7);
-}
-
-function rangesError(ranges: TimeRange[]): string {
-  if (!ranges.length) return 'Coloque pelo menos um horário.';
-  const sorted = [...ranges].sort((a, b) => a.open.localeCompare(b.open));
-  for (const r of sorted) {
-    if (!r.open || !r.close) return 'Preencha a hora de abrir e de fechar.';
-    if (r.open >= r.close) return 'A hora de fechar precisa ser depois da de abrir.';
-  }
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i].open < sorted[i - 1].close) return 'Os horários estão se sobrepondo.';
-  }
-  return '';
 }
 
 // Fundo e borda do dia no calendário: escolhido, fechado, especial ou normal.
@@ -155,10 +150,10 @@ export function HolidayDraftEditor({
       {draft.length < 3 && (
         <button
           type="button"
-          onClick={() => setDraft(dr => [...dr!, { open: '13:00', close: '18:00' }])}
+          onClick={() => setDraft(dr => addPause(dr!))}
           className="min-h-9 self-start text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:text-[12px]"
         >
-          + Adicionar pausa (ex.: almoço)
+          {hasLunch(draft) ? '+ Adicionar pausa (ex.: almoço)' : '+ Adicionar horário'}
         </button>
       )}
       {draftError && <p className="text-[15px] text-red-700 sm:text-[12px]">{draftError}</p>}

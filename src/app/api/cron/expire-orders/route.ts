@@ -1,10 +1,12 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
+import { guestOrderLink } from '@/lib/auth/guestAccess';
 import { getUserSnap } from '@/lib/auth/repository.server';
+import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
-import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
+import { buildPaymentReminder } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminAuth } from '@/lib/firebase/admin';
 import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
@@ -155,35 +157,11 @@ export async function GET(req: NextRequest) {
 
         // E-mail de cancelamento (não para quem já comprou de novo)
         if (customerEmail && !replacedBy && !lateRefunded) {
-          const payload = buildCancelled(
-            {
-              id: orderId,
-              items: (order.items ?? []) as EmailItem[],
-              totalCents: order.totalCents as number,
-              productsCents: order.productsCents as number | undefined,
-              shippingCents: order.shippingCents as number | undefined,
-              pixDiscountCents: order.pixDiscountCents as number | undefined,
-              couponDiscountCents: order.couponDiscountCents as number | undefined,
-              discountCents: order.discountCents as number | undefined,
-              couponCode: order.couponCode as string | undefined,
-              payment: order.payment as { method?: string; cardFeeCents?: number } | undefined,
-            },
-            customerName.split(' ')[0] || 'cliente',
-            {
-              refund: false,
-              reason: `O pagamento não foi feito em ${paymentWindowLabel(order)}, então os itens voltaram para a loja.${order.troca ? ' Se ainda quiser a peça nova da troca, é só responder este e-mail.' : ''}`,
-            },
-            // Aviso para guardar: 7 dias, como os outros e-mails do pedido.
-            guestOrderLink(orderId, order.userId as string, userData, GUEST_EMAIL_LINK_TTL_MS),
-          );
-          await sendEmail({
-            to: customerEmail,
-            subject: payload.subject,
-            text: payload.text,
-            html: payload.html,
-            from: 'noreply',
-            replyTo: CONTACT_EMAIL,
-          }).catch(() => {});
+          // Se não sair agora, fica anotado e a rotina de hora em hora manda.
+          await notifyOrderCancelled(orderId, order as Parameters<typeof notifyOrderCancelled>[1], {
+            refund: false,
+            reason: `O pagamento não foi feito em ${paymentWindowLabel(order)}, então os itens voltaram para a loja.${order.troca ? ' Se ainda quiser a peça nova da troca, é só responder este e-mail.' : ''}`,
+          });
         }
 
         continue; // já cancelou, não precisa checar o aviso
@@ -223,7 +201,12 @@ export async function GET(req: NextRequest) {
             html: payload.html,
             from: 'noreply',
             replyTo: CONTACT_EMAIL,
-          }).catch(() => {});
+          }).catch(async err => {
+            console.error('[expire-orders] lembrete não enviado, pedido %s:', orderId, err);
+            // Endereço que não existe não adianta repetir; o resto tenta na próxima rodada.
+            if ((err as { code?: string }).code === 'validation_error') return;
+            await doc.ref.update({ cancellationWarningSentAt: FieldValue.delete() });
+          });
         }
       }
     } catch (err) {

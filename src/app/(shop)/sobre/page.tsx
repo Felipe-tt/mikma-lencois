@@ -174,7 +174,7 @@ export default async function AboutPage() {
                         </div>
                         <div className="flex-1 border-b border-mist/60 pb-7">
                           <p className="mb-1 text-[15px] font-medium text-ink">{item.label}</p>
-                          <p className="text-[14px] leading-relaxed text-mid">{item.desc}</p>
+                          <p className="max-w-[72ch] text-[14px] leading-relaxed text-mid">{item.desc}</p>
                         </div>
                       </div>
                     ))}

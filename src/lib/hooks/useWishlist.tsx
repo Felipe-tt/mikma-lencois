@@ -12,6 +12,9 @@ interface WishlistValue {
   /** O que aconteceu: entrou, saiu, não deu para salvar ou não há login. */
   toggle: (productId: string) => Promise<ToggleResult>;
   loading: boolean;
+  /** Não deu para ler a lista (não é o mesmo que lista vazia). */
+  failed: boolean;
+  retry: () => void;
   loggedIn: boolean;
 }
 
@@ -22,7 +25,7 @@ type WishlistContextValue = WishlistValue & { want: () => void };
 
 const WishlistContext = createContext<WishlistContextValue | null>(null);
 
-type Snapshot = { uid: string; ids: string[] } | null;
+type Snapshot = { uid: string; ids: string[]; failed?: boolean } | null;
 const withIds =
   (update: (ids: string[]) => string[]) =>
   (s: Snapshot): Snapshot =>
@@ -47,6 +50,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const loaded = !!user && snap?.uid === user.uid;
   const productIds = useMemo(() => (loaded ? snap.ids : []), [loaded, snap]);
   const loading = !!user && !loaded;
+  const failed = loaded && !!snap.failed;
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setSnap(null);
+    setAttempt(n => n + 1);
+  }, []);
 
   // toggle lê usuário e lista atuais por ref: a ação guardada pelo
   // requireAuth (favoritar sem estar logado) roda depois do login, com
@@ -66,9 +75,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       data => {
         setSnap({ uid, ids: data?.productIds ?? [] });
       },
-      () => setSnap(s => (s?.uid === uid ? s : { uid, ids: [] })),
+      () => setSnap(s => (s?.uid === uid && !s.failed ? s : { uid, ids: [], failed: true })),
     );
-  }, [user, wanted]);
+  }, [user, wanted, attempt]);
 
   const isFavorite = useCallback((productId: string) => productIds.includes(productId), [productIds]);
 
@@ -96,8 +105,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ productIds, isFavorite, toggle, loading, loggedIn: !!user, want }),
-    [productIds, isFavorite, toggle, loading, user, want],
+    () => ({ productIds, isFavorite, toggle, loading, failed, retry, loggedIn: !!user, want }),
+    [productIds, isFavorite, toggle, loading, failed, retry, user, want],
   );
   return <WishlistContext value={value}>{children}</WishlistContext>;
 }
@@ -108,6 +117,8 @@ const EMPTY: WishlistValue = {
   isFavorite: () => false,
   toggle: async () => 'signed-out',
   loading: false,
+  failed: false,
+  retry: () => {},
   loggedIn: false,
 };
 
