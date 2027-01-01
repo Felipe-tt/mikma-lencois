@@ -55,20 +55,30 @@ export async function saveInboundMessage(params: {
   return becameUnread;
 }
 
-/** Resposta da equipe: a mensagem e o resumo da conversa (lida). */
+/**
+ * Resposta da equipe: a mensagem e o resumo da conversa (lida). `sendId`
+ * repetido (a resposta do envio se perdeu) não grava a mensagem de novo.
+ */
 export async function saveOutboundMessage(
   conversationId: string,
   message: Record<string, unknown> & { text: string; createdAt: string },
+  sendId?: string,
 ) {
   const convRef = conversationDoc(conversationId);
-  await convRef.collection(SUBCOLLECTIONS.messages).add(message);
-  await convRef.set(
-    {
-      lastMessagePreview: message.text.slice(0, 140),
-      lastMessageAt: message.createdAt,
-      unread: false,
-      messageCount: FieldValue.increment(1),
-    },
-    { merge: true },
-  );
+  const messages = convRef.collection(SUBCOLLECTIONS.messages);
+  const msgRef = sendId ? messages.doc(sendId) : messages.doc();
+  await adminDb.runTransaction(async tx => {
+    if ((await tx.get(msgRef)).exists) return;
+    tx.set(msgRef, message);
+    tx.set(
+      convRef,
+      {
+        lastMessagePreview: message.text.slice(0, 140),
+        lastMessageAt: message.createdAt,
+        unread: false,
+        messageCount: FieldValue.increment(1),
+      },
+      { merge: true },
+    );
+  });
 }

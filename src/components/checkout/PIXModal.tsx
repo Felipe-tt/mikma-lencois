@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconLock } from '@/components/ui/Icon';
 import { trackPurchase } from '@/lib/content/analytics';
 import { db } from '@/lib/firebase/db';
@@ -13,6 +12,7 @@ import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { userMessage } from '@/lib/platform/userMessage';
 import { formatCurrency } from '@/lib/utils/format';
 
+import { PixExpired } from './PixExpired';
 import { PaidCheck, PixPayBlock, useCountdown } from './PixPayBlock';
 
 interface Props {
@@ -248,51 +248,15 @@ export function PIXModal({
 
             {/* ── EXPIRADO ── */}
             {!confirmed && (expired || failed) && (
-              <div className="flex w-full animate-fade-in flex-col items-center gap-4 py-4 text-center">
-                <div className="border border-mist flex h-16 w-16 items-center justify-center rounded-full bg-warm">
-                  <svg
-                    aria-hidden="true"
-                    width="26"
-                    height="26"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    className="text-clay"
-                  >
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 7v5l3 3" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="mb-1 text-base font-semibold text-ink">
-                    {failed ? 'Pedido cancelado' : 'Código PIX expirado'}
-                  </h3>
-                  <p className="max-w-[30ch] text-sm leading-relaxed text-faint">
-                    {refunded
-                      ? 'O pedido foi cancelado e o valor pago volta para você pelo mesmo meio de pagamento. Os detalhes estão no e-mail.'
-                      : failed
-                        ? 'O pagamento não foi identificado e o pedido foi cancelado.'
-                        : 'O tempo para pagamento esgotou. Gere um novo código para pagar o mesmo pedido.'}
-                  </p>
-                </div>
-                {!failed && (
-                  <button
-                    type="button"
-                    onClick={regenerate}
-                    disabled={regenerating}
-                    className="btn-clay px-6 py-3 text-xs font-semibold tracking-wide"
-                  >
-                    <BusyLabel busy={regenerating} idle="Gerar novo PIX" busyText="Gerando…" />
-                  </button>
-                )}
-                {regenError && (
-                  <p role="alert" className="text-xs text-red-600">
-                    {regenError}
-                  </p>
-                )}
-              </div>
+              <PixExpired
+                orderId={orderId}
+                closed={paymentStatus === 'expired'}
+                failed={failed}
+                refunded={refunded}
+                regenerating={regenerating}
+                error={regenError}
+                onRegenerate={regenerate}
+              />
             )}
 
             {/* ── PENDENTE ── */}

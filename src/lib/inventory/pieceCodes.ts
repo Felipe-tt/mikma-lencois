@@ -35,7 +35,7 @@ export interface Piece {
   status: PieceStatus;
   entrada: { em: string; por: string; lote: string; existente: boolean };
   /** semBaixa: perdida que não desceu o número do estoque (ver marcarPerdidas). */
-  saida?: { motivo: ExitReason; em: string; por: string; semBaixa?: boolean };
+  saida?: { motivo: ExitReason; em: string; por: string; semBaixa?: boolean; lote?: string };
   pedido?: { orderId: string; em: string; por: string };
 }
 

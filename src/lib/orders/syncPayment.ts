@@ -1,4 +1,5 @@
 import { adminDb } from '@/lib/firebase/admin';
+import { cancelRefusedCard } from '@/lib/orders/cancelRefusedCard';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { expirePixOrder } from '@/lib/orders/expirePixOrder';
 import { checkPixStatus, getCheckoutStatus, getTransparent } from '@/lib/payments/abacatepayApi';
@@ -62,6 +63,10 @@ export async function syncOrderPayment(orderId: string): Promise<SyncResult> {
         `Cartão aprovado (consulta à AbacatePay) · ${payment.txId.slice(-8)}`,
       );
       return 'paid';
+    }
+    if (res.data.status === 'FAILED' || res.data.status === 'CANCELLED') {
+      await cancelRefusedCard(orderId, order.userId as string);
+      return 'expired';
     }
     return 'pending';
   }

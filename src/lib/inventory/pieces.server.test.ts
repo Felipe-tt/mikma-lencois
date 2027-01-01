@@ -100,6 +100,14 @@ describe('dispatchPieces', () => {
     expect(stock().quantity).toBe(0);
   });
 
+  it('mesmo lote de novo (a resposta se perdeu): responde como feito, sem descontar outra vez', async () => {
+    db.docs.set('inventory/p1_v1', { quantity: 5, reserved: 0 });
+    await dispatchPieces(['AAAA0001', 'AAAA0002'], 'balcao', 'Ana', false, 'lote-1');
+    await dispatchPieces(['AAAA0001', 'AAAA0002'], 'balcao', 'Ana', false, 'lote-1');
+    expect(stock().quantity).toBe(3);
+    await expect(dispatchPieces(['AAAA0001'], 'balcao', 'Ana', false, 'lote-2')).rejects.toThrow(/já saiu/);
+  });
+
   it('defeito sai sem perguntar', async () => {
     db.docs.set('inventory/p1_v1', { quantity: 1, reserved: 1 });
     await dispatchPieces(['AAAA0001'], 'defeito', 'Ana');

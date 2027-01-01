@@ -10,6 +10,9 @@ import { formatCurrency } from '@/lib/utils/format';
 
 import type { CustomerOrderModel } from './orderModel';
 
+/** Análise que passou disso provavelmente não tem resposta vindo. */
+const SLOW_MS = 10 * 60_000;
+
 // PIX vencido ou pendente, convite para criar a conta e pagamento recém-confirmado.
 export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
   const {
@@ -26,6 +29,7 @@ export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
     generatePix,
     pixExpiresIso,
     pixExpired,
+    now,
   } = f;
   const late = latePaymentWaiting(order.payment);
   return (
@@ -120,6 +124,7 @@ export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
         order.payment.method === 'card' &&
         (() => {
           const open = findPendingPayments([order]).card;
+          const slow = !!now && now - new Date(order.createdAt).getTime() > SLOW_MS;
           return (
             <div
               role="status"
@@ -130,6 +135,17 @@ export function PaymentNotices({ f }: { f: CustomerOrderModel }) {
                   <>
                     <strong className="font-semibold">Falta concluir o pagamento no cartão.</strong>{' '}
                     <span className="text-mid">Nada foi cobrado ainda.</span>
+                  </>
+                ) : slow ? (
+                  <>
+                    <strong className="font-semibold">O banco ainda não respondeu.</strong>{' '}
+                    <span className="text-mid">
+                      Se preferir não esperar, cancele em{' '}
+                      <Link href="/conta/pedidos" className="underline underline-offset-2">
+                        Meus pedidos
+                      </Link>{' '}
+                      e compre de outro jeito. Se o valor aparecer no cartão, fale com a loja.
+                    </span>
                   </>
                 ) : (
                   <>

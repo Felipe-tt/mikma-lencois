@@ -250,6 +250,9 @@ export function HeaderDrawer({
               setMenuOpen(false);
               setQuery('');
             }}
+            // Três: com o teclado aberto sobra meia tela, e o que passa dela
+            // ficava escondido, sem rolar.
+            max={3}
             className="-mx-4 mt-2"
           />
         </div>

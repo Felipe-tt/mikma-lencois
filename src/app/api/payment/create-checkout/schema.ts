@@ -26,6 +26,8 @@ export const createCheckoutSchema = z
     saveCard: z.boolean().optional(),
     // Valor que a página usou no AbacatePay.create: a cobrança precisa ser igual.
     expectedTotalCents: z.number().int().min(100).optional(),
+    // Id do toque em Pagar: se a resposta se perder, a tela acha o pedido por ele.
+    attemptId: z.uuid().optional(),
     customer: z
       .object({
         name: z.string().trim().min(2).max(150),

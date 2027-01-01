@@ -59,3 +59,10 @@ export async function entrarComGoogle() {
     sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider(), sdk.browserPopupRedirectResolver),
   );
 }
+
+/** A tentativa anterior ficou sem resposta: a senha já vale? Entra, se sim. */
+export const jaEntra = (email: string, senha: string): Promise<boolean> =>
+  entrarComSenha(email, senha).then(
+    () => true,
+    () => false,
+  );

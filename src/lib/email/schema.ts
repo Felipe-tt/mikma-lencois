@@ -13,4 +13,6 @@ export const emailReplySchema = z.object({
     .regex(/^[^/]+$/),
   text: z.string().min(1).max(10_000),
   subject: z.string().max(300).optional(),
+  /** O mesmo ao repetir o envio do mesmo texto: o cliente recebe um e-mail só. */
+  sendId: z.uuid().optional(),
 });

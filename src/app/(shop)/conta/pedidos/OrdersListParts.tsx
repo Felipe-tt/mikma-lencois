@@ -6,7 +6,7 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconAlert, IconArrowRightShort } from '@/components/ui/Icon';
 import { useHiddenProducts } from '@/lib/hooks/useHiddenProducts';
 import { LATE_PAYMENT_TEXT, latePaymentWaiting } from '@/lib/orders/latePayment';
-import { hasValidPix } from '@/lib/orders/pendingPayment';
+import { findPendingPayments, hasValidPix } from '@/lib/orders/pendingPayment';
 import type { Order } from '@/types';
 
 // Partes da lista "Meus pedidos" (page.tsx).
@@ -35,6 +35,11 @@ export const LABELS: Record<string, string> = {
 
 function pendingMessage(order: Order): string {
   if (latePaymentWaiting(order.payment)) return LATE_PAYMENT_TEXT;
+  if (order.payment.method === 'card') {
+    return findPendingPayments([order]).card
+      ? 'Falta concluir o pagamento no cartão. Nada foi cobrado ainda.'
+      : 'O banco está conferindo o pagamento no cartão. Não precisa pagar de novo.';
+  }
   if (order.status === 'payment_expired') return 'O PIX deste pedido expirou. Gere um novo código para pagar.';
   if (hasValidPix(order)) {
     return 'Este pedido está aguardando pagamento. O PIX ainda vale: abra para pagar ou cancele se não quiser mais.';
@@ -94,6 +99,8 @@ export function PendingActions({
   onCancel: () => void;
   onClearError: () => void;
 }) {
+  const card = order.payment.method === 'card';
+  const cardPage = card ? findPendingPayments([order]).card : null;
   return (
     <div className="border-t border-amber-100 bg-amber-50 px-5 py-4 sm:px-6">
       <div className="mb-3 flex items-start gap-3">
@@ -108,17 +115,24 @@ export function PendingActions({
       )}
 
       <div className={latePaymentWaiting(order.payment) ? 'hidden' : 'flex items-center gap-3'}>
-        <button
-          onClick={onPay}
-          disabled={busy}
-          className="btn-clay min-h-11 px-5 py-2.5 text-xs font-semibold tracking-wide"
-        >
-          <BusyLabel
-            busy={busy}
-            busyText="Gerando…"
-            idle={order.status === 'payment_expired' ? 'Gerar novo PIX' : 'Pagar agora'}
-          />
-        </button>
+        {cardPage && (
+          <a href={cardPage.checkoutUrl} className="btn-clay min-h-11 px-5 py-2.5 text-xs font-semibold tracking-wide">
+            Concluir pagamento
+          </a>
+        )}
+        {!card && (
+          <button
+            onClick={onPay}
+            disabled={busy}
+            className="btn-clay min-h-11 px-5 py-2.5 text-xs font-semibold tracking-wide"
+          >
+            <BusyLabel
+              busy={busy}
+              busyText="Gerando…"
+              idle={order.status === 'payment_expired' ? 'Gerar novo PIX' : 'Pagar agora'}
+            />
+          </button>
+        )}
         <button
           onClick={onCancel}
           disabled={busy}

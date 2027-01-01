@@ -23,10 +23,13 @@ function loadProducts(): Promise<Product[]> {
 export function SearchSuggestions({
   query,
   onPick,
+  max = 5,
   className = '',
 }: {
   query: string;
   onPick: () => void;
+  /** Quantos produtos mostrar. */
+  max?: number;
   className?: string;
 }) {
   const [products, setProducts] = useState<Product[] | null>(null);
@@ -48,7 +51,7 @@ export function SearchSuggestions({
   // A mesma busca da página de resultados (acento, plural, erro de
   // digitação, cor clara): antes a sugestão só conferia as letras, e
   // "lençol quen" dizia "nenhuma sugestão" enquanto o Enter achava o Queen.
-  const matches = searchProducts(products ?? [], query).slice(0, 5);
+  const matches = searchProducts(products ?? [], query).slice(0, max);
 
   // A página de busca ainda acha pela medida ("158x198") e mostra os mais
   // parecidos. Por isso a última linha sempre leva à busca completa: antes

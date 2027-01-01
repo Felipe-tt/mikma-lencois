@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { REPLY_MAX } from '@/lib/catalog/reviewSummary';
+import { clearDraft, readDraft, writeDraft } from '@/lib/platform/replyDraft';
 import { formatDateTime } from '@/lib/utils/format';
 import type { Review } from '@/types';
 
@@ -24,6 +25,8 @@ export function ReviewCard({ review: r, productName, deleting, onDelete, onReply
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // Guardada neste aparelho: o celular descarta a página ao trocar de app.
+  const draftId = `avaliacao_${r.id}`;
   const fieldId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
@@ -41,7 +44,11 @@ export function ReviewCard({ review: r, productName, deleting, onDelete, onReply
     const failure = await onReply(value.trim());
     setSaving(false);
     if (failure) setError(failure);
-    else setOpen(false);
+    else {
+      clearDraft(draftId);
+      setText(value.trim());
+      setOpen(false);
+    }
   }
 
   return (
@@ -100,7 +107,10 @@ export function ReviewCard({ review: r, productName, deleting, onDelete, onReply
             id={fieldId}
             ref={fieldRef}
             value={text}
-            onChange={e => setText(e.target.value)}
+            onChange={e => {
+              setText(e.target.value);
+              writeDraft(draftId, { text: e.target.value, subject: '' });
+            }}
             maxLength={REPLY_MAX}
             rows={3}
             aria-describedby={`${fieldId}-dica`}
@@ -148,7 +158,7 @@ export function ReviewCard({ review: r, productName, deleting, onDelete, onReply
             ref={openRef}
             type="button"
             onClick={() => {
-              setText(t => t || (r.reply?.text ?? ''));
+              setText(t => t || readDraft(draftId)?.text || (r.reply?.text ?? ''));
               setError('');
               setOpen(true);
             }}

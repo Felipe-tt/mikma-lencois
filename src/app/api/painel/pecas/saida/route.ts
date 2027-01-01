@@ -22,6 +22,7 @@ export async function POST(req: NextRequest) {
       parsed.data.motivo,
       await staffName(decoded),
       parsed.data.confirmado === true,
+      parsed.data.lote,
     );
     return NextResponse.json({ ok: true, saleId });
   } catch (err) {

@@ -151,18 +151,23 @@ function countBySku(list: Array<{ peca: Piece }>): Map<string, number> {
  * pedidos aguardando pagamento): a peça além disso é de outro cliente, e
  * só sai com `confirmado`. O número nunca desce abaixo de zero; as peças
  * que não desceram ficam marcadas (`semBaixa`) para o desfazer não somar.
+ *
+ * `batch` repetido (a resposta se perdeu e a pessoa tocou de novo): a baixa já
+ * foi gravada, então responde como feita, sem mexer em nada.
  */
 export async function dispatchPieces(
   codes: string[],
   reasonId: ExitReason,
   by: string,
   confirmed = false,
+  batch?: string,
 ): Promise<{ saleId: string }> {
   const at = new Date().toISOString();
   const saleId = `pecas-${newCode()}`;
   const reason = EXIT_REASON_LABEL[reasonId];
   const moved = await adminDb.runTransaction(async tx => {
     const list = await readPieces(tx, codes);
+    if (batch && list.every(l => l.peca.status === 'saida' && l.peca.saida?.lote === batch)) return [];
     const notInStock = list.find(l => l.peca.status !== 'estoque');
     if (notInStock) throw new PieceError(`A peça ${notInStock.peca.codigo} já saiu do estoque.`);
     const skus = countBySku(list);
@@ -192,7 +197,13 @@ export async function dispatchPieces(
       const noDeduction = u >= (toDeduct.get(peca.sku) ?? 0);
       tx.update(ref, {
         status: 'saida',
-        saida: { motivo: reasonId, em: at, por: by, ...(noDeduction ? { semBaixa: true } : {}) },
+        saida: {
+          motivo: reasonId,
+          em: at,
+          por: by,
+          ...(batch ? { lote: batch } : {}),
+          ...(noDeduction ? { semBaixa: true } : {}),
+        },
       });
     }
     invSnaps.forEach((snap, i) => {
@@ -338,7 +349,9 @@ export async function linkPieceToOrder(orderId: string, code: string, by: string
     }
     const [{ ref, peca }] = await readPieces(tx, [code]);
     if (peca.status === 'pedido' && peca.pedido?.orderId === orderId) {
-      throw new PieceError('Essa peça já está neste pacote.');
+      // Bipada de novo porque a resposta se perdeu: já está certa. O bipe
+      // repetido de verdade a tela percebe sozinha.
+      return peca;
     }
     if (peca.status !== 'estoque') {
       throw new PieceError(`Essa peça ${peca.status === 'pedido' ? 'já está em outro pedido' : 'já saiu do estoque'}.`);

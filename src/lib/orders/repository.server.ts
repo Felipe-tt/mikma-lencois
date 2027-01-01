@@ -180,7 +180,11 @@ export function correctTrackingCode(orderId: string, code: string) {
  * decrementado duas vezes. Lança Error('NOT_FOUND' | 'FORBIDDEN' |
  * 'NOT_CANCELLABLE').
  */
-export function cancelOrderByCustomer(orderId: string, uid: string): Promise<FirebaseFirestore.DocumentData> {
+export function cancelOrderByCustomer(
+  orderId: string,
+  uid: string,
+  note = 'Cancelado pelo cliente',
+): Promise<FirebaseFirestore.DocumentData> {
   const ref = orderDoc(orderId);
   return adminDb.runTransaction(async tx => {
     const snap = await tx.get(ref);
@@ -199,7 +203,7 @@ export function cancelOrderByCustomer(orderId: string, uid: string): Promise<Fir
       status: 'cancelled',
       cancelledAt: now,
       updatedAt: now,
-      timeline: FieldValue.arrayUnion({ status: 'cancelled', at: now, note: 'Cancelado pelo cliente' }),
+      timeline: FieldValue.arrayUnion({ status: 'cancelled', at: now, note }),
     });
     release();
     return data;

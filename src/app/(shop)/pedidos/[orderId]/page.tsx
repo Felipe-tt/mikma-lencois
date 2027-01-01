@@ -4,6 +4,7 @@ import { PIXModal } from '@/components/checkout/PIXModal';
 import { GuestOrderAccess } from '@/components/order/GuestOrderAccess';
 import { OrderPageSkeleton } from '@/components/order/OrderPageSkeleton';
 
+import { CardRefused } from './CardRefused';
 import { useOrderAccess } from './orderAccess';
 import { OrderHeader } from './OrderHeader';
 import { OrderMain } from './OrderMain';
@@ -27,6 +28,8 @@ export default function OrderDetailPage() {
   // Sem sessão aqui, ou o pedido não é da sessão aberta: quem tem conta entra,
   // quem comprou sem cadastro recebe o link no e-mail da compra.
   if (!loading && !user) return <GuestOrderAccess orderId={orderId} signedIn={false} error={accessError} />;
+  // Cartão recusado com a página aberta: o pedido é desfeito no servidor.
+  if (notFound && order?.status === 'pending_payment' && order.payment.method === 'card') return <CardRefused />;
   if (notFound) return <GuestOrderAccess orderId={orderId} signedIn error={accessError} />;
   if (loading || !order) return <OrderPageSkeleton />;
 
