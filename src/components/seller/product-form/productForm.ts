@@ -40,7 +40,7 @@ export function useProductForm(initial: Props['initial']) {
     ...another,
   });
   useSubmitShortcut({ ...status, ...submit });
-  useWizardHistory({ ...basics, ...status });
+  useWizardHistory({ ...basics, ...status, ...another });
   return {
     ...basics,
     ...suggestion,

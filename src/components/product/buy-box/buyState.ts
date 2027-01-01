@@ -40,7 +40,7 @@ export function useBuyState({
   const savedVariant = product.variants.find(
     v => v.id === saved?.variantId && variantStock(product.id, v.id, inventory) > 0,
   );
-  const [pickedVariantId, setSelectedVariantId] = useState<string | null>(null);
+  const [pickedVariantId, setPickedVariantId] = useState<string | null>(null);
   const selectedVariantId =
     pickedVariantId ?? savedVariant?.id ?? defaultVariantId(product.id, product.variants, inventory);
   const [addedQty, setAddedQty] = useState(0);
@@ -48,12 +48,21 @@ export function useBuyState({
   // assim que a gravação termina, mas o número do carrinho só chega depois
   // (pelo listener) e o "Ver carrinho (N itens)" piscava o valor antigo.
   const [addedCount, setAddedCount] = useState<{ before: number; after: number } | null>(null);
-  const [pickedQty, setQty] = useState<number | null>(null);
+  const [pickedQty, setPickedQty] = useState<number | null>(null);
   const qtyState = pickedQty ?? (savedVariant?.id === selectedVariantId ? saved?.qty : undefined) ?? 1;
   const [adding, setAdding] = useState(false);
   const [buyingNow, setBuyingNow] = useState(false);
   const [addedOpen, setAddedOpen] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
+  // Trocou a cor ou a quantidade: o "acabou de esgotar" era da escolha anterior.
+  const setSelectedVariantId = (id: string | null) => {
+    setPickedVariantId(id);
+    setCartError(null);
+  };
+  const setQty = (n: number | null) => {
+    setPickedQty(n);
+    setCartError(null);
+  };
   const { requireAuth } = useAuthModal();
   const cartCount = useCartCount();
   const addedPanelRef = useRef<HTMLDivElement>(null);

@@ -58,6 +58,7 @@ export function useFormDraft({
 }: ProductBasics & ProductSpecs & ProductWeight & ProductVariants & FormStatus) {
   const [draftBannerDismissed, setDraftBannerDismissed] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<DraftShape | null>(null);
+  const [photosNotKept, setPhotosNotKept] = useState(false);
   const draftRestoredRef = useRef(false);
   const autoRestoreRef = useRef(false);
   // Este cadastro já gravou rascunho próprio: ao reabrir a tela (o Next a
@@ -171,11 +172,17 @@ export function useFormDraft({
         savedAt: Date.now(),
         step: wizardStep,
       };
-      try {
-        ownDraftRef.current = true;
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      } catch {
-        /* quota cheia ou indisponível, ignora silenciosamente */
+      ownDraftRef.current = true;
+      // Muitas fotos não cabem no aparelho: guarda só a capa, ou nenhuma, para
+      // não perder também o nome, o preço e as cores.
+      for (const count of new Set([images.length, Math.min(images.length, 1), 0])) {
+        try {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, images: draft.images.slice(0, count) }));
+          setPhotosNotKept(count < images.length);
+          break;
+        } catch {
+          /* cheio: tenta com menos fotos */
+        }
       }
     }, 600);
     return () => clearTimeout(t);
@@ -217,6 +224,7 @@ export function useFormDraft({
 
   /* ─────────────────────── Duplicar produto existente ──────────────────── */
   return {
+    photosNotKept,
     draftBannerDismissed,
     setDraftBannerDismissed,
     pendingDraft,

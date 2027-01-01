@@ -20,18 +20,27 @@ export const deletePhotos = (removedUrls: string[]) =>
       )
     : Promise.resolve();
 
+// Fotos que já subiram neste cadastro: publicar de novo depois de uma falha
+// manda só as que faltaram (antes gastava a internet com todas outra vez).
+const sent = new WeakMap<Blob, string>();
+
 // Sobe as fotos novas e devolve as URLs na ordem da tela. onProgress conta
 // as fotos novas já enviadas (para a tela mostrar "Enviando fotos: 1 de 3").
 export function uploadPhotos(images: ImgEntry[], onProgress?: (done: number, total: number) => void) {
-  const total = images.filter(img => !img.url && img.blob).length;
-  let done = 0;
-  if (total > 0) onProgress?.(0, total);
+  const news = images.filter(img => !img.url && img.blob);
+  const total = news.length;
+  let done = news.filter(img => sent.has(img.blob!)).length;
+  // Depois de uma falha, a que termina atrasada não traz a barra de volta.
+  let failed = false;
+  if (total > 0) onProgress?.(done, total);
   const now = new Date();
   const folder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}`;
   return Promise.all(
     images.map(async (img, i) => {
       if (img.url) return img.url;
       if (!img.blob) return null;
+      const already = sent.get(img.blob);
+      if (already) return already;
       let ext = 'jpg';
       if (img.blob.type === 'image/webp') ext = 'webp';
       else if (img.blob.type === 'image/avif') ext = 'avif';
@@ -43,8 +52,12 @@ export function uploadPhotos(images: ImgEntry[], onProgress?: (done: number, tot
         customMetadata: { index: String(i) },
       });
       const url = await getDownloadURL(storageRef);
-      onProgress?.(++done, total);
+      sent.set(img.blob, url);
+      if (!failed) onProgress?.(++done, total);
       return url;
     }),
-  );
+  ).catch((err: unknown) => {
+    failed = true;
+    throw err;
+  });
 }

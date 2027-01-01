@@ -133,8 +133,20 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
     try {
       // 1600 de largura: com 800, foto deitada ficava abaixo dos 500 px de
       // altura que o Google Shopping exige.
-      const results = await Promise.all(Array.from(files).map(f => compressImage(f, 1600)));
+      const all = await Promise.allSettled(Array.from(files).map(f => compressImage(f, 1600)));
+      const results = all.flatMap(r => (r.status === 'fulfilled' ? [r.value] : []));
+      if (!results.length) throw new Error('nenhuma foto abriu');
       setCaptured(prev => [...prev, ...results]);
+      // Uma que não abre não leva as outras junto.
+      const bad = all.length - results.length;
+      if (bad) {
+        setClosing(false);
+        setError(
+          bad === 1
+            ? `1 das ${all.length} fotos não abriu. As outras entraram.`
+            : `${bad} das ${all.length} fotos não abriram. As outras entraram.`,
+        );
+      }
       // Vibração curta confirma a captura sem precisar olhar pra tela —
       // útil segurando o celular na mão apontado pro produto. Só existe
       // no Android (iOS Safari não implementa Vibration API), sem problema

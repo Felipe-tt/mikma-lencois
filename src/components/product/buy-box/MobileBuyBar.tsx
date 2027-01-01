@@ -76,7 +76,7 @@ export function MobileBuyBar({ f }: { f: BuyBoxModel }) {
           // Esgotado: em vez de um botão morto, leva ao "avise-me" e foca o e-mail.
           <button
             onClick={() => {
-              const input = document.getElementById(`alerta-${product.id}`) as HTMLInputElement | null;
+              const input = document.getElementById(`alerta-${product.id}`);
               input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               input?.focus({ preventScroll: true });
             }}
