@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cacheTag } from 'next/cache';
 import Link from 'next/link';
 
 import { ActiveFilters, ColorFilter, PriceFilter } from '@/components/product/CatalogFilters';
@@ -59,6 +60,13 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     ...(index ? {} : { robots: { index: false, follow: true } }),
     ...shareMeta({ title, description, path: canonical }),
   };
+}
+
+/** Busca sem resultado: 4 sugestões da semana. Em cache porque a escolha usa a data. */
+async function searchPicks(): Promise<Product[]> {
+  'use cache';
+  cacheTag('products');
+  return pickFeatured(await getCatalog(), 4);
 }
 
 function getCategories(all: Product[]): Array<{ name: string; count: number }> {
@@ -408,7 +416,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                             : []
                     }
                   />
-                  {search && <WeekPicks products={pickFeatured(all, 4)} />}
+                  {search && <WeekPicks products={await searchPicks()} />}
                 </>
               ) : (
                 <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 xl:grid-cols-4 imenso:grid-cols-5">

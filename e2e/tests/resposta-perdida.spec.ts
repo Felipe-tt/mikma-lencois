@@ -41,6 +41,16 @@ test('PIX vencido na tela: confere o pagamento antes de oferecer outro código',
   await expect(modal.getByText(/Se você já pagou, espere alguns minutos/)).toBeVisible();
   await expect(modal.getByRole('button', { name: 'Gerar novo PIX' })).toBeVisible();
   expect(checks).toBeGreaterThan(0);
+
+  // Código novo: o leitor de tela ouve, e o foco continua na janela.
+  await page.route('**/regenerate-pix', route =>
+    route.fulfill({
+      json: { qrCode: '', copyPaste: 'pix-novo-e2e', expiresAt: new Date(Date.now() + 600_000).toISOString() },
+    }),
+  );
+  await modal.getByRole('button', { name: 'Gerar novo PIX' }).click();
+  await expect(modal.getByRole('status').first()).toHaveText('Novo código PIX pronto.');
+  await expect.poll(() => modal.evaluate(el => el.contains(document.activeElement))).toBe(true);
 });
 
 test('compra no cartão ainda com o banco: o PIX leva ao pedido em vez de cobrar de novo', async ({ page }) => {

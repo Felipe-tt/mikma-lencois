@@ -168,9 +168,12 @@ export function ProductTab({
             const { res, data: out } = await callApi<{ products: number }>('/api/painel/precos-site', {
               method: 'POST',
             });
-            return res.ok
-              ? `Preços do site atualizados em ${out.products ?? 0} ${out.products === 1 ? 'produto' : 'produtos'}.`
-              : (out.error ?? 'Não deu para atualizar os preços agora. Tente de novo.');
+            return {
+              ok: res.ok,
+              text: res.ok
+                ? `Preços do site atualizados em ${out.products ?? 0} ${out.products === 1 ? 'produto' : 'produtos'}.`
+                : (out.error ?? 'Não deu para atualizar os preços agora. Tente de novo.'),
+            };
           }}
         />
       </MoreOptions>

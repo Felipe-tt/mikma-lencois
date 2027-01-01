@@ -165,6 +165,8 @@ export function AddressStep({ f }: { f: CheckoutModel }) {
               {f => (
                 <Select
                   triggerId={f.id}
+                  aria-describedby={f['aria-describedby']}
+                  aria-invalid={f['aria-invalid']}
                   name="state"
                   value={addr.state}
                   onChange={v => setAddr(a => ({ ...a, state: v }))}

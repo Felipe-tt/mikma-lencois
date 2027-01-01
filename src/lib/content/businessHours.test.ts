@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  addPause,
+  hasLunch,
+  rangesError,
   DEFAULT_BUSINESS_HOURS,
   addDays,
   getOpenStatus,
@@ -161,5 +164,22 @@ describe('fita começa hoje quando o primeiro dia marcado está perto', () => {
   });
   it('longe demais: começa no primeiro marcado', () => {
     expect(holidayTimeline(hours, '2026-11-20')[0]).toMatchObject({ date: '2026-12-12' });
+  });
+});
+
+describe('pausa do almoço', () => {
+  it('divide o dia em vez de abrir a loja à noite', () => {
+    expect(addPause([{ open: '08:00', close: '18:00' }])).toEqual([
+      { open: '08:00', close: '12:00' },
+      { open: '13:00', close: '18:00' },
+    ]);
+  });
+  it('dia só de manhã ganha outro horário', () => {
+    expect(hasLunch([{ open: '08:00', close: '12:00' }])).toBe(false);
+    expect(addPause([{ open: '08:00', close: '12:00' }])[1]).toEqual({ open: '13:00', close: '17:00' });
+  });
+  it('hora vazia ou trocada é erro', () => {
+    expect(rangesError([{ open: '', close: '18:00' }])).not.toBe('');
+    expect(rangesError([{ open: '18:00', close: '08:00' }])).not.toBe('');
   });
 });

@@ -9,6 +9,7 @@ import { readSession, writeSession } from '@/lib/platform/safeStorage';
 import type { ProductVariant } from '@/types';
 
 import type { BuyState } from './buyState';
+import { freshStock, shortStock } from './freshStock';
 import type { GuestPurchase } from './guestPurchase';
 
 /** Última linha posta por "Comprar agora" nesta aba. */
@@ -126,6 +127,15 @@ export function usePurchase({
     setBuyingNow(true);
     setCartError(null);
     try {
+      // Vendido enquanto a página estava aberta: avisa aqui. Antes a pessoa
+      // preenchia o checkout inteiro e só descobria ao pagar.
+      const left = await freshStock({ sku: `${product.id}_${variant.id}`, swapSku, swapQtyPerUnit });
+      const problem = shortStock(left, amount);
+      if (problem) {
+        setCartError(problem);
+        setBuyingNow(false);
+        return;
+      }
       // Voltou do checkout e tocou de novo: é a mesma compra. Somava outra
       // vez e a pessoa pagava 2 sem perceber.
       const line = `${product.id}_${variant.id}|${note ?? ''}`;

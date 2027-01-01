@@ -199,8 +199,27 @@ test('convidado avalia o produto do pedido entregue', async ({ page, baseURL }) 
   await page.fill('#co-number', '950');
   await page.fill('#co-neighborhood', 'Bela Vista');
   await page.fill('#co-city', 'São Paulo');
+  // Faltou o estado: o foco vai para ele e o leitor de tela ouve o erro.
+  await page.getByRole('button', { name: 'Continuar para entrega' }).click();
+  const state = page.locator('#co-state');
+  await expect(state).toBeFocused();
+  await expect(state).toHaveAttribute('aria-invalid', 'true');
+  await expect(state).toHaveAccessibleDescription(/Escolha o estado/);
   await page.click('#co-state');
   await page.getByRole('option', { name: 'SP', exact: true }).click();
+  await page.getByRole('button', { name: 'Continuar para entrega' }).click();
+  // Celular apagado depois de pronto: Pagar volta à etapa com o foco no campo.
+  const pay = page.getByRole('button', { name: /Pagar .* com PIX/ }).first();
+  await expect(pay).toBeVisible();
+  const steps = page.getByRole('button', { name: /Editar$/ });
+  await steps.first().click();
+  await page.fill('#co-phone', '');
+  await steps.last().click();
+  await page.getByRole('button', { name: 'Continuar para entrega' }).click();
+  await pay.click();
+  await expect(page.locator('#co-phone')).toBeFocused();
+  await page.fill('#co-phone', '47999998888');
+  await page.getByRole('button', { name: 'Continuar para endereço' }).click();
   await page.getByRole('button', { name: 'Continuar para entrega' }).click();
   await page
     .getByRole('button', { name: /Pagar .* com PIX/ })

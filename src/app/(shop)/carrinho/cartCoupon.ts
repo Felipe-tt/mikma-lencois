@@ -9,10 +9,13 @@ import type { CartState } from './cartState';
 
 // Item indisponível e revalidação do cupom gravado.
 export function useCartCoupon({ user, cart, stockMap, activeMap, setCouponApplied, setCouponError }: CartState) {
-  const hasUnavailableItem = (cart?.items ?? []).some(item => {
-    const avail = lineAvailable(item, stockMap, cart?.items);
-    return activeMap[item.productId] === false || (avail !== undefined && avail < item.quantity);
+  const blocked = (cart?.items ?? []).flatMap(item => {
+    const left = activeMap[item.productId] === false ? 0 : lineAvailable(item, stockMap, cart?.items);
+    return left !== undefined && left < item.quantity ? [left] : [];
   });
+  const hasUnavailableItem = blocked.length > 0;
+  /** Nenhum acabou: basta diminuir. "Remova" fazia tirar o item inteiro. */
+  const onlyTooMany = blocked.every(left => left > 0);
 
   const subtotalForCoupon = (cart?.items ?? []).reduce((a, i) => a + i.unitPrice * i.quantity, 0);
 
@@ -49,7 +52,7 @@ export function useCartCoupon({ user, cart, stockMap, activeMap, setCouponApplie
     };
   }, [cart?.couponCode, user, subtotalForCoupon, setCouponApplied, setCouponError]);
 
-  return { hasUnavailableItem, subtotalForCoupon };
+  return { hasUnavailableItem, onlyTooMany, subtotalForCoupon };
 }
 
 export type CartCoupon = ReturnType<typeof useCartCoupon>;

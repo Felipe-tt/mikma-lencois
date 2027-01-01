@@ -24,6 +24,9 @@ interface Props {
   name?: string;
   /** Nome lido pelo leitor de tela quando não há <label htmlFor> apontando pro triggerId. */
   ariaLabel?: string;
+  /** Erro e dica do Field, para o leitor de tela. */
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
   size?: 'sm' | 'md';
   /**
    * Lista na largura do maior rótulo (sem quebrar linha) e alinhada pela
@@ -55,6 +58,8 @@ export function Select({
   ariaLabel,
   fitContentEnd = false,
   size = 'md',
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -170,6 +175,8 @@ export function Select({
         aria-expanded={open}
         aria-controls={open ? `${id}-listbox` : undefined}
         aria-label={ariaLabel}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
         disabled={disabled}
         onClick={() => !disabled && setOpen(o => !o)}
         onKeyDown={handleTriggerKeyDown}

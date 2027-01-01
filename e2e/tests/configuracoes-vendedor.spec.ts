@@ -52,3 +52,32 @@ test('painel: vendedor salva Configurações e Pesos padrão, mas não o descont
     );
   }
 });
+
+test('painel: "Adicionar pausa" divide o dia, e horário trocado não salva', async ({ page }) => {
+  const store = db().collection('settings').doc('store');
+  const before = (await store.get()).get('businessHours');
+  const day = { closed: false, ranges: [{ open: '08:00', close: '18:00' }] };
+  const closed = { closed: true, ranges: [] };
+  const week = { mon: day, tue: closed, wed: closed, thu: closed, fri: closed, sat: closed, sun: closed };
+  await store.set({ businessHours: JSON.stringify(week) }, { merge: true });
+  try {
+    await staffLogin(page, 'vendedor@e2e.mikma', 'senha-e2e-123');
+    await page.goto('/painel/configuracoes');
+    const monday = page.getByRole('button', { name: /^Segunda/ });
+    await monday.click();
+    await page.getByRole('button', { name: '+ Adicionar pausa (ex.: almoço)' }).click();
+    await expect(monday).toContainText('8h às 12h e 13h às 18h');
+
+    const save = page.getByRole('button', { name: 'Salvar alterações' });
+    const lastClose = page.locator('input[type="time"]').nth(3);
+    await lastClose.fill('07:00');
+    await save.click();
+    await expect(page.getByText(/^Horário de segunda-feira:/)).toBeVisible();
+    await lastClose.fill('18:00');
+    await save.click();
+    await expect(page.getByText('Salvo com sucesso!')).toBeVisible();
+    await expect.poll(async () => JSON.parse((await store.get()).get('businessHours')).mon.ranges.length).toBe(2);
+  } finally {
+    await store.set({ businessHours: before ?? FieldValue.delete() }, { merge: true });
+  }
+});

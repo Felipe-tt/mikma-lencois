@@ -17,13 +17,13 @@ export function GatewayFeesCard({
   onReprice,
 }: {
   settings: StoreSettings;
-  onReprice: () => Promise<string>;
+  onReprice: () => Promise<{ ok: boolean; text: string }>;
   set: (k: keyof StoreSettings, v: string | number | boolean) => void;
   isAdmin: boolean;
 }) {
   const f = normalizeFees(settings);
   const [repricing, setRepricing] = useState(false);
-  const [repriceMsg, setRepriceMsg] = useState('');
+  const [repriceMsg, setRepriceMsg] = useState({ ok: true, text: '' });
   const checked = settings.abacateFeeCheckedAt ? new Date(settings.abacateFeeCheckedAt) : null;
   const example = 30000;
   const exampleCard = cardInstallmentTotalCents(
@@ -90,9 +90,11 @@ export function GatewayFeesCard({
           disabled={repricing}
           onClick={async () => {
             setRepricing(true);
-            setRepriceMsg('');
+            setRepriceMsg({ ok: true, text: '' });
             try {
               setRepriceMsg(await onReprice());
+            } catch {
+              setRepriceMsg({ ok: false, text: 'Sem conexão. Tente de novo.' });
             } finally {
               setRepricing(false);
             }
@@ -101,9 +103,12 @@ export function GatewayFeesCard({
         >
           {repricing ? 'Atualizando os preços…' : 'Aplicar nos preços agora'}
         </button>
-        {repriceMsg && (
-          <p role="status" className="text-[15px] text-emerald-700 sm:text-[13px] dark:text-emerald-400">
-            {repriceMsg}
+        {repriceMsg.text && (
+          <p
+            role="status"
+            className={`text-[15px] sm:text-[13px] ${repriceMsg.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}
+          >
+            {repriceMsg.text}
           </p>
         )}
       </div>
