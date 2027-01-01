@@ -1,5 +1,5 @@
 import { doc, setDoc } from 'firebase/firestore';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { cardFieldsErrorMessage } from '@/components/checkout/CardFields';
 import { auth } from '@/lib/firebase/client';
@@ -80,7 +80,19 @@ export function useCheckoutSubmit({
   const toldRef = useRef<{ shown: number; total: number } | null>(null);
   const expectedTotal = () => (toldRef.current?.shown === total ? toldRef.current.total : total);
 
-  const watchLost = useLostPayment(user?.uid, orderId => router.push(`/pedidos/${orderId}?pago=1`));
+  // Id do toque em Pagar que ficou sem resposta: o próximo vai com o mesmo.
+  const attemptRef = useRef<string | null>(null);
+  const watchLost = useLostPayment(user?.uid, orderId => router.replace(`/pedidos/${orderId}?pago=1`));
+  // O navegador guarda a tela ao sair dela: sem soltar tudo, voltar depois de
+  // pagar mostrava a compra antiga em "Processando pagamento…".
+  useEffect(
+    () => () => {
+      pixShownRef.current = false;
+      attemptRef.current = null;
+      setSub(false);
+    },
+    [pixShownRef, setSub],
+  );
 
   /** Valor do servidor diferente do da tela: guarda e atualiza o resumo. */
   function amountChanged(serverTotal?: number) {
@@ -209,7 +221,7 @@ export function useCheckoutSubmit({
 
   /** Cobra no próprio site: cartão digitado agora (ctok_) ou um salvo. */
   async function payOnSite(token: string, card: { cardToken: string; saveCard?: true } | { savedCardId: string }) {
-    const attemptId = crypto.randomUUID();
+    const attemptId = (attemptRef.current ??= crypto.randomUUID());
     // Aprovado, o carrinho esvazia antes de a resposta chegar: a tela espera o
     // pedido em vez de voltar para o carrinho vazio.
     pixShownRef.current = true;
@@ -233,8 +245,13 @@ export function useCheckoutSubmit({
       watchLost(attemptId);
       throw new Error(NO_ANSWER);
     });
-    watchLost(null);
-    if (!res.ok) pixShownRef.current = false;
+    // Erro antes de procurar o pedido (sessão, limite, servidor): a cobrança do
+    // toque anterior continua sem resposta, e a tela segue esperando.
+    if (![401, 403, 429].includes(res.status) && res.status < 500) {
+      attemptRef.current = null;
+      watchLost(null);
+      if (!res.ok) pixShownRef.current = false;
+    }
     const d = await res.json().catch(() => ({}));
     // Cartão salvo que não vale mais: sai da lista e o formulário aparece.
     if (d.code === 'SAVED_CARD_GONE' && 'savedCardId' in card) {
@@ -247,7 +264,7 @@ export function useCheckoutSubmit({
     if (res.ok && d.orderId) {
       // Aprovado: confirmação no pedido. Em análise: o pedido mostra o status
       // e muda sozinho quando a AbacatePay responder.
-      router.push(d.status === 'paid' ? `/pedidos/${d.orderId}?pago=1` : `/pedidos/${d.orderId}`);
+      router.replace(d.status === 'paid' ? `/pedidos/${d.orderId}?pago=1` : `/pedidos/${d.orderId}`);
       return;
     }
     // Conta sem cartão no site (ou chave errada): volta para a página da AbacatePay.

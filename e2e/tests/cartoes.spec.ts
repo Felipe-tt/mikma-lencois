@@ -228,4 +228,42 @@ test('pagou e a resposta se perdeu: a tela abre o pedido pago, com uma cobrança
   await page.waitForURL(/\/pedidos\/ord_/, { timeout: 30_000 });
   expect((await readOrder(new URL(page.url()).pathname.split('/').at(-1)!)).status).toBe('paid');
   expect((await charges()).length).toBe(before + 1);
+
+  // Voltar depois de pagar não mostra a compra antiga "processando".
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/checkout/);
+  await expect(page.getByText('Processando pagamento')).toHaveCount(0);
+});
+
+test('cartão em análise: a lista não oferece PIX, e a recusa aparece com a página aberta', async ({ page }) => {
+  const id = `ord_e2eanalise${Date.now()}`;
+  const ref = db().collection('orders').doc(id);
+  await ref.set({
+    userId: await uid(),
+    status: 'pending_payment',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    totalCents: 27000,
+    productsCents: 25000,
+    shippingCents: 2000,
+    items: [{ sku: 'p1_x', productId: 'p1', productName: 'Lençol', quantity: 1, unitPrice: 25000, variant: {} }],
+    address: {
+      cep: '01310100',
+      street: 'Av. Paulista',
+      number: '9100',
+      neighborhood: 'Bela Vista',
+      city: 'São Paulo',
+      state: 'SP',
+    },
+    payment: { method: 'card', installments: 1, onSite: true },
+    timeline: [],
+  });
+  await login(page, EMAIL, PASSWORD);
+  await page.goto('/conta/pedidos');
+  await expect(page.getByText(/O banco está conferindo o pagamento no cartão/).first()).toBeVisible();
+  await page.goto(`/pedidos/${id}`);
+  await expect(page.getByText('O banco está conferindo o pagamento.')).toBeVisible();
+  await ref.delete();
+  await expect(page.getByText('O cartão não foi aprovado')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Voltar ao pagamento' })).toBeVisible();
 });

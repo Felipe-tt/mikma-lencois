@@ -5,7 +5,7 @@ import type { Piece } from '@/lib/inventory/pieceCodes';
 import { plural } from '@/lib/shared/plural';
 import { TIME_ZONE } from '@/lib/utils/format';
 
-import { PieceRow } from './PiecesUi';
+import { PieceRow, ProductPhoto, SizeBadge, variantParts } from './PiecesUi';
 import { boxClass, primaryButton, secondaryButton, stepTitle } from './styles';
 
 const BLOCK_TONES = {
@@ -83,5 +83,48 @@ export function OldDraft({
         </button>
       </div>
     </section>
+  );
+}
+
+/** Peças no estoque que ainda não têm etiqueta, com o atalho para etiquetar. */
+export function Unlabeled({
+  items,
+  onEtiquetar,
+}: {
+  items: Array<{ sku: string; produto: string; variacao: string; quantidade: number }>;
+  onEtiquetar: (sku: string, quantity: number) => void;
+}) {
+  return (
+    <Block tom="info" titulo="Ainda sem etiqueta" texto="Faltam etiquetas nestas peças.">
+      <ul className="divide-y divide-mist">
+        {items.map(s => {
+          const { tamanho, resto } = variantParts(s.variacao);
+          return (
+            <li key={s.sku} className="flex items-center gap-3 py-3">
+              <ProductPhoto productId={s.sku.slice(0, s.sku.lastIndexOf('_'))} nome={s.produto} detalhe={s.variacao} />
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 block text-[15.5px] leading-tight font-semibold text-ink">
+                  {s.produto}
+                </span>
+                <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[15px] text-mid sm:text-[13.5px]">
+                  <SizeBadge tamanho={tamanho} />
+                  {resto}
+                </span>
+                <span className="mt-0.5 block text-[15px] font-semibold text-ink sm:text-[13.5px]">
+                  {plural(s.quantidade, 'sem etiqueta', 'sem etiqueta')}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onEtiquetar(s.sku, s.quantidade)}
+                className="inline-flex h-12 shrink-0 items-center rounded-full bg-ink px-4 text-[15px] font-semibold text-paper active:scale-[.97]"
+              >
+                Etiquetar
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Block>
   );
 }

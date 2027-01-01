@@ -19,7 +19,9 @@ export function useLostPayment(uid: string | undefined, onPaid: (orderId: string
       query(collection(db, 'orders'), where('userId', '==', uid), where('payment.attemptId', '==', attempt), limit(1)),
       snap => {
         const order = snap.docs[0];
-        if (order && PAID.has(order.data().status as string)) paid(order.id);
+        if (!order || !PAID.has(order.data().status as string)) return;
+        setAttempt(null);
+        paid(order.id);
       },
       err => console.error('[checkout] pedido da cobrança sem resposta:', err),
     );

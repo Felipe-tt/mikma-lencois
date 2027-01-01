@@ -15,7 +15,7 @@ import { userMessage } from '@/lib/platform/userMessage';
 import { checkPassword } from '@/lib/validation/password';
 import { normalizeEmail, validateEmail, validateName } from '@/lib/validation/signup';
 
-import { entrarComSenha, preCarregar, usePreCarregar } from './acoes';
+import { entrarComSenha, jaEntra, preCarregar, usePreCarregar } from './acoes';
 import { FluxoProvider, useEstadoDoFluxo, type Passo } from './fluxo';
 import { Moldura } from './Moldura';
 import { usePasskeyNoCampo } from './OutrasFormas';
@@ -57,6 +57,7 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
   const [token, setToken] = useState('');
   // Uma ação de cada vez: o toque repetido (ou o Enter) para aqui.
   const enviando = useRef(false);
+  const cadastroSemResposta = useRef(false);
 
   // Abre já no passo certo quando vem de um link de e-mail. Lido depois de
   // hidratar (a página é estática); o layout esconde o formulário até aqui.
@@ -278,7 +279,13 @@ export function FluxoConta({ inicio }: { inicio: 'email' | 'nome' }) {
           password: senha,
           token,
           recaptchaToken,
+        }).catch((err: unknown) => {
+          cadastroSemResposta.current = true;
+          throw err;
         });
+        // A conta pode ter sido criada na tentativa que ficou sem resposta.
+        const repetiu = !res.ok && cadastroSemResposta.current;
+        if (repetiu && (await jaEntra(normalizeEmail(email), senha))) return setContaNova(true);
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error);
         rememberLoginTicket(d.ticket);

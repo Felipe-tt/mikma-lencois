@@ -29,20 +29,49 @@ export async function recentPendingOrder(uid: string, method: 'pix' | 'card', mi
 export const onSiteFields = (onSite: boolean, attemptId?: string) =>
   onSite ? { onSite: true, ...(attemptId ? { attemptId } : {}) } : {};
 
+/** O que a tela recebe quando a compra já tem pedido: abre ele, sem cobrar. */
+interface CardOrderAnswer {
+  orderId: string;
+  status: 'paid' | 'pending';
+}
+
+const PAID_STATUSES = new Set(['paid', 'preparing', 'shipped', 'delivered']);
+
 /**
- * Cartão no site: a resposta da cobrança pode se perder no caminho (sinal do
- * celular) e a pessoa toca em Pagar de novo. Recusado, o pedido é desfeito;
- * se a mesma compra ainda está aguardando, a cobrança está em curso ou em
- * análise: quem chama mostra esse pedido em vez de cobrar outra vez. O total
- * não conta: trocar as parcelas no segundo toque muda o valor.
+ * Pedido daquele toque em Pagar. A resposta da cobrança pode se perder no
+ * caminho (sinal do celular): a tela repete com o mesmo `attemptId` e recebe o
+ * pedido que já existe. Recusado, o pedido foi desfeito e nada é achado.
+ */
+export async function orderOfAttempt(uid: string, attemptId: string | undefined): Promise<CardOrderAnswer | null> {
+  if (!attemptId) return null;
+  const snap = await adminDb
+    .collection('orders')
+    .where('userId', '==', uid)
+    .where('payment.attemptId', '==', attemptId)
+    .limit(1)
+    .get();
+  const doc = snap.docs[0];
+  return doc ? { orderId: doc.id, status: PAID_STATUSES.has(doc.data().status) ? 'paid' : 'pending' } : null;
+}
+
+/**
+ * O mesmo para quem recarregou a página ou está em outra aba (sem o id do
+ * toque): a mesma compra no cartão aguardando resposta há pouco. O total e o
+ * cupom não contam: trocar as parcelas muda o valor, e o pedido em curso já
+ * gastou o uso do cupom.
  */
 export async function openCardOrder(
   uid: string,
-  request: Omit<Parameters<typeof isSameOrderRequest>[1], 'totalCents'>,
-): Promise<string | null> {
+  onSite: boolean,
+  request: Omit<Parameters<typeof isSameOrderRequest>[1], 'totalCents' | 'couponCode'>,
+): Promise<CardOrderAnswer | null> {
+  if (!onSite) return null;
   const open = await recentPendingOrder(uid, 'card', 10);
   if (!open?.data.payment?.onSite) return null;
-  return isSameOrderRequest(open.data, { ...request, totalCents: open.data.totalCents }) ? open.id : null;
+  const { totalCents, couponCode = null } = open.data;
+  return isSameOrderRequest(open.data, { ...request, totalCents, couponCode })
+    ? { orderId: open.id, status: 'pending' }
+    : null;
 }
 
 /**

@@ -8,7 +8,13 @@ import { isGuestToken } from '@/lib/auth/guestAccess';
 import { adminDb } from '@/lib/firebase/admin';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { payerFromProfile } from '@/lib/orders/payer';
-import { onSiteFields, openCardOrder, recentPendingOrder, pendingLimitResponse } from '@/lib/orders/pendingOrders';
+import {
+  onSiteFields,
+  openCardOrder,
+  orderOfAttempt,
+  pendingLimitResponse,
+  recentPendingOrder,
+} from '@/lib/orders/pendingOrders';
 import { quoteOrder, deliveryFields, shippingCosts, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
@@ -80,6 +86,10 @@ export async function POST(req: NextRequest) {
     const guest = isGuestToken(decoded);
     const saveCard = !!parsedBody.data.saveCard && !guest;
     const onSite = !!cardToken || !!savedCardId;
+    // O mesmo toque em Pagar, repetido porque a resposta se perdeu. Antes de ler
+    // o carrinho: se o pagamento entrou, ele já está vazio.
+    const answered = await orderOfAttempt(uid, attemptId);
+    if (answered) return NextResponse.json(answered);
     const env = cardEnv(abacateSandbox);
     const addressKey = cardAddressKey(address);
     // O cardToken do cartão salvo: só se for desta conta e deste ambiente.
@@ -111,6 +121,11 @@ export async function POST(req: NextRequest) {
     const { couponDiscountCents, couponCode } = coupon;
     const { matchedShipping } = shippingChoice;
     const shippingCents = matchedShipping.priceCents;
+
+    // Antes de conferir o valor: o pedido em curso já gastou o cupom, e o
+    // total recalculado sem ele parecia outra compra.
+    const open = await openCardOrder(uid, onSite, { items: verifiedItems, address, carrier: matchedShipping.carrier });
+    if (open) return NextResponse.json(open);
 
     // ── Mínimo do cartão e parcelas: mesma regra do checkout (lib/payments/orderPricing),
     // sobre o valor à vista. Antes o servidor usava R$ 100 fixo sobre os
@@ -180,16 +195,6 @@ export async function POST(req: NextRequest) {
           installmentCents: existing.payment.installmentCents,
         });
       }
-    }
-
-    if (onSite) {
-      const openId = await openCardOrder(uid, {
-        items: verifiedItems,
-        address,
-        carrier: matchedShipping.carrier,
-        couponCode,
-      });
-      if (openId) return NextResponse.json({ orderId: openId, status: 'pending' });
     }
 
     const overLimit = await pendingLimitResponse(uid);

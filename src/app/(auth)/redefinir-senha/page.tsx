@@ -8,7 +8,7 @@ import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { userMessage } from '@/lib/platform/userMessage';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/validation/password';
 
-import { entrarComSenha } from '../_conta/acoes';
+import { entrarComSenha, jaEntra } from '../_conta/acoes';
 import { Aguarda, BotaoPrincipal, CampoSenha, EmailDito, ErroDoCampo, RecadoDeErro } from '../_conta/Campos';
 import { Carregando } from '../_conta/Carregando';
 import { ForcaSenha } from '../_conta/ForcaSenha';
@@ -103,11 +103,7 @@ function Redefinir() {
         }
         if (res.status >= 500) semResposta.current = true;
         if (res.status === 400 && semResposta.current) {
-          const jaValia = await entrarComSenha(email, senha).then(
-            () => true,
-            () => false,
-          );
-          if (jaValia) {
+          if (await jaEntra(email, senha)) {
             setEntrou(true);
             setEstado('salva');
             return;

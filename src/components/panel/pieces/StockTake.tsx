@@ -12,17 +12,9 @@ import { readableCode, type Piece } from '@/lib/inventory/pieceCodes';
 import { callApi } from '@/lib/platform/callApi';
 import { plural } from '@/lib/shared/plural';
 
-import {
-  Notice,
-  VariantCard,
-  ChooseVariant,
-  ProductPhoto,
-  variantParts,
-  SizeBadge,
-  type VariantItem,
-} from './PiecesUi';
+import { Notice, VariantCard, ChooseVariant, type VariantItem } from './PiecesUi';
 import { STATUS_LABEL } from './ScanOut';
-import { Block, OldDraft, PieceList } from './StockTakeBlocks';
+import { Block, OldDraft, PieceList, Unlabeled } from './StockTakeBlocks';
 import { readDraft, saveDraft, inBatches, isOldDraft } from './stockTakeDraft';
 import { primaryButton, secondaryButton, boxClass, stepTitle } from './styles';
 
@@ -115,7 +107,7 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
   }
 
   /** `depois`: o aviso de uma ação que acabou de dar certo, mostrado com o resultado novo. */
-  async function check(after: { tipo: 'ok' | 'erro'; texto: string } | null = null) {
+  async function check(after: { tipo: 'ok' | 'erro'; texto: string } | null = null, only?: string) {
     setBusy(true);
     setNotice(null);
     // A ação já mudou o estoque: se a conferência falhar, não some o que aconteceu.
@@ -124,7 +116,7 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
     try {
       const { res, data } = await callApi<Summary>('/api/painel/pecas/inventario', {
         method: 'POST',
-        body: { codigos: codes, skus: scope ? [scope] : [] },
+        body: { codigos: codes, skus: (only ?? scope) ? [only ?? scope] : [] },
       });
       if (!res.ok) {
         setNotice({ tipo: 'erro', texto: failWith(data.error ?? 'Não foi possível conferir.') });
@@ -193,6 +185,9 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
 
   const found = summary?.foraDoLugar.filter(p => p.status === 'saida' && p.saida?.motivo === 'perdida') ?? [];
   const otherMisplaced = summary?.foraDoLugar.filter(p => !found.includes(p)) ?? [];
+  // Faltou mais do que foi bipado: quase sempre a pessoa contou um lençol só e
+  // deixou "A loja toda" marcada. Dar baixa esvaziaria a loja.
+  const mostlyMissing = !!summary && !scope && summary.faltando.length > summary.lidas;
   const allGood = summary && nothingWrong(summary);
 
   if (askOld) {
@@ -214,6 +209,17 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
     return (
       <div className="flex flex-col gap-4">
         {notice && <Notice {...notice} />}
+        {choosing && (
+          <ChooseVariant
+            itens={sorted}
+            titulo="Qual peça você conferiu?"
+            onEscolher={sku => {
+              changeScope(sku);
+              void check(null, sku);
+            }}
+            onFechar={() => setChoosing(false)}
+          />
+        )}
         {allGood && (
           <div className="leitor-pop flex flex-col items-center gap-3 rounded-2xl bg-emerald-50 px-5 py-8 text-center dark:bg-emerald-950/40">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white">
@@ -230,10 +236,29 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
           <Block
             tom="erro"
             titulo={`Não ${summary.faltando.length === 1 ? 'apareceu' : 'apareceram'}: ${plural(summary.faltando.length, 'peça', 'peças')}`}
-            texto="Não foram bipadas. Procure mais uma vez antes de dar baixa."
+            texto={
+              mostlyMissing
+                ? 'Faltou bipar mais da metade da loja. Se você conferiu uma peça só, escolha qual foi.'
+                : 'Não foram bipadas. Procure mais uma vez antes de dar baixa.'
+            }
           >
             <PieceList pecas={summary.faltando} />
-            <button type="button" onClick={markMissing} disabled={busy} className={`${primaryButton} mt-3 w-full`}>
+            {mostlyMissing && (
+              <button
+                type="button"
+                onClick={() => setChoosing(true)}
+                disabled={busy}
+                className={`${primaryButton} mt-3 w-full`}
+              >
+                Conferi uma peça só
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={markMissing}
+              disabled={busy}
+              className={`${mostlyMissing ? secondaryButton : primaryButton} mt-3 w-full`}
+            >
               Dar baixa {summary.faltando.length === 1 ? 'na peça perdida' : `nas ${summary.faltando.length} perdidas`}
             </button>
           </Block>
@@ -283,43 +308,7 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
           </Block>
         )}
 
-        {summary.semEtiqueta.length > 0 && (
-          <Block tom="info" titulo="Ainda sem etiqueta" texto="Faltam etiquetas nestas peças.">
-            <ul className="divide-y divide-mist">
-              {summary.semEtiqueta.map(s => {
-                const { tamanho, resto } = variantParts(s.variacao);
-                return (
-                  <li key={s.sku} className="flex items-center gap-3 py-3">
-                    <ProductPhoto
-                      productId={s.sku.slice(0, s.sku.lastIndexOf('_'))}
-                      nome={s.produto}
-                      detalhe={s.variacao}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 block text-[15.5px] leading-tight font-semibold text-ink">
-                        {s.produto}
-                      </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[15px] text-mid sm:text-[13.5px]">
-                        <SizeBadge tamanho={tamanho} />
-                        {resto}
-                      </span>
-                      <span className="mt-0.5 block text-[15px] font-semibold text-ink sm:text-[13.5px]">
-                        {plural(s.quantidade, 'sem etiqueta', 'sem etiqueta')}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onEtiquetar(s.sku, s.quantidade)}
-                      className="inline-flex h-12 shrink-0 items-center rounded-full bg-ink px-4 text-[15px] font-semibold text-paper active:scale-[.97]"
-                    >
-                      Etiquetar
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </Block>
-        )}
+        {summary.semEtiqueta.length > 0 && <Unlabeled items={summary.semEtiqueta} onEtiquetar={onEtiquetar} />}
 
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
@@ -417,7 +406,12 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
       )}
 
       <div className="above-panel-tabbar border-mist fixed inset-x-0 z-30 border-t bg-paper/95 px-4 py-3 backdrop-blur-sm lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-        <button type="button" onClick={() => check()} disabled={busy} className={`${primaryButton} w-full`}>
+        <button
+          type="button"
+          onClick={() => check()}
+          disabled={busy || !codes.length}
+          className={`${primaryButton} w-full`}
+        >
           <IconListCheck size={18} />
           {busy ? 'Conferindo…' : 'Terminei, conferir'}
         </button>

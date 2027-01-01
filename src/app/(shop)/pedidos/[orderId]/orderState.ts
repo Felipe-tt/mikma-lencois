@@ -87,6 +87,22 @@ export function useCustomerOrderState() {
     callApi(`/api/orders/${order.id}/check-payment`, { method: 'POST' }).catch(() => {});
   }, [pixTimeUp, order, user]);
 
+  // Cartão em análise: pergunta ao abrir e a cada minuto. Sem isso, a recusa do
+  // banco não chegava aqui e a página dizia "conferindo" por dois dias.
+  const cardWaiting =
+    !!user && order?.status === 'pending_payment' && order.payment.method === 'card' ? order.id : null;
+  useEffect(() => {
+    if (!cardWaiting) return;
+    const ask = () => {
+      if (document.visibilityState === 'visible') {
+        callApi(`/api/orders/${cardWaiting}/check-payment`, { method: 'POST' }).catch(() => {});
+      }
+    };
+    ask();
+    const id = setInterval(ask, 60_000);
+    return () => clearInterval(id);
+  }, [cardWaiting]);
+
   const [confirmingReceived, setConfirmingReceived] = useState(false);
   const [confirmReceivedError, setConfirmReceivedError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
